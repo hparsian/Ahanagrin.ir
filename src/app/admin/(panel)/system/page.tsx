@@ -1,0 +1,177 @@
+import { access, mkdir, statfs } from "node:fs/promises";
+import path from "node:path";
+import { prisma } from "@/lib/db";
+import { requirePermission } from "@/lib/auth/session";
+import { AdminPageHeader, Card, StatCard } from "@/components/admin/form";
+import { formatJalali, formatNumber } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminSystemPage() {
+  await requirePermission("system.view");
+
+  const start = Date.now();
+  let dbOk = true;
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch {
+    dbOk = false;
+  }
+  const dbLatency = Date.now() - start;
+
+  const uploadDir = process.env.UPLOAD_DIR || path.join(process.cwd(), "storage", "uploads");
+  let uploadWritable = false;
+  try {
+    await mkdir(uploadDir, { recursive: true });
+    await access(uploadDir);
+    uploadWritable = true;
+  } catch {
+    uploadWritable = false;
+  }
+
+  let diskFreeGb: number | null = null;
+  try {
+    const stats = await statfs(process.cwd());
+    diskFreeGb = (stats.bavail * stats.bsize) / 1024 ** 3;
+  } catch {
+    diskFreeGb = null;
+  }
+
+  const [counts, oldestNew, expiredSessions, rateRows] = await Promise.all([
+    Promise.all([
+      prisma.product.count(),
+      prisma.category.count(),
+      prisma.inquiry.count(),
+      prisma.article.count(),
+      prisma.mediaAsset.count(),
+      prisma.auditLog.count(),
+    ]).catch(() => [0, 0, 0, 0, 0, 0]),
+    prisma.inquiry
+      .findFirst({ where: { status: "NEW" }, orderBy: { createdAt: "asc" }, select: { createdAt: true, trackingCode: true } })
+      .catch(() => null),
+    prisma.session.count({ where: { expiresAt: { lt: new Date() } } }).catch(() => 0),
+    prisma.rateLimit.count().catch(() => 0),
+  ]);
+
+  const envChecks = [
+    { key: "DATABASE_URL", ok: Boolean(process.env.DATABASE_URL), note: "اتصال پایگاه داده" },
+    { key: "NEXT_PUBLIC_SITE_URL", ok: Boolean(process.env.NEXT_PUBLIC_SITE_URL), note: "دامنهٔ عمومی سایت" },
+    { key: "IP_HASH_SALT", ok: Boolean(process.env.IP_HASH_SALT), note: "نمک هش IP" },
+    { key: "UPLOAD_DIR", ok: Boolean(process.env.UPLOAD_DIR), note: "مسیر فایل‌های پیوست" },
+    { key: "SMTP_HOST", ok: Boolean(process.env.SMTP_HOST), note: "ارسال ایمیل اعلان" },
+    { key: "SMS_API_URL", ok: Boolean(process.env.SMS_API_URL), note: "درگاه پیامک" },
+  ];
+
+  return (
+    <>
+      <AdminPageHeader
+        title="سلامت سیستم و پشتیبان‌گیری"
+        description={`زمان سرور: ${formatJalali(new Date(), true)} — همهٔ بررسی‌ها از داخل همین سرور انجام می‌شود.`}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="پایگاه داده"
+          value={dbOk ? "متصل" : "قطع"}
+          tone={dbOk ? "green" : "ember"}
+          hint={`زمان پاسخ: ${formatNumber(dbLatency)} میلی‌ثانیه`}
+        />
+        <StatCard
+          label="مسیر پیوست‌ها"
+          value={uploadWritable ? "قابل نوشتن" : "خطا"}
+          tone={uploadWritable ? "green" : "amber"}
+          hint={uploadDir}
+        />
+        <StatCard
+          label="فضای آزاد دیسک"
+          value={diskFreeGb === null ? "نامشخص" : `${formatNumber(diskFreeGb, 1)} GB`}
+          hint="برای پشتیبان‌گیری و فایل‌ها"
+        />
+        <StatCard
+          label="استعلام‌های در انتظار"
+          value={oldestNew ? "دارد" : "ندارد"}
+          hint={oldestNew ? `قدیمی‌ترین: ${formatJalali(oldestNew.createdAt)}` : "همه بررسی شده‌اند"}
+          tone={oldestNew ? "amber" : "green"}
+        />
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <Card title="وضعیت داده‌ها" className="xl:col-span-1">
+          <dl className="space-y-2 text-2xs">
+            {[
+              ["محصولات", counts[0]],
+              ["گروه‌ها", counts[1]],
+              ["استعلام‌ها", counts[2]],
+              ["مقالات", counts[3]],
+              ["فایل‌های رسانه", counts[4]],
+              ["رویدادهای ثبت‌شده", counts[5]],
+              ["نشست‌های منقضی", expiredSessions],
+              ["رکوردهای محدودیت نرخ", rateRows],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="flex justify-between border-b border-steel-100 pb-1.5">
+                <dt className="text-steel-500">{label}</dt>
+                <dd className="text-ink-900">{formatNumber(Number(value))}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+
+        <Card title="بررسی متغیرهای محیطی" className="xl:col-span-2">
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {envChecks.map((check) => (
+              <li key={check.key} className="flex items-start gap-2 rounded-lg border border-steel-200 px-3 py-2">
+                <span
+                  className={`mt-1 h-2 w-2 shrink-0 rounded-full ${check.ok ? "bg-emerald-500" : "bg-amber-500"}`}
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="font-mono text-[0.65rem] text-ink-900" dir="ltr">
+                    {check.key}
+                  </p>
+                  <p className="text-[0.65rem] text-steel-500">
+                    {check.ok ? "تنظیم شده" : "تنظیم نشده"} — {check.note}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[0.65rem] leading-5 text-steel-400">
+            مقادیر متغیرها نمایش داده نمی‌شود؛ فقط وجود یا نبود آن‌ها بررسی می‌شود.
+          </p>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Card title="پشتیبان‌گیری از پایگاه داده">
+          <p className="text-2xs leading-6 text-steel-600">
+            پشتیبان‌گیری کامل با pg_dump انجام می‌شود. نمونهٔ دستور (روی سرور، با کاربر اجرایی برنامه):
+          </p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-ink-950 p-3 text-[0.65rem] leading-6 text-steel-200" dir="ltr">
+{`# روزانه — نگهداری ۱۴ نسخه
+mkdir -p /var/backups/ahanagrin
+pg_dump "$DATABASE_URL" | gzip \\
+  > /var/backups/ahanagrin/db-$(date +%F-%H%M).sql.gz
+find /var/backups/ahanagrin -name 'db-*.sql.gz' -mtime +14 -delete`}
+          </pre>
+          <p className="mt-2 text-[0.65rem] leading-5 text-steel-400">
+            فایل‌های رسانه (public/media) و پیوست‌ها (UPLOAD_DIR) نیز باید در همان زمان پشتیبان‌گیری شوند.
+            مستند کامل در فایل DEPLOYMENT.md مخزن موجود است.
+          </p>
+        </Card>
+
+        <Card title="بازگردانی و به‌روزرسانی">
+          <p className="text-2xs leading-6 text-steel-600">ترتیب صحیح بازگردانی:</p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-ink-950 p-3 text-[0.65rem] leading-6 text-steel-200" dir="ltr">
+{`gunzip -c db-YYYY-MM-DD-HHMM.sql.gz | psql "$DATABASE_URL"
+npx prisma migrate deploy
+npm run build && systemctl restart ahanagrin`}
+          </pre>
+          <p className="mt-2 text-[0.65rem] leading-5 text-steel-400">
+            پیش از هر به‌روزرسانی، ابتدا پشتیبان بگیرید. بازگشت به نسخهٔ قبل با checkout تگ قبلی و اجرای مجدد build
+            انجام می‌شود. مهاجرت‌های Prisma را بدون پشتیبان اجرا نکنید.
+          </p>
+        </Card>
+      </div>
+    </>
+  );
+}

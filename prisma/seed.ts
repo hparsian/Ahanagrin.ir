@@ -1,0 +1,436 @@
+/**
+ * دادهٔ نمونه و راه‌اندازی اولیه — AHAN AGRIN
+ *
+ * ⚠️ همهٔ محتوای این seed «دادهٔ نمایشی» است: توضیحات محصولات، مقالات، صفحه‌های فرود،
+ * منوها و بخش‌های صفحهٔ اصلی. هیچ قیمت، موجودی، شمارهٔ تماس، گواهی یا نظر مشتری
+ * ساختگی در آن وجود ندارد. پیش از انتشار تجاری، محتوا را با اطلاعات واقعی جایگزین کنید.
+ *
+ * اجرا: npm run db:seed
+ */
+import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import { demoCategories, demoProducts } from "./seed-data/catalog";
+import { demoLandings, demoArticles } from "./seed-data/content";
+
+const prisma = new PrismaClient();
+
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@ahanagrin.local";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "ChangeMe1404!";
+const ADMIN_NAME = process.env.ADMIN_NAME || "مدیر ارشد آهن آگرین";
+
+const OFFICE_ADDRESS =
+  "تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱";
+const WAREHOUSE_ADDRESS = "بازار آهن شادآباد، تهران";
+
+async function seedSettings() {
+  await prisma.siteSetting.upsert({
+    where: { id: "singleton" },
+    create: {
+      id: "singleton",
+      brandName: "آهن آگرین",
+      brandLatin: "Ahan Agrin",
+      officeAddress: OFFICE_ADDRESS,
+      warehouseAddress: WAREHOUSE_ADDRESS,
+      salesCoverage: "تهران و سراسر ایران",
+      deliveryNote: "ارسال بار به سراسر کشور",
+      aboutShort:
+        "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی برای پروژه‌های ساختمانی و صنعتی در تهران و سراسر ایران است.",
+      currency: "TOMAN",
+      pricesEnabled: false,
+      priceStaleHours: 48,
+      priceDisclaimer:
+        "قیمت محصولات فولادی به تاریخ استعلام، مقدار سفارش، کارخانهٔ تولید و مقصد تحویل وابسته است. اعداد این سایت مبنای قطعی فروش نیستند و پس از استعلام تأیید می‌شوند.",
+      whatsappMessageTemplate: "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.",
+    },
+    update: {
+      brandName: "آهن آگرین",
+      officeAddress: OFFICE_ADDRESS,
+      warehouseAddress: WAREHOUSE_ADDRESS,
+      salesCoverage: "تهران و سراسر ایران",
+    },
+  });
+  console.log("✓ تنظیمات سایت");
+}
+
+async function seedUsers() {
+  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+  await prisma.user.upsert({
+    where: { email: ADMIN_EMAIL },
+    create: {
+      email: ADMIN_EMAIL,
+      name: ADMIN_NAME,
+      passwordHash,
+      role: "SUPER_ADMIN",
+      isActive: true,
+    },
+    update: {},
+  });
+  console.log(`✓ کاربر مدیر ارشد: ${ADMIN_EMAIL}`);
+}
+
+async function seedCatalog() {
+  for (const category of demoCategories) {
+    const saved = await prisma.category.upsert({
+      where: { slug: category.slug },
+      create: {
+        slug: category.slug,
+        name: category.name,
+        shortName: category.shortName,
+        tagline: category.tagline,
+        description: category.description,
+        iconKey: category.iconKey,
+        featured: category.featured,
+        sortOrder: category.sortOrder,
+        isActive: true,
+        seoTitle: category.seoTitle,
+        seoDescription: category.seoDescription,
+      },
+      update: {
+        name: category.name,
+        shortName: category.shortName,
+        tagline: category.tagline,
+        description: category.description,
+        iconKey: category.iconKey,
+        featured: category.featured,
+        sortOrder: category.sortOrder,
+        seoTitle: category.seoTitle,
+        seoDescription: category.seoDescription,
+      },
+    });
+
+    for (const field of category.specFields) {
+      await prisma.specificationField.upsert({
+        where: { categoryId_key: { categoryId: saved.id, key: field.key } },
+        create: {
+          categoryId: saved.id,
+          key: field.key,
+          label: field.label,
+          unit: field.unit ?? null,
+          type: field.type,
+          options: field.options ?? [],
+          placeholder: field.placeholder ?? null,
+          required: field.required ?? false,
+          sortOrder: field.sortOrder,
+          showInCard: field.showInCard ?? true,
+        },
+        update: {
+          label: field.label,
+          unit: field.unit ?? null,
+          type: field.type,
+          options: field.options ?? [],
+          placeholder: field.placeholder ?? null,
+          required: field.required ?? false,
+          sortOrder: field.sortOrder,
+          showInCard: field.showInCard ?? true,
+        },
+      });
+    }
+  }
+  console.log(`✓ ${demoCategories.length} گروه محصول با الگوی مشخصات`);
+
+  let productCount = 0;
+  for (const product of demoProducts) {
+    const category = await prisma.category.findUnique({ where: { slug: product.categorySlug } });
+    if (!category) continue;
+    const data = {
+      name: product.name,
+      categoryId: category.id,
+      brand: product.brand ?? null,
+      manufacturer: product.manufacturer ?? null,
+      description: product.description,
+      application: product.application ?? null,
+      standard: product.standard ?? null,
+      dimensions: product.dimensions ?? null,
+      thicknessMm: product.thicknessMm ?? null,
+      lengthMm: product.lengthMm ?? null,
+      widthMm: product.widthMm ?? null,
+      unitOfSale: product.unitOfSale,
+      availability: "UNKNOWN" as const,
+      priceMode: "QUOTE" as const,
+      pricePublished: false,
+      specs: product.specs,
+      tags: product.tags ?? [],
+      featured: product.featured ?? false,
+      isActive: true,
+      seoTitle: product.seoTitle ?? `${product.name} | مشخصات و استعلام قیمت`,
+      seoDescription:
+        product.seoDescription ??
+        `${product.name} — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.`,
+    };
+    await prisma.product.upsert({
+      where: { slug: product.slug },
+      create: { ...data, slug: product.slug },
+      update: data,
+    });
+    productCount += 1;
+  }
+  console.log(`✓ ${productCount} محصول نمونه (بدون قیمت و بدون ادعای موجودی)`);
+}
+
+async function seedContent() {
+  const now = Date.now();
+  for (let index = 0; index < demoArticles.length; index += 1) {
+    const article = demoArticles[index];
+    const publishedAt = new Date(now - (index + 3) * 24 * 3600 * 1000);
+    const data = {
+      title: article.title,
+      excerpt: article.excerpt,
+      contentMd: article.contentMd,
+      cluster: article.cluster,
+      readMinutes: article.readMinutes,
+      status: "PUBLISHED" as const,
+      publishedAt,
+      seoTitle: article.seoTitle,
+      seoDescription: article.seoDescription,
+      authorName: "تحریریهٔ آهن آگرین",
+      tags: article.tags,
+      relatedProductSlugs: article.relatedProductSlugs,
+    };
+    await prisma.article.upsert({
+      where: { slug: article.slug },
+      create: { ...data, slug: article.slug },
+      update: data,
+    });
+  }
+  console.log(`✓ ${demoArticles.length} مقالهٔ نمونه`);
+
+  for (const landing of demoLandings) {
+    const data = {
+      title: landing.title,
+      metaTitle: landing.metaTitle,
+      metaDescription: landing.metaDescription,
+      summary: landing.summary,
+      contentMd: landing.contentMd,
+      faq: landing.faq,
+      relatedCategorySlugs: landing.relatedCategorySlugs,
+      relatedArticleSlugs: landing.relatedArticleSlugs,
+      cluster: landing.cluster,
+      isActive: true,
+      sortOrder: landing.sortOrder,
+    };
+    await prisma.landingPage.upsert({
+      where: { slug: landing.slug },
+      create: { ...data, slug: landing.slug },
+      update: data,
+    });
+  }
+  console.log(`✓ ${demoLandings.length} صفحهٔ فرود سئو`);
+}
+
+async function seedHome() {
+  const sections = [
+    {
+      key: "hero",
+      title: "پروفیل و ورق فولادی،",
+      subtitle: "تأمین فولاد صنعتی و ساختمانی",
+      body: "با مشخصات دقیق و تأمین مطمئن",
+      data: {
+        subtitle:
+          "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی برای پیمانکاران، تولیدکنندگان و خریداران خرد و عمده است. برای دریافت قیمت روز و شرایط تحویل، استعلام ثبت کنید.",
+        primaryCta: "درخواست استعلام قیمت",
+        secondaryCta: "تماس با واحد فروش",
+      },
+      sortOrder: 1,
+    },
+    {
+      key: "why",
+      title: "چرا آهن آگرین",
+      subtitle: "آنچه به‌صورت واقعی می‌توانیم تعهد کنیم — بدون اغراق و بدون ادعای تأییدیه‌های ناموجود.",
+      body: null,
+      data: {
+        items: [
+          {
+            icon: "layers",
+            title: "تمرکز بر پروفیل و ورق",
+            body: "گروه اصلی محصولات ما پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی است؛ همراه با تأمین تیرآهن، میلگرد، نبشی، ناودانی و لوله.",
+          },
+          {
+            icon: "warehouse",
+            title: "دفتر فروش و انبار مشخص",
+            body: "دفتر فروش در صادقیه، بلوار فردوس شرق و انبار در بازار آهن شادآباد تهران؛ امکان هماهنگی بازدید و تحویل حضوری.",
+          },
+          {
+            icon: "truck",
+            title: "ارسال به سراسر ایران",
+            body: "پوشش فروش تهران و سراسر کشور؛ ارسال بار مطابق مقصد و حجم سفارش هماهنگ می‌شود.",
+          },
+          {
+            icon: "quote",
+            title: "قیمت شفاف بر اساس استعلام",
+            body: "قیمت آهن آلات روزانه تغییر می‌کند؛ به‌جای اعلام عدد قدیمی، قیمت را برای همان سفارش و تاریخ استعلام می‌کنیم.",
+          },
+          {
+            icon: "network",
+            title: "خرید خرد و عمده",
+            body: "از خریدار فردی تا پیمانکار، تولیدکننده و بنکدار؛ مقدار و مشخصات سفارش تعیین‌کنندهٔ شرایط تأمین است.",
+          },
+          {
+            icon: "support",
+            title: "پیگیری با کد استعلام",
+            body: "هر درخواست یک کد رهگیری یکتا دریافت می‌کند تا وضعیت بررسی و پاسخ قابل پیگیری باشد.",
+          },
+        ],
+      },
+      sortOrder: 2,
+    },
+    {
+      key: "categories",
+      title: "گروه‌های اصلی محصولات",
+      subtitle: "از پروفیل و قوطی تا ورق، تیرآهن، میلگرد و لوله؛ مشخصات هر محصول را پیش از استعلام ببینید.",
+      body: null,
+      data: null,
+      sortOrder: 3,
+    },
+    {
+      key: "quote",
+      title: "استعلام قیمت و موجودی",
+      subtitle:
+        "مشخصات مقطع، ضخامت، طول و مقدار را ثبت کنید؛ کارشناس فروش برای تأیید قیمت و شرایط تحویل تماس می‌گیرد.",
+      body: null,
+      data: null,
+      sortOrder: 4,
+    },
+    {
+      key: "calculator",
+      title: "وزن را قبل از سفارش بدانید",
+      subtitle: "محاسبهٔ وزن نظری قوطی، لوله، ورق، میلگرد و تیرآهن بر اساس ابعاد و چگالی فولاد.",
+      body: null,
+      data: null,
+      sortOrder: 5,
+    },
+    {
+      key: "articles",
+      title: "راهنمای خرید و دانش فنی",
+      subtitle: "مقاله‌های کاربردی دربارهٔ انواع پروفیل، استانداردها و محاسبات وزن.",
+      body: null,
+      data: null,
+      sortOrder: 6,
+    },
+    {
+      key: "coverage",
+      title: "پوشش فروش و ارسال",
+      subtitle: null,
+      body: "دفتر فروش ما در تهران است و سفارش‌ها به تهران و سراسر ایران ارسال می‌شود. مقصد، وزن بار و نوع محصول در انتخاب روش حمل تعیین‌کننده است.",
+      data: null,
+      sortOrder: 7,
+    },
+  ];
+
+  for (const section of sections) {
+    await prisma.homeSection.upsert({
+      where: { key: section.key },
+      create: {
+        key: section.key,
+        title: section.title,
+        subtitle: section.subtitle,
+        body: section.body,
+        data: section.data ?? undefined,
+        sortOrder: section.sortOrder,
+        isActive: true,
+      },
+      update: {
+        title: section.title,
+        subtitle: section.subtitle,
+        body: section.body,
+        data: section.data ?? undefined,
+        sortOrder: section.sortOrder,
+      },
+    });
+  }
+  console.log(`✓ ${sections.length} بخش محتوایی صفحهٔ اصلی`);
+}
+
+async function seedNavigation() {
+  const existing = await prisma.navigationItem.count();
+  if (existing > 0) {
+    console.log("• منوها از قبل وجود دارند؛ تغییری اعمال نشد.");
+    return;
+  }
+
+  const header = [
+    { label: "صفحهٔ اصلی", href: "/", sortOrder: 1 },
+    { label: "محصولات", href: "/products", sortOrder: 2 },
+    { label: "قیمت روز", href: "/prices", sortOrder: 3 },
+    { label: "محاسبه‌گر وزن", href: "/tools/weight-calculator", sortOrder: 4 },
+    { label: "مقالات", href: "/blog", sortOrder: 5 },
+    { label: "دربارهٔ ما", href: "/about", sortOrder: 6 },
+    { label: "تماس با ما", href: "/contact", sortOrder: 7 },
+  ];
+
+  const productsParent = await prisma.navigationItem.create({
+    data: { label: "محصولات", href: "/products", location: "HEADER", sortOrder: 2, isActive: true },
+  });
+
+  for (const item of header) {
+    if (item.label === "محصولات") continue;
+    await prisma.navigationItem.create({
+      data: { ...item, location: "HEADER", isActive: true },
+    });
+  }
+
+  for (let index = 0; index < demoCategories.length; index += 1) {
+    const category = demoCategories[index];
+    await prisma.navigationItem.create({
+      data: {
+        label: category.name,
+        href: `/products/category/${category.slug}`,
+        location: "HEADER",
+        parentId: productsParent.id,
+        sortOrder: index + 1,
+        isActive: true,
+      },
+    });
+  }
+
+  const footer = [
+    { label: "دربارهٔ آهن آگرین", href: "/about", sortOrder: 1 },
+    { label: "قیمت روز آهن آلات", href: "/prices", sortOrder: 2 },
+    { label: "محاسبه‌گر وزن", href: "/tools/weight-calculator", sortOrder: 3 },
+    { label: "انبار و حمل‌ونقل", href: "/warehouse", sortOrder: 4 },
+    { label: "پیگیری سفارش", href: "/order-inquiry", sortOrder: 5 },
+    { label: "مقالات فنی", href: "/blog", sortOrder: 6 },
+  ];
+  for (const item of footer) {
+    await prisma.navigationItem.create({ data: { ...item, location: "FOOTER", isActive: true } });
+  }
+
+  const legal = [
+    { label: "حریم خصوصی", href: "/privacy", sortOrder: 1 },
+    { label: "قوانین و مقررات", href: "/terms", sortOrder: 2 },
+    { label: "تماس با ما", href: "/contact", sortOrder: 3 },
+  ];
+  for (const item of legal) {
+    await prisma.navigationItem.create({ data: { ...item, location: "FOOTER_LEGAL", isActive: true } });
+  }
+
+  console.log("✓ منوهای هدر و فوتر");
+}
+
+async function main() {
+  console.log("\n—— راه‌اندازی دادهٔ نمونهٔ آهن آگرین ——\n");
+  await seedSettings();
+  await seedUsers();
+  await seedCatalog();
+  await seedContent();
+  await seedHome();
+  await seedNavigation();
+
+  console.log("\n—— پایان ——");
+  console.log("ورود پنل مدیریت:");
+  console.log(`  ایمیل: ${ADMIN_EMAIL}`);
+  console.log(
+    process.env.ADMIN_PASSWORD
+      ? "  گذرواژه: مقدار متغیر محیطی ADMIN_PASSWORD"
+      : "  گذرواژه: ChangeMe1404!  ⚠️ این گذرواژهٔ پیش‌فرض نمونه است؛ فوراً تغییر دهید.",
+  );
+  console.log("\n⚠️ همهٔ محتوا «نمونه» است. شمارهٔ تماس، دستهٔ قیمت و موجودی را از پنل تنظیم کنید.\n");
+}
+
+main()
+  .catch((error) => {
+    console.error("seed failed:", error);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

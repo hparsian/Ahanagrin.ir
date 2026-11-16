@@ -1,0 +1,295 @@
+"use client";
+
+import { useActionState, useRef } from "react";
+import Link from "next/link";
+import { submitInquiry, type InquiryFormState } from "@/app/actions/inquiry";
+import { Button } from "@/components/ui/Button";
+import { FieldError, FieldLabel, Hint, inputClass } from "@/components/ui/Field";
+import { CheckIcon } from "@/components/ui/Icons";
+import { INQUIRY_TYPE_LABEL, UNITS } from "@/lib/constants";
+
+const initialState: InquiryFormState = { status: "idle" };
+
+type CategoryOption = { id: string; name: string };
+
+export function InquiryForm({
+  type = "QUOTE",
+  categories,
+  defaultCategoryId,
+  defaultProductId,
+  defaultProductName,
+  sourcePath,
+  compact = false,
+  title,
+  description,
+}: {
+  type?: "QUOTE" | "PRE_INVOICE" | "ORDER_INQUIRY" | "CONTACT";
+  categories: CategoryOption[];
+  defaultCategoryId?: string;
+  defaultProductId?: string;
+  defaultProductName?: string;
+  sourcePath?: string;
+  compact?: boolean;
+  title?: string;
+  description?: string;
+}) {
+  const [state, formAction, pending] = useActionState(submitInquiry, initialState);
+  const startedAt = useRef(Date.now());
+
+  if (state.status === "success") {
+    return (
+      <div className="surface p-6 sm:p-8" role="status" aria-live="polite">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+          <CheckIcon className="h-5 w-5" />
+        </div>
+        <h2 className="mt-4 text-lg">درخواست شما ثبت شد</h2>
+        <p className="mt-2 text-sm leading-7 text-steel-600">
+          {state.message ?? "کارشناس فروش درخواست شما را بررسی می‌کند."}
+        </p>
+        {state.trackingCode && state.trackingCode !== "—" ? (
+          <div className="mt-4 rounded-xl border border-steel-200 bg-steel-50 px-4 py-3">
+            <span className="text-xs text-steel-500">کد پیگیری استعلام</span>
+            <p className="mt-1 font-mono text-lg font-semibold tracking-wider text-ink-950" dir="ltr">
+              {state.trackingCode}
+            </p>
+          </div>
+        ) : null}
+        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
+          این یک «درخواست استعلام» است و به معنی تأیید سفارش، قیمت یا موجودی نیست. برای نهایی‌سازی، واحد فروش
+          با شما تماس می‌گیرد.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href="/order-inquiry" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+            پیگیری با کد استعلام
+          </Link>
+          <Link href="/products" className="rounded-lg bg-ink-900 px-3.5 py-2 text-xs text-white hover:bg-ink-800">
+            مشاهدهٔ محصولات
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const errors = state.errors ?? {};
+
+  return (
+    <form action={formAction} className={`surface p-5 sm:p-7 ${compact ? "" : ""}`} noValidate>
+      <input type="hidden" name="type" value={type} />
+      <input type="hidden" name="productId" value={defaultProductId ?? ""} />
+      <input type="hidden" name="sourcePath" value={sourcePath ?? ""} />
+      <input type="hidden" name="formStartedAt" value={startedAt.current} />
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor={`website-${type}`}>وب‌سایت</label>
+        <input id={`website-${type}`} name="website" tabIndex={-1} autoComplete="off" />
+      </div>
+
+      {title ? <h2 className="text-lg sm:text-xl">{title}</h2> : null}
+      {description ? <p className="mt-2 text-sm leading-7 text-steel-600">{description}</p> : null}
+
+      <div className={`mt-5 grid gap-4 sm:grid-cols-2 ${title ? "" : "mt-0"}`}>
+        {type === "ORDER_INQUIRY" ? (
+          <div className="sm:col-span-2">
+            <FieldLabel htmlFor={`trackingCode-${type}`} optional>
+              کد پیگیری استعلام
+            </FieldLabel>
+            <input
+              id={`trackingCode-${type}`}
+              name="trackingCode"
+              dir="ltr"
+              className={`${inputClass} font-mono`}
+              placeholder="AG-XXXXXX"
+            />
+            <Hint>اگر کد پیگیری را ندارید، شمارهٔ تلفن ثبت‌شده را وارد کنید؛ کارشناس بررسی می‌کند.</Hint>
+          </div>
+        ) : null}
+        <div>
+          <FieldLabel htmlFor={`name-${type}`}>نام و نام خانوادگی</FieldLabel>
+          <input
+            id={`name-${type}`}
+            name="name"
+            required
+            autoComplete="name"
+            className={inputClass}
+            placeholder="مثلاً محمد رضایی"
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? `name-error-${type}` : undefined}
+          />
+          <div id={`name-error-${type}`}>
+            <FieldError message={errors.name} />
+          </div>
+        </div>
+        <div>
+          <FieldLabel htmlFor={`phone-${type}`}>شمارهٔ تماس</FieldLabel>
+          <input
+            id={`phone-${type}`}
+            name="phone"
+            required
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+            className={`${inputClass} text-start`}
+            placeholder="09121234567"
+            aria-invalid={Boolean(errors.phone)}
+          />
+          <FieldError message={errors.phone} />
+        </div>
+        <div>
+          <FieldLabel htmlFor={`company-${type}`} optional>
+            نام شرکت
+          </FieldLabel>
+          <input id={`company-${type}`} name="company" className={inputClass} autoComplete="organization" />
+          <FieldError message={errors.company} />
+        </div>
+        <div>
+          <FieldLabel htmlFor={`city-${type}`} optional>
+            شهر تحویل
+          </FieldLabel>
+          <input
+            id={`city-${type}`}
+            name="city"
+            className={inputClass}
+            placeholder="تهران"
+            autoComplete="address-level2"
+          />
+          <FieldError message={errors.city} />
+        </div>
+        <div>
+          <FieldLabel htmlFor={`categoryId-${type}`} optional>
+            گروه محصول
+          </FieldLabel>
+          <select id={`categoryId-${type}`} name="categoryId" className={inputClass} defaultValue={defaultCategoryId ?? ""}>
+            <option value="">انتخاب کنید</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+          <FieldError message={errors.categoryId} />
+        </div>
+        <div>
+          <FieldLabel htmlFor={`productNameText-${type}`} optional>
+            محصول مورد نظر
+          </FieldLabel>
+          <input
+            id={`productNameText-${type}`}
+            name="productNameText"
+            className={inputClass}
+            defaultValue={defaultProductName ?? ""}
+            placeholder="مثلاً قوطی ۴۰×۴۰ ضخامت ۲"
+          />
+          <FieldError message={errors.productNameText} />
+        </div>
+        <div>
+          <FieldLabel htmlFor={`specsText-${type}`} optional>
+            مشخصات و ابعاد
+          </FieldLabel>
+          <input
+            id={`specsText-${type}`}
+            name="specsText"
+            className={inputClass}
+            placeholder="مقطع، ضخامت، طول، استاندارد"
+          />
+          <FieldError message={errors.specsText} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <FieldLabel htmlFor={`quantity-${type}`} optional>
+              مقدار
+            </FieldLabel>
+            <input
+              id={`quantity-${type}`}
+              name="quantity"
+              inputMode="numeric"
+              className={inputClass}
+              placeholder="۱۰"
+            />
+            <FieldError message={errors.quantity} />
+          </div>
+          <div>
+            <FieldLabel htmlFor={`unit-${type}`} optional>
+              واحد
+            </FieldLabel>
+            <select id={`unit-${type}`} name="unit" className={inputClass} defaultValue="شاخه">
+              {UNITS.map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="sm:col-span-2">
+          <FieldLabel htmlFor={`description-${type}`} optional>
+            توضیحات
+          </FieldLabel>
+          <textarea
+            id={`description-${type}`}
+            name="description"
+            rows={4}
+            className={inputClass}
+            placeholder="مقصد تحویل، زمان مورد نیاز، مشخصات فنی یا هر توضیح مؤثر دیگر"
+          />
+          <FieldError message={errors.description} />
+        </div>
+        <div className="sm:col-span-2">
+          <FieldLabel htmlFor={`attachment-${type}`} optional>
+            پیوست (فایل نقشه یا لیست سفارش)
+          </FieldLabel>
+          <input
+            id={`attachment-${type}`}
+            name="attachment"
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.webp"
+            className="block w-full cursor-pointer rounded-xl border border-dashed border-steel-300 bg-steel-50/60 px-3 py-3 text-xs text-steel-600 file:me-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink-800 file:shadow-sm"
+          />
+          <Hint>PDF یا تصویر، حداکثر ۵ مگابایت.</Hint>
+          <FieldError message={errors.attachment} />
+        </div>
+        <fieldset className="sm:col-span-2">
+          <legend className="mb-2 text-[0.8rem] font-medium text-ink-800">روش ترجیحی ارتباط</legend>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { value: "PHONE", label: "تماس تلفنی" },
+              { value: "WHATSAPP", label: "واتس‌اپ" },
+              { value: "SMS", label: "پیامک" },
+              { value: "EMAIL", label: "ایمیل" },
+            ].map((option, index) => (
+              <label
+                key={option.value}
+                className="flex cursor-pointer items-center gap-2 rounded-lg border border-steel-300 px-3 py-2 text-xs text-steel-700 transition-colors has-[:checked]:border-ember-500 has-[:checked]:bg-ember-50 has-[:checked]:text-ember-800"
+              >
+                <input
+                  type="radio"
+                  name="preferredContact"
+                  value={option.value}
+                  defaultChecked={index === 0}
+                  className="h-3.5 w-3.5 accent-ember-600"
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+
+      {state.status === "error" && state.message ? (
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-xs leading-6 text-red-700">
+          {state.message}
+        </p>
+      ) : null}
+
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto">
+          {pending ? "در حال ارسال…" : type === "ORDER_INQUIRY" ? "ثبت پیگیری" : "ثبت درخواست"}
+        </Button>
+        <p className="text-2xs leading-5 text-steel-500">
+          ثبت درخواست به معنی سفارش قطعی نیست. اطلاعات شما فقط برای پاسخ به همین استعلام استفاده می‌شود.
+        </p>
+      </div>
+      <p className="mt-3 text-2xs leading-5 text-steel-400">
+        {INQUIRY_TYPE_LABEL[type]} — پاسخ‌گویی در ساعات کاری دفتر فروش انجام می‌شود.
+      </p>
+    </form>
+  );
+}

@@ -1,0 +1,156 @@
+import type { Metadata } from "next";
+import { PageHero } from "@/components/site/PageHero";
+import { getSettings, whatsappLink } from "@/lib/settings";
+import { buildMetadata } from "@/lib/seo";
+import { PUBLIC_ROUTES } from "@/lib/constants";
+import { ButtonLink } from "@/components/ui/Button";
+import { ProfileVisual } from "@/components/site/ProfileVisual";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildMetadata({
+  title: "انبار و حمل‌ونقل | بازار آهن شادآباد، تهران",
+  description:
+    "اطلاعات انبار آهن آگرین در بازار آهن شادآباد تهران و فرآیند بارگیری و ارسال بار به تهران و سراسر ایران؛ هماهنگی حمل بر اساس مقصد، وزن و نوع محصول.",
+  path: "/warehouse",
+});
+
+export default async function WarehousePage() {
+  const settings = await getSettings();
+  const wa = whatsappLink(settings);
+
+  return (
+    <>
+      <PageHero
+        eyebrow="لجستیک"
+        title="انبار، بارگیری و ارسال بار"
+        description="انبار آهن آگرین در بازار آهن شادآباد تهران است و سفارش‌ها پس از تأیید، بر اساس مقصد و حجم بار برای ارسال هماهنگ می‌شوند."
+        variant="dark"
+        breadcrumbs={[
+          { name: "صفحهٔ اصلی", href: "/" },
+          { name: "انبار و حمل‌ونقل", href: "/warehouse" },
+        ]}
+        aside={
+          <div className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs text-steel-200">
+            <p className="text-2xs text-steel-400">پوشش ارسال</p>
+            <p className="mt-1 font-medium text-white">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
+          </div>
+        }
+      />
+
+      <div className="container-page grid gap-10 py-12 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <section aria-labelledby="warehouse-address">
+            <h2 id="warehouse-address" className="text-xl">
+              موقعیت انبار
+            </h2>
+            <p className="mt-3 text-sm leading-8 text-steel-700">
+              {settings.warehouseAddress ?? "بازار آهن شادآباد، تهران"}
+            </p>
+            {settings.warehouseNote ? (
+              <p className="mt-2 rounded-xl border border-steel-200 bg-steel-50/60 p-4 text-xs leading-6 text-steel-600">
+                {settings.warehouseNote}
+              </p>
+            ) : null}
+            {settings.warehouseMapUrl ? (
+              <a
+                href={settings.warehouseMapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex rounded-lg border border-steel-300 px-3.5 py-2 text-xs font-medium text-ink-800 hover:border-ink-700"
+              >
+                مشاهدهٔ مسیر انبار روی نقشه
+              </a>
+            ) : (
+              <p className="mt-4 text-2xs text-steel-500">
+                لینک نقشهٔ انبار پس از ثبت در پنل مدیریت در همین بخش نمایش داده می‌شود.
+              </p>
+            )}
+          </section>
+
+          <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="logistics-process">
+            <h2 id="logistics-process" className="text-xl">
+              فرآیند بارگیری و ارسال
+            </h2>
+            <div className="mt-5 space-y-4">
+              {[
+                {
+                  title: "۱. تأیید مشخصات و مقدار",
+                  body: "پیش از بارگیری، ابعاد، ضخامت، طول شاخه‌ها، مقدار و واحد سفارش تأیید می‌شود تا بار متناسب با نیاز پروژه آماده شود.",
+                },
+                {
+                  title: "۲. هماهنگی روش حمل",
+                  body: "انتخاب خودرو و روش بارگیری به وزن بار، طول مقاطع و مقصد بستگی دارد. برای شهرستان‌ها معمولاً حمل جاده‌ای با باربری هماهنگ می‌شود.",
+                },
+                {
+                  title: "۳. صدور اسناد و بارنامه",
+                  body: "پس از نهایی‌شدن سفارش، اسناد مربوط به بار و مشخصات آن صادر و برای مشتری ارسال می‌شود.",
+                },
+                {
+                  title: "۴. تحویل در مقصد",
+                  body: "زمان تحویل به مسافت و شرایط جاده وابسته است؛ زمان تقریبی پیش از بارگیری اعلام می‌شود.",
+                },
+              ].map((step) => (
+                <div key={step.title} className="rounded-xl border border-steel-200 p-4">
+                  <h3 className="text-sm font-semibold text-ink-950">{step.title}</h3>
+                  <p className="mt-1.5 text-xs leading-7 text-steel-600">{step.body}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 rounded-xl bg-amber-50 p-4 text-xs leading-6 text-amber-800">
+              زمان و هزینهٔ حمل، پیش از ارسال به‌صورت شفاف اعلام می‌شود. هیچ زمان تحویلی بدون هماهنگی قطعی تلقی
+              نمی‌شود.
+            </p>
+          </section>
+
+          <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="pickup">
+            <h2 id="pickup" className="text-xl">
+              تحویل حضوری و بازدید
+            </h2>
+            <p className="mt-3 text-sm leading-8 text-steel-700">
+              مشتریان تهران می‌توانند پس از هماهنگی، برای بازدید یا تحویل حضوری به انبار مراجعه کنند. پیش از مراجعه،
+              موجودی و مشخصات سفارش را تلفنی یا از طریق استعلام تأیید کنید تا زمان مراجعه بدون معطلی سپری شود.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <ButtonLink href={PUBLIC_ROUTES.quote}>هماهنگی استعلام و تحویل</ButtonLink>
+              {wa ? (
+                <ButtonLink href={wa} variant="outline">
+                  هماهنگی در واتس‌اپ
+                </ButtonLink>
+              ) : null}
+            </div>
+          </section>
+        </div>
+
+        <aside className="lg:col-span-5">
+          <div className="sticky top-24 space-y-4">
+            <div className="overflow-hidden rounded-2xl bg-steel-900 p-5 text-white">
+              <div className="blueprint absolute" aria-hidden="true" />
+              <p className="text-2xs uppercase tracking-wide text-steel-300">انبار مرکزی</p>
+              <p className="mt-2 text-base font-semibold">بازار آهن شادآباد</p>
+              <ProfileVisual kind="sheet" tone="dark" className="my-4 h-36 w-full" />
+              <ul className="space-y-2 border-t border-white/10 pt-4 text-xs text-steel-300">
+                <li>• بارگیری مقاطع طولی و ورق</li>
+                <li>• هماهنگی حمل به شهرستان</li>
+                <li>• امکان بازدید با هماهنگی قبلی</li>
+              </ul>
+            </div>
+
+            <div className="surface p-5">
+              <h2 className="text-sm font-semibold text-ink-900">دفتر فروش</h2>
+              <p className="mt-2 text-xs leading-7 text-steel-600">
+                {settings.officeAddress ?? "نشانی دفتر در پنل مدیریت ثبت نشده است."}
+              </p>
+              {settings.officeHours ? (
+                <p className="mt-2 text-xs text-steel-500">ساعات کاری: {settings.officeHours}</p>
+              ) : null}
+              <a href={PUBLIC_ROUTES.contact} className="mt-3 inline-block text-xs font-medium text-ember-700 hover:underline">
+                اطلاعات تماس کامل
+              </a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}

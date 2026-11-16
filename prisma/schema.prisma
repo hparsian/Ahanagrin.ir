@@ -1,0 +1,485 @@
+// آهن آگرین — طرح داده
+// PostgreSQL + Prisma. همه مبالغ به تومان/ریال با واحد صریح ذخیره می‌شوند.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  SALES_MANAGER
+  SALES_OPERATOR
+  CONTENT_EDITOR
+}
+
+enum AvailabilityStatus {
+  IN_STOCK
+  ORDER_ONLY
+  OUT_OF_STOCK
+  UNKNOWN
+}
+
+enum PriceMode {
+  QUOTE
+  FIXED
+}
+
+enum InquiryType {
+  QUOTE
+  PRE_INVOICE
+  ORDER_INQUIRY
+  CONTACT
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  QUOTED
+  CLOSED
+  CANCELLED
+  SPAM
+}
+
+enum ContactMethod {
+  PHONE
+  WHATSAPP
+  SMS
+  EMAIL
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SpecFieldType {
+  TEXT
+  NUMBER
+  SELECT
+  BOOLEAN
+}
+
+enum NavLocation {
+  HEADER
+  FOOTER
+  FOOTER_LEGAL
+}
+
+enum NotificationKind {
+  EMAIL
+  SMS
+  WEBHOOK
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  phone        String?
+  passwordHash String
+  role         Role         @default(SALES_OPERATOR)
+  isActive     Boolean      @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  sessions     Session[]
+  articles     Article[]
+  auditLogs    AuditLog[]
+  assigned     Inquiry[]    @relation("AssignedInquiries")
+  uploaded     MediaAsset[]
+  prices       PriceEntry[]
+  events       InquiryEvent[]
+
+  @@index([role, isActive])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip        String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// تنظیمات تک‌نمونه‌ای سایت (همه از پنل مدیریت قابل ویرایش است)
+model SiteSetting {
+  id                       String   @id @default("singleton")
+  brandName                String   @default("آهن آگرین")
+  brandLatin               String   @default("Ahan Agrin")
+  slogan                   String?
+  managerName              String?
+  phone                    String?
+  mobile                   String?
+  whatsapp                 String?
+  landline                 String?
+  email                    String?
+  officeAddress            String?
+  officePostalCode         String?
+  officeHours              String?
+  officeMapUrl             String?
+  warehouseAddress         String?
+  warehouseMapUrl          String?
+  warehouseNote            String?
+  salesCoverage            String?
+  deliveryNote             String?
+  currency                 String   @default("TOMAN")
+  logoUrl                  String?
+  aboutShort               String?
+  priceDisclaimer          String?
+  pricesEnabled            Boolean  @default(false)
+  priceStaleHours          Int      @default(48)
+  emailNotificationsEnabled Boolean @default(false)
+  notificationEmail        String?
+  smsNotificationsEnabled  Boolean  @default(false)
+  analyticsEnabled         Boolean  @default(false)
+  gaMeasurementId          String?
+  gtmContainerId           String?
+  searchConsoleVerification String?
+  whatsappMessageTemplate  String?
+  updatedAt                DateTime @updatedAt
+}
+
+model Category {
+  id             String               @id @default(cuid())
+  slug           String               @unique
+  name           String
+  shortName      String?
+  tagline        String?
+  description    String?
+  imageUrl       String?
+  imageAlt       String?
+  iconKey        String?
+  specTemplateKey String?
+  parentId       String?
+  parent         Category?            @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Category[]           @relation("CategoryTree")
+  sortOrder      Int                  @default(0)
+  isActive       Boolean              @default(true)
+  featured       Boolean              @default(false)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  products       Product[]
+  specFields     SpecificationField[]
+  inquiries      Inquiry[]
+
+  @@index([isActive, sortOrder])
+  @@index([parentId])
+}
+
+/// مشخصات فنی قابل تنظیم برای هر دسته؛ فقط فیلدهای همین دسته نمایش داده می‌شوند
+model SpecificationField {
+  id         String        @id @default(cuid())
+  categoryId String
+  category   Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  key        String
+  label      String
+  unit       String?
+  type       SpecFieldType @default(TEXT)
+  options    String[]      @default([])
+  placeholder String?
+  helpText   String?
+  required   Boolean       @default(false)
+  sortOrder  Int           @default(0)
+  showInCard Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@unique([categoryId, key])
+  @@index([categoryId, sortOrder])
+}
+
+model Product {
+  id            String             @id @default(cuid())
+  slug          String             @unique
+  name          String
+  categoryId    String
+  category      Category           @relation(fields: [categoryId], references: [id])
+  brand         String?
+  manufacturer  String?
+  description   String
+  application   String?
+  standard      String?
+  dimensions    String?
+  thicknessMm   Decimal?           @db.Decimal(8, 2)
+  lengthMm      Decimal?           @db.Decimal(10, 2)
+  widthMm       Decimal?           @db.Decimal(10, 2)
+  unitWeightKg  Decimal?           @db.Decimal(10, 3)
+  unitOfSale    String             @default("شاخه")
+  availability  AvailabilityStatus @default(UNKNOWN)
+  priceMode     PriceMode          @default(QUOTE)
+  priceAmount   Decimal?           @db.Decimal(14, 0)
+  priceUnit     String?
+  priceUpdatedAt DateTime?
+  priceSource   String?
+  pricePublished Boolean           @default(false)
+  specs         Json?
+  seoTitle      String?
+  seoDescription String?
+  tags          String[]           @default([])
+  featured      Boolean            @default(false)
+  isActive      Boolean            @default(true)
+  sortOrder     Int                @default(0)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  images        ProductImage[]
+  prices        PriceEntry[]
+  inquiries     Inquiry[]
+  related       Product[]          @relation("RelatedProducts")
+  relatedBy     Product[]          @relation("RelatedProducts")
+
+  @@index([categoryId, isActive])
+  @@index([featured, isActive])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([productId, sortOrder])
+}
+
+/// تاریخچهٔ قیمت روز؛ قیمت جاری محصول = آخرین رکورد منتشرشده
+model PriceEntry {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  amount      Decimal  @db.Decimal(14, 0)
+  unit        String
+  source      String?
+  note        String?
+  published   Boolean  @default(false)
+  effectiveAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([productId, published, effectiveAt])
+  @@index([published, effectiveAt])
+}
+
+model Customer {
+  id            String    @id @default(cuid())
+  phone         String    @unique
+  name          String
+  company       String?
+  city          String?
+  inquiryCount  Int       @default(0)
+  lastInquiryAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  inquiries     Inquiry[]
+
+  @@index([lastInquiryAt])
+}
+
+model Inquiry {
+  id               String        @id @default(cuid())
+  trackingCode     String        @unique
+  type             InquiryType   @default(QUOTE)
+  status           InquiryStatus @default(NEW)
+  name             String
+  phone            String
+  company          String?
+  email            String?
+  categoryId       String?
+  category         Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  productId        String?
+  product          Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productNameText  String?
+  specsText        String?
+  quantity         Int?
+  unit             String?
+  city             String?
+  description      String?
+  preferredContact ContactMethod @default(PHONE)
+  attachmentPath   String?
+  attachmentName   String?
+  sourcePath       String?
+  ipHash           String?
+  userAgent        String?
+  customerId       String?
+  customer         Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  assignedToId     String?
+  assignedTo       User?         @relation("AssignedInquiries", fields: [assignedToId], references: [id], onDelete: SetNull)
+  adminNote        String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  events           InquiryEvent[]
+
+  @@index([status, createdAt])
+  @@index([type, createdAt])
+  @@index([phone])
+  @@index([trackingCode])
+}
+
+model InquiryEvent {
+  id        String   @id @default(cuid())
+  inquiryId String
+  inquiry   Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  status    InquiryStatus?
+  note      String?
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([inquiryId, createdAt])
+}
+
+model Article {
+  id                 String        @id @default(cuid())
+  slug               String        @unique
+  title              String
+  excerpt            String
+  contentMd          String
+  coverImageUrl      String?
+  coverAlt           String?
+  cluster            String?
+  readMinutes        Int           @default(5)
+  status             ContentStatus @default(DRAFT)
+  publishedAt        DateTime?
+  seoTitle           String?
+  seoDescription     String?
+  authorId           String?
+  author             User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorName         String?
+  tags               String[]      @default([])
+  relatedProductSlugs String[]     @default([])
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([cluster])
+}
+
+/// صفحه‌های فرود SEO (خوشه‌های محتوایی)
+model LandingPage {
+  id                   String   @id @default(cuid())
+  slug                 String   @unique
+  title                String
+  metaTitle            String
+  metaDescription      String
+  summary              String
+  contentMd            String
+  faq                  Json?
+  relatedCategorySlugs String[] @default([])
+  relatedArticleSlugs  String[] @default([])
+  cluster              String?
+  isActive             Boolean  @default(true)
+  sortOrder            Int      @default(0)
+  updatedAt            DateTime @updatedAt
+  createdAt            DateTime @default(now())
+
+  @@index([isActive, sortOrder])
+}
+
+/// بخش‌های محتوایی صفحهٔ اصلی، قابل ویرایش از پنل
+model HomeSection {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  title     String?
+  subtitle  String?
+  body      String?
+  data      Json?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model NavigationItem {
+  id          String      @id @default(cuid())
+  label       String
+  href        String
+  location    NavLocation @default(HEADER)
+  parentId    String?
+  parent      NavigationItem? @relation("NavTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    NavigationItem[] @relation("NavTree")
+  sortOrder   Int         @default(0)
+  isActive    Boolean     @default(true)
+  openInNewTab Boolean    @default(false)
+
+  @@index([location, sortOrder])
+}
+
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique
+  toPath     String
+  statusCode Int      @default(301)
+  note       String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  url          String   @unique
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  width        Int?
+  height       Int?
+  alt          String?
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  actorEmail String?
+  action     String
+  entity     String
+  entityId   String?
+  meta       Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+model NotificationChannel {
+  id          String           @id @default(cuid())
+  kind        NotificationKind
+  name        String
+  target      String?
+  isActive    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+/// محدودسازی نرخ درخواست‌ها (ضد اسپم) — مبتنی بر پایگاه داده
+model RateLimit {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([windowStart])
+}

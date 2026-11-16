@@ -1,0 +1,56 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+function goneHtml(): string {
+  return `<!doctype html><html lang="fa-IR" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>۴۱۰ — این صفحه حذف شده است</title><style>body{font-family:Tahoma,system-ui,sans-serif;background:#f6f7f8;color:#14171a;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}main{max-width:32rem;padding:2rem;text-align:center}h1{font-size:1.5rem}a{color:#d34814}</style></head><body><main><h1>این صفحه برای همیشه حذف شده است</h1><p>نشانی درخواستی دیگر در سایت موجود نیست. می‌توانید از صفحهٔ اصلی یا فهرست محصولات ادامه دهید.</p><p><a href="/">صفحهٔ اصلی</a> · <a href="/products">محصولات</a> · <a href="/contact">تماس با ما</a></p></main></body></html>`;
+}
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const response = NextResponse.next();
+
+  if (pathname.startsWith("/admin") || pathname.startsWith("/api")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+    response.headers.set("Cache-Control", "private, no-store");
+  }
+
+  const isAsset =
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/api") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/fonts") ||
+    pathname.startsWith("/media") ||
+    pathname.startsWith("/brand") ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml";
+
+  // ریدایرکت‌های مدیریت‌شده فقط در محیط اجرا و با کش کوتاه بررسی می‌شوند
+  if (process.env.NODE_ENV === "production" && request.method === "GET" && !isAsset) {
+    try {
+      const mapResponse = await fetch(new URL("/api/redirects-map", request.nextUrl.origin), {
+        next: { revalidate: 60 },
+      });
+      if (mapResponse.ok) {
+        const map = (await mapResponse.json()) as Record<string, { to: string; status: number }>;
+        const decoded = decodeURIComponent(pathname);
+        const hit = map[pathname] ?? map[decoded];
+        if (hit) {
+          if (hit.status === 410) {
+            return new NextResponse(goneHtml(), {
+              status: 410,
+              headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" },
+            });
+          }
+          return NextResponse.redirect(new URL(hit.to, request.nextUrl.origin), hit.status);
+        }
+      }
+    } catch {
+      // خرابی این بررسی هرگز نباید مانع نمایش صفحه شود
+    }
+  }
+
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

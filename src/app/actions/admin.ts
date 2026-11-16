@@ -1,0 +1,954 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { mkdir, writeFile, unlink } from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { requirePermission, requireUser } from "@/lib/auth/session";
+import { assertSameOrigin, sanitizeText } from "@/lib/security";
+import { hashPassword, passwordIssues } from "@/lib/auth/password";
+import { logAudit } from "@/lib/audit";
+import type { Permission } from "@/lib/permissions";
+import {
+  articleFormSchema,
+  categoryFormSchema,
+  fieldErrors,
+  landingFormSchema,
+  navigationFormSchema,
+  parseCsv,
+  priceFormSchema,
+  productFormSchema,
+  redirectFormSchema,
+  settingsFormSchema,
+  userFormSchema,
+} from "@/lib/validation/schemas";
+import { ALLOWED_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from "@/lib/constants";
+
+function flash(path: string, key: "success" | "error", message: string): never {
+  redirect(`${path}?${key}=${encodeURIComponent(message)}`);
+}
+
+async function guard(permission: Permission) {
+  const user = await requirePermission(permission);
+  try {
+    await assertSameOrigin();
+  } catch {
+    flash("/admin", "error", "درخواست نامعتبر است.");
+  }
+  return user;
+}
+
+function str(formData: FormData, key: string): string {
+  return String(formData.get(key) ?? "").trim();
+}
+function bool(formData: FormData, key: string): boolean {
+  return formData.get(key) === "on" || formData.get(key) === "true";
+}
+function numOrNull(value: string): number | null {
+  if (!value) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/* ————————————— گروه‌های محصول ————————————— */
+
+export async function saveCategoryAction(formData: FormData): Promise<void> {
+  const user = await guard("categories.manage");
+  const id = str(formData, "id");
+  const raw = {
+    name: formData.get("name"),
+    slug: formData.get("slug"),
+    shortName: formData.get("shortName"),
+    tagline: formData.get("tagline"),
+    description: formData.get("description"),
+    imageUrl: formData.get("imageUrl"),
+    imageAlt: formData.get("imageAlt"),
+    iconKey: formData.get("iconKey"),
+    specTemplateKey: formData.get("specTemplateKey"),
+    parentId: formData.get("parentId") || undefined,
+    sortOrder: formData.get("sortOrder") || 0,
+    isActive: bool(formData, "isActive"),
+    featured: bool(formData, "featured"),
+    seoTitle: formData.get("seoTitle"),
+    seoDescription: formData.get("seoDescription"),
+  };
+  const parsed = categoryFormSchema.safeParse(raw);
+  if (!parsed.success) {
+    flash(id ? `/admin/categories/${id}` : "/admin/categories", "error", Object.values(fieldErrors(parsed.error))[0]);
+  }
+  const data = parsed.data;
+  try {
+    const saved = id
+      ? await prisma.category.update({
+          where: { id },
+          data: { ...data, parentId: data.parentId ?? null, imageUrl: data.imageUrl ?? null },
+        })
+      : await prisma.category.create({
+          data: { ...data, parentId: data.parentId ?? null, imageUrl: data.imageUrl ?? null },
+        });
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: id ? "category.update" : "category.create",
+      entity: "Category",
+      entityId: saved.id,
+      meta: { name: saved.name, slug: saved.slug },
+    });
+    revalidatePath("/products");
+    revalidatePath("/admin/categories");
+    flash("/admin/categories", "success", "گروه محصول ذخیره شد.");
+  } catch (error) {
+    console.error(error);
+    flash(id ? `/admin/categories/${id}` : "/admin/categories", "error", "ذخیره ناموفق بود؛ نامک تکراری است؟");
+  }
+}
+
+export async function saveSpecFieldAction(formData: FormData): Promise<void> {
+  const user = await guard("categories.manage");
+  const categoryId = str(formData, "categoryId");
+  const id = str(formData, "id");
+  const key = str(formData, "key");
+  const label = str(formData, "label");
+  if (!categoryId || !key || !label) {
+    flash(`/admin/categories/${categoryId}`, "error", "کلید و عنوان مشخصه الزامی است.");
+  }
+  if (!/^[a-z][a-zA-Z0-9_]{1,39}$/.test(key)) {
+    flash(`/admin/categories/${categoryId}`, "error", "کلید باید با حرف لاتین شروع شود و فقط حروف/عدد داشته باشد.");
+  }
+  const payload = {
+    key,
+    label,
+    unit: str(formData, "unit") || null,
+    type: (str(formData, "type") || "TEXT") as "TEXT" | "NUMBER" | "SELECT" | "BOOLEAN",
+    options: parseCsv(str(formData, "options")),
+    placeholder: str(formData, "placeholder") || null,
+    helpText: str(formData, "helpText") || null,
+    required: bool(formData, "required"),
+    showInCard: bool(formData, "showInCard"),
+    sortOrder: numOrNull(str(formData, "sortOrder")) ?? 0,
+  };
+  try {
+    const saved = id
+      ? await prisma.specificationField.update({ where: { id }, data: payload })
+      : await prisma.specificationField.create({ data: { ...payload, categoryId } });
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: id ? "spec_field.update" : "spec_field.create",
+      entity: "SpecificationField",
+      entityId: saved.id,
+      meta: { categoryId, key },
+    });
+    revalidatePath(`/admin/categories/${categoryId}`);
+    flash(`/admin/categories/${categoryId}`, "success", "مشخصه ذخیره شد.");
+  } catch {
+    flash(`/admin/categories/${categoryId}`, "error", "ذخیرهٔ مشخصه ناموفق بود؛ کلید تکراری است؟");
+  }
+}
+
+export async function deleteSpecFieldAction(formData: FormData): Promise<void> {
+  const user = await guard("categories.manage");
+  const id = str(formData, "id");
+  const categoryId = str(formData, "categoryId");
+  await prisma.specificationField.delete({ where: { id } }).catch(() => null);
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "spec_field.delete",
+    entity: "SpecificationField",
+    entityId: id,
+    meta: { categoryId },
+  });
+  revalidatePath(`/admin/categories/${categoryId}`);
+  flash(`/admin/categories/${categoryId}`, "success", "مشخصه حذف شد.");
+}
+
+/* ————————————— محصولات ————————————— */
+
+export async function saveProductAction(formData: FormData): Promise<void> {
+  const user = await guard("products.manage");
+  const id = str(formData, "id");
+  const raw = {
+    name: formData.get("name"),
+    slug: formData.get("slug"),
+    categoryId: formData.get("categoryId"),
+    brand: formData.get("brand"),
+    manufacturer: formData.get("manufacturer"),
+    description: formData.get("description"),
+    application: formData.get("application"),
+    standard: formData.get("standard"),
+    dimensions: formData.get("dimensions"),
+    thicknessMm: formData.get("thicknessMm"),
+    lengthMm: formData.get("lengthMm"),
+    widthMm: formData.get("widthMm"),
+    unitWeightKg: formData.get("unitWeightKg"),
+    unitOfSale: formData.get("unitOfSale") || "شاخه",
+    availability: formData.get("availability") || "UNKNOWN",
+    priceMode: formData.get("priceMode") || "QUOTE",
+    priceAmount: formData.get("priceAmount"),
+    priceUnit: formData.get("priceUnit"),
+    priceSource: formData.get("priceSource"),
+    pricePublished: bool(formData, "pricePublished"),
+    seoTitle: formData.get("seoTitle"),
+    seoDescription: formData.get("seoDescription"),
+    featured: bool(formData, "featured"),
+    isActive: bool(formData, "isActive"),
+    sortOrder: formData.get("sortOrder") || 0,
+    tags: formData.get("tags"),
+    specs: Object.fromEntries(
+      Array.from(formData.entries())
+        .filter(([key]) => key.startsWith("spec_"))
+        .map(([key, value]) => [key.replace("spec_", ""), String(value)]),
+    ),
+  };
+
+  const parsed = productFormSchema.safeParse(raw);
+  if (!parsed.success) {
+    flash(
+      id ? `/admin/products/${id}` : "/admin/products/new",
+      "error",
+      Object.values(fieldErrors(parsed.error))[0],
+    );
+  }
+  const data = parsed.data;
+  const specs = data.specs ?? {};
+  const imageUrl = str(formData, "imageUrl");
+  const imageAlt = str(formData, "imageAlt") || data.name;
+
+  const priceAmount = data.priceAmount ? data.priceAmount : null;
+  const pricePublished = data.pricePublished && Boolean(priceAmount);
+  const now = new Date();
+
+  const payload = {
+    name: data.name,
+    slug: data.slug,
+    categoryId: data.categoryId,
+    brand: data.brand ?? null,
+    manufacturer: data.manufacturer ?? null,
+    description: data.description,
+    application: data.application ?? null,
+    standard: data.standard ?? null,
+    dimensions: data.dimensions ?? null,
+    thicknessMm: data.thicknessMm ?? null,
+    lengthMm: data.lengthMm ?? null,
+    widthMm: data.widthMm ?? null,
+    unitWeightKg: data.unitWeightKg ?? null,
+    unitOfSale: data.unitOfSale,
+    availability: data.availability,
+    priceMode: data.priceMode,
+    priceAmount: priceAmount,
+    priceUnit: priceAmount ? (data.priceUnit ?? data.unitOfSale) : null,
+    priceSource: priceAmount ? (data.priceSource ?? null) : null,
+    pricePublished,
+    priceUpdatedAt: pricePublished ? now : null,
+    seoTitle: data.seoTitle ?? null,
+    seoDescription: data.seoDescription ?? null,
+    featured: data.featured,
+    isActive: data.isActive,
+    sortOrder: data.sortOrder,
+    tags: parseCsv(data.tags),
+    specs: specs as Prisma.InputJsonValue,
+  };
+
+  try {
+    const saved = id
+      ? await prisma.product.update({ where: { id }, data: payload })
+      : await prisma.product.create({ data: payload });
+
+    if (imageUrl) {
+      const existing = await prisma.productImage.findFirst({
+        where: { productId: saved.id },
+        orderBy: { sortOrder: "asc" },
+      });
+      if (existing) {
+        await prisma.productImage.update({ where: { id: existing.id }, data: { url: imageUrl, alt: imageAlt } });
+      } else {
+        await prisma.productImage.create({ data: { productId: saved.id, url: imageUrl, alt: imageAlt } });
+      }
+    }
+
+    if (priceAmount && pricePublished) {
+      await prisma.priceEntry.create({
+        data: {
+          productId: saved.id,
+          amount: priceAmount,
+          unit: data.priceUnit ?? data.unitOfSale,
+          source: data.priceSource ?? "ثبت دستی در پنل",
+          published: true,
+          createdById: user.id,
+        },
+      });
+    }
+
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: id ? "product.update" : "product.create",
+      entity: "Product",
+      entityId: saved.id,
+      meta: { name: saved.name, publishedPrice: pricePublished },
+    });
+    revalidatePath("/products");
+    revalidatePath(`/products/${saved.slug}`);
+    revalidatePath("/admin/products");
+    flash("/admin/products", "success", "محصول ذخیره شد.");
+  } catch (error) {
+    console.error(error);
+    flash(id ? `/admin/products/${id}` : "/admin/products/new", "error", "ذخیرهٔ محصول ناموفق بود؛ نامک تکراری است؟");
+  }
+}
+
+export async function toggleProductAction(formData: FormData): Promise<void> {
+  const user = await guard("products.manage");
+  const id = str(formData, "id");
+  const product = await prisma.product.findUnique({ where: { id } });
+  if (!product) flash("/admin/products", "error", "محصول یافت نشد.");
+  await prisma.product.update({ where: { id }, data: { isActive: !product.isActive } });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "product.toggle_active",
+    entity: "Product",
+    entityId: id,
+    meta: { isActive: !product.isActive },
+  });
+  revalidatePath("/admin/products");
+  revalidatePath("/products");
+  flash("/admin/products", "success", "وضعیت نمایش محصول تغییر کرد.");
+}
+
+/* ————————————— قیمت‌ها ————————————— */
+
+export async function savePriceAction(formData: FormData): Promise<void> {
+  const user = await guard("prices.manage");
+  const parsed = priceFormSchema.safeParse({
+    productId: formData.get("productId"),
+    amount: formData.get("amount"),
+    unit: formData.get("unit"),
+    source: formData.get("source"),
+    note: formData.get("note"),
+    published: bool(formData, "published"),
+  });
+  if (!parsed.success) {
+    flash("/admin/prices", "error", Object.values(fieldErrors(parsed.error))[0]);
+  }
+  const data = parsed.data;
+  const product = await prisma.product.findUnique({ where: { id: data.productId } });
+  if (!product) flash("/admin/prices", "error", "محصول یافت نشد.");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.priceEntry.create({
+        data: {
+          productId: data.productId,
+          amount: data.amount,
+          unit: data.unit,
+          source: data.source,
+          note: data.note ?? null,
+          published: data.published,
+          createdById: user.id,
+        },
+      });
+      if (data.published) {
+        await tx.product.update({
+          where: { id: data.productId },
+          data: {
+            priceMode: "FIXED",
+            priceAmount: data.amount,
+            priceUnit: data.unit,
+            priceSource: data.source,
+            pricePublished: true,
+            priceUpdatedAt: new Date(),
+          },
+        });
+      }
+    });
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: data.published ? "price.publish" : "price.create_draft",
+      entity: "Product",
+      entityId: data.productId,
+      meta: { amount: data.amount, unit: data.unit, source: data.source },
+    });
+    revalidatePath("/prices");
+    revalidatePath(`/products/${product.slug}`);
+    revalidatePath("/admin/prices");
+    flash("/admin/prices", "success", data.published ? "قیمت ثبت و منتشر شد." : "قیمت به‌صورت پیش‌نویس ثبت شد.");
+  } catch (error) {
+    console.error(error);
+    flash("/admin/prices", "error", "ثبت قیمت ناموفق بود.");
+  }
+}
+
+export async function unpublishPriceAction(formData: FormData): Promise<void> {
+  const user = await guard("prices.manage");
+  const productId = str(formData, "productId");
+  await prisma.product.update({
+    where: { id: productId },
+    data: { pricePublished: false, priceMode: "QUOTE", priceUpdatedAt: null },
+  });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "price.unpublish",
+    entity: "Product",
+    entityId: productId,
+  });
+  revalidatePath("/prices");
+  revalidatePath("/admin/prices");
+  flash("/admin/prices", "success", "انتشار قیمت متوقف شد؛ محصول به حالت استعلامی بازگشت.");
+}
+
+/* ————————————— استعلام‌ها ————————————— */
+
+export async function updateInquiryAction(formData: FormData): Promise<void> {
+  const user = await guard("inquiries.manage");
+  const id = str(formData, "id");
+  const status = str(formData, "status") as
+    | "NEW"
+    | "IN_PROGRESS"
+    | "WAITING_CUSTOMER"
+    | "QUOTED"
+    | "CLOSED"
+    | "CANCELLED"
+    | "SPAM";
+  const adminNote = sanitizeText(str(formData, "adminNote"), 4000);
+  const assignToMe = bool(formData, "assignToMe");
+
+  const updated = await prisma.inquiry.update({
+    where: { id },
+    data: {
+      status,
+      adminNote: adminNote || null,
+      ...(assignToMe ? { assignedToId: user.id } : {}),
+    },
+  });
+  await prisma.inquiryEvent.create({
+    data: { inquiryId: id, status, note: adminNote || null, userId: user.id },
+  });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "inquiry.update",
+    entity: "Inquiry",
+    entityId: id,
+    meta: { status, trackingCode: updated.trackingCode },
+  });
+  revalidatePath(`/admin/inquiries/${id}`);
+  flash(`/admin/inquiries/${id}`, "success", "وضعیت استعلام به‌روزرسانی شد.");
+}
+
+export async function addInquiryNoteAction(formData: FormData): Promise<void> {
+  const user = await guard("inquiries.manage");
+  const id = str(formData, "id");
+  const note = sanitizeText(str(formData, "note"), 2000);
+  if (!note) flash(`/admin/inquiries/${id}`, "error", "متن یادداشت خالی است.");
+  await prisma.inquiryEvent.create({ data: { inquiryId: id, note, userId: user.id } });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "inquiry.note",
+    entity: "Inquiry",
+    entityId: id,
+  });
+  revalidatePath(`/admin/inquiries/${id}`);
+  flash(`/admin/inquiries/${id}`, "success", "یادداشت ثبت شد.");
+}
+
+/* ————————————— مقالات ————————————— */
+
+export async function saveArticleAction(formData: FormData): Promise<void> {
+  const user = await guard("content.manage");
+  const id = str(formData, "id");
+  const parsed = articleFormSchema.safeParse({
+    title: formData.get("title"),
+    slug: formData.get("slug"),
+    excerpt: formData.get("excerpt"),
+    contentMd: formData.get("contentMd"),
+    coverImageUrl: formData.get("coverImageUrl"),
+    coverAlt: formData.get("coverAlt"),
+    cluster: formData.get("cluster"),
+    readMinutes: formData.get("readMinutes") || 5,
+    status: formData.get("status") || "DRAFT",
+    seoTitle: formData.get("seoTitle"),
+    seoDescription: formData.get("seoDescription"),
+    authorName: formData.get("authorName"),
+    tags: formData.get("tags"),
+    relatedProductSlugs: formData.get("relatedProductSlugs"),
+  });
+  if (!parsed.success) {
+    flash(id ? `/admin/articles/${id}` : "/admin/articles/new", "error", Object.values(fieldErrors(parsed.error))[0]);
+  }
+  const data = parsed.data;
+  const existing = id ? await prisma.article.findUnique({ where: { id } }) : null;
+  const status = data.status;
+  const publishedAt =
+    status === "PUBLISHED" ? (existing?.publishedAt ?? new Date()) : (existing?.publishedAt ?? null);
+
+  try {
+    const saved = id
+      ? await prisma.article.update({
+          where: { id },
+          data: {
+            ...data,
+            status,
+            publishedAt,
+            coverImageUrl: data.coverImageUrl ?? null,
+            tags: parseCsv(data.tags),
+            relatedProductSlugs: parseCsv(data.relatedProductSlugs),
+            authorName: data.authorName ?? existing?.authorName ?? user.name,
+            authorId: existing?.authorId ?? user.id,
+          },
+        })
+      : await prisma.article.create({
+          data: {
+            ...data,
+            status,
+            publishedAt,
+            coverImageUrl: data.coverImageUrl ?? null,
+            tags: parseCsv(data.tags),
+            relatedProductSlugs: parseCsv(data.relatedProductSlugs),
+            authorName: data.authorName ?? user.name,
+            authorId: user.id,
+          },
+        });
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: id ? "article.update" : "article.create",
+      entity: "Article",
+      entityId: saved.id,
+      meta: { status, slug: saved.slug },
+    });
+    revalidatePath("/blog");
+    revalidatePath(`/blog/${saved.slug}`);
+    flash("/admin/articles", "success", "مقاله ذخیره شد.");
+  } catch (error) {
+    console.error(error);
+    flash(id ? `/admin/articles/${id}` : "/admin/articles/new", "error", "ذخیره ناموفق بود؛ نامک تکراری است؟");
+  }
+}
+
+/* ————————————— صفحه‌های فرود ————————————— */
+
+export async function saveLandingAction(formData: FormData): Promise<void> {
+  const user = await guard("landing.manage");
+  const id = str(formData, "id");
+  const faqRaw = str(formData, "faq");
+  let faq: { question: string; answer: string }[] | null = null;
+  if (faqRaw) {
+    try {
+      const parsedFaq = JSON.parse(faqRaw);
+      if (!Array.isArray(parsedFaq)) throw new Error("faq");
+      faq = parsedFaq
+        .filter((item) => item && item.question && item.answer)
+        .map((item) => ({ question: String(item.question), answer: String(item.answer) }));
+    } catch {
+      flash(id ? `/admin/landing/${id}` : "/admin/landing/new", "error", "قالب FAQ معتبر نیست (JSON آرایه).");
+    }
+  }
+  const parsed = landingFormSchema.safeParse({
+    title: formData.get("title"),
+    slug: formData.get("slug"),
+    metaTitle: formData.get("metaTitle"),
+    metaDescription: formData.get("metaDescription"),
+    summary: formData.get("summary"),
+    contentMd: formData.get("contentMd"),
+    faq: faqRaw,
+    relatedCategorySlugs: formData.get("relatedCategorySlugs"),
+    relatedArticleSlugs: formData.get("relatedArticleSlugs"),
+    cluster: formData.get("cluster"),
+    isActive: bool(formData, "isActive"),
+    sortOrder: formData.get("sortOrder") || 0,
+  });
+  if (!parsed.success) {
+    flash(id ? `/admin/landing/${id}` : "/admin/landing/new", "error", Object.values(fieldErrors(parsed.error))[0]);
+  }
+  const data = parsed.data;
+  try {
+    const saved = id
+      ? await prisma.landingPage.update({
+          where: { id },
+          data: {
+            ...data,
+            faq: faq ? (faq as Prisma.InputJsonValue) : undefined,
+            relatedCategorySlugs: parseCsv(data.relatedCategorySlugs),
+            relatedArticleSlugs: parseCsv(data.relatedArticleSlugs),
+          },
+        })
+      : await prisma.landingPage.create({
+          data: {
+            ...data,
+            faq: faq ? (faq as Prisma.InputJsonValue) : undefined,
+            relatedCategorySlugs: parseCsv(data.relatedCategorySlugs),
+            relatedArticleSlugs: parseCsv(data.relatedArticleSlugs),
+          },
+        });
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: id ? "landing.update" : "landing.create",
+      entity: "LandingPage",
+      entityId: saved.id,
+      meta: { slug: saved.slug },
+    });
+    revalidatePath(`/${saved.slug}`);
+    flash("/admin/landing", "success", "صفحهٔ فرود ذخیره شد.");
+  } catch {
+    flash(id ? `/admin/landing/${id}` : "/admin/landing/new", "error", "ذخیره ناموفق بود؛ نامک تکراری است؟");
+  }
+}
+
+/* ————————————— صفحهٔ اصلی ————————————— */
+
+export async function saveHomeSectionAction(formData: FormData): Promise<void> {
+  const user = await guard("homepage.manage");
+  const key = str(formData, "key");
+  const dataRaw = str(formData, "data");
+  let data: Prisma.InputJsonValue | undefined;
+  if (dataRaw) {
+    try {
+      data = JSON.parse(dataRaw) as Prisma.InputJsonValue;
+    } catch {
+      flash("/admin/homepage", "error", `JSON بخش «${key}» معتبر نیست.`);
+    }
+  }
+  await prisma.homeSection.upsert({
+    where: { key },
+    create: {
+      key,
+      title: str(formData, "title") || null,
+      subtitle: str(formData, "subtitle") || null,
+      body: str(formData, "body") || null,
+      data,
+      isActive: bool(formData, "isActive"),
+    },
+    update: {
+      title: str(formData, "title") || null,
+      subtitle: str(formData, "subtitle") || null,
+      body: str(formData, "body") || null,
+      data,
+      isActive: bool(formData, "isActive"),
+    },
+  });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "home.section_update",
+    entity: "HomeSection",
+    entityId: key,
+  });
+  revalidatePath("/");
+  flash("/admin/homepage", "success", "بخش صفحهٔ اصلی ذخیره شد.");
+}
+
+/* ————————————— منو ————————————— */
+
+export async function saveNavigationAction(formData: FormData): Promise<void> {
+  const user = await guard("navigation.manage");
+  const id = str(formData, "id");
+  const parsed = navigationFormSchema.safeParse({
+    label: formData.get("label"),
+    href: formData.get("href"),
+    location: formData.get("location") || "HEADER",
+    parentId: formData.get("parentId"),
+    sortOrder: formData.get("sortOrder") || 0,
+    isActive: bool(formData, "isActive"),
+    openInNewTab: bool(formData, "openInNewTab"),
+  });
+  if (!parsed.success) flash("/admin/navigation", "error", Object.values(fieldErrors(parsed.error))[0]);
+  const data = parsed.data;
+  const payload = { ...data, parentId: data.parentId ?? null };
+  const saved = id
+    ? await prisma.navigationItem.update({ where: { id }, data: payload })
+    : await prisma.navigationItem.create({ data: payload });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: id ? "navigation.update" : "navigation.create",
+    entity: "NavigationItem",
+    entityId: saved.id,
+  });
+  revalidatePath("/");
+  flash("/admin/navigation", "success", "آیتم منو ذخیره شد.");
+}
+
+export async function deleteNavigationAction(formData: FormData): Promise<void> {
+  const user = await guard("navigation.manage");
+  const id = str(formData, "id");
+  await prisma.navigationItem.delete({ where: { id } }).catch(() => null);
+  await logAudit({ userId: user.id, actorEmail: user.email, action: "navigation.delete", entity: "NavigationItem", entityId: id });
+  revalidatePath("/");
+  flash("/admin/navigation", "success", "آیتم منو حذف شد.");
+}
+
+/* ————————————— ریدایرکت ————————————— */
+
+export async function saveRedirectAction(formData: FormData): Promise<void> {
+  const user = await guard("redirects.manage");
+  const id = str(formData, "id");
+  const parsed = redirectFormSchema.safeParse({
+    fromPath: formData.get("fromPath"),
+    toPath: formData.get("toPath"),
+    statusCode: formData.get("statusCode") || 301,
+    note: formData.get("note"),
+    isActive: bool(formData, "isActive"),
+  });
+  if (!parsed.success) flash("/admin/redirects", "error", Object.values(fieldErrors(parsed.error))[0]);
+  const data = parsed.data;
+  try {
+    const saved = id
+      ? await prisma.redirect.update({ where: { id }, data })
+      : await prisma.redirect.create({ data });
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: id ? "redirect.update" : "redirect.create",
+      entity: "Redirect",
+      entityId: saved.id,
+      meta: { from: data.fromPath, to: data.toPath, status: data.statusCode },
+    });
+    flash("/admin/redirects", "success", "ریدایرکت ذخیره شد.");
+  } catch {
+    flash("/admin/redirects", "error", "ذخیره ناموفق بود؛ مسیر مبدأ تکراری است؟");
+  }
+}
+
+export async function deleteRedirectAction(formData: FormData): Promise<void> {
+  const user = await guard("redirects.manage");
+  const id = str(formData, "id");
+  await prisma.redirect.delete({ where: { id } }).catch(() => null);
+  await logAudit({ userId: user.id, actorEmail: user.email, action: "redirect.delete", entity: "Redirect", entityId: id });
+  flash("/admin/redirects", "success", "ریدایرکت حذف شد.");
+}
+
+/* ————————————— تنظیمات ————————————— */
+
+export async function saveSettingsAction(formData: FormData): Promise<void> {
+  const user = await guard("settings.manage");
+  const parsed = settingsFormSchema.safeParse({
+    brandName: formData.get("brandName"),
+    brandLatin: formData.get("brandLatin") || "Ahan Agrin",
+    slogan: formData.get("slogan"),
+    managerName: formData.get("managerName"),
+    phone: formData.get("phone"),
+    mobile: formData.get("mobile"),
+    whatsapp: formData.get("whatsapp"),
+    landline: formData.get("landline"),
+    email: formData.get("email"),
+    officeAddress: formData.get("officeAddress"),
+    officePostalCode: formData.get("officePostalCode"),
+    officeHours: formData.get("officeHours"),
+    officeMapUrl: formData.get("officeMapUrl"),
+    warehouseAddress: formData.get("warehouseAddress"),
+    warehouseMapUrl: formData.get("warehouseMapUrl"),
+    warehouseNote: formData.get("warehouseNote"),
+    salesCoverage: formData.get("salesCoverage"),
+    deliveryNote: formData.get("deliveryNote"),
+    currency: formData.get("currency") || "TOMAN",
+    logoUrl: formData.get("logoUrl"),
+    aboutShort: formData.get("aboutShort"),
+    priceDisclaimer: formData.get("priceDisclaimer"),
+    pricesEnabled: bool(formData, "pricesEnabled"),
+    priceStaleHours: formData.get("priceStaleHours") || 48,
+    emailNotificationsEnabled: bool(formData, "emailNotificationsEnabled"),
+    notificationEmail: formData.get("notificationEmail"),
+    smsNotificationsEnabled: bool(formData, "smsNotificationsEnabled"),
+    analyticsEnabled: bool(formData, "analyticsEnabled"),
+    gaMeasurementId: formData.get("gaMeasurementId"),
+    gtmContainerId: formData.get("gtmContainerId"),
+    searchConsoleVerification: formData.get("searchConsoleVerification"),
+    whatsappMessageTemplate: formData.get("whatsappMessageTemplate"),
+  });
+  if (!parsed.success) flash("/admin/settings", "error", Object.values(fieldErrors(parsed.error))[0]);
+  const data = parsed.data;
+  await prisma.siteSetting.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton", ...data },
+    update: data,
+  });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "settings.update",
+    entity: "SiteSetting",
+    entityId: "singleton",
+    meta: { pricesEnabled: data.pricesEnabled, analyticsEnabled: data.analyticsEnabled },
+  });
+  revalidatePath("/", "layout");
+  flash("/admin/settings", "success", "تنظیمات ذخیره شد.");
+}
+
+/* ————————————— کاربران ————————————— */
+
+export async function saveUserAction(formData: FormData): Promise<void> {
+  const user = await guard("users.manage");
+  const id = str(formData, "id");
+  const parsed = userFormSchema.safeParse({
+    name: formData.get("name"),
+    email: formData.get("email"),
+    phone: formData.get("phone"),
+    role: formData.get("role"),
+    isActive: bool(formData, "isActive"),
+    password: formData.get("password"),
+  });
+  if (!parsed.success) flash("/admin/users", "error", Object.values(fieldErrors(parsed.error))[0]);
+  const data = parsed.data;
+
+  if (id === user.id && (!data.isActive || data.role !== "SUPER_ADMIN")) {
+    flash("/admin/users", "error", "نمی‌توانید دسترسی مدیر ارشد خودتان را حذف کنید.");
+  }
+  if (data.password) {
+    const issues = passwordIssues(data.password);
+    if (issues.length) flash("/admin/users", "error", issues[0]);
+  }
+  try {
+    if (id) {
+      await prisma.user.update({
+        where: { id },
+        data: {
+          name: data.name,
+          email: data.email,
+          phone: data.phone ?? null,
+          role: data.role,
+          isActive: data.isActive,
+          ...(data.password ? { passwordHash: await hashPassword(data.password) } : {}),
+        },
+      });
+      if (data.password) {
+        await prisma.session.deleteMany({ where: { userId: id } });
+      }
+    } else {
+      if (!data.password) flash("/admin/users", "error", "برای کاربر جدید گذرواژه الزامی است.");
+      await prisma.user.create({
+        data: {
+          name: data.name,
+          email: data.email,
+          phone: data.phone ?? null,
+          role: data.role,
+          isActive: data.isActive,
+          passwordHash: await hashPassword(data.password as string),
+        },
+      });
+    }
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: id ? "user.update" : "user.create",
+      entity: "User",
+      entityId: id || data.email,
+      meta: { role: data.role, isActive: data.isActive },
+    });
+    flash("/admin/users", "success", "کاربر ذخیره شد.");
+  } catch {
+    flash("/admin/users", "error", "ذخیره ناموفق بود؛ ایمیل تکراری است؟");
+  }
+}
+
+/* ————————————— رسانه ————————————— */
+
+const MEDIA_TYPES: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/avif": ".avif",
+};
+
+export async function uploadMediaAction(formData: FormData): Promise<void> {
+  const user = await requirePermission("media.manage");
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    flash("/admin/media", "error", "فایلی انتخاب نشده است.");
+  }
+  if (file.size > ALLOWED_UPLOAD_BYTES) {
+    flash("/admin/media", "error", "حجم فایل باید کمتر از ۵ مگابایت باشد.");
+  }
+  if (!MEDIA_TYPES[file.type] || !ALLOWED_UPLOAD_TYPES.includes(file.type as (typeof ALLOWED_UPLOAD_TYPES)[number])) {
+    flash("/admin/media", "error", "فرمت مجاز: JPG، PNG، WebP یا AVIF.");
+  }
+  const dir = path.join(process.cwd(), "public", "media");
+  await mkdir(dir, { recursive: true });
+  const filename = `${randomUUID()}${MEDIA_TYPES[file.type]}`;
+  await writeFile(path.join(dir, filename), Buffer.from(await file.arrayBuffer()), { flag: "wx" });
+  const url = `/media/${filename}`;
+  await prisma.mediaAsset.create({
+    data: {
+      url,
+      filename: filename,
+      mimeType: file.type,
+      sizeBytes: file.size,
+      alt: str(formData, "alt") || null,
+      uploadedById: user.id,
+    },
+  });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "media.upload",
+    entity: "MediaAsset",
+    entityId: url,
+    meta: { size: file.size, type: file.type },
+  });
+  flash("/admin/media", "success", `فایل بارگذاری شد: ${url}`);
+}
+
+export async function deleteMediaAction(formData: FormData): Promise<void> {
+  const user = await guard("media.manage");
+  const id = str(formData, "id");
+  const asset = await prisma.mediaAsset.findUnique({ where: { id } });
+  if (!asset) flash("/admin/media", "error", "فایل یافت نشد.");
+  await prisma.mediaAsset.delete({ where: { id } }).catch(() => null);
+  if (asset.url.startsWith("/media/")) {
+    await unlink(path.join(process.cwd(), "public", asset.url)).catch(() => null);
+  }
+  await logAudit({ userId: user.id, actorEmail: user.email, action: "media.delete", entity: "MediaAsset", entityId: asset.url });
+  flash("/admin/media", "success", "فایل حذف شد.");
+}
+
+/* ————————————— سئو و تحلیل ————————————— */
+
+export async function saveSeoAction(formData: FormData): Promise<void> {
+  const user = await guard("seo.manage");
+  const optional = (key: string) => str(formData, key) || null;
+  const gaMeasurementId = optional("gaMeasurementId");
+  const gtmContainerId = optional("gtmContainerId");
+  if (gaMeasurementId && !/^G-[A-Z0-9]{4,20}$/i.test(gaMeasurementId)) {
+    flash("/admin/seo", "error", "شناسهٔ GA4 باید با G- شروع شود.");
+  }
+  if (gtmContainerId && !/^GTM-[A-Z0-9]{4,20}$/i.test(gtmContainerId)) {
+    flash("/admin/seo", "error", "شناسهٔ Tag Manager باید با GTM- شروع شود.");
+  }
+
+  await prisma.siteSetting.upsert({
+    where: { id: "singleton" },
+    create: {
+      id: "singleton",
+      analyticsEnabled: bool(formData, "analyticsEnabled"),
+      gaMeasurementId,
+      gtmContainerId,
+      searchConsoleVerification: optional("searchConsoleVerification"),
+      priceDisclaimer: optional("priceDisclaimer"),
+    },
+    update: {
+      analyticsEnabled: bool(formData, "analyticsEnabled"),
+      gaMeasurementId,
+      gtmContainerId,
+      searchConsoleVerification: optional("searchConsoleVerification"),
+      priceDisclaimer: optional("priceDisclaimer"),
+    },
+  });
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "seo.update",
+    entity: "SiteSetting",
+    entityId: "singleton",
+    meta: { analyticsEnabled: bool(formData, "analyticsEnabled") },
+  });
+  revalidatePath("/", "layout");
+  flash("/admin/seo", "success", "تنظیمات سئو و تحلیل ذخیره شد.");
+}

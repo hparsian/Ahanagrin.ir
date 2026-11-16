@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PageHero } from "@/components/site/PageHero";
+import { InquiryForm } from "@/components/site/InquiryForm";
+import { getCategories, getProductBySlug } from "@/lib/catalog";
+import { getSettings } from "@/lib/settings";
+import { buildMetadata } from "@/lib/seo";
+import { PUBLIC_ROUTES } from "@/lib/constants";
+import { formatJalali, telHref } from "@/lib/format";
+import { whatsappLink } from "@/lib/settings";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildMetadata({
+  title: "درخواست استعلام قیمت آهن آلات",
+  description:
+    "فرم استعلام قیمت آهن آگرین: مشخصات مقطع، ضخامت، مقدار و مقصد تحویل را ثبت کنید تا قیمت و شرایط تأمین برای همان سفارش اعلام شود.",
+  path: "/quote",
+});
+
+export default async function QuotePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ product?: string; category?: string }>;
+}) {
+  const params = await searchParams;
+  const [categories, settings] = await Promise.all([getCategories(), getSettings()]);
+  const product = params.product ? await getProductBySlug(params.product) : null;
+  const category = params.category ? categories.find((item) => item.slug === params.category) : null;
+  const wa = whatsappLink(settings);
+  const phone = settings.phone ?? settings.mobile;
+
+  return (
+    <>
+      <PageHero
+        eyebrow="استعلام"
+        title="درخواست استعلام قیمت"
+        description="قیمت آهن آلات به تاریخ استعلام، مقدار، کارخانه و مقصد تحویل وابسته است. فرم زیر را تکمیل کنید تا واحد فروش قیمت و شرایط تأمین را برای همان سفارش اعلام کند."
+        breadcrumbs={[
+          { name: "صفحهٔ اصلی", href: "/" },
+          { name: "استعلام قیمت", href: "/quote" },
+        ]}
+      />
+
+      <div className="container-page grid gap-8 py-10 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <InquiryForm
+            type="QUOTE"
+            categories={categories.map((item) => ({ id: item.id, name: item.name }))}
+            defaultCategoryId={category?.id}
+            defaultProductId={product?.id}
+            defaultProductName={product?.name}
+            sourcePath={`/quote${params.product ? `?product=${params.product}` : ""}`}
+          />
+          {product ? (
+            <p className="mt-3 rounded-xl border border-steel-200 bg-white p-4 text-xs text-steel-600">
+              محصول انتخاب‌شده: <strong className="font-medium text-ink-900">{product.name}</strong> —{" "}
+              <Link href={`/products/${product.slug}`} className="link-underline">
+                مشاهدهٔ مشخصات
+              </Link>
+            </p>
+          ) : null}
+        </div>
+
+        <aside className="lg:col-span-5">
+          <div className="space-y-4">
+            <div className="surface p-5">
+              <h2 className="text-sm font-semibold text-ink-900">چه اطلاعاتی کمک می‌کند؟</h2>
+              <ul className="mt-3 space-y-2 text-xs leading-6 text-steel-600">
+                <li>• نوع مقطع (قوطی، ورق، تیرآهن، میلگرد و …)</li>
+                <li>• ابعاد، ضخامت و طول شاخه</li>
+                <li>• مقدار و واحد سفارش (شاخه، کیلوگرم، تن، برگ)</li>
+                <li>• استاندارد یا کارخانهٔ مورد نظر</li>
+                <li>• شهر و مقصد تحویل</li>
+                <li>• زمان مورد نیاز تحویل</li>
+              </ul>
+            </div>
+
+            <div className="rounded-2xl bg-ink-950 p-5 text-white">
+              <p className="text-sm font-semibold">ارتباط مستقیم</p>
+              {phone ? (
+                <a href={telHref(phone)} dir="ltr" className="mt-2 block text-sm text-steel-200 hover:text-white">
+                  {phone}
+                </a>
+              ) : (
+                <p className="mt-2 text-xs leading-6 text-steel-400">
+                  شمارهٔ تماس در پنل مدیریت ثبت نشده است؛ از فرم استعلام استفاده کنید.
+                </p>
+              )}
+              {wa ? (
+                <a
+                  href={wa}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-block rounded-lg border border-white/20 px-3 py-2 text-xs"
+                >
+                  ارسال مشخصات در واتس‌اپ
+                </a>
+              ) : null}
+              <p className="mt-4 border-t border-white/10 pt-3 text-2xs leading-6 text-steel-400">
+                پاسخ‌گویی در ساعات کاری دفتر فروش انجام می‌شود. هر درخواست با کد پیگیری یکتا ثبت می‌شود.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-2xs leading-6 text-amber-900">
+              این فرم، درخواست قیمت است؛ نه سفارش تأییدشده. تا زمانی که واحد فروش قیمت و موجودی را تأیید نکند،
+              هیچ تعهدی برای تأمین کالا ایجاد نمی‌شود. تاریخ امروز: {formatJalali(new Date())}
+            </div>
+
+            <div className="surface p-5 text-xs leading-6 text-steel-600">
+              <p className="font-semibold text-ink-900">درخواست پیش‌فاکتور دارید؟</p>
+              <p className="mt-2">
+                اگر برای واحد حسابداری یا مناقصه به پیش‌فاکتور نیاز دارید، از{" "}
+                <Link href={PUBLIC_ROUTES.preInvoice} className="link-underline">
+                  فرم درخواست پیش‌فاکتور
+                </Link>{" "}
+                استفاده کنید.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}

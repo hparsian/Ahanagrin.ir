@@ -1,0 +1,42 @@
+import { prisma } from "@/lib/db";
+
+export type RateLimitResult = { allowed: boolean; remaining: number; retryAfterSeconds: number };
+
+/**
+ * محدودسازی نرخ مبتنی بر پایگاه داده با پنجرهٔ ثابت.
+ * کلیدها عمومی هستند (هش IP یا شمارهٔ تلفن) و داده حساسی ذخیره نمی‌شود.
+ */
+export async function consumeRateLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<RateLimitResult> {
+  const bucketMs = Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000;
+  const windowStart = new Date(bucketMs);
+  const compactKey = `${key}:${bucketMs/1000}`.slice(0, 190);
+
+  const record = await prisma.rateLimit.upsert({
+    where: { key: compactKey },
+    create: { key: compactKey, count: 1, windowStart },
+    update: { count: { increment: 1 } },
+    select: { count: true },
+  });
+
+  // پاک‌سازی سبک رکوردهای کهنه
+  if (Math.random() < 0.05) {
+    await prisma.rateLimit
+      .deleteMany({ where: { windowStart: { lt: new Date(Date.now() - 24 * 3600 * 1000) } } })
+      .catch(() => undefined);
+  }
+
+  const retryAfterSeconds = Math.max(
+    1,
+    Math.ceil((bucketMs + windowSeconds * 1000 - Date.now()) / 1000),
+  );
+
+  return {
+    allowed: record.count <= limit,
+    remaining: Math.max(0, limit - record.count),
+    retryAfterSeconds,
+  };
+}

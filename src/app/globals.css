@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --brand: #e85d1f;
+    --ink: #14171a;
+    --steel-line: #e4e7ea;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-white text-ink-900 antialiased;
+    font-feature-settings: "ss01", "ss02";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    @apply font-bold text-ink-950;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: #fbd9c5;
+    color: #0d0f11;
+  }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-content px-4 sm:px-6 lg:px-8;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-xs font-medium tracking-wide text-steel-500;
+  }
+
+  .eyebrow::before {
+    content: "";
+    @apply inline-block h-[2px] w-6 bg-ember-500;
+  }
+
+  .surface {
+    @apply rounded-2xl border border-steel-200/80 bg-white shadow-card;
+  }
+
+  .link-underline {
+    @apply underline decoration-steel-300 decoration-1 underline-offset-4 transition-colors hover:decoration-ember-500;
+  }
+
+  .blueprint {
+    background-image:
+      linear-gradient(to left, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  .blueprint-light {
+    background-image:
+      linear-gradient(to left, rgba(20, 23, 26, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(20, 23, 26, 0.05) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .skip-link {
+    @apply absolute start-4 top-2 z-[100] -translate-y-20 rounded-lg bg-ink-950 px-4 py-2 text-sm text-white transition-transform focus:translate-y-0;
+  }
+
+  /* متن مقاله — بدون وابستگی به پلاگین تایپوگرافی */
+  .prose-fa {
+    @apply text-[0.975rem] leading-8 text-steel-700;
+  }
+  .prose-fa > * + * {
+    @apply mt-4;
+  }
+  .prose-fa h2 {
+    @apply mt-10 text-xl font-bold text-ink-950 sm:text-2xl;
+  }
+  .prose-fa h3 {
+    @apply mt-8 text-lg font-semibold text-ink-950;
+  }
+  .prose-fa p {
+    @apply leading-8;
+  }
+  .prose-fa a {
+    @apply font-medium text-ember-700 underline decoration-ember-300 underline-offset-4 hover:decoration-ember-600;
+  }
+  .prose-fa ul {
+    @apply list-disc space-y-2 ps-6 marker:text-ember-500;
+  }
+  .prose-fa ol {
+    @apply list-decimal space-y-2 ps-6 marker:text-steel-400;
+  }
+  .prose-fa strong {
+    @apply font-semibold text-ink-900;
+  }
+  .prose-fa blockquote {
+    @apply border-s-2 border-ember-400 bg-steel-50 px-4 py-3 text-sm text-steel-600;
+  }
+  .prose-fa table {
+    @apply w-full border-collapse overflow-hidden text-sm;
+  }
+  .prose-fa th {
+    @apply border border-steel-200 bg-steel-50 px-3 py-2 text-start font-semibold text-ink-900;
+  }
+  .prose-fa td {
+    @apply border border-steel-200 px-3 py-2;
+  }
+  .prose-fa hr {
+    @apply my-8 border-steel-200;
+  }
+  .prose-fa code {
+    @apply rounded bg-steel-100 px-1.5 py-0.5 font-mono text-[0.85em] text-ink-900;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
