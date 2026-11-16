@@ -5,7 +5,6 @@ import Link from "next/link";
 import { saveProductAction } from "@/app/actions/admin";
 import { SubmitButton } from "@/components/admin/ui";
 import { Card, Checkbox, Field, Select, Textarea } from "@/components/admin/form";
-import { UNITS } from "@/lib/constants";
 
 type SpecField = {
   key: string;
@@ -40,6 +39,7 @@ export type ProductFormValues = {
   priceAmount?: string | null;
   priceUnit?: string | null;
   priceSource?: string | null;
+  priceExpiresHours?: number | null;
   pricePublished?: boolean;
   seoTitle?: string | null;
   seoDescription?: string | null;
@@ -218,6 +218,9 @@ export function ProductForm({
               <Field label="ترتیب نمایش" name="sortOrder" type="number" defaultValue={product.sortOrder ?? 0} dir="ltr" />
               <Checkbox label="نمایش در محصولات منتخب" name="featured" defaultChecked={product.featured} />
               <Checkbox label="فعال (نمایش در سایت)" name="isActive" defaultChecked={product.isActive ?? true} />
+              <p className="rounded-lg bg-steel-50 px-3 py-2 text-[0.65rem] leading-5 text-steel-600">
+                محصول فعال باید حداقل یک مشخصهٔ فنی یا تنوع و توضیحات کامل داشته باشد؛ در غیر این‌صورت سیستم از انتشار آن جلوگیری می‌کند.
+              </p>
             </div>
           </Card>
 
@@ -243,11 +246,21 @@ export function ProductForm({
                   <Field label="مبلغ قیمت (عدد صحیح)" name="priceAmount" defaultValue={product.priceAmount} dir="ltr" />
                   <Field label="واحد قیمت" name="priceUnit" defaultValue={product.priceUnit} placeholder="تومان / کیلوگرم" />
                   <Field label="منبع قیمت" name="priceSource" defaultValue={product.priceSource} placeholder="بازار آهن شادآباد — تماس تلفنی" />
+                  <Field
+                    label="مدت اعتبار قیمت (ساعت)"
+                    name="priceExpiresHours"
+                    type="number"
+                    min={1}
+                    max={720}
+                    defaultValue={product.priceExpiresHours ?? 24}
+                    dir="ltr"
+                    hint="پس از پایان این زمان، قیمت به‌طور خودکار به استعلامی برمی‌گردد."
+                  />
                   <Checkbox
                     label="انتشار قیمت در سایت"
                     name="pricePublished"
                     defaultChecked={product.pricePublished}
-                    hint="قیمت منتشرشده با تاریخ به‌روزرسانی نمایش داده می‌شود و در صورت کهنه‌شدن علامت می‌خورد."
+                    hint="قیمت منتشرشده با تاریخ به‌روزرسانی و انقضا نمایش داده می‌شود."
                   />
                 </>
               ) : (

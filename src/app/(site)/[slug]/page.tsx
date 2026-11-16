@@ -10,11 +10,12 @@ import { ProfileVisual } from "@/components/site/ProfileVisual";
 import { getLandingBySlug } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getPublishedArticles } from "@/lib/content";
-import { buildMetadata, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo";
+import { buildMetadata, breadcrumbJsonLd, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { paramToSlug } from "@/lib/slug";
+import { ChevronIcon } from "@/components/ui/Icons";
 
 export const dynamic = "force-dynamic";
 
@@ -83,18 +84,21 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <article className="lg:col-span-8">
-          <Prose content={page.contentMd} />
+          <div className="surface p-6 sm:p-8">
+            <Prose content={page.contentMd} />
+          </div>
 
           {faqs.length ? (
             <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="faq-heading">
               <h2 id="faq-heading" className="text-lg">
                 پرسش‌های متداول
               </h2>
-              <div className="mt-4 divide-y divide-steel-100">
+              <div className="mt-4 divide-y divide-steel-100 rounded-2xl border border-steel-200 bg-white px-5">
                 {faqs.map((faq) => (
                   <details key={faq.question} className="group py-4">
-                    <summary className="cursor-pointer list-none text-sm font-medium text-ink-900">
-                      {faq.question}
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ink-900 marker:hidden [&::-webkit-details-marker]:hidden">
+                      <span>{faq.question}</span>
+                      <ChevronIcon className="h-4 w-4 shrink-0 text-steel-400 transition-transform group-open:-rotate-90" />
                     </summary>
                     <p className="mt-2 text-xs leading-7 text-steel-600">{faq.answer}</p>
                   </details>
@@ -213,6 +217,14 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       </section>
 
       <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd
+        data={guideArticleJsonLd({
+          title: page.title,
+          description: page.metaDescription,
+          path: `/${page.slug}`,
+          updatedAt: page.updatedAt,
+        })}
+      />
       {faqs.length ? <JsonLd data={faqJsonLd(faqs)} /> : null}
     </>
   );

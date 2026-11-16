@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ProfileVisual } from "./ProfileVisual";
-import { Badge } from "@/components/ui/Field";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { AVAILABILITY_LABEL, AVAILABILITY_STYLE } from "@/lib/constants";
 import { displayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
@@ -29,7 +28,7 @@ export function CategoryCard({ category }: { category: CategoryCardData }) {
             className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
           />
         )}
-        <span className="absolute end-3 top-3 rounded-full bg-white/90 px-2 py-1 text-2xs text-steel-600 ring-1 ring-steel-200">
+        <span className="absolute end-3 top-3 rounded-lg bg-white/95 px-2.5 py-1 text-2xs font-medium text-ink-900 ring-1 ring-steel-200 tabular-nums">
           {formatNumber(category.productCount)} محصول
         </span>
       </div>
@@ -49,9 +48,15 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
   const settings = await getSettings();
   const price = displayPrice(product, settings);
   const href = `/products/${product.slug}`;
+  const metaParts = [
+    product.dimensions,
+    product.standard ? `استاندارد ${product.standard}` : null,
+    product.brand,
+    product.variantCount > 1 ? `${formatNumber(product.variantCount)} سایز` : null,
+  ].filter(Boolean);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-steel-200 bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-steel-300 hover:shadow-lift">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-steel-200/90 bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-steel-300 hover:shadow-lift">
       <Link href={href} className="relative block h-40 bg-gradient-to-b from-steel-50 to-steel-100/50" tabIndex={-1} aria-hidden="true">
         {product.image ? (
           <Image
@@ -72,12 +77,12 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
         <div className="flex items-center justify-between gap-2">
           <Link
             href={`/products/category/${product.category.slug}`}
-            className="text-2xs text-steel-500 hover:text-ember-700"
+            className="text-2xs font-medium text-steel-500 hover:text-ember-700"
           >
             {product.category.name}
           </Link>
           <span
-            className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs ring-1 ring-inset ${AVAILABILITY_STYLE[product.availability]}`}
+            className={`inline-flex items-center rounded-md px-2 py-0.5 text-2xs font-medium ring-1 ring-inset ${AVAILABILITY_STYLE[product.availability]}`}
           >
             {AVAILABILITY_LABEL[product.availability]}
           </span>
@@ -87,36 +92,34 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
             {product.name}
           </Link>
         </h3>
-        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-steel-500">
-          {product.dimensions ? <li>{product.dimensions}</li> : null}
-          {product.standard ? <li>استاندارد {product.standard}</li> : null}
-          {product.brand ? <li>{product.brand}</li> : null}
-        </ul>
+        {metaParts.length ? (
+          <p className="mt-2 text-2xs leading-5 text-steel-500 tabular-nums">{metaParts.join(" · ")}</p>
+        ) : null}
 
         <div className="mt-auto border-t border-steel-100 pt-3">
           {price.kind === "price" ? (
             <div>
-              <p className="text-sm font-semibold text-ink-950">{price.text}</p>
-              <p className="mt-0.5 text-2xs text-steel-400">
+              <p className="text-sm font-semibold text-ink-950 tabular-nums">{price.text}</p>
+              <p className="mt-0.5 text-2xs text-steel-500">
                 آخرین به‌روزرسانی: {price.updatedAt ? formatJalali(price.updatedAt) : "—"}
               </p>
             </div>
           ) : (
             <div>
-              <p className="text-xs font-medium text-steel-700">{price.text}</p>
-              {price.detail ? <p className="mt-0.5 text-2xs text-amber-600">{price.detail}</p> : null}
+              <p className="text-xs font-semibold text-ink-800">{price.text}</p>
+              {price.detail ? <p className="mt-0.5 text-2xs text-amber-700">{price.detail}</p> : null}
             </div>
           )}
           <div className="mt-3 flex items-center gap-2">
             <Link
               href={`/quote?product=${product.slug}`}
-              className="flex-1 rounded-lg bg-ember-600 px-3 py-2 text-center text-xs font-medium text-white transition-colors hover:bg-ember-700"
+              className="flex-1 rounded-lg bg-ember-500 px-3 py-2 text-center text-xs font-semibold text-ink-950 transition-colors hover:bg-ember-400"
             >
               استعلام قیمت
             </Link>
             <Link
               href={href}
-              className="rounded-lg border border-steel-300 px-3 py-2 text-center text-xs text-steel-700 transition-colors hover:border-ink-700"
+              className="rounded-lg border border-steel-300 px-3 py-2 text-center text-xs text-ink-800 transition-colors hover:border-ink-700"
             >
               جزئیات
             </Link>
@@ -162,8 +165,9 @@ export function ArticleCard({
         )}
       </Link>
       <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-center gap-2 text-2xs text-steel-400">
-          {article.cluster ? <Badge tone="steel">{article.cluster}</Badge> : null}
+        <div className="flex flex-wrap items-center gap-1.5 text-2xs text-steel-500">
+          {article.cluster ? <span className="font-medium text-ink-800">{article.cluster}</span> : null}
+          {article.cluster ? <span aria-hidden="true">·</span> : null}
           <span>{formatNumber(article.readMinutes)} دقیقه مطالعه</span>
           {article.publishedAt ? <span>· {formatJalali(article.publishedAt)}</span> : null}
         </div>

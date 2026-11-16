@@ -4,9 +4,10 @@
 
 @layer base {
   :root {
-    --brand: #e85d1f;
-    --ink: #14171a;
-    --steel-line: #e4e7ea;
+    --brand: #b69a70;
+    --ink: #172b3a;
+    --canvas: #f4f3f0;
+    --steel-line: #dcdad4;
   }
 
   html {
@@ -15,7 +16,7 @@
   }
 
   body {
-    @apply bg-white text-ink-900 antialiased;
+    @apply bg-[#F4F3F0] text-ink-900 antialiased;
     font-feature-settings: "ss01", "ss02";
     text-rendering: optimizeLegibility;
   }
@@ -39,8 +40,8 @@
   }
 
   ::selection {
-    background: #fbd9c5;
-    color: #0d0f11;
+    background: #e6d5b8;
+    color: #101f2b;
   }
 
   input[type="number"]::-webkit-outer-spin-button,
@@ -141,6 +142,9 @@
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;

@@ -9,7 +9,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { demoCategories, demoProducts } from "./seed-data/catalog";
+import { demoCategories, demoProducts, getDemoVariantsForProduct } from "./seed-data/catalog";
 import { demoLandings, demoArticles } from "./seed-data/content";
 
 const prisma = new PrismaClient();
@@ -129,8 +129,13 @@ async function seedCatalog() {
   console.log(`✓ ${demoCategories.length} گروه محصول با الگوی مشخصات`);
 
   let productCount = 0;
-  for (const product of demoProducts) {
-    const category = await prisma.category.findUnique({ where: { slug: product.categorySlug } });
+  let variantCount = 0;
+  for (let idx = 0; idx < demoProducts.length; idx += 1) {
+    const product = demoProducts[idx];
+    const category = await prisma.category.findUnique({
+      where: { slug: product.categorySlug },
+      include: { specFields: true },
+    });
     if (!category) continue;
     const data = {
       name: product.name,
@@ -157,14 +162,77 @@ async function seedCatalog() {
         product.seoDescription ??
         `${product.name} — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.`,
     };
-    await prisma.product.upsert({
+    const savedProduct = await prisma.product.upsert({
       where: { slug: product.slug },
       create: { ...data, slug: product.slug },
       update: data,
     });
     productCount += 1;
+
+    const variants = getDemoVariantsForProduct(product, idx);
+    for (let vIdx = 0; vIdx < variants.length; vIdx += 1) {
+      const v = variants[vIdx];
+      const savedVariant = await prisma.productVariant.upsert({
+        where: { sku: v.sku },
+        create: {
+          productId: savedProduct.id,
+          sku: v.sku,
+          displayTitle: v.displayTitle,
+          manufacturer: v.manufacturer ?? null,
+          standard: v.standard ?? null,
+          dimensions: v.dimensions ?? null,
+          thicknessMm: v.thicknessMm ?? null,
+          lengthMm: v.lengthMm ?? null,
+          widthMm: v.widthMm ?? null,
+          unitWeightKg: v.unitWeightKg ?? null,
+          unitOfSale: v.unitOfSale,
+          availability: "UNKNOWN",
+          priceMode: "QUOTE",
+          pricePublished: false,
+          isDefault: Boolean(v.isDefault),
+          isActive: true,
+          sortOrder: vIdx + 1,
+          specs: v.specs,
+        },
+        update: {
+          displayTitle: v.displayTitle,
+          manufacturer: v.manufacturer ?? null,
+          standard: v.standard ?? null,
+          dimensions: v.dimensions ?? null,
+          thicknessMm: v.thicknessMm ?? null,
+          lengthMm: v.lengthMm ?? null,
+          widthMm: v.widthMm ?? null,
+          unitOfSale: v.unitOfSale,
+          specs: v.specs,
+        },
+      });
+      variantCount += 1;
+
+      for (const field of category.specFields) {
+        const val = v.specs[field.key];
+        if (!val) continue;
+        await prisma.variantSpecValue.upsert({
+          where: { variantId_key: { variantId: savedVariant.id, key: field.key } },
+          create: {
+            variantId: savedVariant.id,
+            specFieldId: field.id,
+            key: field.key,
+            label: field.label,
+            value: String(val),
+            unit: field.unit ?? null,
+            sortOrder: field.sortOrder,
+          },
+          update: {
+            label: field.label,
+            value: String(val),
+            unit: field.unit ?? null,
+            sortOrder: field.sortOrder,
+          },
+        });
+      }
+    }
   }
-  console.log(`✓ ${productCount} محصول نمونه (بدون قیمت و بدون ادعای موجودی)`);
+  console.log(`✓ ${productCount} محصول و ${variantCount} تنوع نمونه (بدون قیمت و بدون ادعای موجودی)`);
 }
 
 async function seedContent() {

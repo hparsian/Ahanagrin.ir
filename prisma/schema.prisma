@@ -195,10 +195,11 @@ model SpecificationField {
   placeholder String?
   helpText   String?
   required   Boolean       @default(false)
-  sortOrder  Int           @default(0)
-  showInCard Boolean       @default(true)
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  sortOrder    Int                  @default(0)
+  showInCard   Boolean              @default(true)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  variantValues VariantSpecValue[]
 
   @@unique([categoryId, key])
   @@index([categoryId, sortOrder])
@@ -223,28 +224,83 @@ model Product {
   unitOfSale    String             @default("شاخه")
   availability  AvailabilityStatus @default(UNKNOWN)
   priceMode     PriceMode          @default(QUOTE)
-  priceAmount   Decimal?           @db.Decimal(14, 0)
-  priceUnit     String?
+  priceAmount    Decimal?           @db.Decimal(14, 0)
+  priceUnit      String?
   priceUpdatedAt DateTime?
-  priceSource   String?
-  pricePublished Boolean           @default(false)
-  specs         Json?
-  seoTitle      String?
+  priceExpiresAt DateTime?
+  priceSource    String?
+  pricePublished Boolean            @default(false)
+  specs          Json?
+  seoTitle       String?
   seoDescription String?
-  tags          String[]           @default([])
-  featured      Boolean            @default(false)
-  isActive      Boolean            @default(true)
-  sortOrder     Int                @default(0)
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  images        ProductImage[]
-  prices        PriceEntry[]
-  inquiries     Inquiry[]
-  related       Product[]          @relation("RelatedProducts")
-  relatedBy     Product[]          @relation("RelatedProducts")
+  tags           String[]           @default([])
+  featured       Boolean            @default(false)
+  isActive       Boolean            @default(true)
+  sortOrder      Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  images         ProductImage[]
+  variants       ProductVariant[]
+  prices         PriceEntry[]
+  inquiries      Inquiry[]
+  related        Product[]          @relation("RelatedProducts")
+  relatedBy      Product[]          @relation("RelatedProducts")
 
   @@index([categoryId, isActive])
   @@index([featured, isActive])
+}
+
+/// زیرمجموعه / تنوع فنی محصول (مثلاً ضخامت، طول شاخه یا کارخانهٔ متفاوت)
+model ProductVariant {
+  id             String             @id @default(cuid())
+  productId      String
+  product        Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku            String             @unique
+  displayTitle   String
+  manufacturer   String?
+  standard       String?
+  dimensions     String?
+  thicknessMm    Decimal?           @db.Decimal(8, 2)
+  lengthMm       Decimal?           @db.Decimal(10, 2)
+  widthMm        Decimal?           @db.Decimal(10, 2)
+  unitWeightKg   Decimal?           @db.Decimal(10, 3)
+  unitOfSale     String             @default("شاخه")
+  availability   AvailabilityStatus @default(UNKNOWN)
+  priceMode      PriceMode          @default(QUOTE)
+  priceAmount    Decimal?           @db.Decimal(14, 0)
+  priceUnit      String?
+  priceUpdatedAt DateTime?
+  priceExpiresAt DateTime?
+  priceSource    String?
+  pricePublished Boolean            @default(false)
+  isDefault      Boolean            @default(false)
+  isActive       Boolean            @default(true)
+  sortOrder      Int                @default(0)
+  specs          Json?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  specValues     VariantSpecValue[]
+  prices         PriceEntry[]
+  inquiries      Inquiry[]
+
+  @@index([productId, isActive, sortOrder])
+}
+
+/// مقادیر ساختاریافتهٔ مشخصات فنی برای هر تنوع محصول
+model VariantSpecValue {
+  id          String              @id @default(cuid())
+  variantId   String
+  variant     ProductVariant      @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  specFieldId String?
+  specField   SpecificationField? @relation(fields: [specFieldId], references: [id], onDelete: SetNull)
+  key         String
+  label       String
+  value       String
+  unit        String?
+  sortOrder   Int                 @default(0)
+
+  @@unique([variantId, key])
+  @@index([variantId, sortOrder])
 }
 
 model ProductImage {
@@ -259,22 +315,26 @@ model ProductImage {
   @@index([productId, sortOrder])
 }
 
-/// تاریخچهٔ قیمت روز؛ قیمت جاری محصول = آخرین رکورد منتشرشده
+/// تاریخچهٔ قیمت روز؛ قیمت جاری محصول = آخرین رکورد منتشرشده و منقضی‌نشده
 model PriceEntry {
-  id          String   @id @default(cuid())
+  id          String          @id @default(cuid())
   productId   String
-  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  amount      Decimal  @db.Decimal(14, 0)
+  product     Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId   String?
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  amount      Decimal         @db.Decimal(14, 0)
   unit        String
   source      String?
   note        String?
-  published   Boolean  @default(false)
-  effectiveAt DateTime @default(now())
-  createdAt   DateTime @default(now())
+  published   Boolean         @default(false)
+  effectiveAt DateTime        @default(now())
+  expiresAt   DateTime?
+  createdAt   DateTime        @default(now())
   createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([productId, published, effectiveAt])
+  @@index([variantId, published, effectiveAt])
   @@index([published, effectiveAt])
 }
 
@@ -305,14 +365,18 @@ model Inquiry {
   categoryId       String?
   category         Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   productId        String?
-  product          Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  product          Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId        String?
+  variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   productNameText  String?
   specsText        String?
+  specsSnapshot    Json?
+  priceSnapshot    Json?
   quantity         Int?
   unit             String?
   city             String?
   description      String?
-  preferredContact ContactMethod @default(PHONE)
+  preferredContact ContactMethod   @default(PHONE)
   attachmentPath   String?
   attachmentName   String?
   sourcePath       String?

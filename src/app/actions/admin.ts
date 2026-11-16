@@ -24,7 +24,9 @@ import {
   redirectFormSchema,
   settingsFormSchema,
   userFormSchema,
+  variantFormSchema,
 } from "@/lib/validation/schemas";
+import { buildVariantDisplayTitle, evaluateProductPublishReadiness } from "@/lib/quality";
 import { ALLOWED_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from "@/lib/constants";
 
 function flash(path: string, key: "success" | "error", message: string): never {
@@ -191,6 +193,7 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     priceAmount: formData.get("priceAmount"),
     priceUnit: formData.get("priceUnit"),
     priceSource: formData.get("priceSource"),
+    priceExpiresHours: formData.get("priceExpiresHours"),
     pricePublished: bool(formData, "pricePublished"),
     seoTitle: formData.get("seoTitle"),
     seoDescription: formData.get("seoDescription"),
@@ -222,6 +225,41 @@ export async function saveProductAction(formData: FormData): Promise<void> {
   const pricePublished = data.pricePublished && Boolean(priceAmount);
   const now = new Date();
 
+  const [variantsCount, settingsRow] = await Promise.all([
+    id ? prisma.productVariant.count({ where: { productId: id, isActive: true } }) : Promise.resolve(0),
+    prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { priceStaleHours: true } }).catch(() => null),
+  ]);
+
+  const readiness = evaluateProductPublishReadiness({
+    name: data.name,
+    slug: data.slug,
+    categoryId: data.categoryId,
+    description: data.description,
+    isActive: data.isActive,
+    dimensions: data.dimensions,
+    thicknessMm: data.thicknessMm,
+    lengthMm: data.lengthMm,
+    standard: data.standard,
+    unitWeightKg: data.unitWeightKg,
+    specs,
+    variantsCount,
+    priceMode: data.priceMode,
+    pricePublished,
+    priceAmount,
+    priceSource: data.priceSource,
+  });
+
+  if (data.isActive && !readiness.ready) {
+    flash(
+      id ? `/admin/products/${id}` : "/admin/products/new",
+      "error",
+      `امکان انتشار محصول با وضعیت فعال وجود ندارد: ${readiness.errors[0]}`,
+    );
+  }
+
+  const expiresHours = data.priceExpiresHours ?? settingsRow?.priceStaleHours ?? 24;
+  const priceExpiresAt = pricePublished ? new Date(now.getTime() + expiresHours * 3600 * 1000) : null;
+
   const payload = {
     name: data.name,
     slug: data.slug,
@@ -244,6 +282,7 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     priceSource: priceAmount ? (data.priceSource ?? null) : null,
     pricePublished,
     priceUpdatedAt: pricePublished ? now : null,
+    priceExpiresAt,
     seoTitle: data.seoTitle ?? null,
     seoDescription: data.seoDescription ?? null,
     featured: data.featured,
@@ -278,6 +317,7 @@ export async function saveProductAction(formData: FormData): Promise<void> {
           unit: data.priceUnit ?? data.unitOfSale,
           source: data.priceSource ?? "ثبت دستی در پنل",
           published: true,
+          expiresAt: priceExpiresAt,
           createdById: user.id,
         },
       });
@@ -289,12 +329,16 @@ export async function saveProductAction(formData: FormData): Promise<void> {
       action: id ? "product.update" : "product.create",
       entity: "Product",
       entityId: saved.id,
-      meta: { name: saved.name, publishedPrice: pricePublished },
+      meta: { name: saved.name, publishedPrice: pricePublished, warnings: readiness.warnings.length },
     });
     revalidatePath("/products");
     revalidatePath(`/products/${saved.slug}`);
     revalidatePath("/admin/products");
-    flash("/admin/products", "success", "محصول ذخیره شد.");
+    revalidatePath(`/admin/products/${saved.id}`);
+    const successMsg = readiness.warnings.length
+      ? `محصول ذخیره شد. توجه کنترل کیفیت: ${readiness.warnings[0]}`
+      : "محصول ذخیره شد.";
+    flash(`/admin/products/${saved.id}`, "success", successMsg);
   } catch (error) {
     console.error(error);
     flash(id ? `/admin/products/${id}` : "/admin/products/new", "error", "ذخیرهٔ محصول ناموفق بود؛ نامک تکراری است؟");
@@ -304,20 +348,203 @@ export async function saveProductAction(formData: FormData): Promise<void> {
 export async function toggleProductAction(formData: FormData): Promise<void> {
   const user = await guard("products.manage");
   const id = str(formData, "id");
-  const product = await prisma.product.findUnique({ where: { id } });
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: { _count: { select: { variants: { where: { isActive: true } } } } },
+  });
   if (!product) flash("/admin/products", "error", "محصول یافت نشد.");
-  await prisma.product.update({ where: { id }, data: { isActive: !product.isActive } });
+
+  const nextActive = !product.isActive;
+  if (nextActive) {
+    const readiness = evaluateProductPublishReadiness({
+      name: product.name,
+      slug: product.slug,
+      categoryId: product.categoryId,
+      description: product.description,
+      isActive: true,
+      dimensions: product.dimensions,
+      thicknessMm: product.thicknessMm?.toString(),
+      lengthMm: product.lengthMm?.toString(),
+      standard: product.standard,
+      unitWeightKg: product.unitWeightKg?.toString(),
+      specs: (product.specs ?? {}) as Record<string, string>,
+      variantsCount: product._count?.variants ?? 0,
+      priceMode: product.priceMode,
+      pricePublished: product.pricePublished,
+      priceAmount: product.priceAmount?.toString(),
+      priceSource: product.priceSource,
+    });
+    if (!readiness.ready) {
+      flash("/admin/products", "error", `فعال‌سازی ممکن نیست (${product.name}): ${readiness.errors[0]}`);
+    }
+  }
+
+  await prisma.product.update({ where: { id }, data: { isActive: nextActive } });
   await logAudit({
     userId: user.id,
     actorEmail: user.email,
     action: "product.toggle_active",
     entity: "Product",
     entityId: id,
-    meta: { isActive: !product.isActive },
+    meta: { isActive: nextActive },
   });
   revalidatePath("/admin/products");
   revalidatePath("/products");
   flash("/admin/products", "success", "وضعیت نمایش محصول تغییر کرد.");
+}
+
+/* ————————————— تنوع محصولات (Variants) ————————————— */
+
+export async function saveVariantAction(formData: FormData): Promise<void> {
+  const user = await guard("products.manage");
+  const id = str(formData, "id");
+  const productId = str(formData, "productId");
+  const backPath = `/admin/products/${productId}`;
+
+  const specs = Object.fromEntries(
+    Array.from(formData.entries())
+      .filter(([key]) => key.startsWith("vspec_"))
+      .map(([key, value]) => [key.replace("vspec_", ""), String(value).trim()])
+      .filter(([, value]) => value.length > 0),
+  );
+
+  const parsed = variantFormSchema.safeParse({
+    productId,
+    id: id || undefined,
+    sku: formData.get("sku"),
+    displayTitle: formData.get("displayTitle"),
+    manufacturer: formData.get("manufacturer"),
+    standard: formData.get("standard"),
+    dimensions: formData.get("dimensions"),
+    thicknessMm: formData.get("thicknessMm"),
+    lengthMm: formData.get("lengthMm"),
+    widthMm: formData.get("widthMm"),
+    unitWeightKg: formData.get("unitWeightKg"),
+    unitOfSale: formData.get("unitOfSale") || "شاخه",
+    availability: formData.get("availability") || "UNKNOWN",
+    isDefault: bool(formData, "isDefault"),
+    isActive: bool(formData, "isActive"),
+    sortOrder: formData.get("sortOrder") || 0,
+    specs,
+  });
+
+  if (!parsed.success) {
+    flash(backPath, "error", Object.values(fieldErrors(parsed.error))[0]);
+  }
+  const data = parsed.data;
+
+  const product = await prisma.product.findUnique({
+    where: { id: data.productId },
+    include: { category: { include: { specFields: { orderBy: { sortOrder: "asc" } } } } },
+  });
+  if (!product) {
+    flash("/admin/products", "error", "محصول یافت نشد.");
+  }
+
+  const displayTitle =
+    data.displayTitle && data.displayTitle.trim().length > 0
+      ? data.displayTitle.trim()
+      : buildVariantDisplayTitle({
+          productName: product.name,
+          dimensions: data.dimensions,
+          thicknessMm: data.thicknessMm,
+          lengthMm: data.lengthMm,
+          standard: data.standard,
+          manufacturer: data.manufacturer,
+          specs: data.specs,
+        });
+
+  try {
+    if (data.isDefault) {
+      await prisma.productVariant.updateMany({
+        where: { productId: data.productId, ...(data.id ? { id: { not: data.id } } : {}) },
+        data: { isDefault: false },
+      });
+    }
+
+    const payload = {
+      productId: data.productId,
+      sku: data.sku,
+      displayTitle,
+      manufacturer: data.manufacturer ?? null,
+      standard: data.standard ?? null,
+      dimensions: data.dimensions ?? null,
+      thicknessMm: data.thicknessMm ?? null,
+      lengthMm: data.lengthMm ?? null,
+      widthMm: data.widthMm ?? null,
+      unitWeightKg: data.unitWeightKg ?? null,
+      unitOfSale: data.unitOfSale,
+      availability: data.availability,
+      isDefault: data.isDefault,
+      isActive: data.isActive,
+      sortOrder: data.sortOrder,
+      specs: (data.specs ?? {}) as Prisma.InputJsonValue,
+    };
+
+    const saved = data.id
+      ? await prisma.productVariant.update({ where: { id: data.id }, data: payload })
+      : await prisma.productVariant.create({ data: payload });
+
+    await prisma.variantSpecValue.deleteMany({ where: { variantId: saved.id } });
+    for (const field of product.category.specFields) {
+      const value = data.specs?.[field.key];
+      if (!value) continue;
+      await prisma.variantSpecValue.create({
+        data: {
+          variantId: saved.id,
+          specFieldId: field.id,
+          key: field.key,
+          label: field.label,
+          value: String(value),
+          unit: field.unit ?? null,
+          sortOrder: field.sortOrder,
+        },
+      });
+    }
+
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: data.id ? "variant.update" : "variant.create",
+      entity: "ProductVariant",
+      entityId: saved.id,
+      meta: { productId: product.id, sku: saved.sku, displayTitle },
+    });
+
+    revalidatePath(`/products/${product.slug}`);
+    revalidatePath(backPath);
+    revalidatePath("/admin/prices");
+    flash(backPath, "success", `تنوع «${displayTitle}» ذخیره شد.`);
+  } catch (error) {
+    console.error(error);
+    flash(backPath, "error", "ذخیرهٔ تنوع ناموفق بود؛ کد SKU تکراری است؟");
+  }
+}
+
+export async function deleteVariantAction(formData: FormData): Promise<void> {
+  const user = await guard("products.manage");
+  const id = str(formData, "id");
+  const productId = str(formData, "productId");
+  const backPath = `/admin/products/${productId}`;
+
+  const variant = await prisma.productVariant.findUnique({ where: { id }, select: { id: true, sku: true } });
+  if (!variant) flash(backPath, "error", "تنوع یافت نشد.");
+
+  await prisma.variantSpecValue.deleteMany({ where: { variantId: id } }).catch(() => null);
+  await prisma.productVariant.delete({ where: { id } }).catch(() => null);
+
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "variant.delete",
+    entity: "ProductVariant",
+    entityId: id,
+    meta: { productId, sku: variant.sku },
+  });
+
+  revalidatePath(backPath);
+  revalidatePath("/products");
+  flash(backPath, "success", "تنوع حذف شد.");
 }
 
 /* ————————————— قیمت‌ها ————————————— */
@@ -326,9 +553,11 @@ export async function savePriceAction(formData: FormData): Promise<void> {
   const user = await guard("prices.manage");
   const parsed = priceFormSchema.safeParse({
     productId: formData.get("productId"),
+    variantId: formData.get("variantId"),
     amount: formData.get("amount"),
     unit: formData.get("unit"),
     source: formData.get("source"),
+    expiresHours: formData.get("expiresHours") || 24,
     note: formData.get("note"),
     published: bool(formData, "published"),
   });
@@ -339,45 +568,77 @@ export async function savePriceAction(formData: FormData): Promise<void> {
   const product = await prisma.product.findUnique({ where: { id: data.productId } });
   if (!product) flash("/admin/prices", "error", "محصول یافت نشد.");
 
+  const variant = data.variantId
+    ? await prisma.productVariant.findFirst({ where: { id: data.variantId, productId: data.productId } })
+    : null;
+  if (data.variantId && !variant) {
+    flash("/admin/prices", "error", "تنوع انتخاب‌شده متعلق به این محصول نیست.");
+  }
+
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + data.expiresHours * 3600 * 1000);
+
   try {
     await prisma.$transaction(async (tx) => {
       await tx.priceEntry.create({
         data: {
           productId: data.productId,
+          variantId: variant?.id ?? null,
           amount: data.amount,
           unit: data.unit,
           source: data.source,
           note: data.note ?? null,
           published: data.published,
+          expiresAt,
           createdById: user.id,
         },
       });
       if (data.published) {
-        await tx.product.update({
-          where: { id: data.productId },
-          data: {
-            priceMode: "FIXED",
-            priceAmount: data.amount,
-            priceUnit: data.unit,
-            priceSource: data.source,
-            pricePublished: true,
-            priceUpdatedAt: new Date(),
-          },
-        });
+        if (variant) {
+          await tx.productVariant.update({
+            where: { id: variant.id },
+            data: {
+              priceMode: "FIXED",
+              priceAmount: data.amount,
+              priceUnit: data.unit,
+              priceSource: data.source,
+              pricePublished: true,
+              priceUpdatedAt: now,
+              priceExpiresAt: expiresAt,
+            },
+          });
+        } else {
+          await tx.product.update({
+            where: { id: data.productId },
+            data: {
+              priceMode: "FIXED",
+              priceAmount: data.amount,
+              priceUnit: data.unit,
+              priceSource: data.source,
+              pricePublished: true,
+              priceUpdatedAt: now,
+              priceExpiresAt: expiresAt,
+            },
+          });
+        }
       }
     });
     await logAudit({
       userId: user.id,
       actorEmail: user.email,
       action: data.published ? "price.publish" : "price.create_draft",
-      entity: "Product",
-      entityId: data.productId,
-      meta: { amount: data.amount, unit: data.unit, source: data.source },
+      entity: variant ? "ProductVariant" : "Product",
+      entityId: variant ? variant.id : data.productId,
+      meta: { amount: data.amount, unit: data.unit, source: data.source, expiresAt: expiresAt.toISOString() },
     });
     revalidatePath("/prices");
     revalidatePath(`/products/${product.slug}`);
     revalidatePath("/admin/prices");
-    flash("/admin/prices", "success", data.published ? "قیمت ثبت و منتشر شد." : "قیمت به‌صورت پیش‌نویس ثبت شد.");
+    flash(
+      "/admin/prices",
+      "success",
+      data.published ? "قیمت با تاریخ انقضا ثبت و منتشر شد." : "قیمت به‌صورت پیش‌نویس ثبت شد.",
+    );
   } catch (error) {
     console.error(error);
     flash("/admin/prices", "error", "ثبت قیمت ناموفق بود.");
@@ -387,20 +648,28 @@ export async function savePriceAction(formData: FormData): Promise<void> {
 export async function unpublishPriceAction(formData: FormData): Promise<void> {
   const user = await guard("prices.manage");
   const productId = str(formData, "productId");
-  await prisma.product.update({
-    where: { id: productId },
-    data: { pricePublished: false, priceMode: "QUOTE", priceUpdatedAt: null },
-  });
+  const variantId = str(formData, "variantId");
+  if (variantId) {
+    await prisma.productVariant.update({
+      where: { id: variantId },
+      data: { pricePublished: false, priceMode: "QUOTE", priceUpdatedAt: null, priceExpiresAt: null },
+    });
+  } else {
+    await prisma.product.update({
+      where: { id: productId },
+      data: { pricePublished: false, priceMode: "QUOTE", priceUpdatedAt: null, priceExpiresAt: null },
+    });
+  }
   await logAudit({
     userId: user.id,
     actorEmail: user.email,
     action: "price.unpublish",
-    entity: "Product",
-    entityId: productId,
+    entity: variantId ? "ProductVariant" : "Product",
+    entityId: variantId || productId,
   });
   revalidatePath("/prices");
   revalidatePath("/admin/prices");
-  flash("/admin/prices", "success", "انتشار قیمت متوقف شد؛ محصول به حالت استعلامی بازگشت.");
+  flash("/admin/prices", "success", "انتشار قیمت متوقف شد؛ به حالت استعلامی بازگشت.");
 }
 
 /* ————————————— استعلام‌ها ————————————— */

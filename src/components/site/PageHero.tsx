@@ -17,7 +17,7 @@ export function PageHero({
 }) {
   const dark = variant === "dark";
   return (
-    <section className={`relative overflow-hidden border-b ${dark ? "border-white/10 bg-ink-950" : "border-steel-200 bg-steel-50/60"}`}>
+    <section className={`relative overflow-hidden border-b ${dark ? "border-white/10 bg-ink-950" : "border-steel-200 bg-white"}`}>
       {dark ? <div className="blueprint absolute inset-0 opacity-70" aria-hidden="true" /> : null}
       <div className="container-page relative py-9 sm:py-12">
         {breadcrumbs ? (

@@ -13,7 +13,6 @@ const staticPages: SitemapEntry[] = [
   { loc: "/warehouse", changefreq: "monthly", priority: 0.6 },
   { loc: "/quote", changefreq: "monthly", priority: 0.7 },
   { loc: "/pre-invoice", changefreq: "monthly", priority: 0.6 },
-  { loc: "/order-inquiry", changefreq: "monthly", priority: 0.4 },
   { loc: "/blog", changefreq: "weekly", priority: 0.7 },
   { loc: "/privacy", changefreq: "yearly", priority: 0.3 },
   { loc: "/terms", changefreq: "yearly", priority: 0.3 },

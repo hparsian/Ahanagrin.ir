@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, whatsappLink } from "@/lib/settings";
-import { buildMetadata } from "@/lib/seo";
+import { aboutPageJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
 import { telHref } from "@/lib/format";
 import { Icon } from "@/components/ui/Icons";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +96,7 @@ export default async function AboutPage() {
             </ol>
           </section>
 
-          <section className="mt-10 rounded-2xl border border-steel-200 bg-steel-50/60 p-5" aria-labelledby="honesty">
+          <section className="mt-10 rounded-2xl border border-steel-200 bg-white p-5" aria-labelledby="honesty">
             <h2 id="honesty" className="text-base">
               چه چیزهایی را ادعا نمی‌کنیم
             </h2>
@@ -113,10 +115,10 @@ export default async function AboutPage() {
             <ul className="mt-3 space-y-2">
               {categories.map((category) => (
                 <li key={category.id} className="flex items-center justify-between border-b border-steel-100 pb-2 text-xs last:border-0">
-                  <a href={`/products/category/${category.slug}`} className="text-steel-700 hover:text-ember-700">
+                  <Link href={`/products/category/${category.slug}`} className="text-steel-700 hover:text-ember-700">
                     {category.name}
-                  </a>
-                  <span className="text-2xs text-steel-400">{new Intl.NumberFormat("fa-IR").format(category.productCount)} محصول</span>
+                  </Link>
+                  <span className="text-2xs text-steel-400 tabular-nums">{new Intl.NumberFormat("fa-IR").format(category.productCount)} محصول</span>
                 </li>
               ))}
             </ul>
@@ -154,7 +156,7 @@ export default async function AboutPage() {
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl border border-steel-200 p-5 text-xs leading-7 text-steel-600">
+          <div className="mt-4 rounded-2xl border border-steel-200 bg-white p-5 text-xs leading-7 text-steel-600">
             <p className="font-semibold text-ink-900">اطلاعات تماس رسمی</p>
             <p className="mt-2">
               فقط شماره‌ها و نشانی‌های ثبت‌شده در همین سایت و پنل مدیریت معتبر است. اگر اطلاعات تماس در این صفحه
@@ -163,6 +165,18 @@ export default async function AboutPage() {
           </div>
         </aside>
       </div>
+
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "صفحهٔ اصلی", href: "/" },
+          { name: "دربارهٔ ما", href: "/about" },
+        ])}
+      />
+      <JsonLd
+        data={aboutPageJsonLd(
+          "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی با دفتر فروش در تهران صادقیه و انبار در بازار آهن شادآباد.",
+        )}
+      />
     </>
   );
 }

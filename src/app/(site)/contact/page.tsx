@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, whatsappLink } from "@/lib/settings";
-import { buildMetadata } from "@/lib/seo";
-import { PUBLIC_ROUTES } from "@/lib/constants";
+import { breadcrumbJsonLd, buildMetadata, contactPageJsonLd } from "@/lib/seo";
+import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
-import { CONTACT_METHOD_LABEL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -23,13 +23,10 @@ export default async function ContactPage() {
   const wa = whatsappLink(settings);
   const phone = settings.phone ?? settings.mobile;
   const categoryOptions = categories.map((category) => ({ id: category.id, name: category.name }));
-
-  const contactJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "ContactPage",
-    name: "تماس با آهن آگرین",
-    url: "https://ahanagrin.ir/contact",
-  };
+  const breadcrumbs = [
+    { name: "صفحهٔ اصلی", href: "/" },
+    { name: "تماس با ما", href: "/contact" },
+  ];
 
   return (
     <>
@@ -129,7 +126,7 @@ export default async function ContactPage() {
             ) : null}
           </div>
 
-          <div className="mt-4 rounded-2xl border border-steel-200 bg-steel-50/60 p-5">
+          <div className="mt-4 rounded-2xl border border-steel-200 bg-white p-5">
             <h2 className="text-sm font-semibold text-ink-900">روش‌های ارتباطی</h2>
             <ul className="mt-3 space-y-1.5 text-xs text-steel-600">
               {(Object.keys(CONTACT_METHOD_LABEL) as (keyof typeof CONTACT_METHOD_LABEL)[]).map((key) => (
@@ -138,9 +135,9 @@ export default async function ContactPage() {
             </ul>
             <p className="mt-3 text-2xs leading-6 text-steel-500">
               برای پیگیری سفارش، کد استعلام خود را آماده داشته باشید.{" "}
-              <a href={PUBLIC_ROUTES.orderInquiry} className="link-underline">
+              <Link href={PUBLIC_ROUTES.orderInquiry} className="link-underline">
                 صفحهٔ پیگیری سفارش
-              </a>
+              </Link>
             </p>
           </div>
         </div>
@@ -155,7 +152,12 @@ export default async function ContactPage() {
           />
         </div>
       </div>
-      <JsonLd data={contactJsonLd} />
+      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd
+        data={contactPageJsonLd(
+          "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. نشانی دفتر فروش در تهران صادقیه.",
+        )}
+      />
     </>
   );
 }

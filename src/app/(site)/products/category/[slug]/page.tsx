@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { AvailabilityStatus } from "@prisma/client";
 import { PageHero } from "@/components/site/PageHero";
 import { paramToSlug } from "@/lib/slug";
 import { ProductCard } from "@/components/site/Cards";
 import { Prose } from "@/components/ui/Prose";
 import { InquiryForm } from "@/components/site/InquiryForm";
-import { getCategories, getCategoryBySlug } from "@/lib/catalog";
+import { getCategories, getCategoryBySlug, getProducts, type ProductSort } from "@/lib/catalog";
+import { getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
-import { buildMetadata, breadcrumbJsonLd } from "@/lib/seo";
+import { buildMetadata, breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -17,16 +19,26 @@ import { ProfileVisual } from "@/components/site/ProfileVisual";
 
 export const dynamic = "force-dynamic";
 
+const ALLOWED_AVAILABILITY = new Set<AvailabilityStatus>(["IN_STOCK", "ORDER_ONLY"]);
+
+function parseSort(value?: string): ProductSort {
+  if (value === "name" || value === "newest") return value;
+  return "featured";
+}
+
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ q?: string; availability?: string; standard?: string; sort?: string }>;
 }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const category = await getCategoryBySlug(slug);
+  const [category, query] = await Promise.all([getCategoryBySlug(slug), searchParams]);
   if (!category) {
     return { title: "گروه محصول یافت نشد", robots: { index: false, follow: false } };
   }
+  const hasFacet = Boolean(query.q || query.availability || query.standard || query.sort);
   return buildMetadata({
     title: category.seoTitle ?? `${category.name} | مشخصات، کاربرد و استعلام قیمت`,
     description:
@@ -35,17 +47,59 @@ export async function generateMetadata({
       `مشاهدهٔ محصولات گروه ${category.name} در آهن آگرین همراه با مشخصات فنی و امکان استعلام قیمت.`,
     path: `/products/category/${category.slug}`,
     image: category.imageUrl,
+    noindex: hasFacet,
   });
 }
 
-export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ q?: string; availability?: string; standard?: string; sort?: string }>;
+}) {
   const slug = paramToSlug((await params).slug);
-  const [category, categories, settings] = await Promise.all([
+  const query = await searchParams;
+  const q = (query.q ?? "").trim().slice(0, 80);
+  const availability = ALLOWED_AVAILABILITY.has(query.availability as AvailabilityStatus)
+    ? (query.availability as AvailabilityStatus)
+    : undefined;
+  const standard = (query.standard ?? "").trim() || undefined;
+  const sort = parseSort(query.sort);
+  const hasFacet = Boolean(q || availability || standard || sort !== "featured");
+
+  const [category, categories, settings, landings, articles] = await Promise.all([
     getCategoryBySlug(slug),
     getCategories(),
     getSettings(),
+    getLandingPages(),
+    getPublishedArticles(20),
   ]);
   if (!category) notFound();
+
+  const filteredResult = hasFacet
+    ? await getProducts({
+        categorySlug: category.slug,
+        q: q || undefined,
+        availability,
+        standard,
+        sort,
+        pageSize: 48,
+      })
+    : { items: category.products, total: category.products.length };
+
+  const visibleProducts = filteredResult.items;
+
+  // خوشه‌بندی محتوای مرتبط (Topic Cluster Hub Linking)
+  const relatedLandings = landings.filter((lp) => lp.relatedCategorySlugs.includes(category.slug));
+  const relatedArticleSlugs = new Set(relatedLandings.flatMap((lp) => lp.relatedArticleSlugs));
+  const relatedArticles = articles
+    .filter(
+      (article) =>
+        relatedArticleSlugs.has(article.slug) ||
+        (article.cluster && category.name.includes(article.cluster)),
+    )
+    .slice(0, 3);
 
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
@@ -54,19 +108,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
     { name: category.name, href: `/products/category/${category.slug}` },
   ];
 
-  const itemListJsonLd = category.products.length
-    ? {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        name: category.name,
-        itemListElement: category.products.slice(0, 20).map((product, index) => ({
-          "@type": "ListItem",
-          position: index + 1,
-          name: product.name,
-          url: `https://ahanagrin.ir/products/${product.slug}`,
-        })),
-      }
-    : null;
+  const categoryPath = `/products/category/${category.slug}`;
 
   return (
     <>
@@ -76,7 +118,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         description={category.tagline ?? (category.description ?? "").slice(0, 200)}
         breadcrumbs={breadcrumbs}
         aside={
-          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card">
+          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card tabular-nums">
             <p className="text-2xs text-steel-400">تعداد محصول</p>
             <p className="mt-1 text-base font-semibold text-ink-950">
               {formatNumber(category.products.length)} محصول
@@ -87,22 +129,114 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <div className="lg:col-span-8">
-          {category.products.length ? (
+          {category.products.length > 0 ? (
+            <form
+              action={categoryPath}
+              method="get"
+              className="mb-6 grid gap-2.5 rounded-2xl border border-steel-200 bg-white p-3.5 sm:grid-cols-12"
+            >
+              <div className="sm:col-span-5">
+                <label htmlFor="cat-q" className="sr-only">
+                  جست‌وجو در این گروه
+                </label>
+                <input
+                  id="cat-q"
+                  name="q"
+                  defaultValue={q}
+                  placeholder={`جست‌وجو در ${category.shortName ?? category.name} (ابعاد، کد، نام)`}
+                  className="w-full rounded-xl border border-steel-300 bg-white px-3 py-2 text-xs text-ink-900 placeholder:text-steel-400 focus:border-ember-500 focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label htmlFor="cat-avail" className="sr-only">
+                  وضعیت تأمین
+                </label>
+                <select
+                  id="cat-avail"
+                  name="availability"
+                  defaultValue={availability ?? ""}
+                  className="w-full rounded-xl border border-steel-300 bg-white px-2.5 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                >
+                  <option value="">همهٔ وضعیت‌ها</option>
+                  <option value="IN_STOCK">موجود در انبار</option>
+                  <option value="ORDER_ONLY">سفارشی</option>
+                </select>
+              </div>
+              {category.standards.length > 1 ? (
+                <div className="sm:col-span-2">
+                  <label htmlFor="cat-std" className="sr-only">
+                    استاندارد
+                  </label>
+                  <select
+                    id="cat-std"
+                    name="standard"
+                    defaultValue={standard ?? ""}
+                    className="w-full rounded-xl border border-steel-300 bg-white px-2.5 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                  >
+                    <option value="">همهٔ استانداردها</option>
+                    {category.standards.map((std) => (
+                      <option key={std} value={std}>
+                        {std}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="sm:col-span-2">
+                  <label htmlFor="cat-sort" className="sr-only">
+                    مرتب‌سازی
+                  </label>
+                  <select
+                    id="cat-sort"
+                    name="sort"
+                    defaultValue={sort}
+                    className="w-full rounded-xl border border-steel-300 bg-white px-2.5 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                  >
+                    <option value="featured">پیشنهادی</option>
+                    <option value="name">الفبا</option>
+                    <option value="newest">جدیدترین</option>
+                  </select>
+                </div>
+              )}
+              <div className="flex gap-1.5 sm:col-span-2">
+                <button
+                  type="submit"
+                  className="flex-1 rounded-xl bg-ink-950 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-900"
+                >
+                  فیلتر
+                </button>
+                {hasFacet ? (
+                  <Link
+                    href={categoryPath}
+                    className="flex items-center justify-center rounded-xl border border-steel-300 px-2.5 py-2 text-xs text-steel-600 hover:border-ink-700"
+                  >
+                    حذف
+                  </Link>
+                ) : null}
+              </div>
+            </form>
+          ) : null}
+
+          {visibleProducts.length ? (
             <section aria-label="محصولات این گروه">
               <div className="grid gap-4 sm:grid-cols-2">
-                {category.products.map((product) => (
+                {visibleProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             </section>
           ) : (
-            <div className="rounded-2xl border border-dashed border-steel-300 p-10 text-center">
-              <p className="text-sm text-steel-600">هنوز محصولی برای این گروه ثبت نشده است.</p>
+            <div className="rounded-2xl border border-dashed border-steel-300 bg-white p-10 text-center">
+              <p className="text-sm text-steel-600">
+                {hasFacet
+                  ? "محصولی با این مشخصات در این گروه یافت نشد."
+                  : "هنوز محصولی برای این گروه ثبت نشده است."}
+              </p>
               <p className="mt-2 text-xs text-steel-500">
                 برای استعلام محصولات این گروه با واحد فروش تماس بگیرید یا{" "}
-                <a href={PUBLIC_ROUTES.quote} className="link-underline">
+                <Link href={`/quote?category=${category.slug}`} className="link-underline">
                   فرم استعلام
-                </a>{" "}
+                </Link>{" "}
                 را پر کنید.
               </p>
             </div>
@@ -116,12 +250,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               <Prose content={category.description ?? ""} />
             </div>
             {category.specFields.length ? (
-              <div className="mt-6 rounded-2xl border border-steel-200 p-5">
+              <div className="mt-6 rounded-2xl border border-steel-200 bg-white p-5">
                 <h3 className="text-sm font-semibold text-ink-900">مشخصاتی که در استعلام این گروه ثبت می‌شود</h3>
                 <ul className="mt-3 grid gap-2 text-xs text-steel-600 sm:grid-cols-2">
                   {category.specFields.map((field) => (
                     <li key={field.id} className="flex items-center gap-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-ember-500" aria-hidden="true" />
+                      <span className="h-[1.5px] w-3 bg-ember-500" aria-hidden="true" />
                       {field.label}
                       {field.unit ? <span className="text-steel-400">({field.unit})</span> : null}
                     </li>
@@ -130,6 +264,38 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               </div>
             ) : null}
           </section>
+
+          {relatedLandings.length || relatedArticles.length ? (
+            <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="category-guides">
+              <h2 id="category-guides" className="text-lg">
+                راهنماها و مطالب فنی مرتبط با {category.shortName ?? category.name}
+              </h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {relatedLandings.map((lp) => (
+                  <Link
+                    key={lp.slug}
+                    href={`/${lp.slug}`}
+                    className="rounded-xl border border-steel-200 bg-white p-4 transition-colors hover:border-ember-400"
+                  >
+                    <p className="text-2xs text-ember-700">راهنمای تخصصی</p>
+                    <p className="mt-1 text-sm font-semibold text-ink-950">{lp.title}</p>
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-steel-500">{lp.summary}</p>
+                  </Link>
+                ))}
+                {relatedArticles.map((art) => (
+                  <Link
+                    key={art.slug}
+                    href={`/blog/${art.slug}`}
+                    className="rounded-xl border border-steel-200 bg-white p-4 transition-colors hover:border-ember-400"
+                  >
+                    <p className="text-2xs text-steel-400">مقالهٔ آموزشی</p>
+                    <p className="mt-1 text-sm font-semibold text-ink-950">{art.title}</p>
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-steel-500">{art.excerpt}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           {category.children.length ? (
             <section className="mt-10" aria-labelledby="subcategories">
@@ -141,7 +307,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                   <Link
                     key={child.id}
                     href={`/products/category/${child.slug}`}
-                    className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs text-steel-700 hover:border-ink-700"
+                    className="rounded-lg border border-steel-300 bg-white px-3.5 py-2 text-xs text-steel-700 hover:border-ink-700"
                   >
                     {child.name}
                   </Link>
@@ -153,7 +319,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
         <aside className="lg:col-span-4">
           <div className="sticky top-24 space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-steel-200 bg-gradient-to-b from-steel-50 to-white p-4">
+            <div className="overflow-hidden rounded-2xl border border-steel-200 bg-white p-4">
               <ProfileVisual kind={category.iconKey} className="h-32 w-full" />
               <p className="mt-2 text-2xs leading-6 text-steel-500">
                 تصویرسازی شماتیک مقطع — تصویر واقعی محصول پس از بارگذاری در پنل نمایش داده می‌شود.
@@ -167,6 +333,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               <div className="mt-4 flex flex-col gap-2">
                 <ButtonLink href={`/quote?category=${category.slug}`} size="sm">
                   ثبت استعلام
+                </ButtonLink>
+                <ButtonLink href={PUBLIC_ROUTES.calculator} variant="dark" size="sm">
+                  محاسبه‌گر وزن مقاطع
                 </ButtonLink>
                 <ButtonLink href={PUBLIC_ROUTES.prices} variant="dark" size="sm">
                   صفحهٔ قیمت روز
@@ -192,13 +361,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </aside>
       </div>
 
-      <section className="border-t border-steel-200 bg-steel-50/50 py-12">
+      <section className="border-t border-steel-200 bg-white/80 py-12">
         <div className="container-page max-w-3xl">
           <InquiryForm
             type="QUOTE"
             categories={categories.map((item) => ({ id: item.id, name: item.name }))}
             defaultCategoryId={category.id}
-            sourcePath={`/products/category/${category.slug}`}
+            sourcePath={categoryPath}
             title={`استعلام ${category.name}`}
             description={settings.priceDisclaimer ?? "قیمت پس از بررسی مشخصات و مقدار سفارش اعلام می‌شود."}
           />
@@ -206,7 +375,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       </section>
 
       <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
-      {itemListJsonLd ? <JsonLd data={itemListJsonLd} /> : null}
+      <JsonLd
+        data={collectionPageJsonLd({
+          name: category.name,
+          description: category.seoDescription ?? category.tagline ?? category.description ?? category.name,
+          path: categoryPath,
+          items: category.products.map((p) => ({ name: p.name, href: `/products/${p.slug}` })),
+        })}
+      />
     </>
   );
 }

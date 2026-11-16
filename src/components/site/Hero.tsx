@@ -21,17 +21,17 @@ export function Hero({
     <section className="relative overflow-hidden bg-ink-950 text-white" aria-labelledby="hero-title">
       <div className="blueprint absolute inset-0 opacity-80" aria-hidden="true" />
       <div
-        className="absolute -start-40 top-0 h-[30rem] w-[30rem] rounded-full bg-ember-600/10 blur-3xl"
+        className="absolute -start-40 top-0 h-[30rem] w-[30rem] rounded-full bg-ember-500/10 blur-3xl"
         aria-hidden="true"
       />
-      <div className="container-page relative grid gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:gap-8 lg:py-24">
+      <div className="container-page relative grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:gap-8 lg:py-24">
         <div className="lg:col-span-7">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-2xs text-steel-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-ember-500" aria-hidden="true" />
+          <p className="inline-flex items-center gap-2.5 text-xs font-medium tracking-wide text-ember-400">
+            <span className="inline-block h-[2px] w-6 bg-ember-500" aria-hidden="true" />
             {content.eyebrow}
           </p>
 
-          <h1 id="hero-title" className="mt-6 text-[1.9rem] leading-[1.25] sm:text-[2.7rem] lg:text-[3.15rem] lg:leading-[1.2]">
+          <h1 id="hero-title" className="mt-5 text-[1.9rem] leading-[1.25] text-white sm:text-[2.7rem] lg:text-[3.15rem] lg:leading-[1.2]">
             {content.title}
             <span className="mt-1 block text-ember-400">{content.highlight}</span>
           </h1>
@@ -41,7 +41,7 @@ export function Hero({
           <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
             <Link
               href={PUBLIC_ROUTES.quote}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-ember-600 px-6 py-3.5 text-sm font-medium text-white transition-colors hover:bg-ember-500"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-ember-500 px-6 py-3.5 text-sm font-semibold text-ink-950 transition-colors hover:bg-ember-400"
             >
               {content.primaryCta}
               <ArrowIcon className="h-4 w-4" />

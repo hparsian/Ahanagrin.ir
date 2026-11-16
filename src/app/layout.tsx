@@ -21,28 +21,46 @@ const vazirmatn = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#14171a",
+  themeColor: "#172B3A",
   width: "device-width",
   initialScale: 1,
 };
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
+  const title = `${settings.brandName} | تأمین پروفیل، ورق و مقاطع فولادی`;
+  const description =
+    settings.aboutShort ??
+    "آهن آگرین، تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لوله فولادی در تهران و سراسر ایران.";
+
   return {
     metadataBase: new URL(SITE_URL),
     title: {
-      default: `${settings.brandName} | تأمین پروفیل، ورق و مقاطع فولادی`,
+      default: title,
       template: `%s | ${settings.brandName}`,
     },
-    description:
-      settings.aboutShort ??
-      "آهن آگرین، تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لوله فولادی در تهران و سراسر ایران.",
+    description,
     applicationName: SITE_NAME,
     authors: [{ name: settings.brandName }],
     generator: "Next.js",
     referrer: "origin-when-cross-origin",
     formatDetection: { telephone: true, address: true, email: true },
     alternates: { canonical: "/" },
+    openGraph: {
+      title,
+      description,
+      url: SITE_URL,
+      siteName: SITE_NAME,
+      locale: "fa_IR",
+      type: "website",
+      images: [{ url: `${SITE_URL}/opengraph-image`, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [`${SITE_URL}/opengraph-image`],
+    },
     ...(settings.searchConsoleVerification
       ? { verification: { google: settings.searchConsoleVerification } }
       : {}),
@@ -53,7 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const settings = await getSettings();
   return (
     <html lang="fa-IR" dir="rtl" className={vazirmatn.variable}>
-      <body className="min-h-screen bg-white font-sans">
+      <body className="min-h-screen bg-[#F4F3F0] font-sans text-ink-900">
         <a href="#main" className="skip-link">
           پرش به محتوای اصلی
         </a>

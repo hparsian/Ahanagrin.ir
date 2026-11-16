@@ -33,8 +33,10 @@ export const inquirySchema = z
     email: z.preprocess(emptyToUndefined, z.string().email("ایمیل معتبر نیست.").optional()),
     categoryId: optionalText(40),
     productId: optionalText(40),
+    variantId: optionalText(40),
     productNameText: optionalText(200),
     specsText: optionalText(600),
+    specsSnapshotJson: optionalText(4000),
     quantity: z.preprocess(
       (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
       z.number().int("تعداد باید عدد صحیح باشد.").positive("تعداد باید بزرگ‌تر از صفر باشد.").max(1_000_000).optional(),
@@ -110,6 +112,10 @@ export const productFormSchema = z.object({
   ),
   priceUnit: optionalText(40),
   priceSource: optionalText(200),
+  priceExpiresHours: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number().int().min(1).max(720).optional(),
+  ),
   pricePublished: z.coerce.boolean().default(false),
   seoTitle: optionalText(120),
   seoDescription: optionalText(300),
@@ -172,14 +178,53 @@ export const landingFormSchema = z.object({
 
 export const priceFormSchema = z.object({
   productId: z.string().min(1, "محصول الزامی است."),
+  variantId: optionalText(40),
   amount: z.preprocess(
     (v) => String(v ?? ""),
     z.string().regex(/^\d{1,15}$/, "قیمت باید عدد صحیح و بدون جداکننده باشد."),
   ),
   unit: z.string().trim().min(1, "واحد الزامی است.").max(40),
   source: z.string().trim().min(2, "منبع قیمت الزامی است.").max(200),
+  expiresHours: z.coerce.number().int().min(1).max(720).default(24),
   note: optionalText(300),
   published: z.coerce.boolean().default(false),
+});
+
+export const variantFormSchema = z.object({
+  productId: z.string().min(1, "محصول الزامی است."),
+  id: optionalText(40),
+  sku: z
+    .string()
+    .trim()
+    .min(2, "کد تنوع (SKU) الزامی است.")
+    .max(60)
+    .regex(/^[A-Za-z0-9_-]+$/, "کد تنوع فقط شامل حروف لاتین، اعداد، خط تیره و زیرخط باشد."),
+  displayTitle: optionalText(200),
+  manufacturer: optionalText(120),
+  standard: optionalText(120),
+  dimensions: optionalText(120),
+  thicknessMm: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number().positive().max(1000).optional(),
+  ),
+  lengthMm: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number().positive().max(60000).optional(),
+  ),
+  widthMm: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number().positive().max(60000).optional(),
+  ),
+  unitWeightKg: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z.number().positive().max(100000).optional(),
+  ),
+  unitOfSale: z.string().trim().min(1).max(40).default("شاخه"),
+  availability: z.enum(["IN_STOCK", "ORDER_ONLY", "OUT_OF_STOCK", "UNKNOWN"]).default("UNKNOWN"),
+  isDefault: z.coerce.boolean().default(false),
+  isActive: z.coerce.boolean().default(true),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  specs: z.record(z.string(), z.string().max(400)).optional(),
 });
 
 export const settingsFormSchema = z.object({

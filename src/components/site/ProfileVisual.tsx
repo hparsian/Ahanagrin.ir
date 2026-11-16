@@ -23,9 +23,9 @@ export function ProfileVisual({
   className?: string;
   tone?: "light" | "dark";
 }) {
-  const stroke = tone === "dark" ? "#b9c0c7" : "#5f686f";
-  const accent = "#e85d1f";
-  const faint = tone === "dark" ? "rgba(255,255,255,.12)" : "rgba(20,23,26,.10)";
+  const stroke = tone === "dark" ? "#a9b0b5" : "#475058";
+  const accent = "#b69a70";
+  const faint = tone === "dark" ? "rgba(244,243,240,.12)" : "rgba(23,43,58,.10)";
   const k = (kind ?? "profile") as MotifKind;
 
   return (
@@ -39,8 +39,8 @@ export function ProfileVisual({
     >
       <defs>
         <linearGradient id={`steel-${k}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={tone === "dark" ? "#3b4147" : "#f1f3f5"} />
-          <stop offset="100%" stopColor={tone === "dark" ? "#262b30" : "#dfe3e7"} />
+          <stop offset="0%" stopColor={tone === "dark" ? "#2b4a62" : "#f4f3f0"} />
+          <stop offset="100%" stopColor={tone === "dark" ? "#172b3a" : "#dcdad4"} />
         </linearGradient>
       </defs>
       <g stroke={faint} strokeWidth="1">

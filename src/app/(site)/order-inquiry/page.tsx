@@ -15,6 +15,7 @@ export const metadata: Metadata = buildMetadata({
   description:
     "وضعیت استعلام یا سفارش خود را با کد پیگیری و شمارهٔ تماس ثبت کنید؛ واحد فروش آهن آگرین در ساعات کاری پاسخ می‌دهد.",
   path: "/order-inquiry",
+  noindex: true,
 });
 
 export default async function OrderInquiryPage() {

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { getSettings, whatsappLink } from "@/lib/settings";
-import { buildMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -144,13 +146,20 @@ export default async function WarehousePage() {
               {settings.officeHours ? (
                 <p className="mt-2 text-xs text-steel-500">ساعات کاری: {settings.officeHours}</p>
               ) : null}
-              <a href={PUBLIC_ROUTES.contact} className="mt-3 inline-block text-xs font-medium text-ember-700 hover:underline">
+              <Link href={PUBLIC_ROUTES.contact} className="mt-3 inline-block text-xs font-medium text-ember-700 hover:underline">
                 اطلاعات تماس کامل
-              </a>
+              </Link>
             </div>
           </div>
         </aside>
       </div>
+
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "صفحهٔ اصلی", href: "/" },
+          { name: "انبار و حمل‌ونقل", href: "/warehouse" },
+        ])}
+      />
     </>
   );
 }

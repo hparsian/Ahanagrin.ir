@@ -15,6 +15,7 @@ type MetaInput = {
   path: string;
   image?: string | null;
   noindex?: boolean;
+  absoluteTitle?: boolean;
   type?: "website" | "article";
   publishedTime?: string | null;
   modifiedTime?: string | null;
@@ -23,10 +24,11 @@ type MetaInput = {
 
 export function buildMetadata(input: MetaInput): Metadata {
   const canonical = absoluteUrl(input.path);
-  const image = input.image ? absoluteUrl(input.image) : undefined;
+  const image = input.image ? absoluteUrl(input.image) : absoluteUrl("/opengraph-image");
+  const desc = truncate(input.description, 300);
   return {
-    title: input.title,
-    description: truncate(input.description, 300),
+    title: input.absoluteTitle ? { absolute: input.title } : input.title,
+    description: desc,
     keywords: input.keywords,
     alternates: { canonical },
     robots: input.noindex
@@ -34,12 +36,12 @@ export function buildMetadata(input: MetaInput): Metadata {
       : { index: true, follow: true },
     openGraph: {
       title: input.title,
-      description: truncate(input.description, 300),
+      description: desc,
       url: canonical,
       siteName: SITE_NAME,
       locale: SITE_LOCALE,
       type: input.type ?? "website",
-      images: image ? [{ url: image, alt: input.title }] : undefined,
+      images: [{ url: image, width: 1200, height: 630, alt: input.title }],
       ...(input.type === "article"
         ? {
             publishedTime: input.publishedTime ?? undefined,
@@ -51,7 +53,7 @@ export function buildMetadata(input: MetaInput): Metadata {
       card: "summary_large_image",
       title: input.title,
       description: truncate(input.description, 200),
-      images: image ? [image] : undefined,
+      images: [image],
     },
   };
 }
@@ -79,12 +81,11 @@ export function organizationJsonLd(settings: PublicSettings) {
     name: settings.brandName,
     alternateName: settings.brandLatin,
     url: SITE_URL,
-    logo: settings.logoUrl ? absoluteUrl(settings.logoUrl) : undefined,
-    image: settings.logoUrl ? absoluteUrl(settings.logoUrl) : undefined,
+    logo: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/opengraph-image"),
+    image: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/opengraph-image"),
     description:
       settings.aboutShort ??
       "تأمین‌کنندهٔ پروفیل، قوطی، ورق فولادی، تیرآهن، میلگرد و لوله در تهران و سراسر ایران",
-    ...(settings.logoUrl ? {} : {}),
     telephone: settings.phone ?? undefined,
     email: settings.email ?? undefined,
     address: settings.officeAddress
@@ -147,6 +148,107 @@ export function breadcrumbJsonLd(items: { name: string; href: string }[]) {
   };
 }
 
+export function collectionPageJsonLd(input: {
+  name: string;
+  description: string;
+  path: string;
+  items: { name: string; href: string }[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: input.name,
+    description: truncate(input.description, 300),
+    url: absoluteUrl(input.path),
+    inLanguage: "fa-IR",
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+    ...(input.items.length
+      ? {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: input.items.length,
+            itemListElement: input.items.slice(0, 30).map((item, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: item.name,
+              url: absoluteUrl(item.href),
+            })),
+          },
+        }
+      : {}),
+  };
+}
+
+export function webApplicationJsonLd(input: {
+  name: string;
+  description: string;
+  path: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: input.name,
+    description: truncate(input.description, 300),
+    url: absoluteUrl(input.path),
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: true,
+    inLanguage: "fa-IR",
+    provider: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export function aboutPageJsonLd(description: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: `دربارهٔ ${SITE_NAME}`,
+    description: truncate(description, 300),
+    url: absoluteUrl("/about"),
+    inLanguage: "fa-IR",
+    mainEntity: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export function contactPageJsonLd(description: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    name: `تماس با ${SITE_NAME}`,
+    description: truncate(description, 300),
+    url: absoluteUrl("/contact"),
+    inLanguage: "fa-IR",
+    mainEntity: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export function guideArticleJsonLd(input: {
+  title: string;
+  description: string;
+  path: string;
+  updatedAt: Date;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: input.title,
+    description: truncate(input.description, 300),
+    mainEntityOfPage: { "@type": "WebPage", "@id": absoluteUrl(input.path) },
+    dateModified: input.updatedAt.toISOString(),
+    author: { "@id": `${SITE_URL}/#organization` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    inLanguage: "fa-IR",
+  };
+}
+
+type VariantOfferForSchema = {
+  sku: string;
+  priceAmount: number;
+  priceExpiresAt?: Date | null;
+  availability: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" | "UNKNOWN";
+  url: string;
+};
+
 type ProductForSchema = {
   name: string;
   slug: string;
@@ -158,21 +260,80 @@ type ProductForSchema = {
   priceMode: "QUOTE" | "FIXED";
   priceAmount?: number | null;
   pricePublished: boolean;
+  priceUpdatedAt?: Date | null;
+  priceExpiresAt?: Date | null;
   currency: string;
   availability: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" | "UNKNOWN";
   categoryName: string;
+  variantOffers?: VariantOfferForSchema[];
 };
 
 /**
  * Product schema فقط برای محصول واقعی.
- * Offer تنها زمانی اضافه می‌شود که قیمت منتشرشدهٔ معتبر وجود داشته باشد.
+ * Offer تنها زمانی اضافه می‌شود که قیمت منتشرشدهٔ معتبر و منقضی‌نشده وجود داشته باشد.
  */
 export function productJsonLd(product: ProductForSchema) {
-  const hasOffer =
+  const isExpired =
+    product.priceExpiresAt != null && Date.now() > new Date(product.priceExpiresAt).getTime();
+
+  const hasSingleOffer =
     product.priceMode === "FIXED" &&
     product.pricePublished &&
+    !isExpired &&
     typeof product.priceAmount === "number" &&
     product.priceAmount > 0;
+
+  const validVariantOffers = (product.variantOffers ?? []).filter((v) => v.priceAmount > 0);
+  const priceCurrency = product.currency === "RIAL" ? "IRR" : "IRT";
+
+  let offersBlock: Record<string, unknown> | undefined;
+  if (validVariantOffers.length > 1) {
+    const prices = validVariantOffers.map((v) => v.priceAmount);
+    offersBlock = {
+      "@type": "AggregateOffer",
+      offerCount: validVariantOffers.length,
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      priceCurrency,
+      offers: validVariantOffers.slice(0, 15).map((v) => ({
+        "@type": "Offer",
+        sku: v.sku,
+        url: absoluteUrl(v.url),
+        priceCurrency,
+        price: v.priceAmount,
+        priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
+        availability:
+          v.availability === "IN_STOCK" ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+        seller: { "@id": `${SITE_URL}/#organization` },
+      })),
+    };
+  } else if (validVariantOffers.length === 1) {
+    const v = validVariantOffers[0];
+    offersBlock = {
+      "@type": "Offer",
+      sku: v.sku,
+      url: absoluteUrl(v.url),
+      priceCurrency,
+      price: v.priceAmount,
+      priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
+      availability:
+        v.availability === "IN_STOCK" ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+      seller: { "@id": `${SITE_URL}/#organization` },
+    };
+  } else if (hasSingleOffer) {
+    offersBlock = {
+      "@type": "Offer",
+      url: absoluteUrl(`/products/${product.slug}`),
+      priceCurrency,
+      price: product.priceAmount,
+      priceValidUntil: product.priceExpiresAt ? new Date(product.priceExpiresAt).toISOString() : undefined,
+      availability:
+        product.availability === "IN_STOCK"
+          ? "https://schema.org/InStock"
+          : "https://schema.org/PreOrder",
+      seller: { "@id": `${SITE_URL}/#organization` },
+    };
+  }
 
   return {
     "@context": "https://schema.org",
@@ -183,26 +344,13 @@ export function productJsonLd(product: ProductForSchema) {
     category: product.categoryName,
     brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
     material: "فولاد",
-    image: product.images.map((img) => absoluteUrl(img.url)),
+    image: product.images.length
+      ? product.images.map((img) => absoluteUrl(img.url))
+      : [absoluteUrl("/opengraph-image")],
     additionalProperty: product.standard
       ? [{ "@type": "PropertyValue", name: "استاندارد", value: product.standard }]
       : undefined,
-    ...(hasOffer
-      ? {
-          offers: {
-            "@type": "Offer",
-            url: absoluteUrl(`/products/${product.slug}`),
-            priceCurrency: product.currency === "RIAL" ? "IRR" : "IRT",
-            price: product.priceAmount,
-            priceValidUntil: undefined,
-            availability:
-              product.availability === "IN_STOCK"
-                ? "https://schema.org/InStock"
-                : "https://schema.org/PreOrder",
-            seller: { "@id": `${SITE_URL}/#organization` },
-          },
-        }
-      : {}),
+    ...(offersBlock ? { offers: offersBlock } : {}),
   };
 }
 
@@ -236,7 +384,7 @@ export function articleJsonLd(input: {
     mainEntityOfPage: { "@type": "WebPage", "@id": absoluteUrl(`/blog/${input.slug}`) },
     datePublished: input.publishedAt?.toISOString() ?? undefined,
     dateModified: input.updatedAt.toISOString(),
-    image: input.image ? [absoluteUrl(input.image)] : undefined,
+    image: [input.image ? absoluteUrl(input.image) : absoluteUrl("/opengraph-image")],
     author: { "@type": "Organization", name: input.authorName || SITE_NAME },
     publisher: { "@id": `${SITE_URL}/#organization` },
     inLanguage: "fa-IR",
@@ -248,11 +396,15 @@ export function productOfferLabel(product: {
   pricePublished: boolean;
   priceAmount: unknown;
   priceUpdatedAt?: Date | null;
+  priceExpiresAt?: Date | null;
   priceUnit?: string | null;
   currency: string;
   staleHours?: number;
 }): { kind: "price" | "stale" | "quote"; label: string } {
   if (product.priceMode !== "FIXED" || !product.pricePublished || product.priceAmount == null) {
+    return { kind: "quote", label: "جهت استعلام قیمت تماس بگیرید" };
+  }
+  if (product.priceExpiresAt && Date.now() > new Date(product.priceExpiresAt).getTime()) {
     return { kind: "quote", label: "جهت استعلام قیمت تماس بگیرید" };
   }
   const amount = Number(product.priceAmount.toString());

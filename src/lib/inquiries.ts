@@ -1,10 +1,12 @@
-import type { InquiryType } from "@prisma/client";
+import type { InquiryType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { generateTrackingCode } from "@/lib/security";
 import { notifyNewInquiry } from "@/lib/notifications";
 import type { InquiryInput } from "@/lib/validation/schemas";
 import { getClientContext } from "@/lib/auth/session";
 import { hashIp } from "@/lib/security";
+import { displayPrice } from "@/lib/catalog";
+import { toPublicSettings } from "@/lib/settings";
 
 export type InquiryServiceResult = {
   trackingCode: string;
@@ -12,7 +14,7 @@ export type InquiryServiceResult = {
 };
 
 /**
- * ثبت استعلام در پایگاه داده.
+ * ثبت استعلام در پایگاه داده همراه با اسنپ‌شات مشخصات و قیمت لحظهٔ ثبت.
  * این یک «درخواست» است، نه سفارش تأییدشده؛ هیچ تعهد قیمت یا موجودی ایجاد نمی‌کند.
  */
 export async function createInquiry(
@@ -21,15 +23,115 @@ export async function createInquiry(
 ): Promise<InquiryServiceResult> {
   const { ip, userAgent } = await getClientContext();
 
-  const category = input.categoryId
-    ? await prisma.category.findFirst({ where: { id: input.categoryId, isActive: true }, select: { id: true, name: true } })
-    : null;
-  const product = input.productId
-    ? await prisma.product.findFirst({
-        where: { id: input.productId, isActive: true },
-        select: { id: true, name: true, categoryId: true, unitOfSale: true },
-      })
-    : null;
+  const [category, product, variant, settingsRow] = await Promise.all([
+    input.categoryId
+      ? prisma.category.findFirst({ where: { id: input.categoryId, isActive: true }, select: { id: true, name: true } })
+      : Promise.resolve(null),
+    input.productId
+      ? prisma.product.findFirst({
+          where: { id: input.productId, isActive: true },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            categoryId: true,
+            unitOfSale: true,
+            standard: true,
+            dimensions: true,
+            specs: true,
+            priceMode: true,
+            pricePublished: true,
+            priceAmount: true,
+            priceUnit: true,
+            priceUpdatedAt: true,
+            priceExpiresAt: true,
+            priceSource: true,
+          },
+        })
+      : Promise.resolve(null),
+    input.variantId
+      ? prisma.productVariant.findFirst({
+          where: { id: input.variantId, isActive: true },
+          select: {
+            id: true,
+            sku: true,
+            displayTitle: true,
+            manufacturer: true,
+            standard: true,
+            dimensions: true,
+            unitOfSale: true,
+            specs: true,
+            priceMode: true,
+            pricePublished: true,
+            priceAmount: true,
+            priceUnit: true,
+            priceUpdatedAt: true,
+            priceExpiresAt: true,
+            priceSource: true,
+          },
+        })
+      : Promise.resolve(null),
+    prisma.siteSetting.findUnique({ where: { id: "singleton" } }).catch(() => null),
+  ]);
+
+  let parsedCustomSpecs: Record<string, unknown> | null = null;
+  if (input.specsSnapshotJson) {
+    try {
+      const parsed = JSON.parse(input.specsSnapshotJson);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        parsedCustomSpecs = parsed as Record<string, unknown>;
+      }
+    } catch {
+      parsedCustomSpecs = null;
+    }
+  }
+
+  const specsSnapshot =
+    variant || product || parsedCustomSpecs || input.specsText
+      ? {
+          productId: product?.id ?? null,
+          productSlug: product?.slug ?? null,
+          productName: input.productNameText ?? product?.name ?? null,
+          variantId: variant?.id ?? null,
+          variantSku: variant?.sku ?? null,
+          variantTitle: variant?.displayTitle ?? null,
+          dimensions: variant?.dimensions ?? product?.dimensions ?? null,
+          standard: variant?.standard ?? product?.standard ?? null,
+          manufacturer: variant?.manufacturer ?? null,
+          specsText: input.specsText ?? null,
+          specs: variant?.specs ?? product?.specs ?? parsedCustomSpecs ?? null,
+          capturedAt: new Date().toISOString(),
+        }
+      : null;
+
+  const publicSettings = toPublicSettings(settingsRow);
+  const priceSubject = variant ?? product;
+  let priceSnapshot: Record<string, unknown> | null = null;
+  if (priceSubject) {
+    const resolvedPrice = displayPrice(
+      {
+        priceMode: priceSubject.priceMode,
+        pricePublished: priceSubject.pricePublished,
+        priceAmount: priceSubject.priceAmount == null ? null : String(priceSubject.priceAmount),
+        priceUpdatedAt: priceSubject.priceUpdatedAt,
+        priceUnit: priceSubject.priceUnit,
+        priceExpiresAt: priceSubject.priceExpiresAt ?? null,
+      },
+      publicSettings,
+    );
+    priceSnapshot = {
+      pricesEnabled: publicSettings.pricesEnabled,
+      effectiveKind: resolvedPrice.kind,
+      displayText: resolvedPrice.text,
+      isExpired: resolvedPrice.isExpired,
+      rawMode: priceSubject.priceMode,
+      rawAmount: priceSubject.priceAmount == null ? null : String(priceSubject.priceAmount),
+      rawUnit: priceSubject.priceUnit ?? null,
+      rawSource: priceSubject.priceSource ?? null,
+      expiresAt: priceSubject.priceExpiresAt ? new Date(priceSubject.priceExpiresAt).toISOString() : null,
+      capturedAt: new Date().toISOString(),
+    };
+  }
 
   let trackingCode = generateTrackingCode();
   for (let attempt = 0; attempt < 4; attempt += 1) {
@@ -67,10 +169,13 @@ export async function createInquiry(
       email: input.email ?? null,
       categoryId: category?.id ?? product?.categoryId ?? null,
       productId: product?.id ?? null,
+      variantId: variant?.id ?? null,
       productNameText: input.productNameText ?? product?.name ?? null,
-      specsText: input.specsText ?? null,
+      specsText: input.specsText ?? variant?.displayTitle ?? null,
+      specsSnapshot: specsSnapshot ? (specsSnapshot as Prisma.InputJsonValue) : undefined,
+      priceSnapshot: priceSnapshot ? (priceSnapshot as Prisma.InputJsonValue) : undefined,
       quantity: input.quantity ?? null,
-      unit: input.unit ?? product?.unitOfSale ?? null,
+      unit: input.unit ?? variant?.unitOfSale ?? product?.unitOfSale ?? null,
       city: input.city ?? null,
       description: input.description ?? null,
       preferredContact: input.preferredContact,
@@ -85,7 +190,6 @@ export async function createInquiry(
     data: { inquiryId: inquiry.id, status: "NEW", note: "ثبت درخواست از فرم سایت" },
   });
 
-  const settings = await prisma.siteSetting.findUnique({ where: { id: "singleton" } }).catch(() => null);
   void notifyNewInquiry(
     {
       trackingCode: inquiry.trackingCode,
@@ -100,9 +204,9 @@ export async function createInquiry(
       unit: inquiry.unit,
     },
     {
-      emailEnabled: settings?.emailNotificationsEnabled ?? false,
-      smsEnabled: settings?.smsNotificationsEnabled ?? false,
-      notificationEmail: settings?.notificationEmail ?? null,
+      emailEnabled: settingsRow?.emailNotificationsEnabled ?? false,
+      smsEnabled: settingsRow?.smsNotificationsEnabled ?? false,
+      notificationEmail: settingsRow?.notificationEmail ?? null,
     },
   );
 

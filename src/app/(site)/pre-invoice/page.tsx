@@ -3,8 +3,9 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getProductBySlug } from "@/lib/catalog";
-import { buildMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -18,13 +19,25 @@ export const metadata: Metadata = buildMetadata({
 export default async function PreInvoicePage({
   searchParams,
 }: {
-  searchParams: Promise<{ product?: string }>;
+  searchParams: Promise<{ product?: string; variant?: string }>;
 }) {
   const params = await searchParams;
   const [categories, product] = await Promise.all([
     getCategories(),
     params.product ? getProductBySlug(params.product) : Promise.resolve(null),
   ]);
+  const variant =
+    product && params.variant
+      ? product.variants.find((v) => v.sku === params.variant || v.id === params.variant) ?? null
+      : product?.variants.find((v) => v.isDefault) ?? null;
+
+  const defaultSpecsText = variant
+    ? [variant.displayTitle, variant.dimensions, variant.standard ? `استاندارد ${variant.standard}` : null]
+        .filter(Boolean)
+        .join(" — ")
+    : product
+      ? [product.dimensions, product.standard ? `استاندارد ${product.standard}` : null].filter(Boolean).join(" — ")
+      : undefined;
 
   return (
     <>
@@ -46,6 +59,10 @@ export default async function PreInvoicePage({
             defaultCategoryId={product?.category.id}
             defaultProductId={product?.id}
             defaultProductName={product?.name}
+            defaultVariantId={variant?.id}
+            defaultVariantTitle={variant?.displayTitle}
+            defaultSpecsText={defaultSpecsText}
+            defaultUnit={variant?.unitOfSale ?? product?.unitOfSale}
             sourcePath={`/pre-invoice${params.product ? `?product=${params.product}` : ""}`}
             title="اطلاعات پیش‌فاکتور"
             description="برای صدور پیش‌فاکتور، نام حقوقی خریدار، کد اقتصادی یا شناسهٔ ملی (در صورت نیاز) و مشخصات کامل کالا را در بخش توضیحات ثبت کنید."
@@ -85,6 +102,13 @@ export default async function PreInvoicePage({
           </div>
         </aside>
       </div>
+
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "صفحهٔ اصلی", href: "/" },
+          { name: "پیش‌فاکتور", href: "/pre-invoice" },
+        ])}
+      />
     </>
   );
 }

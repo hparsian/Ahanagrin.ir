@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getFeaturedCategories, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog";
-import { getHomeSections, getPublishedArticles } from "@/lib/content";
+import { getHomeSections, getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings, whatsappLink } from "@/lib/settings";
 import { resolveHomeContent } from "@/lib/home";
 import { buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
-import { formatJalali, telHref } from "@/lib/format";
+import { formatJalali, formatNumber, telHref } from "@/lib/format";
 import { Hero } from "@/components/site/Hero";
 import { CategoryCard, ProductCard, ArticleCard } from "@/components/site/Cards";
 import { InquiryForm } from "@/components/site/InquiryForm";
@@ -24,11 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لوله فولادی است. استعلام قیمت و مشاورهٔ خرید برای تهران و سراسر ایران.",
     path: "/",
+    absoluteTitle: true,
   });
 }
 
 export default async function HomePage() {
-  const [settings, sections, featuredCategories, allCategories, featuredProducts, latestProducts, articles] =
+  const [settings, sections, featuredCategories, allCategories, featuredProducts, latestProducts, articles, landings] =
     await Promise.all([
       getSettings(),
       getHomeSections(),
@@ -37,6 +38,7 @@ export default async function HomePage() {
       getFeaturedProducts(6),
       getProducts({ pageSize: 3, page: 1 }),
       getPublishedArticles(3),
+      getLandingPages(),
     ]);
 
   const content = resolveHomeContent(sections);
@@ -53,14 +55,14 @@ export default async function HomePage() {
       <section aria-label="اطلاعات کلیدی" className="border-b border-steel-200 bg-white">
         <div className="container-page grid grid-cols-2 divide-x divide-x-reverse divide-steel-100 lg:grid-cols-4">
           {[
-            { label: "گروه‌های محصول", value: `${allCategories.length} گروه فولادی` },
+            { label: "گروه‌های محصول", value: `${formatNumber(allCategories.length)} گروه فولادی` },
             { label: "دفتر فروش", value: "تهران، صادقیه" },
             { label: "انبار", value: "بازار آهن شادآباد" },
             { label: "پوشش ارسال", value: "تهران و سراسر ایران" },
           ].map((item) => (
             <div key={item.label} className="px-3 py-5 sm:px-5">
               <p className="text-2xs text-steel-400">{item.label}</p>
-              <p className="mt-1 text-[0.82rem] font-medium text-ink-900">{item.value}</p>
+              <p className="mt-1 text-[0.82rem] font-medium text-ink-900 tabular-nums">{item.value}</p>
             </div>
           ))}
         </div>
@@ -98,7 +100,7 @@ export default async function HomePage() {
 
       {/* محصولات منتخب */}
       {showcase.length ? (
-        <section className="border-y border-steel-200 bg-steel-50/50 py-14 sm:py-16" aria-labelledby="featured-products">
+        <section className="border-y border-steel-200 bg-white py-14 sm:py-16" aria-labelledby="featured-products">
           <div className="container-page">
             <SectionHeading
               eyebrow="کاتالوگ"
@@ -245,9 +247,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* مقالات */}
-      {articles.length ? (
-        <section className="border-t border-steel-200 bg-steel-50/40 py-14 sm:py-16" aria-labelledby="latest-articles">
+      {/* مقالات و راهنماهای تخصصی */}
+      {articles.length || landings.length ? (
+        <section className="border-t border-steel-200 bg-white py-14 sm:py-16" aria-labelledby="latest-articles">
           <div className="container-page">
             <SectionHeading
               eyebrow="دانش فنی"
@@ -255,11 +257,36 @@ export default async function HomePage() {
               subtitle={content.articles.subtitle}
               action={{ label: "همهٔ مقالات", href: PUBLIC_ROUTES.blog }}
             />
-            <div id="latest-articles" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {articles.map((article) => (
-                <ArticleCard key={article.slug} article={article} />
-              ))}
-            </div>
+            {articles.length ? (
+              <div id="latest-articles" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {articles.map((article) => (
+                  <ArticleCard key={article.slug} article={article} />
+                ))}
+              </div>
+            ) : null}
+
+            {landings.length ? (
+              <div className="mt-10 border-t border-steel-100 pt-8">
+                <p className="text-xs font-semibold text-ink-950">راهنماهای تخصصی خرید و استانداردها</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {landings.slice(0, 6).map((lp) => (
+                    <Link
+                      key={lp.slug}
+                      href={`/${lp.slug}`}
+                      className="group flex flex-col justify-between rounded-xl border border-steel-200 bg-[#F4F3F0]/55 p-4 transition-colors hover:border-ember-400 hover:bg-white"
+                    >
+                      <div>
+                        <p className="text-2xs font-medium text-ember-700">{lp.cluster ?? "راهنمای خرید"}</p>
+                        <h3 className="mt-1 text-sm font-semibold text-ink-950 group-hover:text-ember-700">
+                          {lp.title}
+                        </h3>
+                      </div>
+                      <p className="mt-2 line-clamp-2 text-xs leading-6 text-steel-500">{lp.summary}</p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </section>
       ) : null}

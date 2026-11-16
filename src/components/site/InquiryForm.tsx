@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { submitInquiry, type InquiryFormState } from "@/app/actions/inquiry";
 import { Button } from "@/components/ui/Button";
@@ -12,12 +12,26 @@ const initialState: InquiryFormState = { status: "idle" };
 
 type CategoryOption = { id: string; name: string };
 
+export type VariantSelectionEventDetail = {
+  productId: string;
+  variantId: string;
+  variantTitle: string;
+  specsText: string;
+  specsSnapshotJson: string;
+  unit: string;
+};
+
 export function InquiryForm({
   type = "QUOTE",
   categories,
   defaultCategoryId,
   defaultProductId,
   defaultProductName,
+  defaultVariantId,
+  defaultVariantTitle,
+  defaultSpecsText,
+  defaultSpecsSnapshotJson,
+  defaultUnit,
   sourcePath,
   compact = false,
   title,
@@ -28,6 +42,11 @@ export function InquiryForm({
   defaultCategoryId?: string;
   defaultProductId?: string;
   defaultProductName?: string;
+  defaultVariantId?: string;
+  defaultVariantTitle?: string;
+  defaultSpecsText?: string;
+  defaultSpecsSnapshotJson?: string;
+  defaultUnit?: string;
   sourcePath?: string;
   compact?: boolean;
   title?: string;
@@ -36,10 +55,52 @@ export function InquiryForm({
   const [state, formAction, pending] = useActionState(submitInquiry, initialState);
   const startedAt = useRef(Date.now());
 
+  const [variantId, setVariantId] = useState(defaultVariantId ?? "");
+  const [variantTitle, setVariantTitle] = useState(defaultVariantTitle ?? "");
+  const [specsText, setSpecsText] = useState(defaultSpecsText ?? "");
+  const [specsSnapshotJson, setSpecsSnapshotJson] = useState(defaultSpecsSnapshotJson ?? "");
+  const [unit, setUnit] = useState(defaultUnit || "شاخه");
+
+  useEffect(() => {
+    setVariantId(defaultVariantId ?? "");
+  }, [defaultVariantId]);
+
+  useEffect(() => {
+    setVariantTitle(defaultVariantTitle ?? "");
+  }, [defaultVariantTitle]);
+
+  useEffect(() => {
+    if (defaultSpecsText !== undefined) setSpecsText(defaultSpecsText);
+  }, [defaultSpecsText]);
+
+  useEffect(() => {
+    if (defaultSpecsSnapshotJson !== undefined) setSpecsSnapshotJson(defaultSpecsSnapshotJson);
+  }, [defaultSpecsSnapshotJson]);
+
+  useEffect(() => {
+    if (defaultUnit) setUnit(defaultUnit);
+  }, [defaultUnit]);
+
+  useEffect(() => {
+    if (!defaultProductId) return;
+    const handler = (event: Event) => {
+      const custom = event as CustomEvent<VariantSelectionEventDetail>;
+      const detail = custom.detail;
+      if (!detail || detail.productId !== defaultProductId) return;
+      setVariantId(detail.variantId);
+      setVariantTitle(detail.variantTitle);
+      setSpecsText(detail.specsText);
+      setSpecsSnapshotJson(detail.specsSnapshotJson);
+      if (detail.unit) setUnit(detail.unit);
+    };
+    window.addEventListener("ahanagrin:variant-change", handler as EventListener);
+    return () => window.removeEventListener("ahanagrin:variant-change", handler as EventListener);
+  }, [defaultProductId]);
+
   if (state.status === "success") {
     return (
       <div className="surface p-6 sm:p-8" role="status" aria-live="polite">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
           <CheckIcon className="h-5 w-5" />
         </div>
         <h2 className="mt-4 text-lg">درخواست شما ثبت شد</h2>
@@ -49,7 +110,7 @@ export function InquiryForm({
         {state.trackingCode && state.trackingCode !== "—" ? (
           <div className="mt-4 rounded-xl border border-steel-200 bg-steel-50 px-4 py-3">
             <span className="text-xs text-steel-500">کد پیگیری استعلام</span>
-            <p className="mt-1 font-mono text-lg font-semibold tracking-wider text-ink-950" dir="ltr">
+            <p className="mt-1 font-mono text-lg font-semibold tracking-wider text-ink-950 tabular-nums" dir="ltr">
               {state.trackingCode}
             </p>
           </div>
@@ -59,6 +120,16 @@ export function InquiryForm({
           با شما تماس می‌گیرد.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
+          {state.whatsappUrl ? (
+            <a
+              href={state.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg bg-ember-500 px-4 py-2 text-xs font-semibold text-ink-950 transition-colors hover:bg-ember-400"
+            >
+              ارسال جزئیات و کد پیگیری در واتس‌اپ
+            </a>
+          ) : null}
           <Link href="/order-inquiry" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
             پیگیری با کد استعلام
           </Link>
@@ -71,11 +142,16 @@ export function InquiryForm({
   }
 
   const errors = state.errors ?? {};
+  const availableUnits = UNITS.includes(unit as (typeof UNITS)[number])
+    ? [...UNITS]
+    : [unit, ...UNITS];
 
   return (
     <form action={formAction} className={`surface p-5 sm:p-7 ${compact ? "" : ""}`} noValidate>
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="productId" value={defaultProductId ?? ""} />
+      <input type="hidden" name="variantId" value={variantId} />
+      <input type="hidden" name="specsSnapshotJson" value={specsSnapshotJson} />
       <input type="hidden" name="sourcePath" value={sourcePath ?? ""} />
       <input type="hidden" name="formStartedAt" value={startedAt.current} />
       <div className="hidden" aria-hidden="true">
@@ -85,6 +161,15 @@ export function InquiryForm({
 
       {title ? <h2 className="text-lg sm:text-xl">{title}</h2> : null}
       {description ? <p className="mt-2 text-sm leading-7 text-steel-600">{description}</p> : null}
+
+      {variantTitle ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ember-300/70 bg-ember-50 px-3.5 py-2.5 text-xs text-ink-900">
+          <span>
+            تنوع / مشخصه انتخاب‌شده: <strong className="font-semibold">{variantTitle}</strong>
+          </span>
+          <span className="text-2xs text-ember-800">ثبت همراه با جزئیات فنی در پروندهٔ استعلام</span>
+        </div>
+      ) : null}
 
       <div className={`mt-5 grid gap-4 sm:grid-cols-2 ${title ? "" : "mt-0"}`}>
         {type === "ORDER_INQUIRY" ? (
@@ -188,6 +273,8 @@ export function InquiryForm({
             id={`specsText-${type}`}
             name="specsText"
             className={inputClass}
+            value={specsText}
+            onChange={(e) => setSpecsText(e.target.value)}
             placeholder="مقطع، ضخامت، طول، استاندارد"
           />
           <FieldError message={errors.specsText} />
@@ -210,10 +297,16 @@ export function InquiryForm({
             <FieldLabel htmlFor={`unit-${type}`} optional>
               واحد
             </FieldLabel>
-            <select id={`unit-${type}`} name="unit" className={inputClass} defaultValue="شاخه">
-              {UNITS.map((unit) => (
-                <option key={unit} value={unit}>
-                  {unit}
+            <select
+              id={`unit-${type}`}
+              name="unit"
+              className={inputClass}
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+            >
+              {availableUnits.map((u) => (
+                <option key={u} value={u}>
+                  {u}
                 </option>
               ))}
             </select>
@@ -257,7 +350,7 @@ export function InquiryForm({
             ].map((option, index) => (
               <label
                 key={option.value}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-steel-300 px-3 py-2 text-xs text-steel-700 transition-colors has-[:checked]:border-ember-500 has-[:checked]:bg-ember-50 has-[:checked]:text-ember-800"
+                className="flex cursor-pointer items-center gap-2 rounded-lg border border-steel-300 px-3 py-2 text-xs text-steel-700 transition-colors has-[:checked]:border-ember-500 has-[:checked]:bg-ember-50 has-[:checked]:text-ink-950"
               >
                 <input
                   type="radio"

@@ -68,6 +68,7 @@ export function Field({
   hint,
   dir,
   min,
+  max,
   step,
   maxLength,
   disabled,
@@ -81,6 +82,7 @@ export function Field({
   hint?: string;
   dir?: "ltr" | "rtl";
   min?: number;
+  max?: number;
   step?: string;
   maxLength?: number;
   disabled?: boolean;
@@ -100,6 +102,7 @@ export function Field({
         required={required}
         dir={dir}
         min={min}
+        max={max}
         step={step}
         maxLength={maxLength}
         disabled={disabled}

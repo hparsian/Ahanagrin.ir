@@ -32,9 +32,43 @@ export type ProductCardData = {
   priceUnit: string | null;
   pricePublished: boolean;
   priceUpdatedAt: Date | null;
+  priceExpiresAt: Date | null;
   category: { id: string; name: string; slug: string; iconKey: string | null };
   image: { url: string; alt: string } | null;
   featured: boolean;
+  variantCount: number;
+};
+
+export type ProductVariantSpecValue = {
+  key: string;
+  label: string;
+  value: string;
+  unit: string | null;
+};
+
+export type ProductVariantDetail = {
+  id: string;
+  sku: string;
+  displayTitle: string;
+  manufacturer: string | null;
+  standard: string | null;
+  dimensions: string | null;
+  thicknessMm: string | null;
+  lengthMm: string | null;
+  widthMm: string | null;
+  unitWeightKg: string | null;
+  unitOfSale: string;
+  availability: AvailabilityStatus;
+  priceMode: PriceMode;
+  priceAmount: string | null;
+  priceUnit: string | null;
+  pricePublished: boolean;
+  priceUpdatedAt: Date | null;
+  priceExpiresAt: Date | null;
+  priceSource: string | null;
+  isDefault: boolean;
+  specs: Record<string, string>;
+  specValues: ProductVariantSpecValue[];
 };
 
 export type ProductDetail = ProductCardData & {
@@ -52,7 +86,10 @@ export type ProductDetail = ProductCardData & {
     unit: string | null;
     type: string;
     options: string[];
+    helpText?: string | null;
+    showInCard?: boolean;
   }[];
+  variants: ProductVariantDetail[];
   images: { url: string; alt: string }[];
   related: ProductCardData[];
   categoryDescription: string | null;
@@ -75,9 +112,11 @@ const cardSelect = {
   priceUnit: true,
   pricePublished: true,
   priceUpdatedAt: true,
+  priceExpiresAt: true,
   featured: true,
   category: { select: { id: true, name: true, slug: true, iconKey: true } },
   images: { select: { url: true, alt: true }, orderBy: { sortOrder: "asc" }, take: 1 },
+  _count: { select: { variants: { where: { isActive: true } } } },
 } as const;
 
 type RawCard = {
@@ -94,9 +133,11 @@ type RawCard = {
   priceUnit: string | null;
   pricePublished: boolean;
   priceUpdatedAt: Date | null;
+  priceExpiresAt?: Date | null;
   featured: boolean;
   category: { id: string; name: string; slug: string; iconKey: string | null };
   images: { url: string; alt: string }[];
+  _count?: { variants?: number };
 };
 
 function mapCard(row: RawCard): ProductCardData {
@@ -114,9 +155,11 @@ function mapCard(row: RawCard): ProductCardData {
     priceUnit: row.priceUnit,
     pricePublished: row.pricePublished,
     priceUpdatedAt: row.priceUpdatedAt,
+    priceExpiresAt: row.priceExpiresAt ?? null,
     featured: row.featured,
     category: row.category,
     image: row.images[0] ?? null,
+    variantCount: row._count?.variants ?? 0,
   };
 }
 
@@ -157,6 +200,15 @@ export const getFeaturedCategories = cache(async (): Promise<CategoryCard[]> => 
   return featured.length >= 3 ? featured.slice(0, 6) : all.slice(0, 6);
 });
 
+export type ProductSort = "featured" | "newest" | "name";
+
+export type CategoryFilterInput = {
+  q?: string;
+  availability?: AvailabilityStatus;
+  standard?: string;
+  sort?: ProductSort;
+};
+
 export const getCategoryBySlug = cache(async (slug: string) => {
   const category = await prisma.category.findFirst({
     where: { slug, isActive: true },
@@ -174,12 +226,19 @@ export const getCategoryBySlug = cache(async (slug: string) => {
     select: cardSelect,
   });
 
-  return { ...category, products: products.map(mapCard) };
+  const standards = Array.from(
+    new Set(products.map((p) => p.standard?.trim()).filter((s): s is string => Boolean(s))),
+  );
+
+  return { ...category, products: products.map(mapCard), standards };
 });
 
 export type ProductQuery = {
   categorySlug?: string;
   q?: string;
+  availability?: AvailabilityStatus;
+  standard?: string;
+  sort?: ProductSort;
   page?: number;
   pageSize?: number;
   featured?: boolean;
@@ -188,26 +247,51 @@ export type ProductQuery = {
 export async function getProducts(query: ProductQuery = {}) {
   const page = Math.max(1, query.page ?? 1);
   const pageSize = Math.min(48, Math.max(1, query.pageSize ?? 12));
+  const term = query.q?.trim();
+
   const where = {
     isActive: true,
     ...(query.featured ? { featured: true } : {}),
     ...(query.categorySlug ? { category: { slug: query.categorySlug, isActive: true } } : {}),
-    ...(query.q
+    ...(query.availability ? { availability: query.availability } : {}),
+    ...(query.standard ? { standard: { contains: query.standard, mode: "insensitive" as const } } : {}),
+    ...(term
       ? {
           OR: [
-            { name: { contains: query.q, mode: "insensitive" as const } },
-            { description: { contains: query.q, mode: "insensitive" as const } },
-            { tags: { has: query.q } },
-            { brand: { contains: query.q, mode: "insensitive" as const } },
+            { name: { contains: term, mode: "insensitive" as const } },
+            { description: { contains: term, mode: "insensitive" as const } },
+            { tags: { has: term } },
+            { brand: { contains: term, mode: "insensitive" as const } },
+            { standard: { contains: term, mode: "insensitive" as const } },
+            { dimensions: { contains: term, mode: "insensitive" as const } },
+            {
+              variants: {
+                some: {
+                  isActive: true,
+                  OR: [
+                    { sku: { contains: term, mode: "insensitive" as const } },
+                    { displayTitle: { contains: term, mode: "insensitive" as const } },
+                    { dimensions: { contains: term, mode: "insensitive" as const } },
+                  ],
+                },
+              },
+            },
           ],
         }
       : {}),
   };
 
+  const orderBy =
+    query.sort === "name"
+      ? [{ name: "asc" as const }]
+      : query.sort === "newest"
+        ? [{ createdAt: "desc" as const }]
+        : [{ featured: "desc" as const }, { sortOrder: "asc" as const }, { createdAt: "desc" as const }];
+
   const [rows, total] = await Promise.all([
     prisma.product.findMany({
       where,
-      orderBy: [{ featured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
+      orderBy,
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: cardSelect,
@@ -249,6 +333,11 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         include: { specFields: { orderBy: { sortOrder: "asc" } } },
       },
       images: { orderBy: { sortOrder: "asc" } },
+      variants: {
+        where: { isActive: true },
+        orderBy: [{ isDefault: "desc" }, { sortOrder: "asc" }],
+        include: { specValues: { orderBy: { sortOrder: "asc" } } },
+      },
       related: { where: { isActive: true }, take: 4, select: cardSelect },
     },
   });
@@ -265,8 +354,39 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
   const specs = (row.specs ?? {}) as Record<string, string>;
   const allowedFields = row.category.specFields;
 
+  const variants: ProductVariantDetail[] = (row.variants ?? []).map((v) => ({
+    id: v.id,
+    sku: v.sku,
+    displayTitle: v.displayTitle,
+    manufacturer: v.manufacturer,
+    standard: v.standard,
+    dimensions: v.dimensions,
+    thicknessMm: v.thicknessMm == null ? null : String(v.thicknessMm),
+    lengthMm: v.lengthMm == null ? null : String(v.lengthMm),
+    widthMm: v.widthMm == null ? null : String(v.widthMm),
+    unitWeightKg: v.unitWeightKg == null ? null : String(v.unitWeightKg),
+    unitOfSale: v.unitOfSale,
+    availability: v.availability,
+    priceMode: v.priceMode,
+    priceAmount: v.priceAmount == null ? null : String(v.priceAmount),
+    priceUnit: v.priceUnit,
+    pricePublished: v.pricePublished,
+    priceUpdatedAt: v.priceUpdatedAt,
+    priceExpiresAt: v.priceExpiresAt ?? null,
+    priceSource: v.priceSource,
+    isDefault: v.isDefault,
+    specs: (v.specs ?? {}) as Record<string, string>,
+    specValues: (v.specValues ?? []).map((sv) => ({
+      key: sv.key,
+      label: sv.label,
+      value: sv.value,
+      unit: sv.unit,
+    })),
+  }));
+
   return {
     ...mapCard(row),
+    variantCount: variants.length,
     description: row.description,
     application: row.application,
     manufacturer: row.manufacturer,
@@ -284,13 +404,14 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
       helpText: f.helpText,
       showInCard: f.showInCard,
     })),
+    variants,
     images: row.images.map((img) => ({ url: img.url, alt: img.alt })),
     related: relatedRows.map(mapCard),
     categoryDescription: row.category.description,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     tags: row.tags,
-  } as ProductDetail;
+  };
 }
 
 export type PriceDisplay = {
@@ -298,29 +419,66 @@ export type PriceDisplay = {
   text: string;
   detail: string | null;
   updatedAt: Date | null;
+  expiresAt: Date | null;
+  isExpired: boolean;
 };
 
-/** قیمت نمایشی؛ هر قیمت کهنه به‌صراحت مشخص می‌شود و هیچ‌گاه به‌عنوان قیمت روز جا نمی‌زند. */
+/**
+ * قیمت نمایشی با کنترل انقضا (`priceExpiresAt` و `priceStaleHours`).
+ * هر قیمت منقضی‌شده به‌صورت خودکار به وضعیت «نیازمند استعلام» بازمی‌گردد و به‌عنوان قیمت معتبر نمایش داده نمی‌شود.
+ */
 export function displayPrice(
   product: Pick<
     ProductCardData,
-    "priceMode" | "pricePublished" | "priceAmount" | "priceUpdatedAt" | "priceUnit"
+    "priceMode" | "pricePublished" | "priceAmount" | "priceUpdatedAt" | "priceUnit" | "priceExpiresAt"
   >,
   settings: PublicSettings,
 ): PriceDisplay {
   if (!settings.pricesEnabled || product.priceMode !== "FIXED" || !product.pricePublished || !product.priceAmount) {
-    return { kind: "quote", text: QUOTE_CTA, detail: null, updatedAt: null };
+    return { kind: "quote", text: QUOTE_CTA, detail: null, updatedAt: null, expiresAt: null, isExpired: false };
   }
-  const amount = Number(product.priceAmount);
+
+  const nowMs = Date.now();
+  const expiresAt = product.priceExpiresAt ? new Date(product.priceExpiresAt) : null;
   const staleMs = settings.priceStaleHours * 3600 * 1000;
-  const isStale = !product.priceUpdatedAt || Date.now() - product.priceUpdatedAt.getTime() > staleMs;
+  const updatedAt = product.priceUpdatedAt ? new Date(product.priceUpdatedAt) : null;
+
+  const explicitlyExpired = expiresAt !== null && nowMs > expiresAt.getTime();
+  const staleByHours = !updatedAt || nowMs - updatedAt.getTime() > staleMs;
+
+  if (explicitlyExpired) {
+    return {
+      kind: "quote",
+      text: QUOTE_CTA,
+      detail: "اعتبار قیمت قبلی به پایان رسیده است؛ برای قیمت روز استعلام بگیرید.",
+      updatedAt,
+      expiresAt,
+      isExpired: true,
+    };
+  }
+
+  const amount = Number(product.priceAmount);
   const base = formatMoney(amount, settings.currency);
   const unit = product.priceUnit ? ` / ${product.priceUnit}` : "";
+
+  if (staleByHours) {
+    return {
+      kind: "stale",
+      text: QUOTE_CTA,
+      detail: `آخرین قیمت ثبت‌شده (${base}${unit}) قدیمی شده و مبنای فروش نیست؛ جهت قیمت روز استعلام بگیرید.`,
+      updatedAt,
+      expiresAt,
+      isExpired: true,
+    };
+  }
+
   return {
-    kind: isStale ? "stale" : "price",
+    kind: "price",
     text: `${base}${unit}`,
-    detail: isStale ? "این قیمت قدیمی است و مبنای فروش نیست؛ استعلام بگیرید." : null,
-    updatedAt: product.priceUpdatedAt,
+    detail: null,
+    updatedAt,
+    expiresAt,
+    isExpired: false,
   };
 }
 

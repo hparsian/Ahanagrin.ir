@@ -97,7 +97,21 @@ export async function getSearchResults(q: string, page = 1, pageSize = 10) {
         OR: [
           { name: { contains: term, mode: "insensitive" } },
           { description: { contains: term, mode: "insensitive" } },
+          { standard: { contains: term, mode: "insensitive" } },
+          { dimensions: { contains: term, mode: "insensitive" } },
           { tags: { has: term } },
+          {
+            variants: {
+              some: {
+                isActive: true,
+                OR: [
+                  { sku: { contains: term, mode: "insensitive" } },
+                  { displayTitle: { contains: term, mode: "insensitive" } },
+                  { dimensions: { contains: term, mode: "insensitive" } },
+                ],
+              },
+            },
+          },
         ],
       },
       take: pageSize,

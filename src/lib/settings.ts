@@ -117,11 +117,9 @@ export const getFullSettings = cache(async (): Promise<SiteSetting | null> => {
   return prisma.siteSetting.findUnique({ where: { id: "singleton" } });
 });
 
-/** متن پیش‌فرض پیام واتس‌اپ بدون ادعای قیمت */
-export function whatsappLink(settings: PublicSettings, message?: string): string | null {
-  const number = settings.whatsapp || settings.mobile || settings.phone;
-  if (!number) return null;
-  const normalized = number.replace(/[^\d]/g, "").replace(/^0/, "98");
-  const text = message ?? settings.whatsappMessageTemplate ?? "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.";
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
-}
+export {
+  whatsappLink,
+  buildInquiryWhatsAppMessage,
+  buildInquiryWhatsAppLink,
+  type WhatsAppSettingsLike,
+} from "@/lib/whatsapp";

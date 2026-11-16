@@ -4,9 +4,6 @@ out/
 build/
 dist/
 coverage/
-test-results/
-playwright-report/
-blob-report/
 
 .env
 .env.local

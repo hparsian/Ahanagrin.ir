@@ -4,10 +4,11 @@ import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getProductBySlug } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
-import { buildMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, telHref } from "@/lib/format";
 import { whatsappLink } from "@/lib/settings";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -21,14 +22,26 @@ export const metadata: Metadata = buildMetadata({
 export default async function QuotePage({
   searchParams,
 }: {
-  searchParams: Promise<{ product?: string; category?: string }>;
+  searchParams: Promise<{ product?: string; category?: string; variant?: string }>;
 }) {
   const params = await searchParams;
   const [categories, settings] = await Promise.all([getCategories(), getSettings()]);
   const product = params.product ? await getProductBySlug(params.product) : null;
+  const variant =
+    product && params.variant
+      ? product.variants.find((v) => v.sku === params.variant || v.id === params.variant) ?? null
+      : product?.variants.find((v) => v.isDefault) ?? null;
   const category = params.category ? categories.find((item) => item.slug === params.category) : null;
   const wa = whatsappLink(settings);
   const phone = settings.phone ?? settings.mobile;
+
+  const defaultSpecsText = variant
+    ? [variant.displayTitle, variant.dimensions, variant.standard ? `استاندارد ${variant.standard}` : null]
+        .filter(Boolean)
+        .join(" — ")
+    : product
+      ? [product.dimensions, product.standard ? `استاندارد ${product.standard}` : null].filter(Boolean).join(" — ")
+      : undefined;
 
   return (
     <>
@@ -47,14 +60,19 @@ export default async function QuotePage({
           <InquiryForm
             type="QUOTE"
             categories={categories.map((item) => ({ id: item.id, name: item.name }))}
-            defaultCategoryId={category?.id}
+            defaultCategoryId={category?.id ?? product?.category.id}
             defaultProductId={product?.id}
             defaultProductName={product?.name}
+            defaultVariantId={variant?.id}
+            defaultVariantTitle={variant?.displayTitle}
+            defaultSpecsText={defaultSpecsText}
+            defaultUnit={variant?.unitOfSale ?? product?.unitOfSale}
             sourcePath={`/quote${params.product ? `?product=${params.product}` : ""}`}
           />
           {product ? (
             <p className="mt-3 rounded-xl border border-steel-200 bg-white p-4 text-xs text-steel-600">
-              محصول انتخاب‌شده: <strong className="font-medium text-ink-900">{product.name}</strong> —{" "}
+              محصول انتخاب‌شده: <strong className="font-medium text-ink-900">{product.name}</strong>
+              {variant ? ` (${variant.displayTitle})` : ""} —{" "}
               <Link href={`/products/${product.slug}`} className="link-underline">
                 مشاهدهٔ مشخصات
               </Link>
@@ -120,6 +138,13 @@ export default async function QuotePage({
           </div>
         </aside>
       </div>
+
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "صفحهٔ اصلی", href: "/" },
+          { name: "استعلام قیمت", href: "/quote" },
+        ])}
+      />
     </>
   );
 }

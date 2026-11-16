@@ -6,7 +6,7 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-ember-600 text-white shadow-sm hover:bg-ember-700 active:bg-ember-800 border border-ember-600",
+    "bg-ember-500 text-ink-950 font-semibold shadow-sm hover:bg-ember-400 active:bg-ember-600 border border-ember-600/40",
   secondary:
     "bg-ink-900 text-white hover:bg-ink-800 border border-ink-900",
   outline:

@@ -303,6 +303,21 @@ export const demoCategories: DemoCategory[] = [
   },
 ];
 
+export type DemoVariant = {
+  sku: string;
+  displayTitle: string;
+  manufacturer?: string;
+  standard?: string;
+  dimensions?: string;
+  thicknessMm?: number;
+  lengthMm?: number;
+  widthMm?: number;
+  unitWeightKg?: number;
+  unitOfSale: string;
+  isDefault?: boolean;
+  specs: Record<string, string>;
+};
+
 export type DemoProduct = {
   slug: string;
   name: string;
@@ -322,6 +337,7 @@ export type DemoProduct = {
   tags?: string[];
   seoTitle?: string;
   seoDescription?: string;
+  variants?: DemoVariant[];
 };
 
 /** محصولات نمونه — بدون قیمت و بدون ادعای موجودی */
@@ -872,3 +888,167 @@ export const demoProducts: DemoProduct[] = [
     tags: ["تیرآهن بال پهن", "IPB"],
   },
 ];
+
+/**
+ * تولید تنوع‌های استاندارد (Variant) برای هر محصول نمونه — بدون قیمت یا موجودی جعلی.
+ * همهٔ تنوع‌ها در وضعیت پیش‌فرض QUOTE (نیازمند استعلام) و UNKNOWN قرار می‌گیرند.
+ */
+export function getDemoVariantsForProduct(product: DemoProduct, index: number): DemoVariant[] {
+  if (product.variants?.length) return product.variants;
+
+  const baseSpecs = { ...product.specs };
+  const baseTitleParts = [
+    product.dimensions,
+    product.thicknessMm ? `ضخامت ${product.thicknessMm} میلی‌متر` : null,
+    baseSpecs.bar_length ? `شاخه ${baseSpecs.bar_length} متری` : null,
+    baseSpecs.steel_grade ? `گرید ${baseSpecs.steel_grade}` : null,
+    baseSpecs.surface ?? null,
+    product.standard ?? baseSpecs.standard ?? null,
+  ].filter(Boolean);
+
+  const primaryVariant: DemoVariant = {
+    sku: `AG-${String(index + 1).padStart(3, "0")}-A`,
+    displayTitle: baseTitleParts.join(" · ") || `${product.name} — استاندارد`,
+    manufacturer: product.manufacturer,
+    standard: product.standard ?? baseSpecs.standard,
+    dimensions: product.dimensions,
+    thicknessMm: product.thicknessMm,
+    lengthMm: product.lengthMm,
+    widthMm: product.widthMm,
+    unitOfSale: product.unitOfSale,
+    isDefault: true,
+    specs: baseSpecs,
+  };
+
+  const variants: DemoVariant[] = [primaryVariant];
+
+  // تنوع دوم واقعی بر اساس خانوادهٔ محصول (مثلاً سطح گالوانیزه/سیاه، گرید ST52، یا طول شاخه)
+  if (product.categorySlug === "قوطی-پروفیل" || product.categorySlug === "پروفیل-صنعتی-و-ساختمانی") {
+    const altThickness = product.thicknessMm ? Number((product.thicknessMm + 0.5).toFixed(1)) : 2.5;
+    const altSpecs = { ...baseSpecs, wall_thickness: String(altThickness), surface: "گالوانیزه" };
+    variants.push({
+      sku: `AG-${String(index + 1).padStart(3, "0")}-B`,
+      displayTitle: [
+        product.dimensions,
+        `ضخامت ${altThickness} میلی‌متر`,
+        baseSpecs.bar_length ? `شاخه ${baseSpecs.bar_length} متری` : null,
+        "گالوانیزه",
+        product.standard ?? baseSpecs.standard ?? null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      manufacturer: product.manufacturer,
+      standard: product.standard ?? baseSpecs.standard,
+      dimensions: product.dimensions,
+      thicknessMm: altThickness,
+      lengthMm: product.lengthMm,
+      widthMm: product.widthMm,
+      unitOfSale: product.unitOfSale,
+      isDefault: false,
+      specs: altSpecs,
+    });
+  } else if (product.categorySlug === "ورق-سیاه") {
+    const altSpecs = { ...baseSpecs, steel_grade: "ST52" };
+    variants.push({
+      sku: `AG-${String(index + 1).padStart(3, "0")}-B`,
+      displayTitle: [
+        product.dimensions,
+        product.thicknessMm ? `ضخامت ${product.thicknessMm} میلی‌متر` : null,
+        "گرید ST52",
+        product.standard ?? baseSpecs.standard ?? null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      manufacturer: product.manufacturer,
+      standard: product.standard ?? baseSpecs.standard,
+      dimensions: product.dimensions,
+      thicknessMm: product.thicknessMm,
+      lengthMm: product.lengthMm,
+      widthMm: product.widthMm,
+      unitOfSale: product.unitOfSale,
+      isDefault: false,
+      specs: altSpecs,
+    });
+  } else if (product.categorySlug === "ورق-روغنی") {
+    const altSpecs = { ...baseSpecs, steel_grade: "ST14" };
+    variants.push({
+      sku: `AG-${String(index + 1).padStart(3, "0")}-B`,
+      displayTitle: [
+        product.dimensions,
+        product.thicknessMm ? `ضخامت ${product.thicknessMm} میلی‌متر` : null,
+        "گرید ST14 (کشش عمیق)",
+        product.standard ?? baseSpecs.standard ?? null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      manufacturer: product.manufacturer,
+      standard: product.standard ?? baseSpecs.standard,
+      dimensions: product.dimensions,
+      thicknessMm: product.thicknessMm,
+      lengthMm: product.lengthMm,
+      widthMm: product.widthMm,
+      unitOfSale: product.unitOfSale,
+      isDefault: false,
+      specs: altSpecs,
+    });
+  } else if (product.categorySlug === "ورق-گالوانیزه") {
+    const altSpecs = { ...baseSpecs, zinc_coating: "220" };
+    variants.push({
+      sku: `AG-${String(index + 1).padStart(3, "0")}-B`,
+      displayTitle: [
+        product.dimensions,
+        product.thicknessMm ? `ضخامت ${product.thicknessMm} میلی‌متر` : null,
+        "پوشش روی ۲۲۰ گرم",
+        product.standard ?? baseSpecs.standard ?? null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      manufacturer: product.manufacturer,
+      standard: product.standard ?? baseSpecs.standard,
+      dimensions: product.dimensions,
+      thicknessMm: product.thicknessMm,
+      lengthMm: product.lengthMm,
+      widthMm: product.widthMm,
+      unitOfSale: product.unitOfSale,
+      isDefault: false,
+      specs: altSpecs,
+    });
+  } else if (product.categorySlug === "تیرآهن") {
+    const altSpecs = { ...baseSpecs, bar_length: "6" };
+    variants.push({
+      sku: `AG-${String(index + 1).padStart(3, "0")}-B`,
+      displayTitle: [
+        product.dimensions,
+        "شاخه ۶ متری (نرمال/برشی)",
+        product.standard ?? baseSpecs.standard ?? null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      manufacturer: product.manufacturer,
+      standard: product.standard ?? baseSpecs.standard,
+      dimensions: product.dimensions,
+      thicknessMm: product.thicknessMm,
+      lengthMm: 6000,
+      widthMm: product.widthMm,
+      unitOfSale: product.unitOfSale,
+      isDefault: false,
+      specs: altSpecs,
+    });
+  } else {
+    variants.push({
+      sku: `AG-${String(index + 1).padStart(3, "0")}-B`,
+      displayTitle: `${primaryVariant.displayTitle} (فروش کیلویی / باسکولی)`,
+      manufacturer: product.manufacturer,
+      standard: product.standard ?? baseSpecs.standard,
+      dimensions: product.dimensions,
+      thicknessMm: product.thicknessMm,
+      lengthMm: product.lengthMm,
+      widthMm: product.widthMm,
+      unitOfSale: "کیلوگرم",
+      isDefault: false,
+      specs: baseSpecs,
+    });
+  }
+
+  return variants;
+}

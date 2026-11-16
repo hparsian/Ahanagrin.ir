@@ -32,6 +32,7 @@ export default async function InquiryDetailPage({
     where: { id },
     include: {
       product: { select: { name: true, slug: true } },
+      variant: { select: { id: true, sku: true, displayTitle: true } },
       category: { select: { name: true, slug: true } },
       customer: { select: { id: true, phone: true, inquiryCount: true } },
       assignedTo: { select: { name: true } },
@@ -47,6 +48,15 @@ export default async function InquiryDetailPage({
     select: { id: true, trackingCode: true, type: true, status: true, createdAt: true },
   });
 
+  const specsSnapshot =
+    inquiry.specsSnapshot && typeof inquiry.specsSnapshot === "object"
+      ? (inquiry.specsSnapshot as Record<string, unknown>)
+      : null;
+  const priceSnapshot =
+    inquiry.priceSnapshot && typeof inquiry.priceSnapshot === "object"
+      ? (inquiry.priceSnapshot as Record<string, unknown>)
+      : null;
+
   const rows: { label: string; value: string | null }[] = [
     { label: "نام", value: inquiry.name },
     { label: "تلفن", value: inquiry.phone },
@@ -55,6 +65,7 @@ export default async function InquiryDetailPage({
     { label: "شهر تحویل", value: inquiry.city },
     { label: "گروه محصول", value: inquiry.category?.name ?? null },
     { label: "محصول", value: inquiry.product?.name ?? inquiry.productNameText },
+    { label: "تنوع انتخاب‌شده", value: inquiry.variant ? `${inquiry.variant.displayTitle} (${inquiry.variant.sku})` : null },
     { label: "مشخصات درخواستی", value: inquiry.specsText },
     { label: "مقدار", value: inquiry.quantity ? `${formatNumber(inquiry.quantity)} ${inquiry.unit ?? ""}` : null },
     { label: "روش ارتباط ترجیحی", value: CONTACT_METHOD_LABEL[inquiry.preferredContact] },
@@ -126,6 +137,80 @@ export default async function InquiryDetailPage({
               </Link>
             ) : null}
           </Card>
+
+          {specsSnapshot || priceSnapshot ? (
+            <Card
+              title="اسنپ‌شات فنی و قیمتی لحظهٔ ثبت"
+              description="اطلاعات ثبت‌شده در لحظهٔ ارسال فرم توسط مشتری (برای جلوگیری از تغییر سوابق در ویرایش‌های بعدی)"
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                {specsSnapshot ? (
+                  <div className="rounded-xl border border-steel-200 bg-steel-50/60 p-3 text-2xs">
+                    <p className="font-semibold text-ink-900">مشخصات فنی ثبت‌شده</p>
+                    <dl className="mt-2 space-y-1 text-steel-700">
+                      {specsSnapshot.variantTitle ? (
+                        <div>
+                          <dt className="inline text-steel-500">تنوع: </dt>
+                          <dd className="inline font-medium">{String(specsSnapshot.variantTitle)}</dd>
+                        </div>
+                      ) : null}
+                      {specsSnapshot.variantSku ? (
+                        <div>
+                          <dt className="inline text-steel-500">SKU: </dt>
+                          <dd className="inline font-mono" dir="ltr">
+                            {String(specsSnapshot.variantSku)}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {specsSnapshot.dimensions ? (
+                        <div>
+                          <dt className="inline text-steel-500">ابعاد: </dt>
+                          <dd className="inline">{String(specsSnapshot.dimensions)}</dd>
+                        </div>
+                      ) : null}
+                      {specsSnapshot.standard ? (
+                        <div>
+                          <dt className="inline text-steel-500">استاندارد: </dt>
+                          <dd className="inline">{String(specsSnapshot.standard)}</dd>
+                        </div>
+                      ) : null}
+                      {specsSnapshot.manufacturer ? (
+                        <div>
+                          <dt className="inline text-steel-500">کارخانه: </dt>
+                          <dd className="inline">{String(specsSnapshot.manufacturer)}</dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  </div>
+                ) : null}
+                {priceSnapshot ? (
+                  <div className="rounded-xl border border-steel-200 bg-steel-50/60 p-3 text-2xs">
+                    <p className="font-semibold text-ink-900">وضعیت قیمت هنگام ثبت</p>
+                    <dl className="mt-2 space-y-1 text-steel-700">
+                      <div>
+                        <dt className="inline text-steel-500">نمایش در سایت: </dt>
+                        <dd className="inline font-medium">{String(priceSnapshot.displayText ?? "—")}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline text-steel-500">حالت مؤثر: </dt>
+                        <dd className="inline">{String(priceSnapshot.effectiveKind ?? "—")}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline text-steel-500">منقضی‌شده در لحظه ثبت: </dt>
+                        <dd className="inline">{priceSnapshot.isExpired ? "بله" : "خیر"}</dd>
+                      </div>
+                      {priceSnapshot.rawSource ? (
+                        <div>
+                          <dt className="inline text-steel-500">منبع قیمت: </dt>
+                          <dd className="inline">{String(priceSnapshot.rawSource)}</dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  </div>
+                ) : null}
+              </div>
+            </Card>
+          ) : null}
 
           <Card title="تغییر وضعیت و یادداشت داخلی" description="وضعیت و یادداشت‌ها در تاریخچهٔ درخواست ثبت می‌شود.">
             <form action={updateInquiryAction} className="space-y-3">

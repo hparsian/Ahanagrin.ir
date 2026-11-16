@@ -11,14 +11,14 @@ export function Badge({
 }) {
   const tones = {
     steel: "bg-steel-100 text-steel-700 ring-steel-200",
-    ember: "bg-ember-50 text-ember-700 ring-ember-200",
+    ember: "bg-ember-50 text-ember-800 ring-ember-300/60",
     dark: "bg-ink-900 text-white ring-ink-800",
     white: "bg-white/10 text-white ring-white/20",
     green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   } as const;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-2xs font-medium ring-1 ring-inset ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-2xs font-medium ring-1 ring-inset ${tones[tone]} ${className}`}
     >
       {children}
     </span>

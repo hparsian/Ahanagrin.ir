@@ -3,17 +3,26 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { ArticleCard } from "@/components/site/Cards";
 import { getPublishedArticles } from "@/lib/content";
-import { buildMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { formatNumber } from "@/lib/format";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildMetadata({
-  title: "مقالات فنی آهن و فولاد | راهنمای خرید و محاسبات",
-  description:
-    "مقالات آموزشی دربارهٔ انواع پروفیل، ورق فولادی، استانداردها، محاسبهٔ وزن و راهنمای خرید آهن آلات؛ نوشته‌شده برای خریداران واقعی، نه موتور جست‌وجو.",
-  path: "/blog",
-});
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ cluster?: string }>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  return buildMetadata({
+    title: "مقالات فنی آهن و فولاد | راهنمای خرید و محاسبات",
+    description:
+      "مقالات آموزشی دربارهٔ انواع پروفیل، ورق فولادی، استانداردها، محاسبهٔ وزن و راهنمای خرید آهن آلات؛ نوشته‌شده برای خریداران واقعی، نه موتور جست‌وجو.",
+    path: "/blog",
+    noindex: Boolean(params.cluster),
+  });
+}
 
 export default async function BlogPage({
   searchParams,
@@ -24,6 +33,10 @@ export default async function BlogPage({
   const articles = await getPublishedArticles(50);
   const clusters = Array.from(new Set(articles.map((article) => article.cluster).filter(Boolean))) as string[];
   const filtered = params.cluster ? articles.filter((article) => article.cluster === params.cluster) : articles;
+  const breadcrumbs = [
+    { name: "صفحهٔ اصلی", href: "/" },
+    { name: "مقالات", href: "/blog" },
+  ];
 
   return (
     <>
@@ -31,12 +44,9 @@ export default async function BlogPage({
         eyebrow="دانش فنی"
         title="مقالات و راهنمای خرید آهن آلات"
         description="مطالب کاربردی دربارهٔ انتخاب مقطع، استانداردهای فولاد، محاسبهٔ وزن و تفاوت انواع پروفیل و ورق. هدف این بخش کمک به تصمیم درست خرید است."
-        breadcrumbs={[
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "مقالات", href: "/blog" },
-        ]}
+        breadcrumbs={breadcrumbs}
         aside={
-          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card">
+          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card tabular-nums">
             <p className="text-2xs text-steel-400">تعداد مقالات منتشرشده</p>
             <p className="mt-1 text-base font-semibold text-ink-950">{formatNumber(articles.length)}</p>
           </div>
@@ -48,8 +58,10 @@ export default async function BlogPage({
           <div className="flex flex-wrap gap-1.5">
             <Link
               href="/blog"
-              className={`rounded-lg border px-3 py-1.5 text-2xs ${
-                !params.cluster ? "border-ink-900 bg-ink-950 text-white" : "border-steel-300 text-steel-600"
+              className={`rounded-lg border px-3 py-1.5 text-2xs transition-colors ${
+                !params.cluster
+                  ? "border-ink-900 bg-ink-950 text-white"
+                  : "border-steel-300 bg-white text-steel-600 hover:border-steel-400"
               }`}
             >
               همه
@@ -58,8 +70,10 @@ export default async function BlogPage({
               <Link
                 key={cluster}
                 href={`/blog?cluster=${encodeURIComponent(cluster)}`}
-                className={`rounded-lg border px-3 py-1.5 text-2xs ${
-                  params.cluster === cluster ? "border-ink-900 bg-ink-950 text-white" : "border-steel-300 text-steel-600"
+                className={`rounded-lg border px-3 py-1.5 text-2xs transition-colors ${
+                  params.cluster === cluster
+                    ? "border-ink-900 bg-ink-950 text-white"
+                    : "border-steel-300 bg-white text-steel-600 hover:border-steel-400"
                 }`}
               >
                 {cluster}
@@ -75,11 +89,21 @@ export default async function BlogPage({
             ))}
           </div>
         ) : (
-          <div className="mt-8 rounded-2xl border border-dashed border-steel-300 p-10 text-center text-sm text-steel-600">
+          <div className="mt-8 rounded-2xl border border-dashed border-steel-300 bg-white p-10 text-center text-sm text-steel-600">
             مقاله‌ای برای نمایش وجود ندارد. محتوای این بخش از پنل مدیریت منتشر می‌شود.
           </div>
         )}
       </div>
+
+      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd
+        data={collectionPageJsonLd({
+          name: "مقالات و راهنمای خرید آهن آلات",
+          description: "دانشنامه فنی آهن آگرین دربارهٔ پروفیل، ورق فولادی، استانداردها و محاسبه وزن.",
+          path: "/blog",
+          items: articles.map((a) => ({ name: a.title, href: `/blog/${a.slug}` })),
+        })}
+      />
     </>
   );
 }

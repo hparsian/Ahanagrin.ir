@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Calculator } from "@/components/site/Calculator";
-import { buildMetadata, faqJsonLd } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
+import { ChevronIcon } from "@/components/ui/Icons";
 import Link from "next/link";
 
 export const metadata: Metadata = buildMetadata({
@@ -124,8 +125,9 @@ export default function CalculatorPage() {
               <div className="mt-3 divide-y divide-steel-100">
                 {faqs.map((faq) => (
                   <details key={faq.question} className="group py-3">
-                    <summary className="cursor-pointer list-none text-xs font-medium text-ink-900 marker:hidden">
-                      {faq.question}
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-medium text-ink-900 marker:hidden [&::-webkit-details-marker]:hidden">
+                      <span>{faq.question}</span>
+                      <ChevronIcon className="h-3.5 w-3.5 shrink-0 text-steel-400 transition-transform group-open:-rotate-90" />
                     </summary>
                     <p className="mt-2 text-2xs leading-6 text-steel-600">{faq.answer}</p>
                   </details>
@@ -148,6 +150,20 @@ export default function CalculatorPage() {
         </div>
       </div>
 
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "صفحهٔ اصلی", href: "/" },
+          { name: "محاسبه‌گر وزن", href: "/tools/weight-calculator" },
+        ])}
+      />
+      <JsonLd
+        data={webApplicationJsonLd({
+          name: "محاسبه‌گر وزن آهن آلات آهن آگرین",
+          description:
+            "محاسبهٔ وزن نظری قوطی پروفیل، لولهٔ گرد، ورق فولادی، میلگرد و تیرآهن بر اساس ابعاد و چگالی فولاد.",
+          path: "/tools/weight-calculator",
+        })}
+      />
       <JsonLd data={faqJsonLd(faqs)} />
     </>
   );

@@ -11,11 +11,15 @@ import { assertSameOrigin, hashIp, hasValidFileSignature } from "@/lib/security"
 import { getClientContext } from "@/lib/auth/session";
 import { ALLOWED_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from "@/lib/constants";
 
+import { getSettings } from "@/lib/settings";
+import { buildInquiryWhatsAppLink } from "@/lib/whatsapp";
+
 export type InquiryFormState = {
   status: "idle" | "success" | "error";
   message?: string;
   errors?: Record<string, string>;
   trackingCode?: string;
+  whatsappUrl?: string | null;
 };
 
 const EXTENSION_BY_TYPE: Record<string, string> = {
@@ -63,13 +67,16 @@ export async function submitInquiry(
     email: formData.get("email") ?? "",
     categoryId: formData.get("categoryId") ?? "",
     productId: formData.get("productId") ?? "",
+    variantId: formData.get("variantId") ?? "",
     productNameText: formData.get("productNameText") ?? "",
     specsText: formData.get("specsText") ?? "",
+    specsSnapshotJson: formData.get("specsSnapshotJson") ?? "",
     quantity: formData.get("quantity") ?? "",
     unit: formData.get("unit") ?? "",
     city: formData.get("city") ?? "",
     description: formData.get("description") ?? "",
     preferredContact: formData.get("preferredContact") ?? "PHONE",
+    trackingCode: formData.get("trackingCode") ?? "",
     sourcePath: formData.get("sourcePath") ?? "",
     website: formData.get("website") ?? "",
     formStartedAt: formData.get("formStartedAt") ?? "",
@@ -137,7 +144,10 @@ export async function submitInquiry(
   try {
     const h = await headers();
     const sourcePath = h.get("x-invoke-path") ?? data.sourcePath ?? undefined;
-    const result = await createInquiry(data, { sourcePath });
+    const [result, settings] = await Promise.all([
+      createInquiry(data, { sourcePath }),
+      getSettings().catch(() => null),
+    ]);
     if (attachment) {
       const { prisma } = await import("@/lib/db");
       await prisma.inquiry.update({
@@ -145,9 +155,22 @@ export async function submitInquiry(
         data: { attachmentPath: attachment.relativePath, attachmentName: attachment.filename },
       });
     }
+    const whatsappUrl = settings
+      ? buildInquiryWhatsAppLink(settings, {
+          productName: data.productNameText ?? null,
+          specsSummary: data.specsText ?? null,
+          quantity: data.quantity ?? null,
+          unit: data.unit ?? null,
+          city: data.city ?? null,
+          trackingCode: result.trackingCode,
+          note: data.description ?? null,
+        })
+      : null;
+
     return {
       status: "success",
       trackingCode: result.trackingCode,
+      whatsappUrl,
       message: "درخواست شما ثبت شد و توسط کارشناس فروش بررسی می‌شود.",
     };
   } catch (error) {
