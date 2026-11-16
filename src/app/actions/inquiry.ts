@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { inquirySchema, fieldErrors } from "@/lib/validation/schemas";
 import { createInquiry } from "@/lib/inquiries";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { assertSameOrigin, hashIp } from "@/lib/security";
+import { assertSameOrigin, hashIp, hasValidFileSignature } from "@/lib/security";
 import { getClientContext } from "@/lib/auth/session";
 import { ALLOWED_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from "@/lib/constants";
 
@@ -37,6 +37,10 @@ async function saveAttachment(file: File): Promise<{ relativePath: string; filen
   await mkdir(root, { recursive: true });
   const filename = `${randomUUID()}${EXTENSION_BY_TYPE[file.type] ?? ""}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  // نوع اعلام‌شده توسط مرورگر قابل جعل است؛ محتوای واقعی فایل هم بررسی می‌شود
+  if (!hasValidFileSignature(file.type, buffer)) {
+    throw new Error("ATTACHMENT_TYPE");
+  }
   await writeFile(path.join(root, filename), buffer, { flag: "wx" });
   return { relativePath: filename, filename: file.name.slice(0, 120) };
 }
@@ -99,7 +103,7 @@ export async function submitInquiry(
       message: "تعداد درخواست‌ها از این شبکه بیش از حد مجاز است. لطفاً بعداً تلاش کنید یا تلفنی تماس بگیرید.",
     };
   }
-  const phoneLimit = await consumeRateLimit(`inquiry-phone:${data.phone}`, 5, 86400).catch(() => ({
+  const phoneLimit = await consumeRateLimit(`inquiry-phone:${hashIp(data.phone)}`, 5, 86400).catch(() => ({
     allowed: true,
   }));
   if (!phoneLimit.allowed) {

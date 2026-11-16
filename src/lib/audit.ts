@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { getClientContext } from "@/lib/auth/session";
+import { hashIp } from "@/lib/security";
 import type { Prisma } from "@prisma/client";
 
 type AuditInput = {
@@ -23,7 +24,8 @@ export async function logAudit(input: AuditInput): Promise<void> {
         entity: input.entity,
         entityId: input.entityId ?? null,
         meta: input.meta,
-        ip,
+        // IP فقط به‌صورت هش ذخیره می‌شود (حریم خصوصی)
+        ip: ip && ip !== "unknown" ? hashIp(ip) : null,
       },
     });
   } catch (error) {

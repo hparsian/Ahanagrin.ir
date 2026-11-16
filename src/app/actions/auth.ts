@@ -12,6 +12,9 @@ import { logAudit } from "@/lib/audit";
 
 export type LoginState = { error?: string; fields?: Record<string, string> };
 
+// هش ساختگی برای یکسان‌سازی زمان پاسخ وقتی کاربر وجود ندارد (جلوگیری از شناسایی ایمیل‌ها)
+const DUMMY_HASH = "$2b$12$uP5gbO9Xt16EPqHmkV3b0ejKGs9Ou3m4Qkv/031ZHEHrel9rw31lS";
+
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   try {
     await assertSameOrigin();
@@ -34,7 +37,18 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   }
 
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-  const valid = user ? await verifyPassword(parsed.data.password, user.passwordHash) : false;
+  // حتی وقتی کاربر وجود ندارد یک مقایسهٔ bcrypt انجام می‌شود تا زمان پاسخ لو ندهد
+  const valid = await verifyPassword(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user) {
+    await logAudit({
+      action: "auth.login_failed",
+      entity: "User",
+      entityId: null,
+      actorEmail: parsed.data.email,
+      meta: { reason: "unknown_user" },
+    });
+    return { error: "ایمیل یا گذرواژه نادرست است." };
+  }
 
   if (!user || !valid || !user.isActive) {
     await logAudit({

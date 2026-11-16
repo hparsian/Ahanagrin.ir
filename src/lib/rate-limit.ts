@@ -13,7 +13,8 @@ export async function consumeRateLimit(
 ): Promise<RateLimitResult> {
   const bucketMs = Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000;
   const windowStart = new Date(bucketMs);
-  const compactKey = `${key}:${bucketMs/1000}`.slice(0, 190);
+  // شمارهٔ پنجره ابتدا می‌آید تا بریدن کلید طولانی، تفکیک پنجره‌ها را از بین نبرد
+  const compactKey = `${bucketMs / 1000}:${key}`.slice(0, 190);
 
   const record = await prisma.rateLimit.upsert({
     where: { key: compactKey },

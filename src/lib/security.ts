@@ -1,25 +1,69 @@
 import crypto from "node:crypto";
 import { headers } from "next/headers";
 
-/** جلوگیری از درخواست‌های بین‌سایتی روی اکشن‌های تغییردهنده */
+/**
+ * جلوگیری از درخواست‌های بین‌سایتی روی اکشن‌های تغییردهنده.
+ * اگر مرورگر Origin بفرستد، میزبان آن باید با میزبان درخواست یکی باشد؛ اگر Origin نباشد،
+ * هدر Sec-Fetch-Site مرجع تصمیم است. درخواستی که هیچ‌کدام را ندارد رد می‌شود.
+ */
 export async function assertSameOrigin(): Promise<void> {
   const h = await headers();
-  const origin = h.get("origin");
-  if (!origin) return; // فرم‌های بدون Origin (مثلاً ابزارهای سمت سرور) با CSRF توکن محافظت می‌شوند
   const host = h.get("x-forwarded-host") ?? h.get("host");
-  try {
-    const originHost = new URL(origin).host;
-    if (host && originHost !== host) {
+  const origin = h.get("origin");
+
+  if (origin) {
+    let originHost: string;
+    try {
+      originHost = new URL(origin).host;
+    } catch {
       throw new Error("ORIGIN_MISMATCH");
     }
-  } catch {
-    throw new Error("ORIGIN_MISMATCH");
+    if (!host || originHost !== host) {
+      throw new Error("ORIGIN_MISMATCH");
+    }
+    return;
   }
+
+  // بدون Origin: فقط درخواست‌های هم‌مبدأ یا غیرمرورگری (same-origin / none) پذیرفته می‌شوند
+  const site = h.get("sec-fetch-site");
+  if (site === "same-origin" || site === "none") return;
+  throw new Error("ORIGIN_MISMATCH");
 }
 
+// اگر IP_HASH_SALT تنظیم نشده باشد، در تولید از نمک تصادفی هر فرایند استفاده می‌شود
+// تا هش IP در همهٔ نصب‌ها قابل مقایسه نباشد.
+const FALLBACK_SALT = crypto.randomBytes(32).toString("hex");
+
 export function hashIp(ip: string): string {
-  const salt = process.env.IP_HASH_SALT || "ahan-agrin-ip-salt";
+  const salt = process.env.IP_HASH_SALT || FALLBACK_SALT;
   return crypto.createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
+}
+
+/**
+ * بررسی امضای واقعی فایل (magic bytes) — نوع اعلام‌شده توسط مرورگر قابل جعل است.
+ * فقط PDF، JPEG، PNG، WebP و AVIF پذیرفته می‌شوند.
+ */
+export function hasValidFileSignature(mime: string, bytes: Buffer): boolean {
+  const startsWith = (signature: number[]) =>
+    bytes.length >= signature.length && signature.every((byte, index) => bytes[index] === byte);
+  const ascii = (offset: number, value: string) =>
+    bytes.length >= offset + value.length &&
+    value.split("").every((char, index) => bytes[offset + index] === char.charCodeAt(0));
+
+  switch (mime) {
+    case "application/pdf":
+      return ascii(0, "%PDF");
+    case "image/jpeg":
+      return startsWith([0xff, 0xd8, 0xff]);
+    case "image/png":
+      return startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    case "image/webp":
+      return ascii(0, "RIFF") && ascii(8, "WEBP");
+    case "image/avif":
+      return ascii(4, "ftyp") && (ascii(8, "avif") || ascii(8, "avis"));
+    default:
+      return false;
+  }
 }
 
 /** پاک‌سازی ورودی متنی برای ذخیره‌سازی و نمایش امن (بدون HTML) */

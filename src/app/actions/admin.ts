@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requirePermission, requireUser } from "@/lib/auth/session";
-import { assertSameOrigin, sanitizeText } from "@/lib/security";
+import { assertSameOrigin, hasValidFileSignature, sanitizeText } from "@/lib/security";
 import { hashPassword, passwordIssues } from "@/lib/auth/password";
 import { logAudit } from "@/lib/audit";
 import type { Permission } from "@/lib/permissions";
@@ -873,7 +873,12 @@ export async function uploadMediaAction(formData: FormData): Promise<void> {
   const dir = path.join(process.cwd(), "public", "media");
   await mkdir(dir, { recursive: true });
   const filename = `${randomUUID()}${MEDIA_TYPES[file.type]}`;
-  await writeFile(path.join(dir, filename), Buffer.from(await file.arrayBuffer()), { flag: "wx" });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  // نوع اعلام‌شده کافی نیست؛ محتوای واقعی فایل باید تصویر معتبر باشد
+  if (!hasValidFileSignature(file.type, buffer)) {
+    flash("/admin/media", "error", "محتوای فایل با فرمت اعلام‌شده مطابقت ندارد.");
+  }
+  await writeFile(path.join(dir, filename), buffer, { flag: "wx" });
   const url = `/media/${filename}`;
   await prisma.mediaAsset.create({
     data: {
@@ -903,7 +908,9 @@ export async function deleteMediaAction(formData: FormData): Promise<void> {
   if (!asset) flash("/admin/media", "error", "فایل یافت نشد.");
   await prisma.mediaAsset.delete({ where: { id } }).catch(() => null);
   if (asset.url.startsWith("/media/")) {
-    await unlink(path.join(process.cwd(), "public", asset.url)).catch(() => null);
+    // فقط نام فایل داخل پوشهٔ رسانه حذف می‌شود (بدون امکان خروج از مسیر)
+    const safeName = path.basename(asset.url);
+    await unlink(path.join(process.cwd(), "public", "media", safeName)).catch(() => null);
   }
   await logAudit({ userId: user.id, actorEmail: user.email, action: "media.delete", entity: "MediaAsset", entityId: asset.url });
   flash("/admin/media", "success", "فایل حذف شد.");
