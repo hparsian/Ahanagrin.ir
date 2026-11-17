@@ -14,6 +14,8 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { Calculator } from "@/components/site/Calculator";
 import { ButtonLink } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/Icons";
+import { PhoneIcon } from "@/components/ui/SocialIcons";
+import { SocialLinks } from "@/components/site/SocialLinks";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
 
 export const dynamic = "force-dynamic";
@@ -186,49 +188,36 @@ export default async function HomePage() {
             <div className="mt-7 space-y-3 text-sm">
               {phone ? (
                 <a href={telHref(phone)} className="flex items-center gap-2.5 text-steel-100 hover:text-white">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">☎</span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-ember-400">
+                    <PhoneIcon className="h-4 w-4" />
+                  </span>
                   <span dir="ltr" className="tabular-nums">{phone}</span>
                 </a>
               ) : null}
-              {wa ? (
-                <a
-                  href={wa}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 text-steel-100 hover:text-white"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">✆</span>
-                  <span>
-                    گفت‌وگو در واتس‌اپ{" "}
-                    {settings.mobile ? (
-                      <span dir="ltr" className="text-xs text-steel-300 tabular-nums">
-                        ({settings.mobile})
-                      </span>
-                    ) : null}
-                  </span>
-                </a>
-              ) : null}
-              {tg ? (
-                <a
-                  href={tg}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 text-steel-100 hover:text-white"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">✈</span>
-                  <span>
-                    تلگرام و بله{" "}
-                    {settings.mobile ? (
-                      <span dir="ltr" className="text-xs text-steel-300 tabular-nums">
-                        ({settings.whatsapp ?? settings.mobile})
-                      </span>
-                    ) : null}
-                  </span>
-                </a>
+              {wa || tg || settings.mobile ? (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <SocialLinks
+                    whatsappHref={wa}
+                    telegramHref={tg}
+                    balePhone={settings.mobile ?? settings.whatsapp}
+                    baleDisplay={settings.whatsapp ?? settings.mobile}
+                    tone="dark"
+                    size="md"
+                  />
+                  {settings.mobile ? (
+                    <a
+                      href={telHref(settings.mobile)}
+                      dir="ltr"
+                      className="text-xs text-steel-200 tabular-nums transition-colors hover:text-white"
+                    >
+                      {settings.whatsapp ?? settings.mobile}
+                    </a>
+                  ) : null}
+                </div>
               ) : null}
               {settings.officeAddress ? (
                 <p className="flex items-start gap-2.5 text-xs leading-6 text-steel-300">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">⌖</span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06]">⌖</span>
                   {settings.officeAddress}
                 </p>
               ) : null}

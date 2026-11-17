@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { getCategories } from "@/lib/catalog";
-import { getSettings, whatsappLink } from "@/lib/settings";
+import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { aboutPageJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
 import { telHref } from "@/lib/format";
 import { Icon } from "@/components/ui/Icons";
+import { SocialLinks } from "@/components/site/SocialLinks";
 import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export const metadata: Metadata = buildMetadata({
 export default async function AboutPage() {
   const [settings, categories] = await Promise.all([getSettings(), getCategories()]);
   const wa = whatsappLink(settings);
+  const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile ?? settings.landline;
 
   return (
@@ -144,15 +146,18 @@ export default async function AboutPage() {
                 {phone}
               </a>
             ) : null}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <ButtonLink href={PUBLIC_ROUTES.quote} size="sm">
                 استعلام قیمت
               </ButtonLink>
-              {wa ? (
-                <ButtonLink href={wa} variant="dark" size="sm">
-                  واتس‌اپ
-                </ButtonLink>
-              ) : null}
+              <SocialLinks
+                whatsappHref={wa}
+                telegramHref={tg}
+                balePhone={settings.mobile ?? settings.whatsapp}
+                baleDisplay={settings.whatsapp ?? settings.mobile}
+                tone="dark"
+                size="sm"
+              />
             </div>
           </div>
 

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
-import { getSettings, whatsappLink } from "@/lib/settings";
+import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
+import { SocialLinks } from "@/components/site/SocialLinks";
 import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export const metadata: Metadata = buildMetadata({
 export default async function WarehousePage() {
   const settings = await getSettings();
   const wa = whatsappLink(settings);
+  const tg = telegramLink(settings);
 
   return (
     <>
@@ -113,13 +115,16 @@ export default async function WarehousePage() {
               مشتریان تهران می‌توانند پس از هماهنگی، برای بازدید یا تحویل حضوری به انبار مراجعه کنند. پیش از مراجعه،
               موجودی و مشخصات سفارش را تلفنی یا از طریق استعلام تأیید کنید تا زمان مراجعه بدون معطلی سپری شود.
             </p>
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <ButtonLink href={PUBLIC_ROUTES.quote}>هماهنگی استعلام و تحویل</ButtonLink>
-              {wa ? (
-                <ButtonLink href={wa} variant="outline">
-                  هماهنگی در واتس‌اپ
-                </ButtonLink>
-              ) : null}
+              <SocialLinks
+                whatsappHref={wa}
+                telegramHref={tg}
+                balePhone={settings.mobile ?? settings.whatsapp}
+                baleDisplay={settings.whatsapp ?? settings.mobile}
+                tone="light"
+                size="md"
+              />
             </div>
           </section>
         </div>

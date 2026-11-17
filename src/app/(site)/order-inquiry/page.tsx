@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
-import { getSettings, whatsappLink } from "@/lib/settings";
+import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { buildMetadata } from "@/lib/seo";
 import { telHref } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/Button";
+import { SocialLinks } from "@/components/site/SocialLinks";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export const metadata: Metadata = buildMetadata({
 export default async function OrderInquiryPage() {
   const [categories, settings] = await Promise.all([getCategories(), getSettings()]);
   const wa = whatsappLink(settings);
+  const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile;
 
   return (
@@ -65,16 +67,16 @@ export default async function OrderInquiryPage() {
               ) : (
                 <p className="mt-2 text-xs text-steel-400">شمارهٔ تماس هنوز ثبت نشده است.</p>
               )}
-              {wa ? (
-                <a
-                  href={wa}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-block rounded-lg border border-white/20 px-3 py-2 text-xs"
-                >
-                  پیگیری در واتس‌اپ
-                </a>
-              ) : null}
+              <div className="mt-3">
+                <SocialLinks
+                  whatsappHref={wa}
+                  telegramHref={tg}
+                  balePhone={settings.mobile ?? settings.whatsapp}
+                  baleDisplay={settings.whatsapp ?? settings.mobile}
+                  tone="dark"
+                  size="md"
+                />
+              </div>
             </div>
 
             <div className="surface p-5 text-xs leading-7 text-steel-600">

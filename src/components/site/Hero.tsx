@@ -5,7 +5,9 @@ import type { HomeContent } from "@/lib/home";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { ProfileVisual } from "./ProfileVisual";
+import { SocialLinks } from "./SocialLinks";
 import { ArrowIcon, CheckIcon } from "@/components/ui/Icons";
+import { PhoneIcon } from "@/components/ui/SocialIcons";
 
 export function Hero({
   settings,
@@ -80,8 +82,9 @@ export function Hero({
 
           <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-white/10 pt-6 text-xs">
             {phone ? (
-              <a href={telHref(phone)} className="flex items-center gap-2 text-steel-100 hover:text-white">
-                <span className="text-steel-400">تماس مستقیم:</span>
+              <a href={telHref(phone)} className="inline-flex items-center gap-2 text-steel-100 hover:text-white">
+                <PhoneIcon className="h-3.5 w-3.5 text-ember-400" />
+                <span className="text-steel-400">دفتر فروش:</span>
                 <span dir="ltr" className="font-medium tabular-nums">
                   {phone}
                 </span>
@@ -91,31 +94,25 @@ export function Hero({
                 ثبت آنلاین استعلام با صدور کد پیگیری فوری
               </span>
             )}
-            {whatsappHref ? (
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg border border-white/20 px-3 py-1.5 text-steel-100 transition-colors hover:bg-white/10"
-              >
-                واتس‌اپ
-              </a>
-            ) : null}
-            {telegramHref ? (
-              <a
-                href={telegramHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg border border-white/20 px-3 py-1.5 text-steel-100 transition-colors hover:bg-white/10"
-              >
-                تلگرام
-              </a>
-            ) : null}
-            {settings.mobile ? (
-              <span className="text-steel-300 tabular-nums" dir="ltr">
-                بله: {settings.mobile}
-              </span>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <SocialLinks
+                whatsappHref={whatsappHref}
+                telegramHref={telegramHref ?? null}
+                balePhone={settings.mobile ?? settings.whatsapp}
+                baleDisplay={settings.whatsapp ?? settings.mobile}
+                tone="dark"
+                size="sm"
+              />
+              {settings.mobile && settings.mobile !== phone ? (
+                <a
+                  href={telHref(settings.mobile)}
+                  className="text-steel-200 tabular-nums transition-colors hover:text-white"
+                  dir="ltr"
+                >
+                  {settings.mobile}
+                </a>
+              ) : null}
+            </div>
           </div>
         </div>
 

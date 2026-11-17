@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { getNavigation } from "@/lib/content";
-import { getSettings, whatsappLink } from "@/lib/settings";
+import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { Logo } from "./Logo";
+import { SocialLinks } from "./SocialLinks";
 import { ChevronIcon } from "@/components/ui/Icons";
 
 const fallbackNav = [
@@ -22,6 +23,7 @@ export async function Header() {
     ? nav.map((item) => ({ label: item.label, href: item.href, children: item.children }))
     : fallbackNav.map((item) => ({ ...item, children: [] }));
   const wa = whatsappLink(settings);
+  const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile ?? settings.landline;
 
   return (
@@ -101,16 +103,15 @@ export async function Header() {
           >
             استعلام قیمت
           </Link>
-          {wa ? (
-            <a
-              href={wa}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden shrink-0 whitespace-nowrap rounded-xl border border-steel-300 px-3.5 py-2 text-[0.8rem] font-medium text-ink-800 transition-colors hover:border-ink-700 lg:inline-flex"
-            >
-              واتس‌اپ
-            </a>
-          ) : null}
+          <SocialLinks
+            whatsappHref={wa}
+            telegramHref={tg}
+            balePhone={settings.mobile ?? settings.whatsapp}
+            baleDisplay={settings.whatsapp ?? settings.mobile}
+            tone="light"
+            size="sm"
+            className="hidden lg:inline-flex"
+          />
 
           <details className="group relative lg:hidden">
             <summary
@@ -148,6 +149,16 @@ export async function Header() {
               >
                 استعلام قیمت
               </Link>
+              <div className="mt-2 flex justify-center border-t border-steel-100 pt-2">
+                <SocialLinks
+                  whatsappHref={wa}
+                  telegramHref={tg}
+                  balePhone={settings.mobile ?? settings.whatsapp}
+                  baleDisplay={settings.whatsapp ?? settings.mobile}
+                  tone="light"
+                  size="sm"
+                />
+              </div>
             </div>
           </details>
         </div>

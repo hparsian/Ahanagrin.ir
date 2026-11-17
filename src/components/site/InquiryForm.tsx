@@ -6,6 +6,7 @@ import { submitInquiry, type InquiryFormState } from "@/app/actions/inquiry";
 import { Button } from "@/components/ui/Button";
 import { FieldError, FieldLabel, Hint, inputClass } from "@/components/ui/Field";
 import { CheckIcon } from "@/components/ui/Icons";
+import { WhatsAppIcon } from "@/components/ui/SocialIcons";
 import { INQUIRY_TYPE_LABEL, UNITS } from "@/lib/constants";
 
 const initialState: InquiryFormState = { status: "idle" };
@@ -125,9 +126,12 @@ export function InquiryForm({
               href={state.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg bg-[#D95300] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ember-500"
+              aria-label="ارسال جزئیات و کد پیگیری در واتس‌اپ"
+              title="ارسال جزئیات در واتس‌اپ"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#D95300] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ember-500"
             >
-              ارسال جزئیات و کد پیگیری در واتس‌اپ
+              <WhatsAppIcon className="h-4 w-4 text-white" />
+              <span>ارسال جزئیات و کد پیگیری</span>
             </a>
           ) : null}
           <Link href="/order-inquiry" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
@@ -344,12 +348,13 @@ export function InquiryForm({
           <div className="flex flex-wrap gap-2">
             {[
               { value: "PHONE", label: "تماس تلفنی" },
-              { value: "WHATSAPP", label: "واتس‌اپ" },
+              { value: "WHATSAPP", label: "واتس‌اپ", isWhatsApp: true },
               { value: "SMS", label: "پیامک" },
               { value: "EMAIL", label: "ایمیل" },
             ].map((option, index) => (
               <label
                 key={option.value}
+                title={option.label}
                 className="flex cursor-pointer items-center gap-2 rounded-lg border border-steel-300 px-3 py-2 text-xs text-steel-700 transition-colors has-[:checked]:border-ember-500 has-[:checked]:bg-ember-50 has-[:checked]:text-ink-950"
               >
                 <input
@@ -359,7 +364,14 @@ export function InquiryForm({
                   defaultChecked={index === 0}
                   className="h-3.5 w-3.5 accent-ember-600"
                 />
-                {option.label}
+                {option.isWhatsApp ? (
+                  <>
+                    <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                    <span className="sr-only">{option.label}</span>
+                  </>
+                ) : (
+                  option.label
+                )}
               </label>
             ))}
           </div>

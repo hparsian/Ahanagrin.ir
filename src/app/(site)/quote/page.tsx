@@ -8,6 +8,7 @@ import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, telHref } from "@/lib/format";
 import { telegramLink, whatsappLink } from "@/lib/settings";
+import { SocialLinks } from "@/components/site/SocialLinks";
 import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
@@ -107,34 +108,23 @@ export default async function QuotePage({
                 </p>
               )}
               {settings.mobile && settings.mobile !== phone ? (
-                <p className="mt-1 text-xs text-steel-300 tabular-nums">
-                  واتساپ، تلگرام و بله:{" "}
-                  <a href={telHref(settings.mobile)} dir="ltr" className="text-white hover:underline">
-                    {settings.whatsapp ?? settings.mobile}
-                  </a>
-                </p>
+                <a
+                  href={telHref(settings.mobile)}
+                  dir="ltr"
+                  className="mt-1 inline-block text-xs text-steel-200 tabular-nums hover:text-white"
+                >
+                  {settings.whatsapp ?? settings.mobile}
+                </a>
               ) : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {wa ? (
-                  <a
-                    href={wa}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block rounded-lg border border-white/20 px-3 py-2 text-xs hover:bg-white/10"
-                  >
-                    ارسال در واتس‌اپ
-                  </a>
-                ) : null}
-                {tg ? (
-                  <a
-                    href={tg}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block rounded-lg border border-white/20 px-3 py-2 text-xs hover:bg-white/10"
-                  >
-                    ارسال در تلگرام
-                  </a>
-                ) : null}
+              <div className="mt-3">
+                <SocialLinks
+                  whatsappHref={wa}
+                  telegramHref={tg}
+                  balePhone={settings.mobile ?? settings.whatsapp}
+                  baleDisplay={settings.whatsapp ?? settings.mobile}
+                  tone="dark"
+                  size="md"
+                />
               </div>
               <p className="mt-4 border-t border-white/10 pt-3 text-2xs leading-6 text-steel-400">
                 پاسخ‌گویی در ساعات کاری دفتر فروش انجام می‌شود. هر درخواست با کد پیگیری یکتا ثبت می‌شود.

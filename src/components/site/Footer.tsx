@@ -5,6 +5,8 @@ import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { Logo } from "./Logo";
+import { SocialLinks } from "./SocialLinks";
+import { BaleIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 
 const legalFallback = [
   { label: "حریم خصوصی", href: "/privacy" },
@@ -32,33 +34,21 @@ export async function Footer() {
             {settings.aboutShort ??
               "آهن آگرین، تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی برای پروژه‌های ساختمانی و صنعتی در تهران و سراسر ایران."}
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <Link
               href={PUBLIC_ROUTES.quote}
               className="rounded-lg bg-[#D95300] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-ember-500"
             >
               استعلام قیمت
             </Link>
-            {wa ? (
-              <a
-                href={wa}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg border border-white/20 px-3.5 py-2 text-xs text-white hover:bg-white/10"
-              >
-                واتس‌اپ فروش
-              </a>
-            ) : null}
-            {tg ? (
-              <a
-                href={tg}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg border border-white/20 px-3.5 py-2 text-xs text-white hover:bg-white/10"
-              >
-                تلگرام
-              </a>
-            ) : null}
+            <SocialLinks
+              whatsappHref={wa}
+              telegramHref={tg}
+              balePhone={settings.mobile ?? settings.whatsapp}
+              baleDisplay={settings.whatsapp ?? settings.mobile}
+              tone="dark"
+              size="md"
+            />
           </div>
         </div>
 
@@ -117,7 +107,11 @@ export async function Footer() {
             ) : null}
             {settings.mobile && settings.mobile !== phone ? (
               <li>
-                <span className="block text-[0.68rem] text-steel-500">واتساپ، تلگرام و بله</span>
+                <span className="mb-1 flex items-center gap-1.5" aria-label="پیام‌رسان‌ها">
+                  <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                  <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
+                  <BaleIcon className="h-3.5 w-3.5 text-[#00BFA5]" />
+                </span>
                 <a href={telHref(settings.mobile)} dir="ltr" className="inline-block tabular-nums hover:text-white">
                   {settings.whatsapp ?? settings.mobile}
                 </a>

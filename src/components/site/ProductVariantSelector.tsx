@@ -5,8 +5,9 @@ import Link from "next/link";
 import type { AvailabilityStatus } from "@prisma/client";
 import type { ProductVariantDetail } from "@/lib/catalog";
 import { AVAILABILITY_LABEL, AVAILABILITY_STYLE } from "@/lib/constants";
-import { formatNumber, toEnglishDigits } from "@/lib/format";
-import { buildInquiryWhatsAppLink, type WhatsAppSettingsLike } from "@/lib/whatsapp";
+import { formatNumber, telHref, toEnglishDigits } from "@/lib/format";
+import { buildInquiryWhatsAppLink, telegramLink, type WhatsAppSettingsLike } from "@/lib/whatsapp";
+import { BaleIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 import { ProductMediaViewer } from "./ProductMediaViewer";
 import type { VariantSelectionEventDetail } from "./InquiryForm";
 
@@ -120,6 +121,8 @@ export function ProductVariantSelector({
     specsSummary: specsSummaryText || null,
     unit: activeUnit,
   });
+  const tgHref = telegramLink(whatsappSettings);
+  const balePhone = whatsappSettings.mobile ?? whatsappSettings.whatsapp ?? null;
 
   function handleSelect(variant: SerializableVariant) {
     setSelectedId(variant.id);
@@ -295,15 +298,46 @@ export function ProductVariantSelector({
               >
                 درخواست پیش‌فاکتور
               </Link>
-              {waHref ? (
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center rounded-xl border border-steel-200 bg-steel-50 px-5 py-2 text-xs font-medium text-ink-900 transition-colors hover:border-ember-500 hover:bg-ember-50"
-                >
-                  استعلام فوری همین مشخصه در واتس‌اپ
-                </a>
+              {waHref || tgHref || balePhone ? (
+                <div className="flex items-center gap-2">
+                  {waHref ? (
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="استعلام فوری همین مشخصه در واتس‌اپ"
+                      title="استعلام فوری در واتس‌اپ"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-steel-200 bg-steel-50 px-4 py-2 text-xs font-medium text-ink-900 transition-colors hover:border-[#25D366]/60 hover:bg-[#25D366]/10"
+                    >
+                      <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                      <span>استعلام فوری همین مشخصه</span>
+                    </a>
+                  ) : null}
+                  {tgHref ? (
+                    <a
+                      href={tgHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="ارتباط در تلگرام"
+                      title="تلگرام"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-steel-200 bg-steel-50 transition-colors hover:border-[#229ED9]/60 hover:bg-[#229ED9]/10"
+                    >
+                      <TelegramIcon className="h-4 w-4 text-[#229ED9]" />
+                      <span className="sr-only">تلگرام</span>
+                    </a>
+                  ) : null}
+                  {balePhone ? (
+                    <a
+                      href={telHref(balePhone)}
+                      aria-label={`پیام‌رسان بله: ${balePhone}`}
+                      title={`بله: ${balePhone}`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-steel-200 bg-steel-50 transition-colors hover:border-[#00BFA5]/60 hover:bg-[#00BFA5]/10"
+                    >
+                      <BaleIcon className="h-4 w-4 text-[#00BFA5]" />
+                      <span className="sr-only">بله</span>
+                    </a>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </div>
@@ -431,9 +465,12 @@ export function ProductVariantSelector({
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg border border-steel-300 bg-white px-3 py-2 text-xs font-medium text-ink-900"
+                aria-label="استعلام فوری در واتس‌اپ"
+                title="واتس‌اپ"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-steel-300 bg-white transition-colors hover:border-[#25D366]/60 hover:bg-[#25D366]/10"
               >
-                واتس‌اپ
+                <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
+                <span className="sr-only">واتس‌اپ</span>
               </a>
             ) : null}
             <Link

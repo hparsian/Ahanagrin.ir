@@ -8,6 +8,8 @@ import { breadcrumbJsonLd, buildMetadata, contactPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
+import { SocialLinks } from "@/components/site/SocialLinks";
+import { BaleIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 
 export const dynamic = "force-dynamic";
 
@@ -70,65 +72,42 @@ export default async function ContactPage() {
                 className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
               >
                 <div>
-                  <p className="text-2xs text-steel-400">تلفن همراه فروش (واتساپ، تلگرام و بله)</p>
+                  <p className="text-2xs text-steel-400">تلفن همراه فروش</p>
                   <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
                     {settings.mobile}
                   </p>
                 </div>
-                <span className="rounded-lg bg-steel-100 px-2.5 py-1 text-2xs text-ink-900">موبایل</span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-steel-50 px-2.5 py-1.5" aria-hidden="true">
+                  <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                  <TelegramIcon className="h-4 w-4 text-[#229ED9]" />
+                  <BaleIcon className="h-4 w-4 text-[#00BFA5]" />
+                </span>
               </a>
             ) : null}
 
-            {wa ? (
-              <a
-                href={wa}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
-              >
+            {wa || tg || messengerPhone ? (
+              <div className="surface flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
-                  <p className="text-2xs text-steel-400">واتس‌اپ</p>
+                  <p className="text-2xs text-steel-400">پیام‌رسان‌ها و شبکه‌های اجتماعی</p>
                   <p className="mt-1 font-semibold text-ink-950">گفت‌وگوی مستقیم با واحد فروش</p>
-                  {settings.whatsapp ? (
-                    <p className="mt-0.5 text-2xs text-steel-500 tabular-nums" dir="ltr">
-                      {settings.whatsapp}
-                    </p>
-                  ) : null}
-                </div>
-                <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-2xs text-emerald-700">واتس‌اپ</span>
-              </a>
-            ) : null}
-
-            {tg ? (
-              <a
-                href={tg}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
-              >
-                <div>
-                  <p className="text-2xs text-steel-400">تلگرام</p>
-                  <p className="mt-1 font-semibold text-ink-950">ارسال مشخصات سفارش در تلگرام</p>
                   {messengerPhone ? (
-                    <p className="mt-0.5 text-2xs text-steel-500 tabular-nums" dir="ltr">
+                    <a
+                      href={telHref(messengerPhone)}
+                      className="mt-0.5 inline-block text-2xs text-steel-500 tabular-nums hover:text-ink-900"
+                      dir="ltr"
+                    >
                       {settings.whatsapp ?? messengerPhone}
-                    </p>
+                    </a>
                   ) : null}
                 </div>
-                <span className="rounded-lg bg-sky-50 px-2.5 py-1 text-2xs text-sky-700">تلگرام</span>
-              </a>
-            ) : null}
-
-            {messengerPhone ? (
-              <div className="surface flex items-center justify-between gap-3 p-5">
-                <div>
-                  <p className="text-2xs text-steel-400">پیام‌رسان بله</p>
-                  <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
-                    {settings.whatsapp ?? messengerPhone}
-                  </p>
-                  <p className="mt-0.5 text-2xs text-steel-500">ارسال پیام و فهرست خرید در پیام‌رسان بله</p>
-                </div>
-                <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-2xs text-indigo-800">بله</span>
+                <SocialLinks
+                  whatsappHref={wa}
+                  telegramHref={tg}
+                  balePhone={messengerPhone}
+                  baleDisplay={settings.whatsapp ?? messengerPhone}
+                  tone="light"
+                  size="lg"
+                />
               </div>
             ) : null}
 
@@ -184,9 +163,21 @@ export default async function ContactPage() {
           <div className="mt-4 rounded-2xl border border-steel-200 bg-white p-5">
             <h2 className="text-sm font-semibold text-ink-900">روش‌های ارتباطی</h2>
             <ul className="mt-3 space-y-1.5 text-xs text-steel-600">
-              {(Object.keys(CONTACT_METHOD_LABEL) as (keyof typeof CONTACT_METHOD_LABEL)[]).map((key) => (
-                <li key={key}>• {CONTACT_METHOD_LABEL[key]}</li>
-              ))}
+              {(Object.keys(CONTACT_METHOD_LABEL) as (keyof typeof CONTACT_METHOD_LABEL)[]).map((key) =>
+                key === "WHATSAPP" ? (
+                  <li key={key} className="flex items-center gap-2">
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                      <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
+                      <BaleIcon className="h-3.5 w-3.5 text-[#00BFA5]" />
+                    </span>
+                    <span className="sr-only">{CONTACT_METHOD_LABEL[key]}</span>
+                  </li>
+                ) : (
+                  <li key={key}>• {CONTACT_METHOD_LABEL[key]}</li>
+                ),
+              )}
             </ul>
             <p className="mt-3 text-2xs leading-6 text-steel-500">
               برای پیگیری سفارش، کد استعلام خود را آماده داشته باشید.{" "}
