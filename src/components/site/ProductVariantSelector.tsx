@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { AvailabilityStatus } from "@prisma/client";
 import type { ProductVariantDetail } from "@/lib/catalog";
 import { AVAILABILITY_LABEL, AVAILABILITY_STYLE } from "@/lib/constants";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, toEnglishDigits } from "@/lib/format";
 import { buildInquiryWhatsAppLink, type WhatsAppSettingsLike } from "@/lib/whatsapp";
 import { ProfileVisual } from "./ProfileVisual";
 import type { VariantSelectionEventDetail } from "./InquiryForm";
@@ -59,6 +59,7 @@ export function ProductVariantSelector({
     null;
 
   const [selectedId, setSelectedId] = useState<string>(defaultVariant?.id ?? "");
+  const [previewUnits, setPreviewUnits] = useState<string>("10");
   const selected = variants.find((v) => v.id === selectedId) ?? defaultVariant;
 
   const activePrice = selected ? selected.computedPrice : product.computedPrice;
@@ -70,6 +71,13 @@ export function ProductVariantSelector({
   const activeDimensions = selected?.formattedDimensions.length
     ? selected.formattedDimensions
     : product.formattedDimensions;
+
+  const numericUnitWeight = activeWeight ? Number(activeWeight) : null;
+  const parsedUnits = Number(toEnglishDigits(previewUnits).replace(/[^\d.]/g, ""));
+  const estimatedTotalKg =
+    numericUnitWeight && Number.isFinite(parsedUnits) && parsedUnits > 0
+      ? numericUnitWeight * parsedUnits
+      : null;
 
   const activeSpecRows = (() => {
     if (selected && selected.specValues.length > 0) {
@@ -150,7 +158,7 @@ export function ProductVariantSelector({
   return (
     <>
       <div className="grid gap-5 sm:grid-cols-2">
-        <div className="relative overflow-hidden rounded-2xl border border-steel-200 bg-gradient-to-b from-steel-50 to-steel-100/60">
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-steel-200 bg-gradient-to-b from-steel-50 to-steel-100/60">
           {product.image ? (
             <Image
               src={product.image.url}
@@ -161,7 +169,12 @@ export function ProductVariantSelector({
               priority
             />
           ) : (
-            <ProfileVisual kind={product.categoryIconKey} className="h-full min-h-[15rem] w-full" />
+            <>
+              <ProfileVisual kind={product.categoryIconKey} className="h-full min-h-[15rem] w-full" />
+              <div className="border-t border-steel-200/80 bg-white/85 px-4 py-2.5 text-2xs text-steel-600">
+                ترسیم هندسی مقطع ({product.categoryName}) — تصویر واقعی پس از بارگذاری جایگزین می‌شود.
+              </div>
+            </>
           )}
         </div>
 
@@ -177,7 +190,7 @@ export function ProductVariantSelector({
           {variants.length > 0 ? (
             <div className="rounded-2xl border border-steel-200 bg-white p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-2xs font-medium text-steel-500">انتخاب مشخصه / سایز (تنوع محصول)</p>
+                <p className="text-2xs font-medium text-steel-600">انتخاب مشخصه / سایز ({formatNumber(variants.length)} تنوع)</p>
                 {selected ? (
                   <span className="font-mono text-2xs text-steel-400" dir="ltr">
                     {selected.sku}
@@ -204,7 +217,7 @@ export function ProductVariantSelector({
                         <span className="block truncate text-xs font-semibold text-ink-950">
                           {variant.displayTitle}
                         </span>
-                        <span className="mt-0.5 block text-2xs text-steel-500">
+                        <span className="mt-0.5 block text-2xs text-steel-500 tabular-nums">
                           {[
                             variant.dimensions,
                             variant.manufacturer,
@@ -249,10 +262,39 @@ export function ProductVariantSelector({
                 {activePrice.detail ? <p className="mt-1 text-2xs text-amber-700">{activePrice.detail}</p> : null}
               </>
             )}
-            <p className="mt-2 text-2xs leading-5 text-steel-500">
+            <p className="mt-2 text-2xs leading-5 text-steel-600 tabular-nums">
               واحد فروش: {activeUnit}
               {activeWeight ? ` · وزن نظری واحد: ${formatNumber(Number(activeWeight), 2)} کیلوگرم` : ""}
             </p>
+
+            {numericUnitWeight ? (
+              <div className="mt-3 rounded-xl border border-steel-200 bg-[#F4F3F0]/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="pdp-weight-qty" className="text-2xs font-medium text-ink-800">
+                    برآورد سریع وزن ({activeUnit}):
+                  </label>
+                  <input
+                    id="pdp-weight-qty"
+                    type="text"
+                    inputMode="decimal"
+                    dir="ltr"
+                    value={previewUnits}
+                    onChange={(e) => setPreviewUnits(e.target.value)}
+                    className="w-24 rounded-lg border border-steel-300 bg-white px-2.5 py-1 text-center text-xs font-semibold text-ink-950 tabular-nums focus:border-ember-500 focus:outline-none"
+                  />
+                </div>
+                <p className="mt-2 text-2xs text-steel-600 tabular-nums">
+                  وزن نظری تقریبی:{" "}
+                  <strong className="text-ink-950">
+                    {estimatedTotalKg !== null ? `${formatNumber(estimatedTotalKg, 1)} کیلوگرم` : "—"}
+                  </strong>
+                  {estimatedTotalKg !== null && estimatedTotalKg >= 1000
+                    ? ` (حدود ${formatNumber(estimatedTotalKg / 1000, 2)} تن)`
+                    : ""}
+                </p>
+              </div>
+            ) : null}
+
             <div className="mt-4 grid gap-2">
               <Link
                 href={`/quote?product=${product.slug}${variantQuery}`}
@@ -292,6 +334,66 @@ export function ProductVariantSelector({
         </div>
       </div>
 
+      {variants.length > 1 ? (
+        <section className="mt-8" aria-labelledby="variants-matrix">
+          <h2 id="variants-matrix" className="text-lg">
+            جدول مقایسهٔ تنوع‌ها و سایزهای {product.name}
+          </h2>
+          <div className="mt-3 overflow-x-auto rounded-xl border border-steel-200 bg-white">
+            <table className="w-full min-w-[34rem] text-xs">
+              <caption className="sr-only">مقایسهٔ تنوع‌های {product.name}</caption>
+              <thead className="border-b border-steel-200 bg-[#F4F3F0]/80 text-steel-600">
+                <tr>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">مشخصه / سایز</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">ابعاد / ضخامت</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">وزن نظری واحد</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">وضعیت</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">قیمت</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-steel-100 tabular-nums">
+                {variants.map((variant) => {
+                  const isActive = selected?.id === variant.id;
+                  return (
+                    <tr
+                      key={variant.id}
+                      onClick={() => handleSelect(variant)}
+                      className={`cursor-pointer transition-colors ${
+                        isActive ? "bg-ember-50/70" : "hover:bg-steel-50"
+                      }`}
+                    >
+                      <td className="px-3.5 py-2.5 font-semibold text-ink-950">
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${isActive ? "bg-ember-500" : "bg-steel-300"}`}
+                            aria-hidden="true"
+                          />
+                          {variant.displayTitle}
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-2.5 text-steel-600">
+                        {variant.dimensions ?? (variant.thicknessMm ? `${formatNumber(Number(variant.thicknessMm), 1)} mm` : "—")}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-steel-700">
+                        {variant.unitWeightKg ? `${formatNumber(Number(variant.unitWeightKg), 2)} kg` : "—"}
+                      </td>
+                      <td className="px-3.5 py-2.5">
+                        <span className={`inline-flex rounded-md px-2 py-0.5 text-2xs ring-1 ring-inset ${AVAILABILITY_STYLE[variant.availability]}`}>
+                          {AVAILABILITY_LABEL[variant.availability]}
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-2.5 font-medium text-ink-900">
+                        {variant.computedPrice.kind === "price" ? variant.computedPrice.text : "استعلام قیمت"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
       <section className="mt-8" aria-labelledby="specs">
         <h2 id="specs" className="text-lg">
           مشخصات فنی {selected ? `— ${selected.displayTitle}` : ""}
@@ -320,11 +422,42 @@ export function ProductVariantSelector({
             مشخصات تفصیلی این محصول در حال تکمیل است؛ برای دریافت دیتاشیت یا مشخصات دقیق، استعلام ثبت کنید.
           </p>
         )}
-        <p className="mt-3 text-2xs leading-6 text-steel-400">
-          مشخصات جدول بر اساس الگوی فنی گروه «{product.categoryName}» نمایش داده می‌شود. اگر مشخصه‌ای برای
-          این محصول ثبت نشده باشد، نمایش داده نمی‌شود.
+        <p className="mt-3 text-2xs leading-6 text-steel-500">
+          مشخصات جدول بر اساس الگوی فنی گروه «{product.categoryName}» نمایش داده می‌شود. وزن‌های نمایش‌داده‌شده
+          برآورد نظری هستند و وزن معامله بر مبنای باسکول محاسبه می‌شود.
         </p>
       </section>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-steel-200 bg-white/95 px-4 py-2.5 shadow-lift backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-content items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-ink-950">
+              {selected?.displayTitle ?? product.name}
+            </p>
+            <p className="truncate text-2xs text-steel-600 tabular-nums">
+              {activePrice.kind === "price" ? activePrice.text : "قیمت استعلامی"}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {waHref ? (
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-steel-300 bg-white px-3 py-2 text-xs font-medium text-ink-900"
+              >
+                واتس‌اپ
+              </a>
+            ) : null}
+            <Link
+              href={`/quote?product=${product.slug}${variantQuery}`}
+              className="rounded-lg bg-ember-500 px-3.5 py-2 text-xs font-semibold text-ink-950"
+            >
+              استعلام قیمت
+            </Link>
+          </div>
+        </div>
+      </div>
     </>
   );
 }

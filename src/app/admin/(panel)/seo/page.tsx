@@ -16,10 +16,11 @@ export default async function AdminSeoPage({
 }) {
   await requirePermission("seo.manage");
   const flash = await searchParams;
-  const [settings, unpublishedProducts, missingSeo] = await Promise.all([
+  const [settings, unpublishedProducts, missingSeo, missingCategorySeo] = await Promise.all([
     getFullSettings(),
     prisma.product.count({ where: { isActive: true, OR: [{ seoTitle: null }, { seoDescription: null }] } }),
     prisma.article.count({ where: { status: "PUBLISHED", OR: [{ seoTitle: null }, { seoDescription: null }] } }),
+    prisma.category.count({ where: { isActive: true, OR: [{ seoTitle: null }, { seoDescription: null }] } }),
   ]);
 
   return (
@@ -86,14 +87,24 @@ export default async function AdminSeoPage({
 
         <div className="space-y-4">
           <Card title="بهداشت سئو">
-            <ul className="space-y-2 text-2xs">
-              <li className="flex items-between justify-between gap-2">
-                <span className="text-steel-500">محصولات فعال بدون عنوان/توضیح سئو</span>
-                <span className={missingSeo >= 0 ? "text-ink-900" : ""}>{new Intl.NumberFormat("fa-IR").format(unpublishedProducts)}</span>
+            <ul className="space-y-2 text-2xs tabular-nums">
+              <li className="flex items-center justify-between gap-2">
+                <span className="text-steel-500">محصولات فعال بدون متای کامل سئو</span>
+                <span className={unpublishedProducts > 0 ? "font-semibold text-amber-700" : "font-semibold text-emerald-700"}>
+                  {new Intl.NumberFormat("fa-IR").format(unpublishedProducts)}
+                </span>
               </li>
-              <li className="flex justify-between gap-2">
+              <li className="flex items-center justify-between gap-2">
+                <span className="text-steel-500">گروه‌های فعال بدون متای کامل سئو</span>
+                <span className={missingCategorySeo > 0 ? "font-semibold text-amber-700" : "font-semibold text-emerald-700"}>
+                  {new Intl.NumberFormat("fa-IR").format(missingCategorySeo)}
+                </span>
+              </li>
+              <li className="flex items-center justify-between gap-2">
                 <span className="text-steel-500">مقالات منتشرشده بدون متای سئو</span>
-                <span className="text-ink-900">{new Intl.NumberFormat("fa-IR").format(missingSeo)}</span>
+                <span className={missingSeo > 0 ? "font-semibold text-amber-700" : "font-semibold text-emerald-700"}>
+                  {new Intl.NumberFormat("fa-IR").format(missingSeo)}
+                </span>
               </li>
             </ul>
             <p className="mt-3 text-[0.65rem] leading-5 text-steel-400">
@@ -117,7 +128,12 @@ export default async function AdminSeoPage({
             <ul className="space-y-2 text-2xs">
               <li>
                 <a href="/sitemap.xml" target="_blank" className="text-ember-700 hover:underline">
-                  sitemap.xml (نمایه)
+                  sitemap.xml (نمایهٔ اصلی)
+                </a>
+              </li>
+              <li>
+                <a href="/sitemaps/pages" target="_blank" className="text-ember-700 hover:underline">
+                  سايت‌مپ صفحه‌های ثابت و فرود
                 </a>
               </li>
               <li>
@@ -133,6 +149,11 @@ export default async function AdminSeoPage({
               <li>
                 <a href="/robots.txt" target="_blank" className="text-ember-700 hover:underline">
                   robots.txt
+                </a>
+              </li>
+              <li>
+                <a href="/opengraph-image" target="_blank" className="text-ember-700 hover:underline">
+                  تصویر اشتراک‌گذاری اجتماعی (OpenGraph)
                 </a>
               </li>
             </ul>

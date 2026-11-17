@@ -202,6 +202,7 @@ async function seedCatalog() {
           thicknessMm: v.thicknessMm ?? null,
           lengthMm: v.lengthMm ?? null,
           widthMm: v.widthMm ?? null,
+          unitWeightKg: v.unitWeightKg ?? null,
           unitOfSale: v.unitOfSale,
           specs: v.specs,
         },

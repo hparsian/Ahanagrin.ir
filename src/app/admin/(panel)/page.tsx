@@ -20,6 +20,7 @@ export default async function AdminDashboardPage() {
     todayInquiries,
     totalInquiries,
     activeProducts,
+    activeVariants,
     publishedArticles,
     customers,
     publishedPrices,
@@ -29,6 +30,7 @@ export default async function AdminDashboardPage() {
     prisma.inquiry.count({ where: { createdAt: { gte: todayStart } } }),
     prisma.inquiry.count(),
     prisma.product.count({ where: { isActive: true } }),
+    prisma.productVariant.count({ where: { isActive: true } }),
     prisma.article.count({ where: { status: "PUBLISHED" } }),
     prisma.customer.count(),
     prisma.product.count({ where: { pricePublished: true, priceMode: "FIXED" } }),
@@ -104,7 +106,7 @@ export default async function AdminDashboardPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard label="استعلام جدید" value={formatNumber(newInquiries)} tone="ember" hint="در انتظار بررسی" />
         <StatCard label="کل استعلام‌ها" value={formatNumber(totalInquiries)} hint="همهٔ ادوار" />
-        <StatCard label="محصولات فعال" value={formatNumber(activeProducts)} />
+        <StatCard label="محصولات فعال" value={formatNumber(activeProducts)} hint={`شامل ${formatNumber(activeVariants)} تنوع فنی`} />
         <StatCard label="قیمت منتشرشده" value={formatNumber(publishedPrices)} hint={settings.pricesEnabled ? "سامانه فعال" : "سامانه غیرفعال"} tone="green" />
         <StatCard label="مقالات منتشرشده" value={formatNumber(publishedArticles)} />
         <StatCard label="مشتریان ثبت‌شده" value={formatNumber(customers)} />

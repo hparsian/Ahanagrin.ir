@@ -12,7 +12,7 @@ import { CategoryCard, ProductCard, ArticleCard } from "@/components/site/Cards"
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { Calculator } from "@/components/site/Calculator";
 import { ButtonLink } from "@/components/ui/Button";
-import { Icon, SectionHeading } from "@/components/ui/Icons";
+import { SectionHeading } from "@/components/ui/Icons";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +27,15 @@ export async function generateMetadata(): Promise<Metadata> {
     absoluteTitle: true,
   });
 }
+
+const whyLinks = [
+  PUBLIC_ROUTES.products,
+  PUBLIC_ROUTES.warehouse,
+  PUBLIC_ROUTES.warehouse,
+  PUBLIC_ROUTES.prices,
+  PUBLIC_ROUTES.quote,
+  PUBLIC_ROUTES.orderInquiry,
+];
 
 export default async function HomePage() {
   const [settings, sections, featuredCategories, allCategories, featuredProducts, latestProducts, articles, landings] =
@@ -61,8 +70,8 @@ export default async function HomePage() {
             { label: "پوشش ارسال", value: "تهران و سراسر ایران" },
           ].map((item) => (
             <div key={item.label} className="px-3 py-5 sm:px-5">
-              <p className="text-2xs text-steel-400">{item.label}</p>
-              <p className="mt-1 text-[0.82rem] font-medium text-ink-900 tabular-nums">{item.value}</p>
+              <p className="text-2xs font-medium text-steel-500">{item.label}</p>
+              <p className="mt-1 text-[0.84rem] font-semibold text-ink-950 tabular-nums">{item.value}</p>
             </div>
           ))}
         </div>
@@ -88,7 +97,7 @@ export default async function HomePage() {
               <Link
                 key={category.id}
                 href={`/products/category/${category.slug}`}
-                className="flex items-center justify-between rounded-xl border border-steel-200 px-4 py-3 text-xs text-steel-700 transition-colors hover:border-steel-300 hover:bg-steel-50"
+                className="flex items-center justify-between rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs font-medium text-steel-700 transition-colors hover:border-ember-400 hover:text-ink-950"
               >
                 {category.name}
                 <span className="text-steel-400">←</span>
@@ -117,17 +126,28 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* چرا آهن آگرین */}
+      {/* چرا آهن آگرین — ساختار شماره‌گذاری‌شدهٔ مهندسی */}
       <section className="container-page py-14 sm:py-16" aria-labelledby="why-us">
-        <SectionHeading eyebrow="دربارهٔ ما" title={content.why.title} subtitle={content.why.subtitle} />
-        <div id="why-us" className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-          {content.why.items.map((item) => (
-            <div key={item.title} className="border-t border-steel-200 pt-5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink-950 text-white">
-                <Icon name={item.icon} className="h-4.5 w-4.5" />
+        <SectionHeading eyebrow="رویکرد تأمین" title={content.why.title} subtitle={content.why.subtitle} />
+        <div id="why-us" className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-steel-200 bg-steel-200 sm:grid-cols-2 lg:grid-cols-3">
+          {content.why.items.map((item, idx) => (
+            <div key={item.title} className="flex flex-col justify-between bg-white p-6">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold tracking-widest text-ember-600 tabular-nums" dir="ltr">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="h-px flex-1 bg-steel-100" aria-hidden="true" />
+                </div>
+                <h3 className="mt-4 text-[0.98rem] font-semibold text-ink-950">{item.title}</h3>
+                <p className="mt-2 text-xs leading-6 text-steel-600">{item.body}</p>
               </div>
-              <h3 className="mt-3 text-[0.95rem]">{item.title}</h3>
-              <p className="mt-2 text-xs leading-6 text-steel-600">{item.body}</p>
+              <Link
+                href={whyLinks[idx] ?? PUBLIC_ROUTES.quote}
+                className="mt-5 inline-flex items-center gap-1 text-2xs font-medium text-ember-700 hover:underline"
+              >
+                مشاهدهٔ بخش مرتبط ←
+              </Link>
             </div>
           ))}
         </div>
@@ -137,17 +157,17 @@ export default async function HomePage() {
       <section className="border-y border-steel-200 bg-ink-950 py-14 text-white sm:py-16" aria-labelledby="quote-section">
         <div className="container-page grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <p className="eyebrow text-steel-400">استعلام سریع</p>
+            <p className="eyebrow text-ember-400">استعلام سریع</p>
             <h2 id="quote-section" className="mt-3 text-2xl text-white sm:text-[2rem]">
               {content.quote.title}
             </h2>
-            <p className="mt-4 text-sm leading-7 text-steel-300">{content.quote.subtitle}</p>
+            <p className="mt-4 text-sm leading-7 text-steel-200">{content.quote.subtitle}</p>
 
             <div className="mt-7 space-y-3 text-sm">
               {phone ? (
-                <a href={telHref(phone)} className="flex items-center gap-2.5 text-steel-200 hover:text-white">
+                <a href={telHref(phone)} className="flex items-center gap-2.5 text-steel-100 hover:text-white">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">☎</span>
-                  <span dir="ltr">{phone}</span>
+                  <span dir="ltr" className="tabular-nums">{phone}</span>
                 </a>
               ) : null}
               {wa ? (
@@ -155,14 +175,14 @@ export default async function HomePage() {
                   href={wa}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 text-steel-200 hover:text-white"
+                  className="flex items-center gap-2.5 text-steel-100 hover:text-white"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">✆</span>
                   گفت‌وگو در واتس‌اپ
                 </a>
               ) : null}
               {settings.officeAddress ? (
-                <p className="flex items-start gap-2.5 text-xs leading-6 text-steel-400">
+                <p className="flex items-start gap-2.5 text-xs leading-6 text-steel-300">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">⌖</span>
                   {settings.officeAddress}
                 </p>
@@ -171,7 +191,7 @@ export default async function HomePage() {
 
             <div className="mt-8 border-t border-white/10 pt-6">
               <h3 className="text-sm font-semibold text-white">{content.calculator.title}</h3>
-              <p className="mt-2 text-xs leading-6 text-steel-400">{content.calculator.subtitle}</p>
+              <p className="mt-2 text-xs leading-6 text-steel-300">{content.calculator.subtitle}</p>
               <div className="mt-4">
                 <Calculator compact />
               </div>
@@ -198,11 +218,13 @@ export default async function HomePage() {
           subtitle={content.coverage.body}
           action={{ label: "اطلاعات انبار و حمل", href: PUBLIC_ROUTES.warehouse }}
         />
-        <div id="locations" className="mt-8 grid gap-4 lg:grid-cols-3">
-          <div className="surface p-5">
-            <p className="text-2xs uppercase tracking-wide text-steel-400">دفتر فروش</p>
-            <p className="mt-2 text-sm leading-7 text-ink-900">{settings.officeAddress ?? "در پنل مدیریت تنظیم نشده است."}</p>
-            {settings.officeHours ? <p className="mt-2 text-xs text-steel-500">ساعات کاری: {settings.officeHours}</p> : null}
+        <div id="locations" className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
+          <div className="surface flex flex-col justify-between p-5">
+            <div>
+              <p className="text-2xs font-medium tracking-wide text-steel-500">دفتر فروش</p>
+              <p className="mt-2 text-sm leading-7 text-ink-900">{settings.officeAddress ?? "در پنل مدیریت تنظیم نشده است."}</p>
+              {settings.officeHours ? <p className="mt-2 text-xs text-steel-500">ساعات کاری: {settings.officeHours}</p> : null}
+            </div>
             {settings.officeMapUrl ? (
               <a
                 href={settings.officeMapUrl}
@@ -212,14 +234,20 @@ export default async function HomePage() {
               >
                 مشاهده روی نقشه
               </a>
-            ) : null}
+            ) : (
+              <Link href={PUBLIC_ROUTES.contact} className="mt-4 inline-flex text-xs font-medium text-ember-700 hover:underline">
+                اطلاعات تماس دفتر فروش ←
+              </Link>
+            )}
           </div>
-          <div className="surface p-5">
-            <p className="text-2xs uppercase tracking-wide text-steel-400">انبار</p>
-            <p className="mt-2 text-sm leading-7 text-ink-900">
-              {settings.warehouseAddress ?? "بازار آهن شادآباد، تهران"}
-            </p>
-            {settings.warehouseNote ? <p className="mt-2 text-xs text-steel-500">{settings.warehouseNote}</p> : null}
+          <div className="surface flex flex-col justify-between p-5">
+            <div>
+              <p className="text-2xs font-medium tracking-wide text-steel-500">انبار</p>
+              <p className="mt-2 text-sm leading-7 text-ink-900">
+                {settings.warehouseAddress ?? "بازار آهن شادآباد، تهران"}
+              </p>
+              {settings.warehouseNote ? <p className="mt-2 text-xs text-steel-500">{settings.warehouseNote}</p> : null}
+            </div>
             {settings.warehouseMapUrl ? (
               <a
                 href={settings.warehouseMapUrl}
@@ -229,19 +257,23 @@ export default async function HomePage() {
               >
                 مسیر انبار
               </a>
-            ) : null}
+            ) : (
+              <Link href={PUBLIC_ROUTES.warehouse} className="mt-4 inline-flex text-xs font-medium text-ember-700 hover:underline">
+                شرایط تحویل و بارگیری ←
+              </Link>
+            )}
           </div>
-          <div className="relative overflow-hidden rounded-2xl bg-steel-900 p-5 text-white">
+          <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-ink-950 p-5 text-white">
             <div className="blueprint absolute inset-0 opacity-60" aria-hidden="true" />
             <div className="relative">
-              <p className="text-2xs uppercase tracking-wide text-steel-300">پوشش فروش</p>
-              <p className="mt-2 text-lg font-semibold">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
-              <p className="mt-2 text-xs leading-6 text-steel-300">
+              <p className="text-2xs font-medium tracking-wide text-ember-300">پوشش فروش</p>
+              <p className="mt-2 text-lg font-semibold text-white">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
+              <p className="mt-2 text-xs leading-6 text-steel-200">
                 {settings.deliveryNote ?? "ارسال بار به سراسر کشور"} — هماهنگی حمل بر اساس مقصد و حجم بار انجام می‌شود.
               </p>
-              <div className="mt-5">
-                <ProfileVisual kind="ibeam" tone="dark" className="h-24 w-full opacity-80" />
-              </div>
+            </div>
+            <div className="relative mt-4">
+              <ProfileVisual kind="ibeam" tone="dark" className="h-24 w-full opacity-85" />
             </div>
           </div>
         </div>
@@ -281,7 +313,7 @@ export default async function HomePage() {
                           {lp.title}
                         </h3>
                       </div>
-                      <p className="mt-2 line-clamp-2 text-xs leading-6 text-steel-500">{lp.summary}</p>
+                      <p className="mt-2 line-clamp-2 text-xs leading-6 text-steel-600">{lp.summary}</p>
                     </Link>
                   ))}
                 </div>
@@ -302,7 +334,7 @@ export default async function HomePage() {
                 اعلام قیمت آهن آلات به تاریخ استعلام، مقدار، مقطع و مقصد تحویل وابسته است. فرم استعلام یا تماس
                 تلفنی، سریع‌ترین مسیر برای دریافت پاسخ دقیق است.
               </p>
-              <p className="mt-2 text-2xs text-steel-400">آخرین به‌روزرسانی محتوای صفحه: {formatJalali(new Date())}</p>
+              <p className="mt-2 text-2xs text-steel-500">تاریخ صفحه: {formatJalali(new Date())}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <ButtonLink href={PUBLIC_ROUTES.quote} size="lg">

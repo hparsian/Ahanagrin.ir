@@ -19,9 +19,9 @@ export function Hero({
 
   return (
     <section className="relative overflow-hidden bg-ink-950 text-white" aria-labelledby="hero-title">
-      <div className="blueprint absolute inset-0 opacity-80" aria-hidden="true" />
+      <div className="blueprint absolute inset-0 opacity-85" aria-hidden="true" />
       <div
-        className="absolute -start-40 top-0 h-[30rem] w-[30rem] rounded-full bg-ember-500/10 blur-3xl"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-ember-500/50 to-transparent"
         aria-hidden="true"
       />
       <div className="container-page relative grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:gap-8 lg:py-24">
@@ -33,10 +33,10 @@ export function Hero({
 
           <h1 id="hero-title" className="mt-5 text-[1.9rem] leading-[1.25] text-white sm:text-[2.7rem] lg:text-[3.15rem] lg:leading-[1.2]">
             {content.title}
-            <span className="mt-1 block text-ember-400">{content.highlight}</span>
+            <span className="mt-1.5 block text-ember-400">{content.highlight}</span>
           </h1>
 
-          <p className="mt-5 max-w-xl text-[0.9rem] leading-8 text-steel-300">{content.subtitle}</p>
+          <p className="mt-5 max-w-xl text-[0.92rem] leading-8 text-steel-200">{content.subtitle}</p>
 
           <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
             <Link
@@ -47,14 +47,20 @@ export function Hero({
               <ArrowIcon className="h-4 w-4" />
             </Link>
             <Link
-              href={PUBLIC_ROUTES.contact}
+              href={PUBLIC_ROUTES.products}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-6 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/10"
+            >
+              مشاهدهٔ کاتالوگ محصولات
+            </Link>
+            <Link
+              href={PUBLIC_ROUTES.contact}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-3.5 text-sm font-medium text-steel-200 transition-colors hover:text-white"
             >
               {content.secondaryCta}
             </Link>
           </div>
 
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-steel-300">
+          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-steel-200">
             {["قیمت‌گذاری بر اساس استعلام همان سفارش", "ارسال بار به تهران و سراسر ایران", "امکان خرید خرد و عمده"].map(
               (item) => (
                 <li key={item} className="flex items-center gap-1.5">
@@ -67,15 +73,15 @@ export function Hero({
 
           <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-white/10 pt-6 text-xs">
             {phone ? (
-              <a href={telHref(phone)} className="flex items-center gap-2 text-steel-200 hover:text-white">
-                <span className="text-steel-500">تماس مستقیم:</span>
-                <span dir="ltr" className="font-medium">
+              <a href={telHref(phone)} className="flex items-center gap-2 text-steel-100 hover:text-white">
+                <span className="text-steel-400">تماس مستقیم:</span>
+                <span dir="ltr" className="font-medium tabular-nums">
                   {phone}
                 </span>
               </a>
             ) : (
-              <span className="text-steel-400">
-                شمارهٔ تماس در پنل مدیریت ثبت نشده است؛ از فرم استعلام استفاده کنید.
+              <span className="text-steel-300">
+                ثبت آنلاین استعلام با صدور کد پیگیری فوری
               </span>
             )}
             {whatsappHref ? (
@@ -83,7 +89,7 @@ export function Hero({
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg border border-white/20 px-3 py-1.5 text-steel-200 transition-colors hover:bg-white/10"
+                className="rounded-lg border border-white/20 px-3 py-1.5 text-steel-100 transition-colors hover:bg-white/10"
               >
                 استعلام در واتس‌اپ
               </a>
@@ -93,44 +99,52 @@ export function Hero({
 
         <div className="lg:col-span-5">
           <div className="relative mx-auto max-w-md">
-            <div className="rounded-2xl border border-white/15 bg-gradient-to-br from-white/[0.09] to-white/[0.02] p-4 shadow-lift backdrop-blur-sm">
+            <div className="rounded-2xl border border-white/15 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-4 shadow-lift">
               <div className="flex items-center justify-between text-2xs text-steel-300">
-                <span>پروفیل قوطی · مقطع توخالی</span>
-                <span dir="ltr">SHS 40×40×2</span>
+                <span>نقشهٔ مقطع نمونه · پروفیل قوطی</span>
+                <span dir="ltr" className="font-mono text-ember-300">SHS 40×40×2</span>
               </div>
               <ProfileVisual kind="hollow" tone="dark" className="mt-3 h-52 w-full sm:h-64" />
               <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-center">
                 {[
-                  { k: "مقطع", v: "۴۰×۴۰" },
-                  { k: "ضخامت", v: "۲ mm" },
-                  { k: "طول شاخه", v: "۶ متر" },
+                  { k: "مقطع", v: "40×40 mm" },
+                  { k: "ضخامت", v: "2.0 mm" },
+                  { k: "طول شاخه", v: "6000 mm" },
                 ].map((spec) => (
                   <div key={spec.k}>
                     <p className="text-2xs text-steel-400">{spec.k}</p>
-                    <p className="mt-1 text-xs font-medium text-white" dir="ltr">
+                    <p className="mt-1 text-xs font-medium text-white tabular-nums" dir="ltr">
                       {spec.v}
                     </p>
                   </div>
                 ))}
               </div>
+              <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-2xs">
+                <Link href="/products" className="text-ember-300 hover:text-ember-200">
+                  بررسی ۲۲ محصول کاتالوگ ←
+                </Link>
+                <Link href={PUBLIC_ROUTES.calculator} className="text-steel-300 hover:text-white">
+                  محاسبه‌گر وزن
+                </Link>
+              </div>
             </div>
 
-            <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-2xs leading-6 text-steel-300">
-              <span className="text-ember-400">توجه:</span> مشخصات نمایش‌داده‌شده نمونهٔ رایج بازار است؛ ابعاد و
-              استانداردهای موجود را در استعلام تأیید می‌کنیم.
+            <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-2xs leading-6 text-steel-300">
+              <span className="font-semibold text-ember-400">توجه:</span> مشخصات نمایش‌داده‌شده نمونهٔ فنی است؛ ابعاد،
+              کارخانه و موجودی در لحظهٔ استعلام تأیید می‌شود.
             </div>
           </div>
         </div>
       </div>
 
-      <div className="relative border-t border-white/10">
-        <div className="container-page flex flex-wrap items-center gap-x-8 gap-y-2 py-4 text-2xs text-steel-400">
+      <div className="relative border-t border-white/10 bg-ink-900/50">
+        <div className="container-page flex flex-wrap items-center gap-x-6 gap-y-2 py-3.5 text-2xs text-steel-300">
           <span>پروفیل صنعتی و ساختمانی</span>
-          <span className="text-steel-600">•</span>
+          <span className="text-ember-500/60" aria-hidden="true">•</span>
           <span>ورق سیاه، روغنی، گالوانیزه و رنگی</span>
-          <span className="text-steel-600">•</span>
+          <span className="text-ember-500/60" aria-hidden="true">•</span>
           <span>تیرآهن، میلگرد، نبشی و ناودانی</span>
-          <span className="text-steel-600">•</span>
+          <span className="text-ember-500/60" aria-hidden="true">•</span>
           <span>لولهٔ فولادی</span>
         </div>
       </div>

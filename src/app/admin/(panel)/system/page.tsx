@@ -40,12 +40,15 @@ export default async function AdminSystemPage() {
   const [counts, oldestNew, expiredSessions, rateRows] = await Promise.all([
     Promise.all([
       prisma.product.count(),
+      prisma.productVariant.count(),
       prisma.category.count(),
+      prisma.priceEntry.count(),
       prisma.inquiry.count(),
       prisma.article.count(),
+      prisma.landingPage.count(),
       prisma.mediaAsset.count(),
       prisma.auditLog.count(),
-    ]).catch(() => [0, 0, 0, 0, 0, 0]),
+    ]).catch(() => [0, 0, 0, 0, 0, 0, 0, 0, 0]),
     prisma.inquiry
       .findFirst({ where: { status: "NEW" }, orderBy: { createdAt: "asc" }, select: { createdAt: true, trackingCode: true } })
       .catch(() => null),
@@ -97,20 +100,23 @@ export default async function AdminSystemPage() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card title="وضعیت داده‌ها" className="xl:col-span-1">
-          <dl className="space-y-2 text-2xs">
+          <dl className="space-y-2 text-2xs tabular-nums">
             {[
               ["محصولات", counts[0]],
-              ["گروه‌ها", counts[1]],
-              ["استعلام‌ها", counts[2]],
-              ["مقالات", counts[3]],
-              ["فایل‌های رسانه", counts[4]],
-              ["رویدادهای ثبت‌شده", counts[5]],
+              ["تنوع‌های فنی (SKU)", counts[1]],
+              ["گروه‌ها", counts[2]],
+              ["تاریخچهٔ قیمت", counts[3]],
+              ["استعلام‌ها", counts[4]],
+              ["مقالات", counts[5]],
+              ["صفحه‌های فرود سئو", counts[6]],
+              ["فایل‌های رسانه", counts[7]],
+              ["رویدادهای ثبت‌شده", counts[8]],
               ["نشست‌های منقضی", expiredSessions],
               ["رکوردهای محدودیت نرخ", rateRows],
             ].map(([label, value]) => (
               <div key={String(label)} className="flex justify-between border-b border-steel-100 pb-1.5">
                 <dt className="text-steel-500">{label}</dt>
-                <dd className="text-ink-900">{formatNumber(Number(value))}</dd>
+                <dd className="font-medium text-ink-900">{formatNumber(Number(value))}</dd>
               </div>
             ))}
           </dl>

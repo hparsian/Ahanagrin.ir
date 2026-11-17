@@ -275,7 +275,7 @@ export default async function ProductPage({
         </aside>
       </div>
 
-      <section className="border-t border-steel-200 bg-steel-50/50 py-12">
+      <section className="border-t border-steel-200 bg-steel-50/50 py-12 pb-24 lg:pb-12">
         <div className="container-page max-w-3xl">
           <InquiryForm
             type="QUOTE"

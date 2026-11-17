@@ -19,24 +19,30 @@ export default function NotFound() {
           id="notfound-q"
           name="q"
           placeholder="جست‌وجو در محصولات و مقالات"
-          className="w-full rounded-xl border border-steel-300 px-4 py-2.5 text-sm focus:border-ember-500 focus:outline-none"
+          className="w-full rounded-xl border border-steel-300 bg-white px-4 py-2.5 text-sm text-ink-900 focus:border-ember-500 focus:outline-none"
         />
-        <button type="submit" className="rounded-xl bg-ink-900 px-4 py-2.5 text-sm text-white">
+        <button type="submit" className="shrink-0 rounded-xl bg-ink-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-800">
           جست‌وجو
         </button>
       </form>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <ButtonLink href={PUBLIC_ROUTES.home}>صفحهٔ اصلی</ButtonLink>
         <ButtonLink href={PUBLIC_ROUTES.products} variant="outline">
-          محصولات
+          کاتالوگ محصولات
+        </ButtonLink>
+        <ButtonLink href={PUBLIC_ROUTES.prices} variant="outline">
+          قیمت روز
+        </ButtonLink>
+        <ButtonLink href={PUBLIC_ROUTES.calculator} variant="outline">
+          محاسبه‌گر وزن
         </ButtonLink>
         <ButtonLink href={PUBLIC_ROUTES.contact} variant="outline">
           تماس با ما
         </ButtonLink>
       </div>
-      <p className="mt-8 text-2xs text-steel-400">
+      <p className="mt-8 text-2xs text-steel-500">
         اگر مطمئن هستید این صفحه باید وجود داشته باشد،{" "}
-        <Link href={PUBLIC_ROUTES.contact} className="link-underline">
+        <Link href={PUBLIC_ROUTES.contact} className="link-underline text-ink-800">
           به ما اطلاع دهید
         </Link>
         .
