@@ -92,6 +92,21 @@
     @apply absolute start-4 top-2 z-[100] -translate-y-20 rounded-lg bg-ink-950 px-4 py-2 text-sm text-white transition-transform focus:translate-y-0;
   }
 
+  .shimmer-surface {
+    background: linear-gradient(100deg, #e3ecf6 25%, #f6f9fd 50%, #e3ecf6 75%);
+    background-size: 220% 100%;
+    animation: ahan-shimmer 1.4s ease-in-out infinite;
+  }
+
+  @keyframes ahan-shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
   /* متن مقاله — بدون وابستگی به پلاگین تایپوگرافی */
   .prose-fa {
     @apply text-[0.975rem] leading-8 text-steel-700;

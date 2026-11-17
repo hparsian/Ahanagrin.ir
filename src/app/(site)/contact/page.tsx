@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
-import { getSettings, whatsappLink } from "@/lib/settings";
+import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata, contactPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL } from "@/lib/constants";
 import { telHref } from "@/lib/format";
@@ -21,7 +21,9 @@ export const metadata: Metadata = buildMetadata({
 export default async function ContactPage() {
   const [settings, categories] = await Promise.all([getSettings(), getCategories()]);
   const wa = whatsappLink(settings);
+  const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile;
+  const messengerPhone = settings.mobile ?? settings.whatsapp;
   const categoryOptions = categories.map((category) => ({ id: category.id, name: category.name }));
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
@@ -49,8 +51,8 @@ export default async function ContactPage() {
                 className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
               >
                 <div>
-                  <p className="text-2xs text-steel-400">تلفن فروش</p>
-                  <p className="mt-1 font-semibold text-ink-950" dir="ltr">
+                  <p className="text-2xs text-steel-400">تلفن دفتر فروش</p>
+                  <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
                     {phone}
                   </p>
                 </div>
@@ -62,6 +64,21 @@ export default async function ContactPage() {
               </div>
             )}
 
+            {settings.mobile && settings.mobile !== phone ? (
+              <a
+                href={telHref(settings.mobile)}
+                className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
+              >
+                <div>
+                  <p className="text-2xs text-steel-400">تلفن همراه فروش (واتساپ، تلگرام و بله)</p>
+                  <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
+                    {settings.mobile}
+                  </p>
+                </div>
+                <span className="rounded-lg bg-steel-100 px-2.5 py-1 text-2xs text-ink-900">موبایل</span>
+              </a>
+            ) : null}
+
             {wa ? (
               <a
                 href={wa}
@@ -72,12 +89,50 @@ export default async function ContactPage() {
                 <div>
                   <p className="text-2xs text-steel-400">واتس‌اپ</p>
                   <p className="mt-1 font-semibold text-ink-950">گفت‌وگوی مستقیم با واحد فروش</p>
+                  {settings.whatsapp ? (
+                    <p className="mt-0.5 text-2xs text-steel-500 tabular-nums" dir="ltr">
+                      {settings.whatsapp}
+                    </p>
+                  ) : null}
                 </div>
                 <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-2xs text-emerald-700">واتس‌اپ</span>
               </a>
             ) : null}
 
-            {settings.landline ? (
+            {tg ? (
+              <a
+                href={tg}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
+              >
+                <div>
+                  <p className="text-2xs text-steel-400">تلگرام</p>
+                  <p className="mt-1 font-semibold text-ink-950">ارسال مشخصات سفارش در تلگرام</p>
+                  {messengerPhone ? (
+                    <p className="mt-0.5 text-2xs text-steel-500 tabular-nums" dir="ltr">
+                      {settings.whatsapp ?? messengerPhone}
+                    </p>
+                  ) : null}
+                </div>
+                <span className="rounded-lg bg-sky-50 px-2.5 py-1 text-2xs text-sky-700">تلگرام</span>
+              </a>
+            ) : null}
+
+            {messengerPhone ? (
+              <div className="surface flex items-center justify-between gap-3 p-5">
+                <div>
+                  <p className="text-2xs text-steel-400">پیام‌رسان بله</p>
+                  <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
+                    {settings.whatsapp ?? messengerPhone}
+                  </p>
+                  <p className="mt-0.5 text-2xs text-steel-500">ارسال پیام و فهرست خرید در پیام‌رسان بله</p>
+                </div>
+                <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-2xs text-indigo-800">بله</span>
+              </div>
+            ) : null}
+
+            {settings.landline && settings.landline !== phone ? (
               <div className="surface p-5">
                 <p className="text-2xs text-steel-400">تلفن ثابت دفتر</p>
                 <p className="mt-1 text-sm font-medium text-ink-950" dir="ltr">

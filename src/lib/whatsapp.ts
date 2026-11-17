@@ -1,3 +1,5 @@
+import { whatsappNumber } from "@/lib/format";
+
 export type WhatsAppSettingsLike = {
   brandName?: string | null;
   whatsapp?: string | null;
@@ -10,11 +12,20 @@ export type WhatsAppSettingsLike = {
 export function whatsappLink(settings: WhatsAppSettingsLike, message?: string): string | null {
   const number = settings.whatsapp || settings.mobile || settings.phone;
   if (!number) return null;
-  const normalized = number.replace(/[^\d]/g, "").replace(/^0/, "98");
+  const normalized = whatsappNumber(number);
   if (!normalized) return null;
   const text =
     message ?? settings.whatsappMessageTemplate ?? "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.";
   return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+}
+
+/** لینک مستقیم تلگرام بر اساس شمارهٔ تأییدشدهٔ مجموعه */
+export function telegramLink(settings: WhatsAppSettingsLike): string | null {
+  const number = settings.whatsapp || settings.mobile;
+  if (!number) return null;
+  const normalized = whatsappNumber(number);
+  if (!normalized) return null;
+  return `https://t.me/+${normalized}`;
 }
 
 /** ساخت پیام ساختاریافته و داینامیک واتس‌اپ شامل محصول، تنوع، مشخصات، مقدار، مقصد و کد پیگیری */

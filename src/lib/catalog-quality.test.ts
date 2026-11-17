@@ -16,7 +16,7 @@ import {
   detectTitleSpecMismatch,
   evaluateProductPublishReadiness,
 } from "@/lib/quality";
-import { buildInquiryWhatsAppMessage, buildInquiryWhatsAppLink } from "@/lib/whatsapp";
+import { buildInquiryWhatsAppMessage, buildInquiryWhatsAppLink, telegramLink, whatsappLink } from "@/lib/whatsapp";
 import { createMockPrisma } from "@/lib/mock-prisma";
 
 describe("کنترل انقضای قیمت و تبدیل خودکار به استعلام", () => {
@@ -222,10 +222,13 @@ describe("لینک داینامیک واتس‌اپ و مخزن داده تنو�
     expect(msg).toContain("AG-104200");
 
     const url = buildInquiryWhatsAppLink(
-      { ...FALLBACK_SETTINGS, mobile: "09120001122" },
+      { ...FALLBACK_SETTINGS, whatsapp: null, mobile: "09120001122" },
       { productName: "ورق سیاه", trackingCode: "AG-999111" },
     );
     expect(url).toMatch(/^https:\/\/wa\.me\/989120001122\?text=/);
+
+    expect(whatsappLink(FALLBACK_SETTINGS)).toMatch(/^https:\/\/wa\.me\/989375958151\?text=/);
+    expect(telegramLink(FALLBACK_SETTINGS)).toBe("https://t.me/+989375958151");
   });
 
   it("در mock-prisma تنوع‌های محصول و فیلتر رابطه‌ای variants.some را پشتیبانی می‌کند", async () => {

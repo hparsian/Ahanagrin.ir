@@ -6,6 +6,7 @@ import { AVAILABILITY_LABEL, AVAILABILITY_STYLE } from "@/lib/constants";
 import { displayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
 import { ArrowIcon } from "@/components/ui/Icons";
+import { ProductCardImage } from "./ProductCardImage";
 import { ProductCardZoomTrigger } from "./ProductCardZoomTrigger";
 
 export function CategoryCard({ category }: { category: CategoryCardData }) {
@@ -61,17 +62,11 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
       <div className="relative h-40 overflow-hidden bg-gradient-to-b from-steel-50 to-steel-100/50">
         <Link href={href} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
           {product.image ? (
-            <Image
-              src={product.image.url}
-              alt={product.image.alt}
-              fill
-              sizes="(max-width: 768px) 100vw, 25vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-            />
+            <ProductCardImage src={product.image.url} alt={product.image.alt} />
           ) : (
             <ProfileVisual
               kind={product.category.iconKey}
-              className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
+              className="absolute inset-0 h-full w-full transition-all duration-300 ease-out md:group-hover:scale-105 md:group-hover:opacity-90"
             />
           )}
         </Link>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getCategories } from "@/lib/catalog";
 import { getNavigation } from "@/lib/content";
-import { getSettings, whatsappLink } from "@/lib/settings";
+import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { Logo } from "./Logo";
@@ -19,6 +19,7 @@ export async function Footer() {
     getNavigation("FOOTER"),
   ]);
   const wa = whatsappLink(settings);
+  const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile;
   const legal = nav.length ? nav.map((n) => ({ label: n.label, href: n.href })) : legalFallback;
 
@@ -46,6 +47,16 @@ export async function Footer() {
                 className="rounded-lg border border-white/20 px-3.5 py-2 text-xs text-white hover:bg-white/10"
               >
                 واتس‌اپ فروش
+              </a>
+            ) : null}
+            {tg ? (
+              <a
+                href={tg}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-white/20 px-3.5 py-2 text-xs text-white hover:bg-white/10"
+              >
+                تلگرام
               </a>
             ) : null}
           </div>
@@ -98,9 +109,17 @@ export async function Footer() {
             ) : null}
             {phone ? (
               <li>
-                <span className="block text-[0.68rem] text-steel-500">تلفن</span>
-                <a href={telHref(phone)} dir="ltr" className="inline-block hover:text-white">
+                <span className="block text-[0.68rem] text-steel-500">دفتر فروش</span>
+                <a href={telHref(phone)} dir="ltr" className="inline-block tabular-nums hover:text-white">
                   {phone}
+                </a>
+              </li>
+            ) : null}
+            {settings.mobile && settings.mobile !== phone ? (
+              <li>
+                <span className="block text-[0.68rem] text-steel-500">واتساپ، تلگرام و بله</span>
+                <a href={telHref(settings.mobile)} dir="ltr" className="inline-block tabular-nums hover:text-white">
+                  {settings.whatsapp ?? settings.mobile}
                 </a>
               </li>
             ) : null}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getFeaturedCategories, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog";
 import { getHomeSections, getLandingPages, getPublishedArticles } from "@/lib/content";
-import { getSettings, whatsappLink } from "@/lib/settings";
+import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { resolveHomeContent } from "@/lib/home";
 import { buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -62,13 +62,14 @@ export default async function HomePage() {
 
   const content = resolveHomeContent(sections);
   const wa = whatsappLink(settings);
+  const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile ?? settings.landline;
   const categoryOptions = allCategories.map((category) => ({ id: category.id, name: category.name }));
   const showcase = featuredProducts.length ? featuredProducts : latestProducts.items;
 
   return (
     <>
-      <Hero settings={settings} content={content.hero} whatsappHref={wa} />
+      <Hero settings={settings} content={content.hero} whatsappHref={wa} telegramHref={tg} />
 
       {/* نوار واقعیت‌های کسب‌وکار */}
       <section aria-label="اطلاعات کلیدی" className="border-b border-steel-200 bg-white">
@@ -197,7 +198,32 @@ export default async function HomePage() {
                   className="flex items-center gap-2.5 text-steel-100 hover:text-white"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">✆</span>
-                  گفت‌وگو در واتس‌اپ
+                  <span>
+                    گفت‌وگو در واتس‌اپ{" "}
+                    {settings.mobile ? (
+                      <span dir="ltr" className="text-xs text-steel-300 tabular-nums">
+                        ({settings.mobile})
+                      </span>
+                    ) : null}
+                  </span>
+                </a>
+              ) : null}
+              {tg ? (
+                <a
+                  href={tg}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 text-steel-100 hover:text-white"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">✈</span>
+                  <span>
+                    تلگرام و بله{" "}
+                    {settings.mobile ? (
+                      <span dir="ltr" className="text-xs text-steel-300 tabular-nums">
+                        ({settings.whatsapp ?? settings.mobile})
+                      </span>
+                    ) : null}
+                  </span>
                 </a>
               ) : null}
               {settings.officeAddress ? (

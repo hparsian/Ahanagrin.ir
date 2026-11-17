@@ -11,10 +11,12 @@ export function Hero({
   settings,
   content,
   whatsappHref,
+  telegramHref,
 }: {
   settings: PublicSettings;
   content: HomeContent["hero"];
   whatsappHref: string | null;
+  telegramHref?: string | null;
 }) {
   const phone = settings.phone ?? settings.mobile;
 
@@ -96,8 +98,23 @@ export function Hero({
                 rel="noopener noreferrer"
                 className="rounded-lg border border-white/20 px-3 py-1.5 text-steel-100 transition-colors hover:bg-white/10"
               >
-                استعلام در واتس‌اپ
+                واتس‌اپ
               </a>
+            ) : null}
+            {telegramHref ? (
+              <a
+                href={telegramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-white/20 px-3 py-1.5 text-steel-100 transition-colors hover:bg-white/10"
+              >
+                تلگرام
+              </a>
+            ) : null}
+            {settings.mobile ? (
+              <span className="text-steel-300 tabular-nums" dir="ltr">
+                بله: {settings.mobile}
+              </span>
             ) : null}
           </div>
         </div>

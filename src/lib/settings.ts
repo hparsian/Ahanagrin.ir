@@ -39,10 +39,10 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   brandLatin: "Ahan Agrin",
   slogan: null,
   managerName: null,
-  phone: null,
-  mobile: null,
-  whatsapp: null,
-  landline: null,
+  phone: "021-44069168",
+  mobile: "09375958151",
+  whatsapp: "00989375958151",
+  landline: "021-44069168",
   email: null,
   officeAddress:
     "تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱",
@@ -119,6 +119,7 @@ export const getFullSettings = cache(async (): Promise<SiteSetting | null> => {
 
 export {
   whatsappLink,
+  telegramLink,
   buildInquiryWhatsAppMessage,
   buildInquiryWhatsAppLink,
   type WhatsAppSettingsLike,

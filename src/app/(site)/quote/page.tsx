@@ -7,7 +7,7 @@ import { getSettings } from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, telHref } from "@/lib/format";
-import { whatsappLink } from "@/lib/settings";
+import { telegramLink, whatsappLink } from "@/lib/settings";
 import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +33,7 @@ export default async function QuotePage({
       : product?.variants.find((v) => v.isDefault) ?? null;
   const category = params.category ? categories.find((item) => item.slug === params.category) : null;
   const wa = whatsappLink(settings);
+  const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile;
 
   const defaultSpecsText = variant
@@ -97,7 +98,7 @@ export default async function QuotePage({
             <div className="rounded-2xl bg-ink-950 p-5 text-white">
               <p className="text-sm font-semibold">ارتباط مستقیم</p>
               {phone ? (
-                <a href={telHref(phone)} dir="ltr" className="mt-2 block text-sm text-steel-200 hover:text-white">
+                <a href={telHref(phone)} dir="ltr" className="mt-2 block text-sm text-steel-200 tabular-nums hover:text-white">
                   {phone}
                 </a>
               ) : (
@@ -105,16 +106,36 @@ export default async function QuotePage({
                   شمارهٔ تماس در پنل مدیریت ثبت نشده است؛ از فرم استعلام استفاده کنید.
                 </p>
               )}
-              {wa ? (
-                <a
-                  href={wa}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-block rounded-lg border border-white/20 px-3 py-2 text-xs"
-                >
-                  ارسال مشخصات در واتس‌اپ
-                </a>
+              {settings.mobile && settings.mobile !== phone ? (
+                <p className="mt-1 text-xs text-steel-300 tabular-nums">
+                  واتساپ، تلگرام و بله:{" "}
+                  <a href={telHref(settings.mobile)} dir="ltr" className="text-white hover:underline">
+                    {settings.whatsapp ?? settings.mobile}
+                  </a>
+                </p>
               ) : null}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {wa ? (
+                  <a
+                    href={wa}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block rounded-lg border border-white/20 px-3 py-2 text-xs hover:bg-white/10"
+                  >
+                    ارسال در واتس‌اپ
+                  </a>
+                ) : null}
+                {tg ? (
+                  <a
+                    href={tg}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block rounded-lg border border-white/20 px-3 py-2 text-xs hover:bg-white/10"
+                  >
+                    ارسال در تلگرام
+                  </a>
+                ) : null}
+              </div>
               <p className="mt-4 border-t border-white/10 pt-3 text-2xs leading-6 text-steel-400">
                 پاسخ‌گویی در ساعات کاری دفتر فروش انجام می‌شود. هر درخواست با کد پیگیری یکتا ثبت می‌شود.
               </p>
