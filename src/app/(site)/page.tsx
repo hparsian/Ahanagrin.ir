@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getFeaturedCategories, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog";
@@ -35,6 +36,15 @@ const whyLinks = [
   PUBLIC_ROUTES.prices,
   PUBLIC_ROUTES.quote,
   PUBLIC_ROUTES.orderInquiry,
+];
+
+const whyIcons = [
+  "/icons/steel-frame.png",
+  "/icons/construction.png",
+  "/icons/project.png",
+  "/icons/consulting.png",
+  "/icons/partnership.png",
+  "/brand-icon.png",
 ];
 
 export default async function HomePage() {
@@ -133,10 +143,19 @@ export default async function HomePage() {
           {content.why.items.map((item, idx) => (
             <div key={item.title} className="flex flex-col justify-between bg-white p-6">
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold tracking-widest text-ember-600 tabular-nums" dir="ltr">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <Image
+                      src={whyIcons[idx] ?? "/brand-icon.png"}
+                      alt={item.title}
+                      width={44}
+                      height={44}
+                      className="h-11 w-11 shrink-0 rounded-xl border border-steel-200/80 bg-[#F4F7FB] object-contain p-0.5 shadow-xs"
+                    />
+                    <span className="font-mono text-xs font-bold tracking-widest text-ember-600 tabular-nums" dir="ltr">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                  </div>
                   <span className="h-px flex-1 bg-steel-100" aria-hidden="true" />
                 </div>
                 <h3 className="mt-4 text-[0.98rem] font-semibold text-ink-950">{item.title}</h3>
@@ -305,7 +324,7 @@ export default async function HomePage() {
                     <Link
                       key={lp.slug}
                       href={`/${lp.slug}`}
-                      className="group flex flex-col justify-between rounded-xl border border-steel-200 bg-[#F4F3F0]/55 p-4 transition-colors hover:border-ember-400 hover:bg-white"
+                      className="group flex flex-col justify-between rounded-xl border border-steel-200 bg-[#F4F7FB]/70 p-4 transition-colors hover:border-ember-400 hover:bg-white"
                     >
                       <div>
                         <p className="text-2xs font-medium text-ember-700">{lp.cluster ?? "راهنمای خرید"}</p>

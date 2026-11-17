@@ -34,7 +34,7 @@ export async function Footer() {
           <div className="mt-5 flex flex-wrap gap-2">
             <Link
               href={PUBLIC_ROUTES.quote}
-              className="rounded-lg bg-ember-500 px-3.5 py-2 text-xs font-semibold text-ink-950 hover:bg-ember-400"
+              className="rounded-lg bg-[#D95300] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-ember-500"
             >
               استعلام قیمت
             </Link>

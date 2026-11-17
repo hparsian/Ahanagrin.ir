@@ -21,7 +21,7 @@ const vazirmatn = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#172B3A",
+  themeColor: "#041B3E",
   width: "device-width",
   initialScale: 1,
 };
@@ -46,6 +46,13 @@ export async function generateMetadata(): Promise<Metadata> {
     referrer: "origin-when-cross-origin",
     formatDetection: { telephone: true, address: true, email: true },
     alternates: { canonical: "/" },
+    icons: {
+      icon: [
+        { url: "/icon.png", sizes: "512x512", type: "image/png" },
+        { url: "/brand-icon.png", sizes: "256x256", type: "image/png" },
+      ],
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     openGraph: {
       title,
       description,
@@ -71,7 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const settings = await getSettings();
   return (
     <html lang="fa-IR" dir="rtl" className={vazirmatn.variable}>
-      <body className="min-h-screen bg-[#F4F3F0] font-sans text-ink-900">
+      <body className="min-h-screen bg-[#F4F7FB] font-sans text-ink-950">
         <a href="#main" className="skip-link">
           پرش به محتوای اصلی
         </a>

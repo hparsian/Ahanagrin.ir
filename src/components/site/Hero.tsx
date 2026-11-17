@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { PublicSettings } from "@/lib/settings";
 import type { HomeContent } from "@/lib/home";
@@ -21,7 +22,11 @@ export function Hero({
     <section className="relative overflow-hidden bg-ink-950 text-white" aria-labelledby="hero-title">
       <div className="blueprint absolute inset-0 opacity-85" aria-hidden="true" />
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-ember-500/50 to-transparent"
+        className="pointer-events-none absolute -end-24 -top-24 h-96 w-96 rounded-full bg-[#033C98]/35 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-ember-500/60 to-transparent"
         aria-hidden="true"
       />
       <div className="container-page relative grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-12 lg:gap-8 lg:py-24">
@@ -41,7 +46,7 @@ export function Hero({
           <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
             <Link
               href={PUBLIC_ROUTES.quote}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-ember-500 px-6 py-3.5 text-sm font-semibold text-ink-950 transition-colors hover:bg-ember-400"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D95300] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-ember-500"
             >
               {content.primaryCta}
               <ArrowIcon className="h-4 w-4" />
@@ -99,9 +104,18 @@ export function Hero({
 
         <div className="lg:col-span-5">
           <div className="relative mx-auto max-w-md">
-            <div className="rounded-2xl border border-white/15 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-4 shadow-lift">
-              <div className="flex items-center justify-between text-2xs text-steel-300">
-                <span>نقشهٔ مقطع نمونه · پروفیل قوطی</span>
+            <div className="rounded-2xl border border-white/15 bg-gradient-to-br from-[#072759]/80 to-white/[0.03] p-4 shadow-lift">
+              <div className="flex items-center justify-between text-2xs text-steel-200">
+                <span className="inline-flex items-center gap-2">
+                  <Image
+                    src="/brand-icon.png"
+                    alt="نشان آهن آگرین"
+                    width={24}
+                    height={24}
+                    className="h-6 w-6 rounded-md object-cover ring-1 ring-white/20"
+                  />
+                  <span>نقشهٔ مقطع نمونه · پروفیل قوطی</span>
+                </span>
                 <span dir="ltr" className="font-mono text-ember-300">SHS 40×40×2</span>
               </div>
               <ProfileVisual kind="hollow" tone="dark" className="mt-3 h-52 w-full sm:h-64" />

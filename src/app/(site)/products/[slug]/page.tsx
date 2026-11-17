@@ -109,6 +109,7 @@ export default async function ProductPage({
     categoryName: product.category.name,
     categoryIconKey: product.category.iconKey,
     image: product.image,
+    images: product.images,
     computedPrice: {
       kind: price.kind,
       text: price.text,

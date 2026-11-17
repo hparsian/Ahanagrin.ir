@@ -97,7 +97,7 @@ export async function Header() {
           </Link>
           <Link
             href={PUBLIC_ROUTES.quote}
-            className="hidden shrink-0 whitespace-nowrap rounded-xl bg-ember-500 px-4 py-2 text-[0.8rem] font-semibold text-ink-950 transition-colors hover:bg-ember-400 sm:inline-flex"
+            className="hidden shrink-0 whitespace-nowrap rounded-xl bg-[#D95300] px-4 py-2 text-[0.8rem] font-semibold text-white transition-colors hover:bg-ember-500 sm:inline-flex"
           >
             استعلام قیمت
           </Link>
@@ -144,7 +144,7 @@ export async function Header() {
               </ul>
               <Link
                 href={PUBLIC_ROUTES.quote}
-                className="mt-2 block rounded-lg bg-ember-500 px-3 py-2.5 text-center text-sm font-semibold text-ink-950"
+                className="mt-2 block rounded-lg bg-[#D95300] px-3 py-2.5 text-center text-sm font-semibold text-white"
               >
                 استعلام قیمت
               </Link>

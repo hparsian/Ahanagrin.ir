@@ -125,7 +125,7 @@ export function InquiryForm({
               href={state.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg bg-ember-500 px-4 py-2 text-xs font-semibold text-ink-950 transition-colors hover:bg-ember-400"
+              className="rounded-lg bg-[#D95300] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ember-500"
             >
               ارسال جزئیات و کد پیگیری در واتس‌اپ
             </a>

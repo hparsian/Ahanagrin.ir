@@ -14,44 +14,47 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#172B3A",
-          color: "#F4F3F0",
+          backgroundColor: "#041B3E",
+          color: "#F4F7FB",
           padding: "56px 64px",
           fontFamily: "sans-serif",
           backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
+            "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
           backgroundSize: "48px 48px",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
             <div
               style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "8px",
-                border: "2px solid #B69A70",
+                width: "56px",
+                height: "56px",
+                borderRadius: "14px",
+                border: "1px solid #D6E0EC",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: "rgba(182, 154, 112, 0.14)",
+                backgroundColor: "#F4F7FB",
               }}
             >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
                 <path
-                  d="M4 5h16M4 19h16M9 5v14M15 5v14"
-                  stroke="#B69A70"
-                  strokeWidth="2.2"
-                  strokeLinecap="square"
+                  d="M11 48 C6 33 13 15 31 11 C46 8 56 17 58 29 C53 19 42 15 31 18 C18 21 12 34 15 47 Z"
+                  fill="#033C98"
                 />
+                <path d="M16 50 L32 20 L48 50 H41 L32 31 L23 50 Z" fill="#F26305" />
+                <rect x="27" y="37" width="4" height="4" fill="#F26305" />
+                <rect x="33" y="37" width="4" height="4" fill="#F26305" />
+                <rect x="27" y="43" width="4" height="4" fill="#F26305" />
+                <rect x="33" y="43" width="4" height="4" fill="#F26305" />
               </svg>
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontSize: "20px", fontWeight: 700, letterSpacing: "0.14em", color: "#FFFFFF" }}>
+              <span style={{ fontSize: "22px", fontWeight: 700, letterSpacing: "0.14em", color: "#FFFFFF" }}>
                 AHAN AGRIN
               </span>
-              <span style={{ fontSize: "12px", letterSpacing: "0.2em", color: "#A9B0B5", marginTop: "2px" }}>
-                INDUSTRIAL &amp; STRUCTURAL STEEL SUPPLY
+              <span style={{ fontSize: "12px", letterSpacing: "0.2em", color: "#8FA3BC", marginTop: "3px" }}>
+                STEEL PROFILES, SHEETS &amp; STRUCTURAL SECTIONS
               </span>
             </div>
           </div>
@@ -61,12 +64,14 @@ export default function OpenGraphImage() {
               display: "flex",
               alignItems: "center",
               gap: "8px",
-              border: "1px solid rgba(182, 154, 112, 0.45)",
-              borderRadius: "6px",
-              padding: "8px 16px",
+              border: "1px solid rgba(242, 99, 5, 0.55)",
+              backgroundColor: "rgba(242, 99, 5, 0.14)",
+              borderRadius: "8px",
+              padding: "8px 18px",
               fontSize: "14px",
+              fontWeight: 700,
               letterSpacing: "0.08em",
-              color: "#E6D5B8",
+              color: "#FFA366",
             }}
           >
             AHANAGRIN.IR
@@ -77,16 +82,16 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", flexDirection: "column", maxWidth: "700px" }}>
             <div
               style={{
-                width: "64px",
-                height: "3px",
-                backgroundColor: "#B69A70",
+                width: "68px",
+                height: "4px",
+                backgroundColor: "#F26305",
                 marginBottom: "24px",
               }}
             />
             <div style={{ fontSize: "52px", fontWeight: 700, lineHeight: 1.15, color: "#FFFFFF" }}>
               Precision Steel Profiles, Sheets &amp; Sections
             </div>
-            <div style={{ fontSize: "22px", lineHeight: 1.5, color: "#A9B0B5", marginTop: "20px" }}>
+            <div style={{ fontSize: "22px", lineHeight: 1.5, color: "#B8C7D9", marginTop: "20px" }}>
               Hollow Sections · Steel Sheets · Rebar · I-Beam · Angle · Channel · Steel Pipe
             </div>
           </div>
@@ -100,18 +105,18 @@ export default function OpenGraphImage() {
               width: "260px",
               height: "240px",
               borderRadius: "16px",
-              border: "1px solid rgba(255,255,255,0.16)",
-              backgroundColor: "rgba(255,255,255,0.04)",
+              border: "1px solid rgba(255,255,255,0.18)",
+              backgroundColor: "rgba(3, 60, 152, 0.35)",
               padding: "24px",
             }}
           >
             <svg width="150" height="150" viewBox="0 0 120 120" fill="none">
-              <rect x="20" y="20" width="80" height="80" rx="6" stroke="#B69A70" strokeWidth="5" />
-              <rect x="34" y="34" width="52" height="52" rx="2" stroke="#A9B0B5" strokeWidth="2.5" />
+              <rect x="20" y="20" width="80" height="80" rx="6" stroke="#F26305" strokeWidth="5" />
+              <rect x="34" y="34" width="52" height="52" rx="2" stroke="#B8C7D9" strokeWidth="2.5" />
               <line x1="12" y1="108" x2="108" y2="108" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
-              <line x1="20" y1="12" x2="100" y2="12" stroke="rgba(182,154,112,0.7)" strokeWidth="1.5" />
+              <line x1="20" y1="12" x2="100" y2="12" stroke="rgba(242,99,5,0.8)" strokeWidth="1.5" />
             </svg>
-            <span style={{ fontSize: "12px", letterSpacing: "0.14em", color: "#B69A70", marginTop: "10px" }}>
+            <span style={{ fontSize: "12px", letterSpacing: "0.14em", color: "#FFA366", marginTop: "10px" }}>
               SHS · RHS · ST37 / ST52
             </span>
           </div>
@@ -122,15 +127,15 @@ export default function OpenGraphImage() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid rgba(255,255,255,0.12)",
+            borderTop: "1px solid rgba(255,255,255,0.14)",
             paddingTop: "20px",
             fontSize: "15px",
-            color: "#A9B0B5",
+            color: "#B8C7D9",
           }}
         >
           <span>SALES OFFICE: TEHRAN, SADEGHIEH</span>
           <span>WAREHOUSE: SHADABAD STEEL MARKET</span>
-          <span style={{ color: "#E6D5B8" }}>VERIFIED QUOTE-BASED PRICING</span>
+          <span style={{ color: "#FFA366" }}>VERIFIED QUOTE-BASED PRICING</span>
         </div>
       </div>
     ),

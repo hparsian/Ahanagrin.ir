@@ -6,6 +6,7 @@ import { AVAILABILITY_LABEL, AVAILABILITY_STYLE } from "@/lib/constants";
 import { displayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
 import { ArrowIcon } from "@/components/ui/Icons";
+import { ProductCardZoomTrigger } from "./ProductCardZoomTrigger";
 
 export function CategoryCard({ category }: { category: CategoryCardData }) {
   return (
@@ -57,22 +58,30 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-steel-200/90 bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-steel-300 hover:shadow-lift">
-      <Link href={href} className="relative block h-40 bg-gradient-to-b from-steel-50 to-steel-100/50" tabIndex={-1} aria-hidden="true">
-        {product.image ? (
-          <Image
-            src={product.image.url}
-            alt={product.image.alt}
-            fill
-            sizes="(max-width: 768px) 100vw, 25vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <ProfileVisual
-            kind={product.category.iconKey}
-            className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        )}
-      </Link>
+      <div className="relative h-40 overflow-hidden bg-gradient-to-b from-steel-50 to-steel-100/50">
+        <Link href={href} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
+          {product.image ? (
+            <Image
+              src={product.image.url}
+              alt={product.image.alt}
+              fill
+              sizes="(max-width: 768px) 100vw, 25vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <ProfileVisual
+              kind={product.category.iconKey}
+              className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          )}
+        </Link>
+        <ProductCardZoomTrigger
+          productName={product.name}
+          categoryName={product.category.name}
+          categoryIconKey={product.category.iconKey}
+          image={product.image}
+        />
+      </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -113,7 +122,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
           <div className="mt-3 flex items-center gap-2">
             <Link
               href={`/quote?product=${product.slug}`}
-              className="flex-1 rounded-lg bg-ember-500 px-3 py-2 text-center text-xs font-semibold text-ink-950 transition-colors hover:bg-ember-400"
+              className="flex-1 rounded-lg bg-[#D95300] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-ember-500"
             >
               استعلام قیمت
             </Link>

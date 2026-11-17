@@ -63,7 +63,7 @@ export default async function AdminProductsPage({
         title="محصولات"
         description={`${formatNumber(products.length)} محصول ثبت شده است. کنترل کیفیت بخش ۱۰.۴ پیش از فعال‌سازی بررسی می‌شود.`}
         action={
-          <Link href="/admin/products/new" className="rounded-lg bg-ember-500 px-3.5 py-2 text-xs font-semibold text-ink-950 hover:bg-ember-400">
+          <Link href="/admin/products/new" className="rounded-lg bg-[#D95300] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-ember-500">
             محصول جدید
           </Link>
         }

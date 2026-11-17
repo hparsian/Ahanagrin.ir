@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import type { AvailabilityStatus } from "@prisma/client";
 import type { ProductVariantDetail } from "@/lib/catalog";
 import { AVAILABILITY_LABEL, AVAILABILITY_STYLE } from "@/lib/constants";
 import { formatNumber, toEnglishDigits } from "@/lib/format";
 import { buildInquiryWhatsAppLink, type WhatsAppSettingsLike } from "@/lib/whatsapp";
-import { ProfileVisual } from "./ProfileVisual";
+import { ProductMediaViewer } from "./ProductMediaViewer";
 import type { VariantSelectionEventDetail } from "./InquiryForm";
 
 export type ComputedPriceSummary = {
@@ -36,6 +35,7 @@ export type ProductConfiguratorBase = {
   categoryName: string;
   categoryIconKey: string | null;
   image: { url: string; alt: string } | null;
+  images: { url: string; alt: string }[];
   computedPrice: ComputedPriceSummary;
   formattedDimensions: { label: string; value: string }[];
   specRows: { key: string; label: string; value: string; unit: string | null }[];
@@ -158,25 +158,12 @@ export function ProductVariantSelector({
   return (
     <>
       <div className="grid gap-5 sm:grid-cols-2">
-        <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-steel-200 bg-gradient-to-b from-steel-50 to-steel-100/60">
-          {product.image ? (
-            <Image
-              src={product.image.url}
-              alt={product.image.alt}
-              width={720}
-              height={540}
-              className="h-full w-full object-cover"
-              priority
-            />
-          ) : (
-            <>
-              <ProfileVisual kind={product.categoryIconKey} className="h-full min-h-[15rem] w-full" />
-              <div className="border-t border-steel-200/80 bg-white/85 px-4 py-2.5 text-2xs text-steel-600">
-                ترسیم هندسی مقطع ({product.categoryName}) — تصویر واقعی پس از بارگذاری جایگزین می‌شود.
-              </div>
-            </>
-          )}
-        </div>
+        <ProductMediaViewer
+          productName={product.name}
+          categoryName={product.categoryName}
+          categoryIconKey={product.categoryIconKey}
+          images={product.images.length ? product.images : product.image ? [product.image] : []}
+        />
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-2xs">
@@ -268,7 +255,7 @@ export function ProductVariantSelector({
             </p>
 
             {numericUnitWeight ? (
-              <div className="mt-3 rounded-xl border border-steel-200 bg-[#F4F3F0]/60 p-3">
+              <div className="mt-3 rounded-xl border border-steel-200 bg-[#F4F7FB]/80 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="pdp-weight-qty" className="text-2xs font-medium text-ink-800">
                     برآورد سریع وزن ({activeUnit}):
@@ -298,7 +285,7 @@ export function ProductVariantSelector({
             <div className="mt-4 grid gap-2">
               <Link
                 href={`/quote?product=${product.slug}${variantQuery}`}
-                className="inline-flex w-full items-center justify-center rounded-xl bg-ember-500 px-5 py-2.5 text-sm font-semibold text-ink-950 shadow-sm transition-colors hover:bg-ember-400"
+                className="inline-flex w-full items-center justify-center rounded-xl bg-[#D95300] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-ember-500"
               >
                 استعلام قیمت این مشخصه
               </Link>
@@ -342,7 +329,7 @@ export function ProductVariantSelector({
           <div className="mt-3 overflow-x-auto rounded-xl border border-steel-200 bg-white">
             <table className="w-full min-w-[34rem] text-xs">
               <caption className="sr-only">مقایسهٔ تنوع‌های {product.name}</caption>
-              <thead className="border-b border-steel-200 bg-[#F4F3F0]/80 text-steel-600">
+              <thead className="border-b border-steel-200 bg-[#F4F7FB]/80 text-steel-600">
                 <tr>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">مشخصه / سایز</th>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">ابعاد / ضخامت</th>
@@ -451,7 +438,7 @@ export function ProductVariantSelector({
             ) : null}
             <Link
               href={`/quote?product=${product.slug}${variantQuery}`}
-              className="rounded-lg bg-ember-500 px-3.5 py-2 text-xs font-semibold text-ink-950"
+              className="rounded-lg bg-[#D95300] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-ember-500"
             >
               استعلام قیمت
             </Link>

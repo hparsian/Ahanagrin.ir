@@ -4,10 +4,11 @@
 
 @layer base {
   :root {
-    --brand: #b69a70;
-    --ink: #172b3a;
-    --canvas: #f4f3f0;
-    --steel-line: #dcdad4;
+    --brand: #f26305;
+    --cobalt: #033c98;
+    --ink: #041b3e;
+    --canvas: #f4f7fb;
+    --steel-line: #d6e0ec;
   }
 
   html {
@@ -16,7 +17,7 @@
   }
 
   body {
-    @apply bg-[#F4F3F0] text-ink-900 antialiased;
+    @apply bg-[#F4F7FB] text-ink-950 antialiased;
     font-feature-settings: "ss01", "ss02";
     text-rendering: optimizeLegibility;
   }
@@ -40,8 +41,8 @@
   }
 
   ::selection {
-    background: #e6d5b8;
-    color: #101f2b;
+    background: #ffe5d1;
+    color: #041b3e;
   }
 
   input[type="number"]::-webkit-outer-spin-button,
@@ -75,15 +76,15 @@
 
   .blueprint {
     background-image:
-      linear-gradient(to left, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      linear-gradient(to left, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
     background-size: 44px 44px;
   }
 
   .blueprint-light {
     background-image:
-      linear-gradient(to left, rgba(20, 23, 26, 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(20, 23, 26, 0.05) 1px, transparent 1px);
+      linear-gradient(to left, rgba(3, 60, 152, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(3, 60, 152, 0.055) 1px, transparent 1px);
     background-size: 32px 32px;
   }
 
