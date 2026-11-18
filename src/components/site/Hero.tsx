@@ -97,7 +97,7 @@ export function Hero({
               {phone ? (
                 <a href={telHref(phone)} className="inline-flex items-center gap-2 text-[#F0F0E9] hover:text-[#9BBE72]">
                   <PhoneIcon className="h-3.5 w-3.5 text-[#9BBE72]" />
-                  <span className="text-[#858B87]">دفتر فروش:</span>
+                  <span className="text-[#858B87]">دفتر مرکزی:</span>
                   <span dir="ltr" className="font-semibold tabular-nums">
                     {phone}
                   </span>

@@ -144,7 +144,7 @@ export default async function WarehousePage() {
             </div>
 
             <div className="surface p-5">
-              <h2 className="text-sm font-semibold text-ink-900">دفتر فروش</h2>
+              <h2 className="text-sm font-semibold text-ink-900">دفتر مرکزی</h2>
               <p className="mt-2 text-xs leading-7 text-steel-600">
                 {settings.officeAddress ?? "نشانی دفتر در پنل مدیریت ثبت نشده است."}
               </p>

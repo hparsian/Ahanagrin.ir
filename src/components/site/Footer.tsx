@@ -87,7 +87,7 @@ export async function Footer() {
           <ul className="mt-4 space-y-3 text-[0.8rem] leading-6 text-[#858B87]">
             {settings.officeAddress ? (
               <li>
-                <span className="block text-[0.68rem] text-[#858B87]/70">دفتر فروش</span>
+                <span className="block text-[0.68rem] text-[#858B87]/70">دفتر مرکزی</span>
                 <span className="text-[#F0F0E9]/85">{settings.officeAddress}</span>
               </li>
             ) : null}

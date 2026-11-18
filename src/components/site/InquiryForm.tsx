@@ -393,7 +393,7 @@ export function InquiryForm({
         </p>
       </div>
       <p className="mt-3 text-2xs leading-5 text-steel-400">
-        {INQUIRY_TYPE_LABEL[type]} — پاسخ‌گویی در ساعات کاری دفتر فروش انجام می‌شود.
+        {INQUIRY_TYPE_LABEL[type]} — پاسخ‌گویی در ساعات کاری دفتر مرکزی انجام می‌شود.
       </p>
     </form>
   );

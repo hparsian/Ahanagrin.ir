@@ -127,7 +127,7 @@ export default async function QuotePage({
                 />
               </div>
               <p className="mt-4 border-t border-white/10 pt-3 text-2xs leading-6 text-steel-400">
-                پاسخ‌گویی در ساعات کاری دفتر فروش انجام می‌شود. هر درخواست با کد پیگیری یکتا ثبت می‌شود.
+                پاسخ‌گویی در ساعات کاری دفتر مرکزی انجام می‌شود. هر درخواست با کد پیگیری یکتا ثبت می‌شود.
               </p>
             </div>
 

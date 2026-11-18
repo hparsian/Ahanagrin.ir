@@ -63,7 +63,7 @@ export default async function AdminSettingsPage({
 
             <Card title="دفتر، انبار و پوشش فروش">
               <div className="space-y-3">
-                <Textarea label="نشانی دفتر فروش" name="officeAddress" defaultValue={settings?.officeAddress} rows={2} />
+                <Textarea label="نشانی دفتر مرکزی" name="officeAddress" defaultValue={settings?.officeAddress} rows={2} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="کد پستی دفتر" name="officePostalCode" defaultValue={settings?.officePostalCode} dir="ltr" />
                   <Field label="لینک نقشهٔ دفتر" name="officeMapUrl" defaultValue={settings?.officeMapUrl} dir="ltr" />

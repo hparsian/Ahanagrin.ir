@@ -39,14 +39,18 @@ export async function Header() {
             <span className="inline-block h-1.5 w-1.5 shrink-0 bg-[#9BBE72]" aria-hidden="true" />
             تأمین تخصصی پروفیل، ورق و مقاطع فولادی — تهران و سراسر ایران
           </p>
-          <div className="flex shrink-0 items-center gap-5 whitespace-nowrap">
+          <div className="flex shrink-0 items-center gap-4 whitespace-nowrap">
             <Link href={PUBLIC_ROUTES.warehouse} className="transition-colors hover:text-[#9BBE72]">
               انبار: {settings.warehouseAddress ?? "بازار آهن شادآباد"}
             </Link>
+            <span className="h-3 w-px bg-[#343B36]" aria-hidden="true" />
             {phone ? (
-              <a href={telHref(phone)} className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#9BBE72]" dir="ltr">
-                {phone}
-              </a>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="text-[#858B87]">دفتر مرکزی:</span>
+                <a href={telHref(phone)} className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#9BBE72]" dir="ltr">
+                  {phone}
+                </a>
+              </span>
             ) : (
               <Link href={PUBLIC_ROUTES.orderInquiry} className="text-[#F0F0E9]/80 transition-colors hover:text-[#9BBE72]">
                 پیگیری استعلام

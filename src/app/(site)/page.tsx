@@ -196,7 +196,7 @@ export default async function HomePage() {
         <div className="container-page grid grid-cols-2 divide-x divide-x-reverse divide-[#CFD2C8] lg:grid-cols-4">
           {[
             { label: "گروه‌های محصول", value: `${formatNumber(allCategories.length)} گروه فولادی` },
-            { label: "دفتر فروش", value: "تهران، صادقیه" },
+            { label: "دفتر مرکزی", value: "تهران، صادقیه" },
             { label: "انبار مرکزی", value: "بازار آهن شادآباد" },
             { label: "پوشش ارسال", value: settings.salesCoverage ?? "تهران و سراسر ایران" },
           ].map((item) => (
@@ -464,7 +464,7 @@ export default async function HomePage() {
         <div id="locations" className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
           <div className="surface flex flex-col justify-between p-5">
             <div>
-              <p className="text-2xs font-semibold tracking-wide text-[#545A56]">دفتر فروش</p>
+              <p className="text-2xs font-semibold tracking-wide text-[#545A56]">دفتر مرکزی</p>
               <p className="mt-2 text-sm leading-7 text-[#111412]">{settings.officeAddress ?? "در پنل مدیریت تنظیم نشده است."}</p>
               {settings.officeHours ? <p className="mt-2 text-xs text-[#545A56]">ساعات کاری: {settings.officeHours}</p> : null}
             </div>
@@ -479,7 +479,7 @@ export default async function HomePage() {
               </a>
             ) : (
               <Link href={PUBLIC_ROUTES.contact} className="mt-4 inline-flex text-xs font-semibold text-[#2D4831] hover:underline">
-                اطلاعات تماس دفتر فروش ←
+                اطلاعات تماس دفتر مرکزی ←
               </Link>
             )}
           </div>

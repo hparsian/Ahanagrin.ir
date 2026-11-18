@@ -14,9 +14,9 @@ import { BaleIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcon
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "تماس با آهن آگرین | دفتر فروش تهران، صادقیه",
+  title: "تماس با آهن آگرین | دفتر مرکزی تهران، صادقیه",
   description:
-    "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. نشانی دفتر فروش: تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱.",
+    "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. نشانی دفتر مرکزی: تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱.",
   path: "/contact",
 });
 
@@ -37,7 +37,7 @@ export default async function ContactPage() {
       <PageHero
         eyebrow="ارتباط با ما"
         title="تماس با واحد فروش آهن آگرین"
-        description="برای استعلام قیمت، شرایط تحویل یا مشاورهٔ انتخاب مقطع، از راه‌های زیر با ما در ارتباط باشید. پاسخ‌گویی در ساعات کاری دفتر فروش انجام می‌شود."
+        description="برای استعلام قیمت، شرایط تحویل یا مشاورهٔ انتخاب مقطع، از راه‌های زیر با ما در ارتباط باشید. پاسخ‌گویی در ساعات کاری دفتر مرکزی انجام می‌شود."
         breadcrumbs={[
           { name: "صفحهٔ اصلی", href: "/" },
           { name: "تماس با ما", href: "/contact" },
@@ -53,7 +53,7 @@ export default async function ContactPage() {
                 className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
               >
                 <div>
-                  <p className="text-2xs text-steel-400">تلفن دفتر فروش</p>
+                  <p className="text-2xs text-steel-400">تلفن دفتر مرکزی</p>
                   <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
                     {phone}
                   </p>
@@ -130,7 +130,7 @@ export default async function ContactPage() {
             ) : null}
 
             <div className="surface p-5">
-              <p className="text-2xs text-steel-400">دفتر فروش</p>
+              <p className="text-2xs text-steel-400">دفتر مرکزی</p>
               <p className="mt-2 text-sm leading-7 text-ink-900">
                 {settings.officeAddress ?? "نشانی دفتر هنوز ثبت نشده است."}
               </p>
@@ -201,7 +201,7 @@ export default async function ContactPage() {
       <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
       <JsonLd
         data={contactPageJsonLd(
-          "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. نشانی دفتر فروش در تهران صادقیه.",
+          "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. نشانی دفتر مرکزی در تهران صادقیه.",
         )}
       />
     </>
