@@ -13,9 +13,11 @@ import {
 import { Prose } from "@/components/ui/Prose";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
+import { FaqSection } from "@/components/site/FaqSection";
 import { displayPrice, getCategories, getProductBySlug, formatDimension } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
-import { buildMetadata, breadcrumbJsonLd, productJsonLd } from "@/lib/seo";
+import { buildProductFaqs } from "@/lib/faq";
+import { buildMetadata, breadcrumbJsonLd, faqJsonLd, productJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, truncate } from "@/lib/format";
 
@@ -155,6 +157,14 @@ export default async function ProductPage({
     variantOffers: validVariantOffers,
   });
 
+  const activePrice = initialVariant ? displayPrice(initialVariant, settings) : price;
+  const productFaqs = buildProductFaqs({
+    product,
+    activeVariant: initialVariant,
+    price: activePrice,
+    settings,
+  });
+
   const initialSpecsText = initialVariant
     ? [
         initialVariant.displayTitle,
@@ -229,6 +239,12 @@ export default async function ProductPage({
               </div>
             </section>
           ) : null}
+
+          <FaqSection
+            items={productFaqs}
+            headingId="product-faq-heading"
+            title={`پرسش‌های متداول دربارهٔ ${product.name}`}
+          />
         </div>
 
         <aside className="lg:col-span-4">
@@ -296,8 +312,9 @@ export default async function ProductPage({
         </div>
       </section>
 
-      <JsonLd data={schemaProduct} />
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd data={schemaProduct} id="product-schema" />
+      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="product-breadcrumb-schema" />
+      {productFaqs.length ? <JsonLd data={faqJsonLd(productFaqs)} id="product-faq-schema" /> : null}
     </>
   );
 }

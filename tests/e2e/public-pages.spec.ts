@@ -52,6 +52,24 @@ test.describe("صفحات عمومی", () => {
     expect(await catalog.text()).toContain("/products/");
   });
 
+  test("صفحهٔ محصول و صفحهٔ فرود اسکیمای داینامیک FAQPage JSON-LD و آکاردئون پرسش‌ها را دارند", async ({ page }) => {
+    await page.goto("/products/پروفیل-صنعتی-40x40-ضخامت-25");
+    await expect(page.locator("#product-faq-heading")).toBeVisible();
+    const productFaqJson = await page.locator("#product-faq-schema").textContent();
+    expect(productFaqJson).toBeTruthy();
+    const productFaq = JSON.parse(productFaqJson!);
+    expect(productFaq["@type"]).toBe("FAQPage");
+    expect(productFaq.mainEntity.length).toBeGreaterThanOrEqual(3);
+
+    await page.goto("/خرید-پروفیل");
+    await expect(page.locator("#faq-heading")).toBeVisible();
+    const landingFaqJson = await page.locator("#landing-faq-schema").textContent();
+    expect(landingFaqJson).toBeTruthy();
+    const landingFaq = JSON.parse(landingFaqJson!);
+    expect(landingFaq["@type"]).toBe("FAQPage");
+    expect(landingFaq.mainEntity.length).toBeGreaterThanOrEqual(3);
+  });
+
   test("پنل برای کاربر ناشناس به صفحهٔ ورود هدایت می‌شود", async ({ page }) => {
     await page.goto("/admin/inquiries");
     await expect(page).toHaveURL(/\/admin\/login/);

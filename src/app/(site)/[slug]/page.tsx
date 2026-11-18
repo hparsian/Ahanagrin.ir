@@ -7,28 +7,18 @@ import { JsonLd } from "@/components/ui/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
-import { getLandingBySlug } from "@/lib/content";
+import { FaqSection } from "@/components/site/FaqSection";
+import { getLandingBySlug, getPublishedArticles } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
-import { getPublishedArticles } from "@/lib/content";
+import { getSettings } from "@/lib/settings";
+import { buildLandingFaqs } from "@/lib/faq";
 import { buildMetadata, breadcrumbJsonLd, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { paramToSlug } from "@/lib/slug";
-import { ChevronIcon } from "@/components/ui/Icons";
 
 export const dynamic = "force-dynamic";
-
-type FaqItem = { question: string; answer: string };
-
-function parseFaq(value: unknown): FaqItem[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((item): item is { question: string; answer: string } =>
-      Boolean(item && typeof item === "object" && "question" in item && "answer" in item),
-    )
-    .map((item) => ({ question: String(item.question), answer: String(item.answer) }));
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
@@ -54,10 +44,13 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
 
-  const [categories, articles] = await Promise.all([getCategories(), getPublishedArticles(20)]);
+  const [categories, articles, settings] = await Promise.all([
+    getCategories(),
+    getPublishedArticles(20),
+    getSettings(),
+  ]);
   const relatedCategories = categories.filter((category) => page.relatedCategorySlugs.includes(category.slug));
   const relatedArticles = articles.filter((article) => page.relatedArticleSlugs.includes(article.slug));
-  const faqs = parseFaq(page.faq);
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
     { name: page.title, href: `/${page.slug}` },
@@ -66,6 +59,16 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
   const categoryProducts = relatedCategories.length
     ? await getProducts({ categorySlug: relatedCategories[0].slug, pageSize: 3 })
     : { items: [] };
+
+  const faqs = buildLandingFaqs({
+    title: page.title,
+    summary: page.summary,
+    cluster: page.cluster,
+    storedFaq: page.faq,
+    relatedCategories,
+    sampleProducts: categoryProducts.items,
+    settings,
+  });
 
   return (
     <>
@@ -88,24 +91,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             <Prose content={page.contentMd} />
           </div>
 
-          {faqs.length ? (
-            <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="faq-heading">
-              <h2 id="faq-heading" className="text-lg">
-                پرسش‌های متداول
-              </h2>
-              <div className="mt-4 divide-y divide-steel-100 rounded-2xl border border-steel-200 bg-white px-5">
-                {faqs.map((faq) => (
-                  <details key={faq.question} className="group py-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ink-900 marker:hidden [&::-webkit-details-marker]:hidden">
-                      <span>{faq.question}</span>
-                      <ChevronIcon className="h-4 w-4 shrink-0 text-steel-400 transition-transform group-open:-rotate-90" />
-                    </summary>
-                    <p className="mt-2 text-xs leading-7 text-steel-600">{faq.answer}</p>
-                  </details>
-                ))}
-              </div>
-            </section>
-          ) : null}
+          <FaqSection items={faqs} headingId="faq-heading" title="پرسش‌های متداول" />
 
           {relatedCategories.length ? (
             <section className="mt-10" aria-labelledby="related-categories">
@@ -216,8 +202,9 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
         </div>
       </section>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="landing-breadcrumb-schema" />
       <JsonLd
+        id="landing-article-schema"
         data={guideArticleJsonLd({
           title: page.title,
           description: page.metaDescription,
@@ -225,7 +212,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           updatedAt: page.updatedAt,
         })}
       />
-      {faqs.length ? <JsonLd data={faqJsonLd(faqs)} /> : null}
+      {faqs.length ? <JsonLd data={faqJsonLd(faqs)} id="landing-faq-schema" /> : null}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@ahanagrin.local";
-const PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? process.env.ADMIN_PASSWORD ?? "DevAdmin1404!";
+const PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? process.env.ADMIN_PASSWORD ?? "ChangeMe1404!";
 
 test.describe("ورود به پنل مدیریت", () => {
   test("گذرواژهٔ نادرست پذیرفته نمی‌شود", async ({ page }) => {
