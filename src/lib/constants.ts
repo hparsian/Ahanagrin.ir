@@ -10,6 +10,9 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://ahanagrin.
 export const SITE_NAME = "آهن آگرین";
 export const SITE_LOCALE = "fa_IR";
 export const TIMEZONE = "Asia/Tehran";
+export const CONTACT_EMAIL = "agrin.sazan@gmail.com";
+export const INSTAGRAM_URL = "https://www.instagram.com/agrin.sazan/";
+export const INSTAGRAM_HANDLE = "@agrin.sazan";
 
 export const ROLE_LABEL: Record<Role, string> = {
   SUPER_ADMIN: "مدیر ارشد سیستم",

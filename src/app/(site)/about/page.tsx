@@ -146,6 +146,11 @@ export default async function AboutPage() {
                 {phone}
               </a>
             ) : null}
+            {settings.email ? (
+              <a href={`mailto:${settings.email}`} dir="ltr" className="mt-2 block text-xs text-steel-300 hover:text-white">
+                {settings.email}
+              </a>
+            ) : null}
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <ButtonLink href={PUBLIC_ROUTES.quote} size="sm">
                 استعلام قیمت

@@ -5,11 +5,11 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata, contactPageJsonLd } from "@/lib/seo";
-import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL } from "@/lib/constants";
+import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL, INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { SocialLinks } from "@/components/site/SocialLinks";
-import { BaleIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
+import { BaleIcon, InstagramIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 
 export const dynamic = "force-dynamic";
 
@@ -128,6 +128,23 @@ export default async function ContactPage() {
                 </p>
               </a>
             ) : null}
+
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-[#E4405F]/50"
+            >
+              <div>
+                <p className="text-2xs text-steel-400">اینستاگرام رسمی</p>
+                <p className="mt-1 text-sm font-medium text-ink-950" dir="ltr">
+                  {INSTAGRAM_HANDLE}
+                </p>
+              </div>
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[#E4405F]/10 text-[#E4405F]">
+                <InstagramIcon className="h-4 w-4" />
+              </span>
+            </a>
 
             <div className="surface p-5">
               <p className="text-2xs text-steel-400">دفتر مرکزی</p>

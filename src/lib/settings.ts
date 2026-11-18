@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { SiteSetting } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { CONTACT_EMAIL } from "@/lib/constants";
 
 export type PublicSettings = {
   brandName: string;
@@ -43,7 +44,7 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   mobile: "09375958151",
   whatsapp: "00989375958151",
   landline: "021-44069168",
-  email: null,
+  email: CONTACT_EMAIL,
   officeAddress:
     "تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱",
   officePostalCode: null,
@@ -79,7 +80,7 @@ export function toPublicSettings(row: SiteSetting | null): PublicSettings {
     mobile: row.mobile,
     whatsapp: row.whatsapp,
     landline: row.landline,
-    email: row.email,
+    email: row.email || FALLBACK_SETTINGS.email,
     officeAddress: row.officeAddress,
     officePostalCode: row.officePostalCode,
     officeHours: row.officeHours,

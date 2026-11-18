@@ -62,7 +62,7 @@ function createInitialStore(): MockStore {
     mobile: "09375958151",
     whatsapp: "00989375958151",
     landline: "021-44069168",
-    email: null,
+    email: "agrin.sazan@gmail.com",
     officeAddress: "تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱",
     officePostalCode: null,
     officeHours: null,

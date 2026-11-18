@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { PublicSettings } from "@/lib/settings";
-import { SITE_LOCALE, SITE_NAME, SITE_URL } from "@/lib/constants";
+import { INSTAGRAM_URL, SITE_LOCALE, SITE_NAME, SITE_URL } from "@/lib/constants";
 import { formatMoney, truncate } from "@/lib/format";
 import { encodePath } from "@/lib/slug";
 
@@ -60,7 +60,7 @@ export function buildMetadata(input: MetaInput): Metadata {
 
 /** فقط اطلاعات تأییدشدهٔ کسب‌وکار؛ بدون ادعای ثبت، مجوز یا امتیاز */
 export function organizationJsonLd(settings: PublicSettings) {
-  const sameAs = [settings.officeMapUrl, settings.warehouseMapUrl].filter(Boolean) as string[];
+  const sameAs = [INSTAGRAM_URL, settings.officeMapUrl, settings.warehouseMapUrl].filter(Boolean) as string[];
   const contactPoints =
     settings.phone || settings.landline || settings.mobile
       ? [

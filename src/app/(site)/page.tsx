@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Mail, MapPin } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { displayPrice, getFeaturedCategories, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog";
 import { getHomeSections, getLandingPages, getPublishedArticles } from "@/lib/content";
@@ -426,9 +427,22 @@ export default async function HomePage() {
               ) : null}
               {settings.officeAddress ? (
                 <p className="flex items-start gap-2.5 text-xs leading-6 text-[#858B87]">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#343B36] bg-[#181E1B] text-[#9BBE72]">⌖</span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#343B36] bg-[#181E1B] text-[#9BBE72]">
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span className="text-[#CFD2C8]">{settings.officeAddress}</span>
                 </p>
+              ) : null}
+              {settings.email ? (
+                <a
+                  href={`mailto:${settings.email}`}
+                  className="inline-flex items-center gap-2.5 text-xs text-[#CFD2C8] transition-colors hover:text-[#9BBE72]"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#343B36] bg-[#181E1B] text-[#9BBE72]">
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span dir="ltr">{settings.email}</span>
+                </a>
               ) : null}
             </div>
 

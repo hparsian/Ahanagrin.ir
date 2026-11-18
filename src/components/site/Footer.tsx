@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCategories } from "@/lib/catalog";
 import { getNavigation } from "@/lib/content";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { PUBLIC_ROUTES } from "@/lib/constants";
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, PUBLIC_ROUTES } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { Logo } from "./Logo";
 import { SocialLinks } from "./SocialLinks";
@@ -125,6 +125,18 @@ export async function Footer() {
                 </a>
               </li>
             ) : null}
+            <li>
+              <span className="block text-[0.68rem] text-[#858B87]/70">اینستاگرام</span>
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                dir="ltr"
+                className="inline-block text-[#F0F0E9] hover:text-[#9BBE72]"
+              >
+                {INSTAGRAM_HANDLE}
+              </a>
+            </li>
             {!phone && !settings.email ? (
               <li className="rounded-md border border-[#343B36] bg-[#181E1B] p-3 text-[0.72rem] leading-6">
                 اطلاعات تماس هنوز در پنل مدیریت ثبت نشده است و تا زمان تنظیم نمایش داده نمی‌شود.
