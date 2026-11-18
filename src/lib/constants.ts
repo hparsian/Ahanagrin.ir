@@ -45,11 +45,11 @@ export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = {
 };
 
 export const INQUIRY_STATUS_STYLE: Record<InquiryStatus, string> = {
-  NEW: "bg-ember-50 text-ember-700 ring-ember-200",
-  IN_PROGRESS: "bg-blue-50 text-blue-700 ring-blue-200",
-  WAITING_CUSTOMER: "bg-amber-50 text-amber-700 ring-amber-200",
-  QUOTED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  CLOSED: "bg-steel-100 text-steel-700 ring-steel-200",
+  NEW: "bg-ember-50 text-ember-800 ring-ember-300",
+  IN_PROGRESS: "bg-[#24382F]/10 text-[#24382F] ring-[#24382F]/25",
+  WAITING_CUSTOMER: "bg-amber-50 text-amber-800 ring-amber-200",
+  QUOTED: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  CLOSED: "bg-steel-100 text-steel-600 ring-steel-200",
   CANCELLED: "bg-steel-100 text-steel-500 ring-steel-200",
   SPAM: "bg-red-50 text-red-700 ring-red-200",
 };
@@ -62,10 +62,10 @@ export const AVAILABILITY_LABEL: Record<AvailabilityStatus, string> = {
 };
 
 export const AVAILABILITY_STYLE: Record<AvailabilityStatus, string> = {
-  IN_STOCK: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  ORDER_ONLY: "bg-blue-50 text-blue-700 ring-blue-200",
-  OUT_OF_STOCK: "bg-steel-100 text-steel-600 ring-steel-200",
-  UNKNOWN: "bg-steel-100 text-steel-600 ring-steel-200",
+  IN_STOCK: "bg-ember-50 text-ember-800 ring-ember-200",
+  ORDER_ONLY: "bg-steel-50 text-ink-800 ring-steel-200",
+  OUT_OF_STOCK: "bg-steel-100 text-steel-500 ring-steel-200",
+  UNKNOWN: "bg-steel-50 text-steel-600 ring-steel-200",
 };
 
 export const CONTACT_METHOD_LABEL: Record<ContactMethod, string> = {

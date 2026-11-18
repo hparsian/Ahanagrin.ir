@@ -9,6 +9,7 @@ import { formatNumber, telHref, toEnglishDigits } from "@/lib/format";
 import { buildInquiryWhatsAppLink, telegramLink, type WhatsAppSettingsLike } from "@/lib/whatsapp";
 import { BaleIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 import { ProductMediaViewer } from "./ProductMediaViewer";
+import { getCategoryImage } from "@/lib/category-media";
 import type { VariantSelectionEventDetail } from "./InquiryForm";
 
 export type ComputedPriceSummary = {
@@ -158,6 +159,13 @@ export function ProductVariantSelector({
     }
   }
 
+  const fallbackCategoryMedia = getCategoryImage(product.categoryIconKey);
+  const viewerImages = product.images.length
+    ? product.images
+    : product.image
+      ? [product.image]
+      : [{ url: fallbackCategoryMedia.src, alt: `${product.name} — ${fallbackCategoryMedia.alt}` }];
+
   return (
     <>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -165,7 +173,7 @@ export function ProductVariantSelector({
           productName={product.name}
           categoryName={product.categoryName}
           categoryIconKey={product.categoryIconKey}
-          images={product.images.length ? product.images : product.image ? [product.image] : []}
+          images={viewerImages}
         />
 
         <div className="space-y-3">
@@ -258,9 +266,9 @@ export function ProductVariantSelector({
             </p>
 
             {numericUnitWeight ? (
-              <div className="mt-3 rounded-xl border border-steel-200 bg-[#F4F7FB]/80 p-3">
+              <div className="mt-3 rounded-md border border-[#CFD2C8] bg-[#E7E8E1]/80 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="pdp-weight-qty" className="text-2xs font-medium text-ink-800">
+                  <label htmlFor="pdp-weight-qty" className="text-2xs font-medium text-[#111412]">
                     برآورد سریع وزن ({activeUnit}):
                   </label>
                   <input
@@ -270,12 +278,12 @@ export function ProductVariantSelector({
                     dir="ltr"
                     value={previewUnits}
                     onChange={(e) => setPreviewUnits(e.target.value)}
-                    className="w-24 rounded-lg border border-steel-300 bg-white px-2.5 py-1 text-center text-xs font-semibold text-ink-950 tabular-nums focus:border-ember-500 focus:outline-none"
+                    className="w-24 rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-center text-xs font-semibold text-[#111412] tabular-nums focus:border-[#24382F] focus:outline-none"
                   />
                 </div>
-                <p className="mt-2 text-2xs text-steel-600 tabular-nums">
+                <p className="mt-2 text-2xs text-[#424744] tabular-nums">
                   وزن نظری تقریبی:{" "}
-                  <strong className="text-ink-950">
+                  <strong className="text-[#111412]">
                     {estimatedTotalKg !== null ? `${formatNumber(estimatedTotalKg, 1)} کیلوگرم` : "—"}
                   </strong>
                   {estimatedTotalKg !== null && estimatedTotalKg >= 1000
@@ -288,7 +296,7 @@ export function ProductVariantSelector({
             <div className="mt-4 grid gap-2">
               <Link
                 href={`/quote?product=${product.slug}${variantQuery}`}
-                className="inline-flex w-full items-center justify-center rounded-xl bg-[#D95300] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-ember-500"
+                className="inline-flex w-full items-center justify-center rounded-md bg-[#24382F] px-5 py-2.5 text-sm font-semibold text-[#F0F0E9] shadow-sm transition-colors hover:bg-[#111412]"
               >
                 استعلام قیمت این مشخصه
               </Link>
@@ -360,10 +368,10 @@ export function ProductVariantSelector({
           <h2 id="variants-matrix" className="text-lg">
             جدول مقایسهٔ تنوع‌ها و سایزهای {product.name}
           </h2>
-          <div className="mt-3 overflow-x-auto rounded-xl border border-steel-200 bg-white">
+          <div className="mt-3 overflow-x-auto rounded-md border border-[#CFD2C8] bg-[#F0F0E9]">
             <table className="w-full min-w-[34rem] text-xs">
               <caption className="sr-only">مقایسهٔ تنوع‌های {product.name}</caption>
-              <thead className="border-b border-steel-200 bg-[#F4F7FB]/80 text-steel-600">
+              <thead className="border-b border-[#CFD2C8] bg-[#E7E8E1] text-[#343B36]">
                 <tr>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">مشخصه / سایز</th>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">ابعاد / ضخامت</th>
@@ -475,7 +483,7 @@ export function ProductVariantSelector({
             ) : null}
             <Link
               href={`/quote?product=${product.slug}${variantQuery}`}
-              className="rounded-lg bg-[#D95300] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-ember-500"
+              className="rounded-md bg-[#24382F] px-3.5 py-2 text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
             >
               استعلام قیمت
             </Link>

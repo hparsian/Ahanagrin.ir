@@ -125,12 +125,12 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
   if (compact) {
     const { result: preview } = calculate("hollow", fields);
     return (
-      <div className="rounded-2xl border border-steel-200 bg-white p-5 shadow-card">
-        <p className="text-xs font-medium text-steel-500">پیش‌محاسبهٔ وزن قوطی</p>
+      <div className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-5 shadow-card">
+        <p className="text-xs font-semibold text-[#343B36]">پیش‌محاسبهٔ وزن قوطی</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {(["heightMm", "widthMm", "thicknessMm"] as const).map((key) => (
             <div key={key}>
-              <label htmlFor={`preview-${key}`} className="mb-1 block text-2xs text-steel-500">
+              <label htmlFor={`preview-${key}`} className="mb-1 block text-2xs text-[#424744]">
                 {LABELS[key]}
               </label>
               <input
@@ -138,19 +138,19 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
                 value={fields[key]}
                 onChange={(event) => setFields({ ...fields, [key]: event.target.value })}
                 inputMode="decimal"
-                className="w-full rounded-lg border border-steel-300 px-2.5 py-2 text-center text-sm focus:border-ember-500 focus:outline-none"
+                className="w-full rounded-md border border-[#CFD2C8] bg-white px-2.5 py-2 text-center text-sm font-medium text-[#111412] focus:border-[#24382F] focus:outline-none"
               />
             </div>
           ))}
         </div>
-        <div className="mt-4 flex items-end justify-between rounded-xl bg-ink-950 px-4 py-3 text-white">
-          <span className="text-2xs text-steel-300">وزن نظری هر شاخه ۶ متری</span>
-          <span className="text-lg font-bold">
+        <div className="mt-4 flex items-end justify-between rounded-md border border-[#343B36] bg-[#111412] px-4 py-3 text-[#F0F0E9]">
+          <span className="text-2xs text-[#858B87]">وزن نظری هر شاخه ۶ متری</span>
+          <span className="text-lg font-bold text-[#9BBE72] tabular-nums" dir="ltr">
             {preview ? `${formatNumber(preview.unitWeightKg, 2)} kg` : "—"}
           </span>
         </div>
-        <Link href="/tools/weight-calculator" className="mt-3 inline-block text-xs font-medium text-ember-700 hover:underline">
-          محاسبه‌گر کامل وزن آهن آلات
+        <Link href="/tools/weight-calculator" className="mt-3 inline-block text-xs font-semibold text-[#2D4831] hover:underline">
+          محاسبه‌گر کامل وزن آهن آلات ←
         </Link>
       </div>
     );

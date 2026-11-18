@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
 import { AdminPriceForm } from "@/components/admin/AdminPriceForm";
+import { BulkPriceUpdater } from "@/components/admin/BulkPriceUpdater";
 import { Flash, SubmitButton } from "@/components/admin/ui";
 import { unpublishPriceAction } from "@/app/actions/admin";
 import { formatJalali, formatNumber } from "@/lib/format";
@@ -69,6 +70,17 @@ export default async function AdminPricesPage({
       product.pricePublished || product.variants.some((variant) => variant.pricePublished),
   ).length;
 
+  const productOptions = products.map((p) => ({
+    id: p.id,
+    name: p.name,
+    categoryName: p.category.name,
+    variants: p.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      displayTitle: v.displayTitle,
+    })),
+  }));
+
   return (
     <>
       <AdminPageHeader
@@ -78,7 +90,7 @@ export default async function AdminPricesPage({
       <Flash success={flash.success} error={flash.error} />
 
       <div
-        className={`mb-4 rounded-xl border p-4 text-2xs leading-6 ${
+        className={`mb-4 rounded-md border p-4 text-2xs leading-6 ${
           settings.pricesEnabled
             ? "border-emerald-200 bg-emerald-50 text-emerald-800"
             : "border-amber-200 bg-amber-50 text-amber-900"
@@ -101,66 +113,60 @@ export default async function AdminPricesPage({
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <Card title="ثبت قیمت جدید (محصول یا تنوع مشخص)">
-            <AdminPriceForm
-              products={products.map((p) => ({
-                id: p.id,
-                name: p.name,
-                categoryName: p.category.name,
-                variants: p.variants.map((v) => ({
-                  id: v.id,
-                  sku: v.sku,
-                  displayTitle: v.displayTitle,
-                })),
-              }))}
-            />
+        <div className="space-y-4 xl:col-span-2">
+          <Card title="ثبت قیمت تکی (محصول یا تنوع مشخص)">
+            <AdminPriceForm products={productOptions} />
           </Card>
 
-          <div className="mt-4">
-            <Card title="تاریخچهٔ قیمت‌ها" description="بیست‌وپنج رکورد آخر همراه با تاریخ انقضا">
-              {entries.length ? (
-                <AdminTable head={["محصول / تنوع", "مبلغ", "واحد", "منبع", "وضعیت", "انقضا", "زمان ثبت", "ثبت‌کننده"]}>
-                  {entries.map((entry) => {
-                    const isExpired = entry.expiresAt != null && nowMs > new Date(entry.expiresAt).getTime();
-                    return (
-                      <tr key={entry.id}>
-                        <td className="px-3 py-2.5">
-                          <Link href={`/admin/products/${entry.productId}`} className="text-ink-900 hover:text-ember-700">
-                            {entry.product.name}
-                          </Link>
-                          {entry.variant ? (
-                            <span className="mt-0.5 block text-[0.65rem] text-steel-500">
-                              {entry.variant.displayTitle} ({entry.variant.sku})
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2.5 font-medium text-ink-900 tabular-nums">
-                          {formatNumber(Number(entry.amount))}
-                        </td>
-                        <td className="px-3 py-2.5 text-steel-600">{entry.unit}</td>
-                        <td className="px-3 py-2.5 text-steel-600">{entry.source ?? "—"}</td>
-                        <td className="px-3 py-2.5">
-                          <span className={entry.published ? (isExpired ? "text-amber-700" : "text-emerald-700") : "text-steel-500"}>
-                            {entry.published ? (isExpired ? "منقضی‌شده" : "منتشرشده") : "پیش‌نویس"}
+          <Card
+            title="به‌روزرسانی گروهی قیمت‌ها"
+            description="اعمال یک نرخ، منبع و تاریخ انقضا روی چند محصول یا سایز به‌صورت هم‌زمان"
+          >
+            <BulkPriceUpdater products={productOptions} />
+          </Card>
+
+          <Card title="تاریخچهٔ قیمت‌ها" description="بیست‌وپنج رکورد آخر همراه با تاریخ انقضا">
+            {entries.length ? (
+              <AdminTable head={["محصول / تنوع", "مبلغ", "واحد", "منبع", "وضعیت", "انقضا", "زمان ثبت", "ثبت‌کننده"]}>
+                {entries.map((entry) => {
+                  const isExpired = entry.expiresAt != null && nowMs > new Date(entry.expiresAt).getTime();
+                  return (
+                    <tr key={entry.id}>
+                      <td className="px-3 py-2.5">
+                        <Link href={`/admin/products/${entry.productId}`} className="text-ink-900 hover:text-ember-700">
+                          {entry.product.name}
+                        </Link>
+                        {entry.variant ? (
+                          <span className="mt-0.5 block text-[0.65rem] text-steel-500">
+                            {entry.variant.displayTitle} ({entry.variant.sku})
                           </span>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-2xs text-steel-500">
-                          {entry.expiresAt ? formatJalali(entry.expiresAt, true) : "—"}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-2xs text-steel-500">
-                          {formatJalali(entry.createdAt, true)}
-                        </td>
-                        <td className="px-3 py-2.5 text-2xs text-steel-500">{entry.createdBy?.name ?? "—"}</td>
-                      </tr>
-                    );
-                  })}
-                </AdminTable>
-              ) : (
-                <p className="text-2xs text-steel-500">هنوز قیمتی ثبت نشده است.</p>
-              )}
-            </Card>
-          </div>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium text-ink-900 tabular-nums">
+                        {formatNumber(Number(entry.amount))}
+                      </td>
+                      <td className="px-3 py-2.5 text-steel-600">{entry.unit}</td>
+                      <td className="px-3 py-2.5 text-steel-600">{entry.source ?? "—"}</td>
+                      <td className="px-3 py-2.5">
+                        <span className={entry.published ? (isExpired ? "text-amber-700" : "text-emerald-700") : "text-steel-500"}>
+                          {entry.published ? (isExpired ? "منقضی‌شده" : "منتشرشده") : "پیش‌نویس"}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-2xs text-steel-500">
+                        {entry.expiresAt ? formatJalali(entry.expiresAt, true) : "—"}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-2xs text-steel-500">
+                        {formatJalali(entry.createdAt, true)}
+                      </td>
+                      <td className="px-3 py-2.5 text-2xs text-steel-500">{entry.createdBy?.name ?? "—"}</td>
+                    </tr>
+                  );
+                })}
+              </AdminTable>
+            ) : (
+              <p className="text-2xs text-steel-500">هنوز قیمتی ثبت نشده است.</p>
+            )}
+          </Card>
         </div>
 
         <div className="space-y-4">
@@ -170,14 +176,14 @@ export default async function AdminPricesPage({
                 const productExpired =
                   product.priceExpiresAt != null && nowMs > new Date(product.priceExpiresAt).getTime();
                 return (
-                  <div key={product.id} className="rounded-lg border border-steel-200 p-2.5">
+                  <div key={product.id} className="rounded-md border border-steel-200 p-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-2xs font-medium text-ink-900">{product.name}</p>
                         <p className="text-[0.6rem] text-steel-400">{product.category.name}</p>
                       </div>
                       <span
-                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[0.6rem] ${
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[0.6rem] ${
                           product.pricePublished
                             ? productExpired
                               ? "bg-amber-50 text-amber-800"

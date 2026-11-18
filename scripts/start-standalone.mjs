@@ -21,6 +21,6 @@ await cp(path.join(root, "public"), path.join(standalone, "public"), { recursive
 );
 
 process.env.PORT = process.env.PORT ?? "3000";
-process.env.HOSTNAME = process.env.HOSTNAME ?? "127.0.0.1";
+process.env.HOSTNAME = process.env.HOSTNAME ?? "0.0.0.0";
 
 await import(path.join(standalone, "server.js"));

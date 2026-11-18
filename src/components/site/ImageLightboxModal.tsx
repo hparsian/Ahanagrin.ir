@@ -202,10 +202,10 @@ export function ImageLightboxModal({
       role="dialog"
       aria-modal="true"
       aria-label={`بزرگ‌نمایی تصویر ${title}`}
-      className="fixed inset-0 z-[100] flex flex-col bg-[#041B3E]/95 text-white backdrop-blur-md"
+      className="fixed inset-0 z-[100] flex flex-col bg-[#111412]/95 text-[#F0F0E9] backdrop-blur-md"
     >
       {/* نوار بالا: عنوان و کنترل‌های بزرگ‌نمایی */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#041B3E]/90 px-4 py-3 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#343B36] bg-[#111412] px-4 py-3 sm:px-6">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold text-white sm:text-base">{title}</h2>
           <p className="mt-0.5 truncate text-2xs text-steel-300">
@@ -265,7 +265,7 @@ export function ImageLightboxModal({
             type="button"
             onClick={onClose}
             aria-label="بستن نمای تمام‌صفحه"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:border-ember-400 hover:bg-[#D95300]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#343B36] bg-[#24382F] px-3 text-xs font-semibold text-[#F0F0E9] transition-colors hover:border-[#9BBE72] hover:bg-[#9BBE72] hover:text-[#111412]"
           >
             <CloseIcon className="h-4 w-4" />
             <span className="hidden sm:inline">بستن</span>
@@ -301,7 +301,7 @@ export function ImageLightboxModal({
                 goPrev();
               }}
               aria-label="تصویر قبلی"
-              className="absolute start-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#041B3E]/80 text-white shadow-lg transition-colors hover:border-ember-400 hover:bg-[#D95300] sm:start-6"
+              className="absolute start-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md border border-[#343B36] bg-[#111412]/85 text-[#F0F0E9] shadow-lg transition-colors hover:border-[#9BBE72] hover:bg-[#9BBE72] hover:text-[#111412] sm:start-6"
             >
               <ChevronIcon className="h-5 w-5 rotate-180" />
             </button>
@@ -312,7 +312,7 @@ export function ImageLightboxModal({
                 goNext();
               }}
               aria-label="تصویر بعدی"
-              className="absolute end-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#041B3E]/80 text-white shadow-lg transition-colors hover:border-ember-400 hover:bg-[#D95300] sm:end-6"
+              className="absolute end-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md border border-[#343B36] bg-[#111412]/85 text-[#F0F0E9] shadow-lg transition-colors hover:border-[#9BBE72] hover:bg-[#9BBE72] hover:text-[#111412] sm:end-6"
             >
               <ChevronIcon className="h-5 w-5" />
             </button>
@@ -351,7 +351,7 @@ export function ImageLightboxModal({
               />
             </div>
           ) : (
-            <div className="w-[88vw] max-w-4xl rounded-2xl border border-white/15 bg-[#072759]/85 p-6 shadow-2xl sm:p-10">
+            <div className="w-[88vw] max-w-4xl rounded-md border border-[#343B36] bg-[#181E1B] p-6 shadow-2xl sm:p-10">
               <ProfileVisual kind={fallbackVisualKind} tone="dark" className="h-[52vh] w-full sm:h-[62vh]" />
             </div>
           )}
@@ -359,7 +359,7 @@ export function ImageLightboxModal({
       </div>
 
       {/* نوار پایین: تصاویر کوچک گالری و راهنمای کلیدها */}
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#041B3E]/90 px-4 py-2.5 sm:px-6">
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#343B36] bg-[#111412] px-4 py-2.5 sm:px-6">
         <div className="flex items-center gap-2 overflow-x-auto">
           {images.length > 1 ? (
             <>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
 const BLUR_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 24"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#DCE6F3"/><stop offset="50%" stop-color="#F4F7FB"/><stop offset="100%" stop-color="#DCE6F3"/></linearGradient></defs><rect width="40" height="24" fill="url(#g)"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 24"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#CFD2C8"/><stop offset="50%" stop-color="#F0F0E9"/><stop offset="100%" stop-color="#CFD2C8"/></linearGradient></defs><rect width="40" height="24" fill="url(#g)"/></svg>';
 
 const BLUR_DATA_URL = `data:image/svg+xml;base64,${
   typeof Buffer !== "undefined"
@@ -27,7 +27,7 @@ export function ProductCardImage({ src, alt }: { src: string; alt: string }) {
   }, [src]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#E6EEF8]">
+    <div className="relative h-full w-full overflow-hidden bg-[#E7E8E1]">
       <div
         aria-hidden="true"
         className={`shimmer-surface pointer-events-none absolute inset-0 z-[1] transition-opacity duration-300 ${

@@ -14,6 +14,7 @@ import { logAudit } from "@/lib/audit";
 import type { Permission } from "@/lib/permissions";
 import {
   articleFormSchema,
+  bulkPriceFormSchema,
   categoryFormSchema,
   fieldErrors,
   landingFormSchema,
@@ -670,6 +671,175 @@ export async function unpublishPriceAction(formData: FormData): Promise<void> {
   revalidatePath("/prices");
   revalidatePath("/admin/prices");
   flash("/admin/prices", "success", "انتشار قیمت متوقف شد؛ به حالت استعلامی بازگشت.");
+}
+
+export async function bulkUpdatePricesAction(formData: FormData): Promise<void> {
+  const user = await guard("prices.manage");
+
+  let rawTargets: { productId: string; variantId?: string }[] = [];
+  const targetsJson = str(formData, "targetsJson");
+  if (targetsJson) {
+    try {
+      const parsedJson = JSON.parse(targetsJson);
+      if (Array.isArray(parsedJson)) {
+        rawTargets = parsedJson
+          .filter((item) => item && typeof item.productId === "string")
+          .map((item) => ({
+            productId: String(item.productId).trim(),
+            variantId: item.variantId ? String(item.variantId).trim() : undefined,
+          }));
+      }
+    } catch {
+      flash("/admin/prices", "error", "ساختار لیست اقلام انتخاب‌شده معتبر نیست.");
+    }
+  } else {
+    rawTargets = formData
+      .getAll("targets")
+      .map((entry) => String(entry).trim())
+      .filter(Boolean)
+      .map((token) => {
+        const [productId, variantId] = token.split("::");
+        return { productId: productId ?? "", variantId: variantId || undefined };
+      })
+      .filter((t) => t.productId.length > 0);
+  }
+
+  const parsed = bulkPriceFormSchema.safeParse({
+    targets: rawTargets,
+    amount: formData.get("amount"),
+    unit: formData.get("unit"),
+    source: formData.get("source"),
+    expiresHours: formData.get("expiresHours") || 24,
+    note: formData.get("note"),
+    published: bool(formData, "published"),
+  });
+
+  if (!parsed.success) {
+    flash("/admin/prices", "error", Object.values(fieldErrors(parsed.error))[0]);
+  }
+
+  const data = parsed.data;
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + data.expiresHours * 3600 * 1000);
+
+  // Deduplicate targets cleanly
+  const deduped = new Map<string, { productId: string; variantId?: string }>();
+  for (const t of data.targets) {
+    const key = `${t.productId}::${t.variantId ?? ""}`;
+    if (!deduped.has(key)) deduped.set(key, t);
+  }
+  const uniqueTargets = Array.from(deduped.values());
+
+  let updatedProducts = new Set<string>();
+  let updatedCount = 0;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const target of uniqueTargets) {
+        const product = await tx.product.findUnique({
+          where: { id: target.productId },
+          select: { id: true, slug: true },
+        });
+        if (!product) continue;
+
+        let validVariantId: string | null = null;
+        if (target.variantId) {
+          const variant = await tx.productVariant.findFirst({
+            where: { id: target.variantId, productId: product.id },
+            select: { id: true },
+          });
+          if (!variant) continue;
+          validVariantId = variant.id;
+        }
+
+        await tx.priceEntry.create({
+          data: {
+            productId: product.id,
+            variantId: validVariantId,
+            amount: data.amount,
+            unit: data.unit,
+            source: data.source,
+            note: data.note ?? null,
+            published: data.published,
+            expiresAt,
+            createdById: user.id,
+          },
+        });
+
+        if (data.published) {
+          if (validVariantId) {
+            await tx.productVariant.update({
+              where: { id: validVariantId },
+              data: {
+                priceMode: "FIXED",
+                priceAmount: data.amount,
+                priceUnit: data.unit,
+                priceSource: data.source,
+                pricePublished: true,
+                priceUpdatedAt: now,
+                priceExpiresAt: expiresAt,
+              },
+            });
+          } else {
+            await tx.product.update({
+              where: { id: product.id },
+              data: {
+                priceMode: "FIXED",
+                priceAmount: data.amount,
+                priceUnit: data.unit,
+                priceSource: data.source,
+                pricePublished: true,
+                priceUpdatedAt: now,
+                priceExpiresAt: expiresAt,
+              },
+            });
+          }
+        }
+
+        updatedProducts.add(product.slug);
+        updatedCount += 1;
+      }
+    });
+  } catch (error) {
+    console.error(error);
+    flash("/admin/prices", "error", "به‌روزرسانی گروهی قیمت ناموفق بود.");
+  }
+
+  if (updatedCount === 0) {
+    flash("/admin/prices", "error", "هیچ محصول یا تنوع معتبری برای به‌روزرسانی یافت نشد.");
+  }
+
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "price.bulk_update",
+    entity: "PriceEntry",
+    entityId: "bulk",
+    meta: {
+      count: updatedCount,
+      amount: data.amount,
+      unit: data.unit,
+      source: data.source,
+      published: data.published,
+      expiresAt: expiresAt.toISOString(),
+    },
+  });
+
+  revalidatePath("/");
+  revalidatePath("/prices");
+  revalidatePath("/products");
+  for (const slug of updatedProducts) {
+    revalidatePath(`/products/${slug}`);
+  }
+  revalidatePath("/admin/prices");
+
+  flash(
+    "/admin/prices",
+    "success",
+    data.published
+      ? `قیمت ${updatedCount} قلم با موفقیت ثبت و منتشر شد.`
+      : `قیمت ${updatedCount} قلم به‌صورت پیش‌نویس ثبت شد.`,
+  );
 }
 
 /* ————————————— استعلام‌ها ————————————— */

@@ -6,13 +6,13 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-[#D95300] text-white font-semibold shadow-sm hover:bg-ember-500 active:bg-ember-700 border border-ember-600/40",
+    "bg-[#9BBE72] text-[#111412] font-semibold shadow-sm hover:bg-[#8AB05F] active:bg-[#7DA354] border border-[#7DA354]/60",
   secondary:
-    "bg-ink-700 text-white hover:bg-ink-800 border border-ink-700",
+    "bg-[#24382F] text-[#F0F0E9] hover:bg-[#192821] border border-[#24382F]",
   outline:
-    "bg-white text-ink-900 border border-steel-300 hover:border-ink-700 hover:bg-steel-50",
-  ghost: "bg-transparent text-ink-800 hover:bg-steel-100 border border-transparent",
-  dark: "bg-white/10 text-white border border-white/25 backdrop-blur-sm hover:bg-white/20",
+    "bg-[#F0F0E9] text-[#111412] border border-[#CFD2C8] hover:border-[#24382F] hover:bg-white",
+  ghost: "bg-transparent text-[#111412] hover:bg-[#CFD2C8]/40 border border-transparent",
+  dark: "bg-[#24382F]/80 text-[#F0F0E9] border border-[#343B36] hover:border-[#9BBE72] hover:bg-[#24382F]",
 };
 
 const sizes: Record<Size, string> = {
@@ -22,7 +22,7 @@ const sizes: Record<Size, string> = {
 };
 
 const base =
-  "inline-flex items-center justify-center rounded-xl font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-md font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Button({
   variant = "primary",

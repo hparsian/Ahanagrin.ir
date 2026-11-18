@@ -1,90 +1,69 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-
-const icons: Record<string, ReactNode> = {
-  network: (
-    <path d="M4 12h4m8 0h4M12 4v4m0 8v4M7.5 7.5l3 3m3 3 3 3m0-9-3 3m-3 3-3 3" strokeWidth="1.6" />
-  ),
-  warehouse: <path d="M3 20V9l9-4 9 4v11M7 20v-6h10v6M7 9h10" strokeWidth="1.6" />,
-  truck: <path d="M3 16V6h10v10M13 10h4l4 4v2h-2M3 16h2m4 0h4m4 0h2M7 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" strokeWidth="1.6" />,
-  quote: <path d="M8 7H5a2 2 0 0 0-2 2v4h4v4H4m12-10h-3a2 2 0 0 0-2 2v4h4v4h-3" strokeWidth="1.6" />,
-  layers: <path d="m12 3 9 5-9 5-9-5 9-5zm9 9-9 5-9-5m18 4-9 5-9-5" strokeWidth="1.6" />,
-  support: <path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4" strokeWidth="1.6" />,
-};
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  FileSpreadsheet,
+  Headphones,
+  Layers,
+  Maximize2,
+  Network,
+  RotateCcw,
+  Truck,
+  Warehouse,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 
 export function Icon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      {icons[name] ?? icons.layers}
-    </svg>
-  );
+  switch (name) {
+    case "network":
+      return <Network className={className} strokeWidth={1.6} aria-hidden="true" />;
+    case "warehouse":
+      return <Warehouse className={className} strokeWidth={1.6} aria-hidden="true" />;
+    case "truck":
+      return <Truck className={className} strokeWidth={1.6} aria-hidden="true" />;
+    case "quote":
+      return <FileSpreadsheet className={className} strokeWidth={1.6} aria-hidden="true" />;
+    case "support":
+      return <Headphones className={className} strokeWidth={1.6} aria-hidden="true" />;
+    case "layers":
+    default:
+      return <Layers className={className} strokeWidth={1.6} aria-hidden="true" />;
+  }
 }
 
 export function ArrowIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      <path d="M19 12H5m0 0 6-6m-6 6 6 6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <ArrowLeft className={className} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export function ChevronIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      <path d="m9 6 6 6-6 6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <ChevronRight className={className} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export function CheckIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      <path d="m5 12 5 5L20 7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Check className={className} strokeWidth={2} aria-hidden="true" />;
 }
 
 export function ZoomInIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      <circle cx="11" cy="11" r="7" strokeWidth="1.8" />
-      <path d="m20 20-3.5-3.5M11 8v6M8 11h6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <ZoomIn className={className} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export function ZoomOutIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      <circle cx="11" cy="11" r="7" strokeWidth="1.8" />
-      <path d="m20 20-3.5-3.5M8 11h6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <ZoomOut className={className} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export function ExpandIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Maximize2 className={className} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export function CloseIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      <path d="M18 6 6 18M6 6l12 12" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <X className={className} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export function ResetZoomIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">
-      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M3 3v5h5" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <RotateCcw className={className} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export function SectionHeading({
@@ -108,26 +87,28 @@ export function SectionHeading({
         align === "center" ? "flex-col items-center text-center" : ""
       }`}
     >
-      <div className={align === "center" ? "max-w-2xl" : "max-w-2xl"}>
-        {eyebrow ? <p className={`eyebrow ${tone === "dark" ? "text-steel-400" : ""}`}>{eyebrow}</p> : null}
+      <div className="max-w-2xl">
+        {eyebrow ? (
+          <p className={`eyebrow ${tone === "dark" ? "!text-[#9BBE72]" : "text-[#3A5A3E]"}`}>{eyebrow}</p>
+        ) : null}
         <h2
-          className={`mt-3 text-2xl leading-tight sm:text-[1.9rem] ${
-            tone === "dark" ? "text-white" : "text-ink-950"
+          className={`mt-3 text-2xl leading-tight sm:text-[1.95rem] ${
+            tone === "dark" ? "text-[#F0F0E9]" : "text-[#111412]"
           }`}
         >
           {title}
         </h2>
         {subtitle ? (
-          <p className={`mt-3 text-sm leading-7 ${tone === "dark" ? "text-steel-300" : "text-steel-600"}`}>{subtitle}</p>
+          <p className={`mt-3 text-sm leading-7 ${tone === "dark" ? "text-[#858B87]" : "text-[#424744]"}`}>{subtitle}</p>
         ) : null}
       </div>
       {action ? (
         <Link
           href={action.href}
-          className={`group inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
+          className={`group inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-medium transition-colors ${
             tone === "dark"
-              ? "border-white/20 text-white hover:bg-white/10"
-              : "border-steel-300 text-ink-800 hover:border-ink-700"
+              ? "border-[#343B36] bg-[#24382F]/50 text-[#F0F0E9] hover:border-[#9BBE72] hover:text-[#9BBE72]"
+              : "border-[#CFD2C8] bg-[#F0F0E9] text-[#111412] hover:border-[#24382F] hover:text-[#2D4831]"
           }`}
         >
           {action.label}

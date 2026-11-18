@@ -28,7 +28,7 @@ export function ProductCardZoomTrigger({
         }}
         aria-label={`بزرگ‌نمایی تصویر ${productName}`}
         title="مشاهدهٔ تمام‌صفحه با بزرگ‌نمایی"
-        className="absolute start-2.5 top-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-steel-200/90 bg-white/95 text-ink-900 shadow-xs transition-all hover:border-ember-500 hover:bg-[#D95300] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500"
+        className="absolute start-2.5 top-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#CFD2C8] bg-[#F0F0E9]/95 text-[#111412] shadow-xs transition-all hover:border-[#24382F] hover:bg-[#24382F] hover:text-[#F0F0E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9BBE72]"
       >
         <ExpandIcon className="h-3.5 w-3.5" />
       </button>

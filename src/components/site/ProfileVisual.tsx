@@ -13,8 +13,7 @@ type MotifKind =
   | "pipe";
 
 /**
- * تصویرسازی هندسی از مقاطع فولادی — دارایی برند، نه عکس جعلی محصول.
- * تا زمانی که عکس واقعی محصول بارگذاری نشده، از این نقشه‌های فنی استفاده می‌شود.
+ * ترسیم هندسی فنی مقاطع فولادی — منطبق با هویت بصری آهن آگرین
  */
 export function ProfileVisual({
   kind = "profile",
@@ -26,9 +25,9 @@ export function ProfileVisual({
   tone?: "light" | "dark";
 }) {
   const uid = useId().replace(/:/g, "");
-  const stroke = tone === "dark" ? "#93b4e5" : "#033c98";
-  const accent = "#f26305";
-  const faint = tone === "dark" ? "rgba(244,247,251,.12)" : "rgba(3,60,152,.10)";
+  const stroke = tone === "dark" ? "#F0F0E9" : "#24382F";
+  const accent = tone === "dark" ? "#9BBE72" : "#3A5A3E";
+  const faint = tone === "dark" ? "rgba(155, 190, 114, 0.14)" : "rgba(36, 56, 47, 0.12)";
   const k = (kind ?? "profile") as MotifKind;
   const gradId = `steel-${k}-${uid}`;
 
@@ -43,8 +42,8 @@ export function ProfileVisual({
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={tone === "dark" ? "#0b3578" : "#f5f8fc"} />
-          <stop offset="100%" stopColor={tone === "dark" ? "#041b3e" : "#dce6f3"} />
+          <stop offset="0%" stopColor={tone === "dark" ? "#24382F" : "#F0F0E9"} />
+          <stop offset="100%" stopColor={tone === "dark" ? "#111412" : "#CFD2C8"} />
         </linearGradient>
       </defs>
       <g stroke={faint} strokeWidth="1">
@@ -58,8 +57,8 @@ export function ProfileVisual({
 
       {k === "hollow" && (
         <g transform="translate(140 40)">
-          <rect x="0" y="0" width="120" height="120" rx="6" fill={`url(#${gradId})`} />
-          <rect x="24" y="24" width="72" height="72" rx="3" fill="none" stroke={stroke} strokeWidth="2" />
+          <rect x="0" y="0" width="120" height="120" rx="4" fill={`url(#${gradId})`} />
+          <rect x="24" y="24" width="72" height="72" rx="2" fill="none" stroke={stroke} strokeWidth="2" />
           <path d="M0 60 H120" stroke={accent} strokeWidth="1.5" strokeDasharray="6 6" opacity=".9" />
           <path d="M60 0 V120" stroke={accent} strokeWidth="1.5" strokeDasharray="6 6" opacity=".9" />
         </g>
@@ -69,7 +68,7 @@ export function ProfileVisual({
         <g transform="translate(96 52)">
           {[0, 1, 2].map((i) => (
             <g key={i} transform={`translate(${i * 10} ${-i * 9})`}>
-              <rect width="190" height="112" rx="3" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="1.2" />
+              <rect width="190" height="112" rx="2" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="1.2" />
               <path d={`M0 ${20 + i * 4} H190`} stroke={faint} strokeWidth="1" />
             </g>
           ))}
@@ -80,7 +79,7 @@ export function ProfileVisual({
 
       {k === "sheet-oiled" && (
         <g transform="translate(96 52)">
-          <rect width="190" height="112" rx="3" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="1.2" />
+          <rect width="190" height="112" rx="2" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="1.2" />
           {[0, 1, 2, 3].map((i) => (
             <path
               key={i}
@@ -96,7 +95,7 @@ export function ProfileVisual({
 
       {k === "galvanized" && (
         <g transform="translate(96 52)">
-          <rect width="190" height="112" rx="3" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="1.2" />
+          <rect width="190" height="112" rx="2" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="1.2" />
           <g stroke={stroke} strokeWidth="1" opacity=".5">
             {Array.from({ length: 12 }).map((_, i) => (
               <path key={i} d={`M${i * 17} 0 L${i * 17 - 14} 112`} />
@@ -108,21 +107,21 @@ export function ProfileVisual({
 
       {k === "color-sheet" && (
         <g transform="translate(96 52)">
-          {["#f26305", "#033c98", "#1450b0"].map((color, i) => (
+          {["#9BBE72", "#24382F", "#3A5A3E"].map((color, i) => (
             <rect
               key={color}
               x={i * 26}
               y={i * 10}
               width="150"
               height="92"
-              rx="3"
+              rx="2"
               fill={color}
               opacity={0.18 + i * 0.06}
               stroke={stroke}
               strokeWidth="1"
             />
           ))}
-          <rect x="70" y="0" width="150" height="92" rx="3" fill="none" stroke={accent} strokeWidth="2" />
+          <rect x="70" y="0" width="150" height="92" rx="2" fill="none" stroke={accent} strokeWidth="2" />
         </g>
       )}
 

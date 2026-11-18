@@ -17,22 +17,28 @@ export function PageHero({
 }) {
   const dark = variant === "dark";
   return (
-    <section className={`relative overflow-hidden border-b ${dark ? "border-white/10 bg-ink-950" : "border-steel-200 bg-white"}`}>
+    <section
+      className={`relative overflow-hidden border-b ${
+        dark ? "border-[#343B36] bg-[#111412]" : "border-[#CFD2C8] bg-[#F0F0E9]"
+      }`}
+    >
       {dark ? <div className="blueprint absolute inset-0 opacity-70" aria-hidden="true" /> : null}
       <div className="container-page relative py-9 sm:py-12">
         {breadcrumbs ? (
-          <div className={dark ? "[&_a]:text-steel-300 [&_a:hover]:text-white [&_span]:text-steel-500" : ""}>
+          <div className={dark ? "[&_a]:text-[#CFD2C8] [&_a:hover]:text-[#9BBE72] [&_span]:text-[#858B87]" : ""}>
             <Breadcrumbs items={breadcrumbs} />
           </div>
         ) : null}
         <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            {eyebrow ? <p className={`eyebrow ${dark ? "text-steel-400" : ""}`}>{eyebrow}</p> : null}
-            <h1 className={`mt-3 text-2xl leading-tight sm:text-[2.15rem] ${dark ? "text-white" : "text-ink-950"}`}>
+            {eyebrow ? (
+              <p className={`eyebrow ${dark ? "!text-[#9BBE72]" : "text-[#3A5A3E]"}`}>{eyebrow}</p>
+            ) : null}
+            <h1 className={`mt-3 text-2xl leading-tight sm:text-[2.15rem] ${dark ? "text-[#F0F0E9]" : "text-[#111412]"}`}>
               {title}
             </h1>
             {description ? (
-              <p className={`mt-3 text-sm leading-7 ${dark ? "text-steel-300" : "text-steel-600"}`}>{description}</p>
+              <p className={`mt-3 text-sm leading-7 ${dark ? "text-[#CFD2C8]" : "text-[#424744]"}`}>{description}</p>
             ) : null}
           </div>
           {aside ? <div className="shrink-0">{aside}</div> : null}

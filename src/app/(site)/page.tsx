@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getFeaturedCategories, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog";
+import { prisma } from "@/lib/db";
+import { displayPrice, getFeaturedCategories, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog";
 import { getHomeSections, getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { resolveHomeContent } from "@/lib/home";
@@ -12,8 +12,9 @@ import { Hero } from "@/components/site/Hero";
 import { CategoryCard, ProductCard, ArticleCard } from "@/components/site/Cards";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { Calculator } from "@/components/site/Calculator";
+import { RevealBlock } from "@/components/site/MotionReveal";
 import { ButtonLink } from "@/components/ui/Button";
-import { SectionHeading } from "@/components/ui/Icons";
+import { Icon, SectionHeading } from "@/components/ui/Icons";
 import { PhoneIcon } from "@/components/ui/SocialIcons";
 import { SocialLinks } from "@/components/site/SocialLinks";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
@@ -40,27 +41,61 @@ const whyLinks = [
   PUBLIC_ROUTES.orderInquiry,
 ];
 
-const whyIcons = [
-  "/icons/steel-frame.png",
-  "/icons/construction.png",
-  "/icons/project.png",
-  "/icons/consulting.png",
-  "/icons/partnership.png",
-  "/brand-icon.png",
-];
-
 export default async function HomePage() {
-  const [settings, sections, featuredCategories, allCategories, featuredProducts, latestProducts, articles, landings] =
-    await Promise.all([
-      getSettings(),
-      getHomeSections(),
-      getFeaturedCategories(),
-      getCategories(),
-      getFeaturedProducts(6),
-      getProducts({ pageSize: 3, page: 1 }),
-      getPublishedArticles(3),
-      getLandingPages(),
-    ]);
+  const [
+    settings,
+    sections,
+    featuredCategories,
+    allCategories,
+    featuredProducts,
+    latestProducts,
+    articles,
+    landings,
+    priceCandidates,
+  ] = await Promise.all([
+    getSettings(),
+    getHomeSections(),
+    getFeaturedCategories(),
+    getCategories(),
+    getFeaturedProducts(6),
+    getProducts({ pageSize: 6, page: 1 }),
+    getPublishedArticles(3),
+    getLandingPages(),
+    prisma.product.findMany({
+      where: { isActive: true },
+      orderBy: [{ featured: "desc" }, { sortOrder: "asc" }],
+      take: 24,
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        dimensions: true,
+        unitOfSale: true,
+        priceMode: true,
+        priceAmount: true,
+        priceUnit: true,
+        pricePublished: true,
+        priceUpdatedAt: true,
+        priceExpiresAt: true,
+        category: { select: { name: true, slug: true } },
+        variants: {
+          where: { isActive: true },
+          take: 4,
+          select: {
+            sku: true,
+            displayTitle: true,
+            unitOfSale: true,
+            priceMode: true,
+            priceAmount: true,
+            priceUnit: true,
+            pricePublished: true,
+            priceUpdatedAt: true,
+            priceExpiresAt: true,
+          },
+        },
+      },
+    }),
+  ]);
 
   const content = resolveHomeContent(sections);
   const wa = whatsappLink(settings);
@@ -69,28 +104,111 @@ export default async function HomePage() {
   const categoryOptions = allCategories.map((category) => ({ id: category.id, name: category.name }));
   const showcase = featuredProducts.length ? featuredProducts : latestProducts.items;
 
+  // ردیف‌های واقعی تابلوی قیمت روز برای صفحه اصلی
+  const boardRows: {
+    id: string;
+    name: string;
+    categoryName: string;
+    slug: string;
+    variantSku?: string;
+    unit: string;
+    priceText: string;
+    isPublishedPrice: boolean;
+    updatedAt: Date | null;
+  }[] = [];
+
+  for (const p of priceCandidates) {
+    let addedVariant = false;
+    for (const v of p.variants) {
+      const vp = displayPrice(
+        {
+          priceMode: v.priceMode,
+          pricePublished: v.pricePublished,
+          priceAmount: v.priceAmount == null ? null : String(v.priceAmount),
+          priceUpdatedAt: v.priceUpdatedAt,
+          priceExpiresAt: v.priceExpiresAt ?? null,
+          priceUnit: v.priceUnit,
+        },
+        settings,
+      );
+      if (vp.kind === "price") {
+        addedVariant = true;
+        boardRows.push({
+          id: `${p.id}-${v.sku}`,
+          name: `${p.name} — ${v.displayTitle}`,
+          categoryName: p.category.name,
+          slug: p.slug,
+          variantSku: v.sku,
+          unit: v.priceUnit ?? v.unitOfSale,
+          priceText: vp.text,
+          isPublishedPrice: true,
+          updatedAt: v.priceUpdatedAt,
+        });
+      }
+    }
+    if (!addedVariant) {
+      const bp = displayPrice(
+        {
+          priceMode: p.priceMode,
+          pricePublished: p.pricePublished,
+          priceAmount: p.priceAmount == null ? null : String(p.priceAmount),
+          priceUpdatedAt: p.priceUpdatedAt,
+          priceExpiresAt: p.priceExpiresAt ?? null,
+          priceUnit: p.priceUnit,
+        },
+        settings,
+      );
+      boardRows.push({
+        id: p.id,
+        name: p.dimensions ? `${p.name} (${p.dimensions})` : p.name,
+        categoryName: p.category.name,
+        slug: p.slug,
+        unit: p.priceUnit ?? p.unitOfSale,
+        priceText: bp.kind === "price" ? bp.text : "استعلام قیمت روز",
+        isPublishedPrice: bp.kind === "price",
+        updatedAt: bp.kind === "price" ? p.priceUpdatedAt : null,
+      });
+    }
+  }
+
+  const publishedCount = boardRows.filter((r) => r.isPublishedPrice).length;
+  const topBoardRows = boardRows
+    .sort((a, b) => Number(b.isPublishedPrice) - Number(a.isPublishedPrice))
+    .slice(0, 6);
+
+  const primaryCategories = featuredCategories.slice(0, 2);
+  const secondaryCategories = featuredCategories.slice(2, 6);
+
   return (
     <>
-      <Hero settings={settings} content={content.hero} whatsappHref={wa} telegramHref={tg} />
+      <Hero
+        settings={settings}
+        content={content.hero}
+        whatsappHref={wa}
+        telegramHref={tg}
+        categoryCount={allCategories.length}
+        productCount={latestProducts.total}
+        publishedPriceCount={publishedCount}
+      />
 
-      {/* نوار واقعیت‌های کسب‌وکار */}
-      <section aria-label="اطلاعات کلیدی" className="border-b border-steel-200 bg-white">
-        <div className="container-page grid grid-cols-2 divide-x divide-x-reverse divide-steel-100 lg:grid-cols-4">
+      {/* نوار واقعیت‌های کسب‌وکار — معماری شبکه‌ای */}
+      <section aria-label="اطلاعات کلیدی" className="border-b border-[#CFD2C8] bg-[#F0F0E9]">
+        <div className="container-page grid grid-cols-2 divide-x divide-x-reverse divide-[#CFD2C8] lg:grid-cols-4">
           {[
             { label: "گروه‌های محصول", value: `${formatNumber(allCategories.length)} گروه فولادی` },
             { label: "دفتر فروش", value: "تهران، صادقیه" },
-            { label: "انبار", value: "بازار آهن شادآباد" },
-            { label: "پوشش ارسال", value: "تهران و سراسر ایران" },
+            { label: "انبار مرکزی", value: "بازار آهن شادآباد" },
+            { label: "پوشش ارسال", value: settings.salesCoverage ?? "تهران و سراسر ایران" },
           ].map((item) => (
-            <div key={item.label} className="px-3 py-5 sm:px-5">
-              <p className="text-2xs font-medium text-steel-500">{item.label}</p>
-              <p className="mt-1 text-[0.84rem] font-semibold text-ink-950 tabular-nums">{item.value}</p>
+            <div key={item.label} className="px-4 py-5 sm:px-5">
+              <p className="text-2xs font-medium text-[#545A56]">{item.label}</p>
+              <p className="mt-1 text-[0.86rem] font-bold text-[#111412] tabular-nums">{item.value}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* گروه‌های شاخص */}
+      {/* گروه‌های شاخص — چیدمان نامتقارن ادیتوریال */}
       <section className="container-page py-14 sm:py-16" aria-labelledby="featured-categories">
         <SectionHeading
           eyebrow="محصولات شاخص"
@@ -98,11 +216,24 @@ export default async function HomePage() {
           subtitle={content.categories.subtitle}
           action={{ label: "همهٔ محصولات", href: PUBLIC_ROUTES.products }}
         />
-        <div id="featured-categories" className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-          {featuredCategories.slice(0, 6).map((category) => (
-            <CategoryCard key={category.id} category={category} />
-          ))}
-        </div>
+
+        <RevealBlock className="mt-8 space-y-4">
+          {primaryCategories.length ? (
+            <div id="featured-categories" className="grid gap-4 lg:grid-cols-2">
+              {primaryCategories.map((category) => (
+                <CategoryCard key={category.id} category={category} featuredLarge />
+              ))}
+            </div>
+          ) : null}
+
+          {secondaryCategories.length ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {secondaryCategories.map((category) => (
+                <CategoryCard key={category.id} category={category} />
+              ))}
+            </div>
+          ) : null}
+        </RevealBlock>
 
         {allCategories.length > 6 ? (
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -110,85 +241,163 @@ export default async function HomePage() {
               <Link
                 key={category.id}
                 href={`/products/category/${category.slug}`}
-                className="flex items-center justify-between rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs font-medium text-steel-700 transition-colors hover:border-ember-400 hover:text-ink-950"
+                className="flex items-center justify-between rounded-md border border-[#CFD2C8] bg-[#F0F0E9] px-4 py-3 text-xs font-semibold text-[#111412] transition-colors hover:border-[#24382F] hover:text-[#2D4831]"
               >
-                {category.name}
-                <span className="text-steel-400">←</span>
+                <span>{category.name}</span>
+                <span className="text-[#545A56]">←</span>
               </Link>
             ))}
           </div>
         ) : null}
       </section>
 
+      {/* تابلوی قیمت روز آهن‌آلات */}
+      <section className="border-y border-[#CFD2C8] bg-[#F0F0E9] py-14 sm:py-16" aria-labelledby="home-price-board">
+        <div className="container-page">
+          <SectionHeading
+            eyebrow="شفافیت نرخ"
+            title="تابلوی قیمت روز و استعلام سریع مقاطع"
+            subtitle={
+              settings.pricesEnabled && publishedCount > 0
+                ? "قیمت‌های دارای اعتبار فعال با تاریخ به‌روزرسانی؛ برای اقلام استعلامی نرخ لحظه‌ای با واحد فروش تأیید می‌شود."
+                : "به‌دلیل نوسان روزانهٔ بازار فولاد، قیمت هر مقطع بر اساس تاریخ استعلام، کارخانه و تناژ سفارش اعلام می‌شود."
+            }
+            action={{ label: "صفحهٔ کامل قیمت روز", href: PUBLIC_ROUTES.prices }}
+          />
+
+          <div id="home-price-board" className="mt-8 overflow-x-auto rounded-md border border-[#CFD2C8] bg-white">
+            <table className="w-full min-w-[42rem] text-xs">
+              <caption className="sr-only">نمای سریع وضعیت قیمت روز محصولات فولادی</caption>
+              <thead className="border-b border-[#CFD2C8] bg-[#E7E8E1] text-[#343B36]">
+                <tr>
+                  <th scope="col" className="px-4 py-3 text-start font-semibold">مقطع / محصول</th>
+                  <th scope="col" className="px-4 py-3 text-start font-semibold">گروه</th>
+                  <th scope="col" className="px-4 py-3 text-start font-semibold">واحد</th>
+                  <th scope="col" className="px-4 py-3 text-start font-semibold">وضعیت / نرخ روز</th>
+                  <th scope="col" className="px-4 py-3 text-start font-semibold">استعلام</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#CFD2C8]">
+                {topBoardRows.map((row) => (
+                  <tr key={row.id} className="transition-colors hover:bg-[#F0F0E9]/60">
+                    <td className="px-4 py-3 font-semibold text-[#111412]">
+                      <Link
+                        href={
+                          row.variantSku
+                            ? `/products/${row.slug}?variant=${encodeURIComponent(row.variantSku)}`
+                            : `/products/${row.slug}`
+                        }
+                        className="hover:text-[#2D4831]"
+                      >
+                        {row.name}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-[#424744]">{row.categoryName}</td>
+                    <td className="px-4 py-3 text-[#424744]">{row.unit}</td>
+                    <td className="px-4 py-3 tabular-nums">
+                      {row.isPublishedPrice ? (
+                        <div>
+                          <span className="font-bold text-[#111412]">{row.priceText}</span>
+                          {row.updatedAt ? (
+                            <span className="ms-2 text-2xs text-[#545A56]">({formatJalali(row.updatedAt)})</span>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="font-medium text-[#2D4831]">{row.priceText}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Link
+                        href={
+                          row.variantSku
+                            ? `/quote?product=${row.slug}&variant=${encodeURIComponent(row.variantSku)}`
+                            : `/quote?product=${row.slug}`
+                        }
+                        className="inline-flex rounded-md bg-[#24382F] px-3 py-1.5 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+                      >
+                        استعلام نرخ
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       {/* محصولات منتخب */}
       {showcase.length ? (
-        <section className="border-y border-steel-200 bg-white py-14 sm:py-16" aria-labelledby="featured-products">
-          <div className="container-page">
-            <SectionHeading
-              eyebrow="کاتالوگ"
-              title="محصولات منتخب"
-              subtitle="مشخصات فنی، استاندارد و وضعیت تأمین هر محصول را ببینید و مستقیم استعلام ثبت کنید."
-              action={{ label: "کاتالوگ کامل", href: PUBLIC_ROUTES.products }}
-            />
-            <div id="featured-products" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="container-page py-14 sm:py-16" aria-labelledby="featured-products">
+          <SectionHeading
+            eyebrow="کاتالوگ منتخب"
+            title="محصولات پرکاربرد پروژه‌های ساختمانی و صنعتی"
+            subtitle="مشخصات فنی، استاندارد و وضعیت تأمین هر محصول را ببینید و مستقیم استعلام ثبت کنید."
+            action={{ label: "کاتالوگ کامل", href: PUBLIC_ROUTES.products }}
+          />
+          <RevealBlock className="mt-8">
+            <div id="featured-products" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {showcase.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
-          </div>
+          </RevealBlock>
         </section>
       ) : null}
 
-      {/* چرا آهن آگرین — ساختار شماره‌گذاری‌شدهٔ مهندسی */}
-      <section className="container-page py-14 sm:py-16" aria-labelledby="why-us">
-        <SectionHeading eyebrow="رویکرد تأمین" title={content.why.title} subtitle={content.why.subtitle} />
-        <div id="why-us" className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-steel-200 bg-steel-200 sm:grid-cols-2 lg:grid-cols-3">
-          {content.why.items.map((item, idx) => (
-            <div key={item.title} className="flex flex-col justify-between bg-white p-6">
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <Image
-                      src={whyIcons[idx] ?? "/brand-icon.png"}
-                      alt={item.title}
-                      width={44}
-                      height={44}
-                      className="h-11 w-11 shrink-0 rounded-xl border border-steel-200/80 bg-[#F4F7FB] object-contain p-0.5 shadow-xs"
-                    />
-                    <span className="font-mono text-xs font-bold tracking-widest text-ember-600 tabular-nums" dir="ltr">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
+      {/* چرا آهن آگرین — ساختار شماره‌گذاری‌شدهٔ مهندسی روی بوم سبز صنعتی */}
+      <section className="border-y border-[#343B36] bg-[#24382F] py-14 text-[#F0F0E9] sm:py-16" aria-labelledby="why-us">
+        <div className="container-page">
+          <SectionHeading
+            eyebrow="رویکرد تأمین"
+            title={content.why.title}
+            subtitle={content.why.subtitle}
+            tone="dark"
+          />
+          <div id="why-us" className="mt-8 grid gap-px overflow-hidden rounded-md border border-[#343B36] bg-[#343B36] sm:grid-cols-2 lg:grid-cols-3">
+            {content.why.items.map((item, idx) => (
+              <div key={item.title} className="flex flex-col justify-between bg-[#181E1B] p-6">
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#343B36] bg-[#24382F] text-[#9BBE72]">
+                        <Icon name={item.icon} className="h-5 w-5" />
+                      </span>
+                      <span className="font-mono text-xs font-bold tracking-widest text-[#9BBE72] tabular-nums" dir="ltr">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <span className="h-px flex-1 bg-[#343B36]" aria-hidden="true" />
                   </div>
-                  <span className="h-px flex-1 bg-steel-100" aria-hidden="true" />
+                  <h3 className="mt-4 text-[0.98rem] font-bold text-[#F0F0E9]">{item.title}</h3>
+                  <p className="mt-2 text-xs leading-6 text-[#CFD2C8]">{item.body}</p>
                 </div>
-                <h3 className="mt-4 text-[0.98rem] font-semibold text-ink-950">{item.title}</h3>
-                <p className="mt-2 text-xs leading-6 text-steel-600">{item.body}</p>
+                <Link
+                  href={whyLinks[idx] ?? PUBLIC_ROUTES.quote}
+                  className="mt-5 inline-flex items-center gap-1 text-2xs font-semibold text-[#9BBE72] hover:underline"
+                >
+                  مشاهدهٔ بخش مرتبط ←
+                </Link>
               </div>
-              <Link
-                href={whyLinks[idx] ?? PUBLIC_ROUTES.quote}
-                className="mt-5 inline-flex items-center gap-1 text-2xs font-medium text-ember-700 hover:underline"
-              >
-                مشاهدهٔ بخش مرتبط ←
-              </Link>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* استعلام + محاسبه‌گر */}
-      <section className="border-y border-steel-200 bg-ink-950 py-14 text-white sm:py-16" aria-labelledby="quote-section">
+      {/* استعلام سریع + محاسبه‌گر */}
+      <section className="border-b border-[#343B36] bg-[#111412] py-14 text-[#F0F0E9] sm:py-16" aria-labelledby="quote-section">
         <div className="container-page grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <p className="eyebrow text-ember-400">استعلام سریع</p>
-            <h2 id="quote-section" className="mt-3 text-2xl text-white sm:text-[2rem]">
+            <p className="eyebrow !text-[#9BBE72]">استعلام سریع</p>
+            <h2 id="quote-section" className="mt-3 text-2xl text-[#F0F0E9] sm:text-[2rem]">
               {content.quote.title}
             </h2>
-            <p className="mt-4 text-sm leading-7 text-steel-200">{content.quote.subtitle}</p>
+            <p className="mt-4 text-sm leading-7 text-[#CFD2C8]">{content.quote.subtitle}</p>
 
             <div className="mt-7 space-y-3 text-sm">
               {phone ? (
-                <a href={telHref(phone)} className="flex items-center gap-2.5 text-steel-100 hover:text-white">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-ember-400">
+                <a href={telHref(phone)} className="flex items-center gap-2.5 text-[#F0F0E9] hover:text-[#9BBE72]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-md border border-[#343B36] bg-[#24382F] text-[#9BBE72]">
                     <PhoneIcon className="h-4 w-4" />
                   </span>
                   <span dir="ltr" className="tabular-nums">{phone}</span>
@@ -208,7 +417,7 @@ export default async function HomePage() {
                     <a
                       href={telHref(settings.mobile)}
                       dir="ltr"
-                      className="text-xs text-steel-200 tabular-nums transition-colors hover:text-white"
+                      className="text-xs text-[#CFD2C8] tabular-nums transition-colors hover:text-[#9BBE72]"
                     >
                       {settings.whatsapp ?? settings.mobile}
                     </a>
@@ -216,16 +425,16 @@ export default async function HomePage() {
                 </div>
               ) : null}
               {settings.officeAddress ? (
-                <p className="flex items-start gap-2.5 text-xs leading-6 text-steel-300">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06]">⌖</span>
-                  {settings.officeAddress}
+                <p className="flex items-start gap-2.5 text-xs leading-6 text-[#858B87]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#343B36] bg-[#181E1B] text-[#9BBE72]">⌖</span>
+                  <span className="text-[#CFD2C8]">{settings.officeAddress}</span>
                 </p>
               ) : null}
             </div>
 
-            <div className="mt-8 border-t border-white/10 pt-6">
-              <h3 className="text-sm font-semibold text-white">{content.calculator.title}</h3>
-              <p className="mt-2 text-xs leading-6 text-steel-300">{content.calculator.subtitle}</p>
+            <div className="mt-8 border-t border-[#343B36] pt-6">
+              <h3 className="text-sm font-bold text-[#F0F0E9]">{content.calculator.title}</h3>
+              <p className="mt-2 text-xs leading-6 text-[#858B87]">{content.calculator.subtitle}</p>
               <div className="mt-4">
                 <Calculator compact />
               </div>
@@ -255,59 +464,59 @@ export default async function HomePage() {
         <div id="locations" className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
           <div className="surface flex flex-col justify-between p-5">
             <div>
-              <p className="text-2xs font-medium tracking-wide text-steel-500">دفتر فروش</p>
-              <p className="mt-2 text-sm leading-7 text-ink-900">{settings.officeAddress ?? "در پنل مدیریت تنظیم نشده است."}</p>
-              {settings.officeHours ? <p className="mt-2 text-xs text-steel-500">ساعات کاری: {settings.officeHours}</p> : null}
+              <p className="text-2xs font-semibold tracking-wide text-[#545A56]">دفتر فروش</p>
+              <p className="mt-2 text-sm leading-7 text-[#111412]">{settings.officeAddress ?? "در پنل مدیریت تنظیم نشده است."}</p>
+              {settings.officeHours ? <p className="mt-2 text-xs text-[#545A56]">ساعات کاری: {settings.officeHours}</p> : null}
             </div>
             {settings.officeMapUrl ? (
               <a
                 href={settings.officeMapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex text-xs font-medium text-ember-700 hover:underline"
+                className="mt-4 inline-flex text-xs font-semibold text-[#2D4831] hover:underline"
               >
                 مشاهده روی نقشه
               </a>
             ) : (
-              <Link href={PUBLIC_ROUTES.contact} className="mt-4 inline-flex text-xs font-medium text-ember-700 hover:underline">
+              <Link href={PUBLIC_ROUTES.contact} className="mt-4 inline-flex text-xs font-semibold text-[#2D4831] hover:underline">
                 اطلاعات تماس دفتر فروش ←
               </Link>
             )}
           </div>
           <div className="surface flex flex-col justify-between p-5">
             <div>
-              <p className="text-2xs font-medium tracking-wide text-steel-500">انبار</p>
-              <p className="mt-2 text-sm leading-7 text-ink-900">
+              <p className="text-2xs font-semibold tracking-wide text-[#545A56]">انبار</p>
+              <p className="mt-2 text-sm leading-7 text-[#111412]">
                 {settings.warehouseAddress ?? "بازار آهن شادآباد، تهران"}
               </p>
-              {settings.warehouseNote ? <p className="mt-2 text-xs text-steel-500">{settings.warehouseNote}</p> : null}
+              {settings.warehouseNote ? <p className="mt-2 text-xs text-[#545A56]">{settings.warehouseNote}</p> : null}
             </div>
             {settings.warehouseMapUrl ? (
               <a
                 href={settings.warehouseMapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex text-xs font-medium text-ember-700 hover:underline"
+                className="mt-4 inline-flex text-xs font-semibold text-[#2D4831] hover:underline"
               >
                 مسیر انبار
               </a>
             ) : (
-              <Link href={PUBLIC_ROUTES.warehouse} className="mt-4 inline-flex text-xs font-medium text-ember-700 hover:underline">
+              <Link href={PUBLIC_ROUTES.warehouse} className="mt-4 inline-flex text-xs font-semibold text-[#2D4831] hover:underline">
                 شرایط تحویل و بارگیری ←
               </Link>
             )}
           </div>
-          <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-ink-950 p-5 text-white">
+          <div className="relative flex flex-col justify-between overflow-hidden rounded-md border border-[#343B36] bg-[#111412] p-5 text-[#F0F0E9]">
             <div className="blueprint absolute inset-0 opacity-60" aria-hidden="true" />
             <div className="relative">
-              <p className="text-2xs font-medium tracking-wide text-ember-300">پوشش فروش</p>
-              <p className="mt-2 text-lg font-semibold text-white">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
-              <p className="mt-2 text-xs leading-6 text-steel-200">
+              <p className="text-2xs font-semibold tracking-wide text-[#9BBE72]">پوشش فروش</p>
+              <p className="mt-2 text-lg font-bold text-[#F0F0E9]">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
+              <p className="mt-2 text-xs leading-6 text-[#CFD2C8]">
                 {settings.deliveryNote ?? "ارسال بار به سراسر کشور"} — هماهنگی حمل بر اساس مقصد و حجم بار انجام می‌شود.
               </p>
             </div>
             <div className="relative mt-4">
-              <ProfileVisual kind="ibeam" tone="dark" className="h-24 w-full opacity-85" />
+              <ProfileVisual kind="ibeam" tone="dark" className="h-24 w-full opacity-90" />
             </div>
           </div>
         </div>
@@ -315,7 +524,7 @@ export default async function HomePage() {
 
       {/* مقالات و راهنماهای تخصصی */}
       {articles.length || landings.length ? (
-        <section className="border-t border-steel-200 bg-white py-14 sm:py-16" aria-labelledby="latest-articles">
+        <section className="border-t border-[#CFD2C8] bg-[#F0F0E9] py-14 sm:py-16" aria-labelledby="latest-articles">
           <div className="container-page">
             <SectionHeading
               eyebrow="دانش فنی"
@@ -332,22 +541,22 @@ export default async function HomePage() {
             ) : null}
 
             {landings.length ? (
-              <div className="mt-10 border-t border-steel-100 pt-8">
-                <p className="text-xs font-semibold text-ink-950">راهنماهای تخصصی خرید و استانداردها</p>
+              <div className="mt-10 border-t border-[#CFD2C8] pt-8">
+                <p className="text-xs font-bold text-[#111412]">راهنماهای تخصصی خرید و استانداردها</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {landings.slice(0, 6).map((lp) => (
                     <Link
                       key={lp.slug}
                       href={`/${lp.slug}`}
-                      className="group flex flex-col justify-between rounded-xl border border-steel-200 bg-[#F4F7FB]/70 p-4 transition-colors hover:border-ember-400 hover:bg-white"
+                      className="group flex flex-col justify-between rounded-md border border-[#CFD2C8] bg-white p-4 transition-colors hover:border-[#24382F]"
                     >
                       <div>
-                        <p className="text-2xs font-medium text-ember-700">{lp.cluster ?? "راهنمای خرید"}</p>
-                        <h3 className="mt-1 text-sm font-semibold text-ink-950 group-hover:text-ember-700">
+                        <p className="text-2xs font-semibold text-[#2D4831]">{lp.cluster ?? "راهنمای خرید"}</p>
+                        <h3 className="mt-1 text-sm font-bold text-[#111412] group-hover:text-[#2D4831]">
                           {lp.title}
                         </h3>
                       </div>
-                      <p className="mt-2 line-clamp-2 text-xs leading-6 text-steel-600">{lp.summary}</p>
+                      <p className="mt-2 line-clamp-2 text-xs leading-6 text-[#424744]">{lp.summary}</p>
                     </Link>
                   ))}
                 </div>
@@ -359,19 +568,19 @@ export default async function HomePage() {
 
       {/* CTA پایانی */}
       <section className="container-page py-14">
-        <div className="relative overflow-hidden rounded-3xl border border-steel-200 bg-white px-6 py-10 sm:px-10">
+        <div className="relative overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] px-6 py-10 sm:px-10">
           <div className="blueprint-light absolute inset-y-0 end-0 w-1/2 opacity-70" aria-hidden="true" />
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">
               <h2 className="text-xl sm:text-2xl">مشخصات سفارش را بفرستید؛ قیمت را برای همان سفارش اعلام می‌کنیم.</h2>
-              <p className="mt-3 text-sm leading-7 text-steel-600">
+              <p className="mt-3 text-sm leading-7 text-[#424744]">
                 اعلام قیمت آهن آلات به تاریخ استعلام، مقدار، مقطع و مقصد تحویل وابسته است. فرم استعلام یا تماس
                 تلفنی، سریع‌ترین مسیر برای دریافت پاسخ دقیق است.
               </p>
-              <p className="mt-2 text-2xs text-steel-500">تاریخ صفحه: {formatJalali(new Date())}</p>
+              <p className="mt-2 text-2xs text-[#545A56]">تاریخ صفحه: {formatJalali(new Date())}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <ButtonLink href={PUBLIC_ROUTES.quote} size="lg">
+            <div className="flex flex-wrap gap-2.5">
+              <ButtonLink href={PUBLIC_ROUTES.quote} variant="secondary" size="lg">
                 درخواست استعلام قیمت
               </ButtonLink>
               <ButtonLink href={PUBLIC_ROUTES.contact} variant="outline" size="lg">

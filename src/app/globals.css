@@ -4,11 +4,12 @@
 
 @layer base {
   :root {
-    --brand: #f26305;
-    --cobalt: #033c98;
-    --ink: #041b3e;
-    --canvas: #f4f7fb;
-    --steel-line: #d6e0ec;
+    --brand: #9bbe72;
+    --pine: #24382f;
+    --ink: #111412;
+    --canvas: #e7e8e1;
+    --surface: #f0f0e9;
+    --steel-line: #343b36;
   }
 
   html {
@@ -17,7 +18,7 @@
   }
 
   body {
-    @apply bg-[#F4F7FB] text-ink-950 antialiased;
+    @apply bg-[#E7E8E1] text-[#111412] antialiased;
     font-feature-settings: "ss01", "ss02";
     text-rendering: optimizeLegibility;
   }
@@ -27,7 +28,7 @@
   h3,
   h4 {
     text-wrap: balance;
-    @apply font-bold text-ink-950;
+    @apply font-bold text-[#111412];
   }
 
   p {
@@ -35,14 +36,14 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid #9bbe72;
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 3px;
   }
 
   ::selection {
-    background: #ffe5d1;
-    color: #041b3e;
+    background: #24382f;
+    color: #f0f0e9;
   }
 
   input[type="number"]::-webkit-outer-spin-button,
@@ -58,42 +59,52 @@
   }
 
   .eyebrow {
-    @apply inline-flex items-center gap-2 text-xs font-medium tracking-wide text-steel-500;
+    @apply inline-flex items-center gap-2.5 text-xs font-semibold tracking-wide text-[#3A5A3E];
   }
 
   .eyebrow::before {
     content: "";
-    @apply inline-block h-[2px] w-6 bg-ember-500;
+    @apply inline-block h-[2px] w-6 bg-[#9BBE72];
   }
 
   .surface {
-    @apply rounded-2xl border border-steel-200/80 bg-white shadow-card;
+    @apply rounded-md border border-[#CFD2C8] bg-[#F0F0E9] shadow-card;
   }
 
   .link-underline {
-    @apply underline decoration-steel-300 decoration-1 underline-offset-4 transition-colors hover:decoration-ember-500;
+    @apply underline decoration-[#858B87] decoration-1 underline-offset-4 transition-colors hover:text-[#2D4831] hover:decoration-[#2D4831];
   }
 
   .blueprint {
     background-image:
-      linear-gradient(to left, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-    background-size: 44px 44px;
+      linear-gradient(to left, rgba(155, 190, 114, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(155, 190, 114, 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
   }
 
   .blueprint-light {
     background-image:
-      linear-gradient(to left, rgba(3, 60, 152, 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(3, 60, 152, 0.055) 1px, transparent 1px);
-    background-size: 32px 32px;
+      linear-gradient(to left, rgba(36, 56, 47, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(36, 56, 47, 0.07) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .brushed-steel {
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(17, 20, 18, 0.025) 0px,
+      rgba(17, 20, 18, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
   }
 
   .skip-link {
-    @apply absolute start-4 top-2 z-[100] -translate-y-20 rounded-lg bg-ink-950 px-4 py-2 text-sm text-white transition-transform focus:translate-y-0;
+    @apply absolute start-4 top-2 z-[100] -translate-y-20 rounded-md bg-[#111412] px-4 py-2 text-sm text-[#F0F0E9] transition-transform focus:translate-y-0;
   }
 
   .shimmer-surface {
-    background: linear-gradient(100deg, #e3ecf6 25%, #f6f9fd 50%, #e3ecf6 75%);
+    background: linear-gradient(100deg, #e7e8e1 25%, #f0f0e9 50%, #e7e8e1 75%);
     background-size: 220% 100%;
     animation: ahan-shimmer 1.4s ease-in-out infinite;
   }
@@ -109,49 +120,49 @@
 
   /* متن مقاله — بدون وابستگی به پلاگین تایپوگرافی */
   .prose-fa {
-    @apply text-[0.975rem] leading-8 text-steel-700;
+    @apply text-[0.975rem] leading-8 text-[#343B36];
   }
   .prose-fa > * + * {
     @apply mt-4;
   }
   .prose-fa h2 {
-    @apply mt-10 text-xl font-bold text-ink-950 sm:text-2xl;
+    @apply mt-10 text-xl font-bold text-[#111412] sm:text-2xl;
   }
   .prose-fa h3 {
-    @apply mt-8 text-lg font-semibold text-ink-950;
+    @apply mt-8 text-lg font-semibold text-[#111412];
   }
   .prose-fa p {
     @apply leading-8;
   }
   .prose-fa a {
-    @apply font-medium text-ember-700 underline decoration-ember-300 underline-offset-4 hover:decoration-ember-600;
+    @apply font-medium text-[#2D4831] underline decoration-[#9BBE72] underline-offset-4 hover:decoration-[#2D4831];
   }
   .prose-fa ul {
-    @apply list-disc space-y-2 ps-6 marker:text-ember-500;
+    @apply list-disc space-y-2 ps-6 marker:text-[#3A5A3E];
   }
   .prose-fa ol {
-    @apply list-decimal space-y-2 ps-6 marker:text-steel-400;
+    @apply list-decimal space-y-2 ps-6 marker:text-[#545A56];
   }
   .prose-fa strong {
-    @apply font-semibold text-ink-900;
+    @apply font-semibold text-[#111412];
   }
   .prose-fa blockquote {
-    @apply border-s-2 border-ember-400 bg-steel-50 px-4 py-3 text-sm text-steel-600;
+    @apply border-s-2 border-[#9BBE72] bg-[#F0F0E9] px-4 py-3 text-sm text-[#343B36];
   }
   .prose-fa table {
     @apply w-full border-collapse overflow-hidden text-sm;
   }
   .prose-fa th {
-    @apply border border-steel-200 bg-steel-50 px-3 py-2 text-start font-semibold text-ink-900;
+    @apply border border-[#CFD2C8] bg-[#E7E8E1] px-3 py-2 text-start font-semibold text-[#111412];
   }
   .prose-fa td {
-    @apply border border-steel-200 px-3 py-2;
+    @apply border border-[#CFD2C8] px-3 py-2;
   }
   .prose-fa hr {
-    @apply my-8 border-steel-200;
+    @apply my-8 border-[#CFD2C8];
   }
   .prose-fa code {
-    @apply rounded bg-steel-100 px-1.5 py-0.5 font-mono text-[0.85em] text-ink-900;
+    @apply rounded bg-[#E7E8E1] px-1.5 py-0.5 font-mono text-[0.85em] text-[#111412];
   }
 }
 
