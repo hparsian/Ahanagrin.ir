@@ -9,6 +9,20 @@ test.describe("صفحات عمومی", () => {
     await expect(page.locator("footer")).toBeVisible();
   });
 
+  test("تابلوی قیمت روز صفحهٔ اصلی در موبایل بدون اسکرول افقی نمایش داده می‌شود", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    const board = page.locator("#home-price-board");
+    await expect(board).toBeVisible();
+    await expect(board.locator("[data-price-status]").first()).toBeVisible();
+    const overflow = await board.evaluate((el) => ({
+      boardOverflow: el.scrollWidth > el.clientWidth,
+      docOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    }));
+    expect(overflow.boardOverflow).toBe(false);
+    expect(overflow.docOverflow).toBe(false);
+  });
+
   test("فهرست محصولات و صفحهٔ گروه با نامک فارسی باز می‌شوند", async ({ page }) => {
     await page.goto("/products");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

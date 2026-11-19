@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Mail, MapPin } from "lucide-react";
+import { ArrowLeft, BadgeCheck, FileSpreadsheet, Mail, MapPin } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { displayPrice, getFeaturedCategories, getCategories, getFeaturedProducts, getProducts } from "@/lib/catalog";
 import { getHomeSections, getLandingPages, getPublishedArticles } from "@/lib/content";
@@ -266,63 +266,114 @@ export default async function HomePage() {
             action={{ label: "صفحهٔ کامل قیمت روز", href: PUBLIC_ROUTES.prices }}
           />
 
-          <div id="home-price-board" className="mt-8 overflow-x-auto rounded-md border border-[#CFD2C8] bg-white">
-            <table className="w-full min-w-[42rem] text-xs">
-              <caption className="sr-only">نمای سریع وضعیت قیمت روز محصولات فولادی</caption>
-              <thead className="border-b border-[#CFD2C8] bg-[#E7E8E1] text-[#343B36]">
-                <tr>
-                  <th scope="col" className="px-4 py-3 text-start font-semibold">مقطع / محصول</th>
-                  <th scope="col" className="px-4 py-3 text-start font-semibold">گروه</th>
-                  <th scope="col" className="px-4 py-3 text-start font-semibold">واحد</th>
-                  <th scope="col" className="px-4 py-3 text-start font-semibold">وضعیت / نرخ روز</th>
-                  <th scope="col" className="px-4 py-3 text-start font-semibold">استعلام</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#CFD2C8]">
-                {topBoardRows.map((row) => (
-                  <tr key={row.id} className="transition-colors hover:bg-[#F0F0E9]/60">
-                    <td className="px-4 py-3 font-semibold text-[#111412]">
+          <div id="home-price-board" className="mt-8">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#CFD2C8] bg-[#E7E8E1]/75 px-4 py-2.5 text-2xs">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <span className="inline-flex items-center gap-2 font-semibold text-[#111412]">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-sm bg-[#24382F] ring-2 ring-[#9BBE72]"
+                    aria-hidden="true"
+                  />
+                  نرخ منتشرشده (معتبر و تاریخ‌دار)
+                </span>
+                <span className="inline-flex items-center gap-2 font-medium text-[#424744]">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-sm border border-[#858B87] bg-[#CFD2C8]"
+                    aria-hidden="true"
+                  />
+                  استعلام قیمت (وابسته به کارخانه و تناژ)
+                </span>
+              </div>
+              <span className="font-mono text-[#545A56] tabular-nums">
+                {publishedCount > 0
+                  ? `${formatNumber(publishedCount)} نرخ فعال`
+                  : `${formatNumber(topBoardRows.length)} مقطع منتخب`}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {topBoardRows.map((row) => {
+                const productHref = row.variantSku
+                  ? `/products/${row.slug}?variant=${encodeURIComponent(row.variantSku)}`
+                  : `/products/${row.slug}`;
+                const quoteHref = row.variantSku
+                  ? `/quote?product=${row.slug}&variant=${encodeURIComponent(row.variantSku)}`
+                  : `/quote?product=${row.slug}`;
+
+                return (
+                  <article
+                    key={row.id}
+                    data-price-status={row.isPublishedPrice ? "published" : "quote"}
+                    className={`flex min-w-0 flex-col justify-between rounded-md border border-s-4 p-4 transition-colors ${
+                      row.isPublishedPrice
+                        ? "border-[#24382F] border-s-[#9BBE72] bg-white shadow-card hover:border-[#111412]"
+                        : "border-[#CFD2C8] border-s-[#858B87] bg-[#F7F7F3] hover:border-[#24382F] hover:bg-white"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="truncate text-2xs font-medium text-[#545A56]">
+                          {row.categoryName} · {row.unit}
+                        </span>
+                        {row.isPublishedPrice ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-[#9BBE72] bg-[#24382F] px-2 py-0.5 text-[0.68rem] font-semibold text-[#F0F0E9]">
+                            <BadgeCheck className="h-3 w-3 text-[#9BBE72]" aria-hidden="true" />
+                            نرخ منتشرشده
+                          </span>
+                        ) : (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-[#CFD2C8] bg-[#E7E8E1] px-2 py-0.5 text-[0.68rem] font-semibold text-[#343B36]">
+                            <FileSpreadsheet className="h-3 w-3 text-[#424744]" aria-hidden="true" />
+                            استعلام قیمت
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="mt-3 break-words text-sm font-bold leading-6 text-[#111412]">
+                        <Link href={productHref} className="hover:text-[#2D4831]">
+                          {row.name}
+                        </Link>
+                      </h3>
+                    </div>
+
+                    <div
+                      className={`mt-4 flex flex-wrap items-end justify-between gap-3 border-t pt-3 ${
+                        row.isPublishedPrice ? "border-[#E7E8E1]" : "border-[#CFD2C8]/80"
+                      }`}
+                    >
+                      <div className="min-w-0 tabular-nums">
+                        {row.isPublishedPrice ? (
+                          <>
+                            <p className="text-base font-extrabold text-[#111412]">{row.priceText}</p>
+                            {row.updatedAt ? (
+                              <p className="mt-0.5 text-[0.7rem] text-[#545A56]">
+                                به‌روزرسانی: {formatJalali(row.updatedAt)}
+                              </p>
+                            ) : null}
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-xs font-bold text-[#2D4831]">{row.priceText}</p>
+                            <p className="mt-0.5 text-[0.7rem] text-[#545A56]">تعیین نرخ روز با تماس یا فرم</p>
+                          </>
+                        )}
+                      </div>
+
                       <Link
-                        href={
-                          row.variantSku
-                            ? `/products/${row.slug}?variant=${encodeURIComponent(row.variantSku)}`
-                            : `/products/${row.slug}`
-                        }
-                        className="hover:text-[#2D4831]"
+                        href={quoteHref}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-2xs font-semibold transition-colors ${
+                          row.isPublishedPrice
+                            ? "bg-[#24382F] text-[#F0F0E9] hover:bg-[#111412]"
+                            : "border border-[#24382F] bg-white text-[#24382F] hover:bg-[#24382F] hover:text-[#F0F0E9]"
+                        }`}
                       >
-                        {row.name}
+                        {row.isPublishedPrice ? "استعلام و سفارش" : "استعلام نرخ"}
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
-                    </td>
-                    <td className="px-4 py-3 text-[#424744]">{row.categoryName}</td>
-                    <td className="px-4 py-3 text-[#424744]">{row.unit}</td>
-                    <td className="px-4 py-3 tabular-nums">
-                      {row.isPublishedPrice ? (
-                        <div>
-                          <span className="font-bold text-[#111412]">{row.priceText}</span>
-                          {row.updatedAt ? (
-                            <span className="ms-2 text-2xs text-[#545A56]">({formatJalali(row.updatedAt)})</span>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <span className="font-medium text-[#2D4831]">{row.priceText}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link
-                        href={
-                          row.variantSku
-                            ? `/quote?product=${row.slug}&variant=${encodeURIComponent(row.variantSku)}`
-                            : `/quote?product=${row.slug}`
-                        }
-                        className="inline-flex rounded-md bg-[#24382F] px-3 py-1.5 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
-                      >
-                        استعلام نرخ
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
