@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLandingFaqs, buildProductFaqs, parseFaqJson } from "@/lib/faq";
+import { buildCategoryFaqs, buildLandingFaqs, buildProductFaqs, parseFaqJson } from "@/lib/faq";
 import { faqJsonLd } from "@/lib/seo";
 import { FALLBACK_SETTINGS } from "@/lib/settings";
 import type { PriceDisplay, ProductDetail } from "@/lib/catalog";
@@ -186,6 +186,26 @@ describe("تولید پویای پرسش‌های متداول و اسکیمای
     expect(faqs[0].question).toBe(stored[0].question);
     expect(faqs.length).toBeGreaterThan(1);
     const schema = faqJsonLd(faqs);
+    expect(schema?.mainEntity.length).toBe(faqs.length);
+  });
+
+  it("برای صفحات دسته‌بندی (Category Hub)، FAQهای تخصصی گروه و اسکیمای FAQPage تولید می‌کند", () => {
+    const faqs = buildCategoryFaqs({
+      categoryName: "ورق سیاه",
+      shortName: "ورق سیاه ST37",
+      productCount: 8,
+      standards: ["ST37", "ST52"],
+      specFieldLabels: ["ضخامت", "عرض رول", "کارخانه سازنده"],
+      sampleProducts: [{ name: "ورق سیاه ضخامت ۲" }],
+      settings: FALLBACK_SETTINGS,
+    });
+
+    expect(faqs.length).toBeGreaterThanOrEqual(3);
+    expect(faqs[0].answer).toContain("ورق سیاه");
+    expect(faqs[1].answer).toContain("ST37");
+    expect(faqs[1].answer).toContain("ضخامت");
+    const schema = faqJsonLd(faqs);
+    expect(schema?.["@type"]).toBe("FAQPage");
     expect(schema?.mainEntity.length).toBe(faqs.length);
   });
 });

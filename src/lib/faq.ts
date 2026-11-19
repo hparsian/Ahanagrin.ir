@@ -220,3 +220,52 @@ export function buildLandingFaqs(input: {
   // اگر پرسش‌های اختصاصی در CMS ثبت شده باشند، ابتدا آن‌ها نمایش داده می‌شوند و سپس موارد پویا بدون تکرار اضافه می‌گردند
   return deduplicateFaqs([...existing, ...dynamic]);
 }
+
+export function buildCategoryFaqs(input: {
+  categoryName: string;
+  shortName?: string | null;
+  productCount: number;
+  standards: string[];
+  specFieldLabels: string[];
+  sampleProducts: { name: string }[];
+  settings: PublicSettings;
+}): FaqItem[] {
+  const { categoryName, shortName, productCount, standards, specFieldLabels, sampleProducts, settings } = input;
+  const label = cleanText(shortName) || cleanText(categoryName);
+  const warehouse = cleanText(settings.warehouseAddress) || "بازار آهن شادآباد، تهران";
+  const coverage = cleanText(settings.salesCoverage) || "تهران و سراسر ایران";
+  const phonePart = settings.phone ? ` یا تماس با دفتر مرکزی (${settings.phone})` : "";
+  const faqs: FaqItem[] = [];
+
+  faqs.push({
+    question: `قیمت روز و نحوهٔ خرید ${categoryName} در ${settings.brandName} چگونه است؟`,
+    answer: `نرخ ${categoryName} روزانه و بر اساس کارخانهٔ تولیدکننده، ضخامت، ابعاد، مقدار سفارش و مقصد تحویل تعیین می‌شود. پس از ثبت درخواست در فرم استعلام همین صفحه${phonePart}، قیمت به‌روز و پیش‌فاکتور برای سفارش شما اعلام می‌گردد.`,
+  });
+
+  if (productCount > 0 || sampleProducts.length || specFieldLabels.length) {
+    const samples = sampleProducts
+      .slice(0, 4)
+      .map((p) => cleanText(p.name))
+      .filter(Boolean)
+      .join("، ");
+    const specText = specFieldLabels.length ? specFieldLabels.slice(0, 4).join("، ") : "";
+    const stdText = standards.length ? standards.join("، ") : "";
+    const parts = [
+      productCount > 0 ? `در حال حاضر ${formatNumber(productCount)} محصول فعال در گروه «${categoryName}» ثبت شده است` : null,
+      samples ? `از جمله ${samples}` : null,
+      stdText ? `با استانداردهای مرجع ${stdText}` : null,
+      specText ? `و پارامترهای فنی قابل استعلام شامل ${specText}` : null,
+    ].filter(Boolean);
+    faqs.push({
+      question: `در استعلام ${label} چه مشخصات و تنوع‌هایی قابل بررسی است؟`,
+      answer: `${parts.join("؛ ")}.`,
+    });
+  }
+
+  faqs.push({
+    question: `بارگیری و ارسال سفارش‌های ${categoryName} از کجا انجام می‌شود؟`,
+    answer: `تأمین و بارگیری از انبار (${warehouse}) و همچنین هماهنگی ارسال مستقیم به ${coverage} انجام می‌شود. پیش از نهایی‌سازی سفارش، زمان تحویل و شرایط حمل به‌صورت شفاف اعلام می‌گردد.`,
+  });
+
+  return deduplicateFaqs(faqs);
+}

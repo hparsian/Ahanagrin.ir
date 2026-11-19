@@ -4,7 +4,8 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Prose } from "@/components/ui/Prose";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { ArticleCard } from "@/components/site/Cards";
-import { getArticleBySlug, getRelatedArticles } from "@/lib/content";
+import { getArticleBySlug, getLandingPages, getRelatedArticles } from "@/lib/content";
+import { resolveArticleClusterContext } from "@/lib/seo-clusters";
 import { buildMetadata, articleJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -18,6 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const slug = paramToSlug((await params).slug);
   const article = await getArticleBySlug(slug);
   if (!article) return { title: "مقاله یافت نشد", robots: { index: false, follow: false } };
+  const clusterCtx = resolveArticleClusterContext({ cluster: article.cluster, tags: article.tags });
   return buildMetadata({
     title: article.seoTitle ?? article.title,
     description: article.seoDescription ?? article.excerpt,
@@ -26,6 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     type: "article",
     publishedTime: article.publishedAt?.toISOString() ?? null,
     modifiedTime: article.updatedAt.toISOString(),
+    keywords: clusterCtx.keywords,
   });
 }
 
@@ -33,7 +36,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const slug = paramToSlug((await params).slug);
   const article = await getArticleBySlug(slug);
   if (!article) notFound();
-  const related = await getRelatedArticles(article.slug, article.cluster, 3);
+  const [related, allLandings] = await Promise.all([
+    getRelatedArticles(article.slug, article.cluster, 3),
+    getLandingPages(),
+  ]);
+  const clusterCtx = resolveArticleClusterContext({ cluster: article.cluster, tags: article.tags });
+  const clusterLandingSet = new Set(clusterCtx.recommendedLandingSlugs);
+  const clusterLandings = allLandings.filter((lp) => clusterLandingSet.has(lp.slug));
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
     { name: "مقالات", href: "/blog" },
@@ -157,6 +166,22 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 )}
               </ul>
             </div>
+            {clusterLandings.length ? (
+              <div className="surface p-5">
+                <p className="text-2xs text-steel-400">
+                  {clusterCtx.clusterDef ? `راهنماهای ${clusterCtx.clusterDef.name}` : "راهنماهای تخصصی مرتبط"}
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {clusterLandings.map((lp) => (
+                    <li key={lp.slug}>
+                      <Link href={`/${lp.slug}`} className="text-xs text-steel-600 hover:text-ember-700">
+                        {lp.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         </aside>
       </div>

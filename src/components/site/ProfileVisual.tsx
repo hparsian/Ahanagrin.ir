@@ -3,10 +3,14 @@ import { useId } from "react";
 type MotifKind =
   | "profile"
   | "hollow"
+  | "stainless-profile"
+  | "window-profile"
   | "sheet"
   | "sheet-oiled"
   | "galvanized"
   | "color-sheet"
+  | "stainless-sheet"
+  | "flashing"
   | "ibeam"
   | "rebar"
   | "angle-channel"
@@ -173,7 +177,53 @@ export function ProfileVisual({
         </g>
       )}
 
-      {(k === "profile" || !["hollow", "sheet", "sheet-oiled", "galvanized", "color-sheet", "ibeam", "rebar", "angle-channel", "pipe"].includes(k)) && (
+      {k === "stainless-sheet" && (
+        <g transform="translate(96 52)">
+          <rect width="190" height="112" rx="2" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="1.5" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <path key={i} d={`M16 ${18 + i * 19} H174`} stroke={accent} strokeWidth="1.2" opacity={0.35 + i * 0.1} />
+          ))}
+          <path d="M136 22 L166 22 M136 90 L166 90" stroke={stroke} strokeWidth="1.5" strokeDasharray="3 3" />
+          <circle cx="48" cy="56" r="18" stroke={accent} strokeWidth="2" opacity=".75" />
+        </g>
+      )}
+
+      {k === "flashing" && (
+        <g transform="translate(88 46)">
+          <path
+            d="M20 120 L20 140 L52 140 L52 44 L196 44 L232 96 L232 128"
+            stroke={stroke}
+            strokeWidth="3"
+            strokeLinejoin="round"
+            fill="none"
+          />
+          <path d="M52 24 H196" stroke={accent} strokeWidth="1.5" strokeDasharray="5 5" />
+          <path d="M24 44 V140" stroke={accent} strokeWidth="1.5" strokeDasharray="5 5" />
+        </g>
+      )}
+
+      {k === "stainless-profile" && (
+        <g transform="translate(88 42)">
+          <rect x="0" y="0" width="118" height="118" rx="4" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2" />
+          <rect x="18" y="18" width="82" height="82" rx="2" fill="none" stroke={stroke} strokeWidth="2" />
+          {[0, 1, 2, 3].map((i) => (
+            <path key={i} d={`M${154 + i * 24} 10 V142`} stroke={accent} strokeWidth="2" opacity={0.35 + i * 0.15} />
+          ))}
+          <rect x="148" y="8" width="94" height="140" rx="3" fill="none" stroke={stroke} strokeWidth="1.6" />
+        </g>
+      )}
+
+      {k === "window-profile" && (
+        <g transform="translate(92 38)" stroke={stroke} strokeWidth="2" fill={`url(#${gradId})`}>
+          <path d="M0 0 H116 V44 H84 V146 H0 Z" />
+          <path d="M20 20 H94 V30 H64 V126 H20 Z" fill="none" strokeWidth="1.5" />
+          <path d="M152 24 H238 V152 H152 V120 H188 V56 H152 Z" />
+          <path d="M132 0 V152" stroke={accent} strokeWidth="1.4" strokeDasharray="5 5" />
+        </g>
+      )}
+
+      {(k === "profile" ||
+        !["hollow", "stainless-profile", "window-profile", "sheet", "sheet-oiled", "galvanized", "color-sheet", "stainless-sheet", "flashing", "ibeam", "rebar", "angle-channel", "pipe"].includes(k)) && (
         <g transform="translate(72 46)" stroke={stroke} strokeWidth="2" fill={`url(#${gradId})`}>
           <path d="M0 0 H108 V148 H0 Z" />
           <path d="M22 22 H86 V126 H22 Z" fill="none" />

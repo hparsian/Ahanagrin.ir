@@ -101,6 +101,8 @@ export const PUBLIC_ROUTES = {
   products: "/products",
   prices: "/prices",
   calculator: "/tools/weight-calculator",
+  sheetCalculator: "/tools/sheet-calculator",
+  profileCalculator: "/tools/profile-calculator",
   quote: "/quote",
   preInvoice: "/pre-invoice",
   orderInquiry: "/order-inquiry",

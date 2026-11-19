@@ -7,6 +7,7 @@ import { getHomeSections, getLandingPages, getPublishedArticles } from "@/lib/co
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { resolveHomeContent } from "@/lib/home";
 import { buildMetadata } from "@/lib/seo";
+import { HOME_SEO_KEYWORDS } from "@/lib/seo-clusters";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, formatNumber, telHref } from "@/lib/format";
 import { Hero } from "@/components/site/Hero";
@@ -25,11 +26,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
   return buildMetadata({
-    title: `${settings.brandName} | تأمین پروفیل، ورق و مقاطع فولادی در تهران و ایران`,
+    title: `${settings.brandName} | قیمت روز پروفیل، ورق سیاه و مقاطع فولادی در تهران`,
     description:
-      "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لوله فولادی است. استعلام قیمت و مشاورهٔ خرید برای تهران و سراسر ایران.",
+      "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی، ساختمانی، مبلی و گالوانیزه، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه، اسیدشویی، آجدار و رنگی در تهران و سراسر ایران. استعلام قیمت روز و مشاورهٔ فنی.",
     path: "/",
     absoluteTitle: true,
+    keywords: HOME_SEO_KEYWORDS,
   });
 }
 
@@ -607,24 +609,102 @@ export default async function HomePage() {
 
             {landings.length ? (
               <div className="mt-10 border-t border-[#CFD2C8] pt-8">
-                <p className="text-xs font-bold text-[#111412]">راهنماهای تخصصی خرید و استانداردها</p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {landings.slice(0, 6).map((lp) => (
-                    <Link
-                      key={lp.slug}
-                      href={`/${lp.slug}`}
-                      className="group flex flex-col justify-between rounded-md border border-[#CFD2C8] bg-white p-4 transition-colors hover:border-[#24382F]"
-                    >
-                      <div>
-                        <p className="text-2xs font-semibold text-[#2D4831]">{lp.cluster ?? "راهنمای خرید"}</p>
-                        <h3 className="mt-1 text-sm font-bold text-[#111412] group-hover:text-[#2D4831]">
-                          {lp.title}
-                        </h3>
-                      </div>
-                      <p className="mt-2 line-clamp-2 text-xs leading-6 text-[#424744]">{lp.summary}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#111412]">
+                    راهنماهای تخصصی خوشهٔ ورق فولادی، پروفیل و استانداردها
+                  </p>
+                  <div className="flex flex-wrap gap-3 text-xs font-semibold">
+                    <Link href="/قیمت-ورق-فولادی" className="text-[#2D4831] hover:underline">
+                      صفحهٔ جامع ورق فولادی
                     </Link>
-                  ))}
+                    <Link href="/خرید-پروفیل" className="text-[#2D4831] hover:underline">
+                      صفحهٔ جامع پروفیل و قوطی
+                    </Link>
+                    <Link href={PUBLIC_ROUTES.profileCalculator} className="text-[#2D4831] hover:underline">
+                      محاسبه‌گر تخصصی پروفیل
+                    </Link>
+                    <Link href={PUBLIC_ROUTES.sheetCalculator} className="text-[#2D4831] hover:underline">
+                      محاسبه‌گر تخصصی ورق
+                    </Link>
+                  </div>
                 </div>
+                {(() => {
+                  const prioritySlugs = [
+                    "قیمت-ورق-فولادی",
+                    "خرید-پروفیل",
+                    "قیمت-ورق-سیاه",
+                    "قیمت-پروفیل",
+                    "ورق-گالوانیزه",
+                    "پروفیل-استیل",
+                  ];
+                  const priorityMap = new Map(landings.map((lp) => [lp.slug, lp]));
+                  const featured = prioritySlugs
+                    .map((s) => priorityMap.get(s))
+                    .filter((lp): lp is NonNullable<typeof lp> => Boolean(lp));
+                  const featuredSlugs = new Set(featured.map((lp) => lp.slug));
+                  const remaining = landings.filter((lp) => !featuredSlugs.has(lp.slug));
+                  const cards = [...featured, ...remaining].slice(0, 6);
+                  const quickSpokes = remaining.filter((lp) =>
+                    [
+                      "قیمت-قوطی-پروفیل",
+                      "پروفیل-سبک",
+                      "پروفیل-مبلی",
+                      "پروفیل-درب-و-پنجره",
+                      "پروفیل-صنعتی",
+                      "پروفیل-ساختمانی",
+                      "پروفیل-گالوانیزه",
+                      "پروفیل-زد",
+                      "پروفیل-استیل-دکوراتیو",
+                      "تفاوت-انواع-پروفیل",
+                      "ورق-استیل",
+                      "ورق-روغنی",
+                      "ورق-فلاشینگ",
+                      "ورق-شیروانی",
+                      "ورق-اسیدشویی",
+                      "ورق-آجدار",
+                      "ورق-رنگی",
+                      "استانداردهای-فولاد",
+                    ].includes(lp.slug),
+                  );
+                  return (
+                    <>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {cards.map((lp) => (
+                          <Link
+                            key={lp.slug}
+                            href={`/${lp.slug}`}
+                            className="group flex flex-col justify-between rounded-md border border-[#CFD2C8] bg-white p-4 transition-colors hover:border-[#24382F]"
+                          >
+                            <div>
+                              <p className="text-2xs font-semibold text-[#2D4831]">{lp.cluster ?? "راهنمای خرید"}</p>
+                              <h3 className="mt-1 text-sm font-bold text-[#111412] group-hover:text-[#2D4831]">
+                                {lp.title}
+                              </h3>
+                            </div>
+                            <p className="mt-2 line-clamp-2 text-xs leading-6 text-[#424744]">{lp.summary}</p>
+                          </Link>
+                        ))}
+                      </div>
+                      {quickSpokes.length ? (
+                        <nav
+                          aria-label="لینک‌های تخصصی خوشه ورق و پروفیل"
+                          className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#CFD2C8]/70 pt-4 text-xs"
+                        >
+                          <span className="font-semibold text-[#424744]">سایر زیرصفحات تخصصی:</span>
+                          {quickSpokes.map((sp) => (
+                            <Link
+                              key={sp.slug}
+                              href={`/${sp.slug}`}
+                              className="font-medium text-[#2D4831] hover:underline"
+                            >
+                              {sp.title}
+                            </Link>
+                          ))}
+                        </nav>
+                      ) : null}
+                    </>
+                  );
+                })()}
               </div>
             ) : null}
           </div>

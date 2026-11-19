@@ -101,11 +101,20 @@ export default function CalculatorPage() {
                 محاسبات مرتبط
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
+                <Link href={PUBLIC_ROUTES.profileCalculator} className="rounded-lg border border-[#24382F] bg-[#F0F0E9] px-3.5 py-2 text-xs font-semibold text-[#24382F] hover:bg-[#24382F] hover:text-white">
+                  ابزار جامع وزن و قیمت پروفیل
+                </Link>
+                <Link href={PUBLIC_ROUTES.sheetCalculator} className="rounded-lg border border-[#24382F] bg-[#F0F0E9] px-3.5 py-2 text-xs font-semibold text-[#24382F] hover:bg-[#24382F] hover:text-white">
+                  ابزار جامع محاسبه ورق و فلاشینگ
+                </Link>
                 <Link href="/prices" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
                   قیمت روز مقاطع
                 </Link>
                 <Link href="/products/category/قوطی-پروفیل" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
                   قوطی پروفیل
+                </Link>
+                <Link href="/products/category/پروفیل-استیل" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+                  پروفیل استیل
                 </Link>
                 <Link href="/products/category/ورق-سیاه" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
                   ورق سیاه

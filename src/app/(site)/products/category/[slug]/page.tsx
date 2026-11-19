@@ -10,12 +10,15 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getCategoryBySlug, getProducts, type ProductSort } from "@/lib/catalog";
 import { getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
-import { buildMetadata, breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/seo";
+import { buildCategoryFaqs } from "@/lib/faq";
+import { resolveCategoryClusterContext } from "@/lib/seo-clusters";
+import { buildMetadata, breadcrumbJsonLd, collectionPageJsonLd, faqJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
+import { FaqSection } from "@/components/site/FaqSection";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +42,7 @@ export async function generateMetadata({
     return { title: "گروه محصول یافت نشد", robots: { index: false, follow: false } };
   }
   const hasFacet = Boolean(query.q || query.availability || query.standard || query.sort);
+  const clusterCtx = resolveCategoryClusterContext(category.slug);
   return buildMetadata({
     title: category.seoTitle ?? `${category.name} | مشخصات، کاربرد و استعلام قیمت`,
     description:
@@ -48,6 +52,7 @@ export async function generateMetadata({
     path: `/products/category/${category.slug}`,
     image: category.imageUrl,
     noindex: hasFacet,
+    keywords: clusterCtx.keywords,
   });
 }
 
@@ -91,7 +96,11 @@ export default async function CategoryPage({
   const visibleProducts = filteredResult.items;
 
   // خوشه‌بندی محتوای مرتبط (Topic Cluster Hub Linking)
-  const relatedLandings = landings.filter((lp) => lp.relatedCategorySlugs.includes(category.slug));
+  const clusterCtx = resolveCategoryClusterContext(category.slug);
+  const clusterSlugSet = new Set(clusterCtx.recommendedLandingSlugs);
+  const relatedLandings = landings.filter(
+    (lp) => lp.relatedCategorySlugs.includes(category.slug) || clusterSlugSet.has(lp.slug),
+  );
   const relatedArticleSlugs = new Set(relatedLandings.flatMap((lp) => lp.relatedArticleSlugs));
   const relatedArticles = articles
     .filter(
@@ -100,6 +109,16 @@ export default async function CategoryPage({
         (article.cluster && category.name.includes(article.cluster)),
     )
     .slice(0, 3);
+
+  const categoryFaqs = buildCategoryFaqs({
+    categoryName: category.name,
+    shortName: category.shortName,
+    productCount: category.products.length,
+    standards: category.standards,
+    specFieldLabels: category.specFields.map((f) => f.label),
+    sampleProducts: category.products,
+    settings,
+  });
 
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
@@ -315,6 +334,12 @@ export default async function CategoryPage({
               </div>
             </section>
           ) : null}
+
+          <FaqSection
+            items={categoryFaqs}
+            headingId="category-faq-heading"
+            title={`پرسش‌های متداول دربارهٔ ${category.name}`}
+          />
         </div>
 
         <aside className="lg:col-span-4">
@@ -374,8 +399,9 @@ export default async function CategoryPage({
         </div>
       </section>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
+      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="category-breadcrumb-schema" />
       <JsonLd
+        id="category-collection-schema"
         data={collectionPageJsonLd({
           name: category.name,
           description: category.seoDescription ?? category.tagline ?? category.description ?? category.name,
@@ -383,6 +409,7 @@ export default async function CategoryPage({
           items: category.products.map((p) => ({ name: p.name, href: `/products/${p.slug}` })),
         })}
       />
+      {categoryFaqs.length ? <JsonLd data={faqJsonLd(categoryFaqs)} id="category-faq-schema" /> : null}
     </>
   );
 }

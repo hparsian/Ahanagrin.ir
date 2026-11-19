@@ -66,7 +66,7 @@ test.describe("صفحات عمومی", () => {
     expect(await catalog.text()).toContain("/products/");
   });
 
-  test("صفحهٔ محصول و صفحهٔ فرود اسکیمای داینامیک FAQPage JSON-LD و آکاردئون پرسش‌ها را دارند", async ({ page }) => {
+  test("صفحهٔ محصول، دسته‌بندی و فرود اسکیمای داینامیک FAQPage JSON-LD و آکاردئون پرسش‌ها را دارند", async ({ page }) => {
     await page.goto("/products/پروفیل-صنعتی-40x40-ضخامت-25");
     await expect(page.locator("#product-faq-heading")).toBeVisible();
     const productFaqJson = await page.locator("#product-faq-schema").textContent();
@@ -82,6 +82,158 @@ test.describe("صفحات عمومی", () => {
     const landingFaq = JSON.parse(landingFaqJson!);
     expect(landingFaq["@type"]).toBe("FAQPage");
     expect(landingFaq.mainEntity.length).toBeGreaterThanOrEqual(3);
+
+    await page.goto("/products/category/ورق-سیاه");
+    await expect(page.locator("#category-faq-heading")).toBeVisible();
+    const catFaqJson = await page.locator("#category-faq-schema").textContent();
+    expect(catFaqJson).toBeTruthy();
+    const catFaq = JSON.parse(catFaqJson!);
+    expect(catFaq["@type"]).toBe("FAQPage");
+    expect(catFaq.mainEntity.length).toBeGreaterThanOrEqual(3);
+  });
+
+  test("زیرصفحات خوشهٔ ورق و پروفیل (هاب و اسپوک‌ها) با کد ۲۰۰ و لینک‌های خوشه‌ای بارگذاری می‌شوند", async ({ page }) => {
+    const clusterRoutes = [
+      { path: "/قیمت-ورق-فولادی", heading: "ورق" },
+      { path: "/ورق-استیل", heading: "استیل" },
+      { path: "/ورق-فلاشینگ", heading: "فلاشینگ" },
+      { path: "/ورق-شیروانی", heading: "شیروانی" },
+      { path: "/ورق-اسیدشویی", heading: "اسیدشویی" },
+      { path: "/ورق-آجدار", heading: "آجدار" },
+      { path: "/پروفیل-مبلی", heading: "مبلی" },
+      { path: "/پروفیل-گالوانیزه", heading: "گالوانیزه" },
+      { path: "/پروفیل-زد", heading: "زد" },
+    ];
+    for (const item of clusterRoutes) {
+      const res = await page.goto(item.path);
+      expect(res?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(item.heading);
+      await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+    }
+
+    // بررسی عدم وجود محتوای نامرتبط پزشکی در صفحه فلاشینگ
+    await page.goto("/ورق-فلاشینگ");
+    const flashingText = await page.locator("article").textContent();
+    expect(flashingText).not.toContain("پزشکی");
+
+    // بررسی دسته‌بندی‌های جدید ورق استیل و فلاشینگ
+    for (const catPath of ["/products/category/ورق-استیل", "/products/category/ورق-فلاشینگ"]) {
+      const catRes = await page.goto(catPath);
+      expect(catRes?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
+  });
+
+  test("ابزارهای محاسبه‌گر تخصصی ورق و نمودار واقعی ورق گالوانیزه کار می‌کنند", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const toolRes = await page.goto("/tools/sheet-calculator");
+    expect(toolRes?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("ورق");
+
+    const docOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(docOverflow).toBe(false);
+
+    // تعویض تب‌ها: استیل (۳۰۴ نگیر -> ۴۳۰ بگیر) و فلاشینگ
+    await page.getByRole("tab", { name: /ورق استیل/ }).click();
+    await expect(page.getByText(/نگیر \(غیرمغناطیسی\)/)).toBeVisible();
+    await page.locator("#s-grade").selectOption("430");
+    await expect(page.getByText(/بگیر \(جذب آهنربا\)/)).toBeVisible();
+
+    await page.getByRole("tab", { name: /ورق فلاشینگ/ }).click();
+    await expect(page.getByText(/عرض بازشده/).first()).toBeVisible();
+
+    // بررسی صفحه ورق گالوانیزه و نمودار قیمت بدون عددسازی
+    await page.goto("/ورق-گالوانیزه");
+    await expect(page.locator("#price-trend-heading")).toBeVisible();
+    await expect(page.locator("#embedded-sheet-calculator")).toBeVisible();
+  });
+
+  test("نقشهٔ سایت pages شامل محاسبه‌گرهای ورق و پروفیل و صفحات جدید است", async ({ request }) => {
+    const pagesXml = await request.get("/sitemaps/pages");
+    expect(pagesXml.status()).toBe(200);
+    const body = await pagesXml.text();
+    expect(body).toContain("/tools/sheet-calculator");
+    expect(body).toContain("/tools/profile-calculator");
+
+    const contentXml = await request.get("/sitemaps/content");
+    expect(contentXml.status()).toBe(200);
+    const contentBody = await contentXml.text();
+    expect(decodeURIComponent(contentBody)).toContain("/blog/پروفیل-چیست-انواع-و-کاربرد");
+  });
+
+  test("زیرصفحات خوشهٔ جدید پروفیل (سبک، درب و پنجره، استیل، دکوراتیو) و دسته‌بندی پروفیل استیل کار می‌کنند", async ({ page }) => {
+    const profileRoutes = [
+      { path: "/پروفیل-سبک", heading: "پروفیل سبک" },
+      { path: "/پروفیل-درب-و-پنجره", heading: "در و پنجره" },
+      { path: "/پروفیل-استیل", heading: "پروفیل استیل" },
+      { path: "/پروفیل-استیل-دکوراتیو", heading: "دکوراتیو" },
+      { path: "/تفاوت-انواع-پروفیل", heading: "پروفیل چیست" },
+      { path: "/قیمت-پروفیل", heading: "پروفیل" },
+    ];
+    for (const item of profileRoutes) {
+      const res = await page.goto(item.path);
+      expect(res?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(item.heading);
+      await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+    }
+
+    // بررسی نمایش ترسیم فنی مقاطع در صفحه انواع پروفیل
+    await page.goto("/تفاوت-انواع-پروفیل");
+    await expect(page.locator("#profile-types-visual")).toBeVisible();
+
+    // بررسی جداسازی معنای آموزشی (نقشه‌برداری / کاروفناوری) از صفحات تجاری پروفیل
+    for (const commercialPath of ["/خرید-پروفیل", "/قیمت-پروفیل", "/تفاوت-انواع-پروفیل", "/پروفیل-سبک", "/پروفیل-درب-و-پنجره"]) {
+      await page.goto(commercialPath);
+      const articleText = await page.locator("article").textContent();
+      expect(articleText).not.toContain("نقشه‌برداری");
+      expect(articleText).not.toContain("کاروفناوری");
+    }
+
+    // بررسی مقالهٔ آموزشی جامع و صفحه گروه + محصول پروفیل استیل
+    const blogRes = await page.goto("/blog/پروفیل-چیست-انواع-و-کاربرد");
+    expect(blogRes?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("پروفیل چیست");
+
+    const catRes = await page.goto("/products/category/پروفیل-استیل");
+    expect(catRes?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("پروفیل استیل");
+
+    const prodRes = await page.goto("/products/پروفیل-استیل-304-نگیر");
+    expect(prodRes?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("۳۰۴");
+  });
+
+  test("ابزار محاسبه‌گر تخصصی پروفیل در موبایل و نمودار قیمت پروفیل کار می‌کنند", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const toolRes = await page.goto("/tools/profile-calculator");
+    expect(toolRes?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("پروفیل");
+
+    const docOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(docOverflow).toBe(false);
+
+    // تب محاسبه قیمت شاخه و کل
+    await page.getByRole("tab", { name: /محاسبه قیمت شاخه/ }).click();
+    await page.locator("#pr-kg").fill("40000");
+    await expect(page.getByText(/قیمت هر شاخه/).first()).toBeVisible();
+
+    // تب پروفیل استیل ۲۰۱ / ۳۰۴ / ۳۱۶
+    await page.getByRole("tab", { name: /پروفیل استیل/ }).click();
+    await page.locator("#st-grade").selectOption("316");
+    await expect(page.locator("dd").filter({ hasText: "استیل 316" })).toBeVisible();
+
+    // تب جدول وزن مرجع
+    await page.getByRole("tab", { name: /جدول وزن کارخانه‌ای/ }).click();
+    await expect(page.getByText(/قوطی سبک ۲۰×۲۰/).first()).toBeVisible();
+
+    // بررسی صفحه قیمت پروفیل (نمودار واقعی + ماشین‌حساب تعبیه‌شده)
+    await page.goto("/قیمت-پروفیل");
+    await expect(page.locator("#price-trend-heading")).toBeVisible();
+    await expect(page.locator("#embedded-profile-calculator")).toBeVisible();
   });
 
   test("پنل برای کاربر ناشناس به صفحهٔ ورود هدایت می‌شود", async ({ page }) => {

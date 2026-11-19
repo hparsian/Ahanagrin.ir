@@ -76,6 +76,8 @@ export async function Footer() {
             <li><Link href="/about" className="text-[0.8rem] text-[#858B87] hover:text-[#F0F0E9]">دربارهٔ آهن آگرین</Link></li>
             <li><Link href="/prices" className="text-[0.8rem] text-[#858B87] hover:text-[#F0F0E9]">قیمت روز آهن آلات</Link></li>
             <li><Link href="/tools/weight-calculator" className="text-[0.8rem] text-[#858B87] hover:text-[#F0F0E9]">محاسبه‌گر وزن</Link></li>
+            <li><Link href="/tools/profile-calculator" className="text-[0.8rem] text-[#858B87] hover:text-[#F0F0E9]">محاسبه‌گر تخصصی پروفیل</Link></li>
+            <li><Link href="/tools/sheet-calculator" className="text-[0.8rem] text-[#858B87] hover:text-[#F0F0E9]">محاسبه‌گر تخصصی ورق</Link></li>
             <li><Link href="/warehouse" className="text-[0.8rem] text-[#858B87] hover:text-[#F0F0E9]">انبار و حمل‌ونقل</Link></li>
             <li><Link href="/order-inquiry" className="text-[0.8rem] text-[#858B87] hover:text-[#F0F0E9]">پیگیری سفارش</Link></li>
             <li><Link href="/blog" className="text-[0.8rem] text-[#858B87] hover:text-[#F0F0E9]">مقالات فنی</Link></li>

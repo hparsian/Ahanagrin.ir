@@ -8,6 +8,8 @@ const staticPages: SitemapEntry[] = [
   { loc: "/products", changefreq: "daily", priority: 0.9 },
   { loc: "/prices", changefreq: "daily", priority: 0.8 },
   { loc: "/tools/weight-calculator", changefreq: "monthly", priority: 0.7 },
+  { loc: "/tools/sheet-calculator", changefreq: "monthly", priority: 0.8 },
+  { loc: "/tools/profile-calculator", changefreq: "monthly", priority: 0.8 },
   { loc: "/about", changefreq: "monthly", priority: 0.6 },
   { loc: "/contact", changefreq: "monthly", priority: 0.6 },
   { loc: "/warehouse", changefreq: "monthly", priority: 0.6 },

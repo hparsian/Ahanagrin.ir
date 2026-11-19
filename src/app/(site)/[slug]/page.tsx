@@ -8,15 +8,57 @@ import { ButtonLink } from "@/components/ui/Button";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
 import { FaqSection } from "@/components/site/FaqSection";
-import { getLandingBySlug, getPublishedArticles } from "@/lib/content";
+import { PriceTrendChart } from "@/components/site/PriceTrendChart";
+import { SheetCalculatorSuite, type SheetToolTab } from "@/components/site/SheetCalculatorSuite";
+import { ProfileCalculatorSuite, type ProfileToolTab } from "@/components/site/ProfileCalculatorSuite";
+import { getLandingBySlug, getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
+import { getCategoryPriceHistory } from "@/lib/price-history";
 import { getSettings } from "@/lib/settings";
 import { buildLandingFaqs } from "@/lib/faq";
+import { resolveLandingClusterContext } from "@/lib/seo-clusters";
 import { buildMetadata, breadcrumbJsonLd, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { paramToSlug } from "@/lib/slug";
+
+const SHEET_CALCULATOR_TAB_BY_SLUG: Record<string, SheetToolTab> = {
+  "قیمت-ورق-فولادی": "weight",
+  "قیمت-ورق-سیاه": "price",
+  "خرید-ورق-سیاه": "weight",
+  "ورق-روغنی": "weight",
+  "ورق-گالوانیزه": "galvanized",
+  "ورق-رنگی": "price",
+  "ورق-استیل": "stainless",
+  "ورق-فلاشینگ": "flashing",
+  "ورق-شیروانی": "roofing",
+  "محاسبه-وزن-ورق": "weight",
+};
+
+const PROFILE_CALCULATOR_TAB_BY_SLUG: Record<string, ProfileToolTab> = {
+  "خرید-پروفیل": "weight",
+  "قیمت-پروفیل": "price",
+  "قیمت-قوطی-پروفیل": "weight",
+  "پروفیل-صنعتی": "weight",
+  "پروفیل-ساختمانی": "weight",
+  "پروفیل-سبک": "weight",
+  "پروفیل-مبلی": "weight",
+  "پروفیل-درب-و-پنجره": "table",
+  "پروفیل-گالوانیزه": "table",
+  "پروفیل-استیل": "stainless",
+  "پروفیل-استیل-دکوراتیو": "stainless",
+  "وزن-پروفیل": "weight",
+};
+
+const PROFILE_VISUAL_GALLERY = [
+  { kind: "hollow", title: "قوطی پروفیل مربع و مستطیل", subtitle: "سایز ۲۰×۲۰ تا ۱۴۰×۱۴۰ · ضخامت ۱٫۵ تا ۶ میل" },
+  { kind: "profile", title: "پروفیل سبک و مبلی (روغنی)", subtitle: "ورق سردنورد · ضخامت ۰٫۶ تا ۱٫۵ میل (قوطی ۲×۲)" },
+  { kind: "window-profile", title: "پروفیل درب و پنجره", subtitle: "کلافی، لنگه، سپری، چهارچوب فرانسوی و مکزیکی" },
+  { kind: "stainless-profile", title: "پروفیل استیل (۲۰۱، ۳۰۴، ۳۱۶)", subtitle: "استیل نگیر صنعتی، ضداسید و دکوراتیو طلایی PVD" },
+  { kind: "angle-channel", title: "پروفیل باز (نبشی، ناودانی، زد Z)", subtitle: "مقاطع باز سازه‌ای، لاپه سوله و قاب‌بندی" },
+  { kind: "pipe", title: "لوله فولادی درزدار و بدون درز", subtitle: "مقطع توخالی گرد برای سیالات، تأسیسات و پایه" },
+] as const;
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +66,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const slug = paramToSlug((await params).slug);
   const page = await getLandingBySlug(slug);
   if (!page) return { title: "صفحه یافت نشد", robots: { index: false, follow: false } };
+  const clusterCtx = resolveLandingClusterContext({
+    slug: page.slug,
+    cluster: page.cluster,
+    relatedCategorySlugs: page.relatedCategorySlugs,
+  });
   return buildMetadata({
     title: page.metaTitle,
     description: page.metaDescription,
     path: `/${page.slug}`,
+    keywords: clusterCtx.keywords,
   });
 }
 
@@ -44,21 +92,39 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
 
-  const [categories, articles, settings] = await Promise.all([
+  const [categories, articles, allLandings, settings] = await Promise.all([
     getCategories(),
     getPublishedArticles(20),
+    getLandingPages(),
     getSettings(),
   ]);
   const relatedCategories = categories.filter((category) => page.relatedCategorySlugs.includes(category.slug));
   const relatedArticles = articles.filter((article) => page.relatedArticleSlugs.includes(article.slug));
+  const clusterCtx = resolveLandingClusterContext({
+    slug: page.slug,
+    cluster: page.cluster,
+    relatedCategorySlugs: page.relatedCategorySlugs,
+  });
+  const siblingLandings = allLandings.filter((lp) => clusterCtx.siblingSlugs.includes(lp.slug));
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
     { name: page.title, href: `/${page.slug}` },
   ];
 
-  const categoryProducts = relatedCategories.length
-    ? await getProducts({ categorySlug: relatedCategories[0].slug, pageSize: 3 })
-    : { items: [] };
+  const sheetToolTab = SHEET_CALCULATOR_TAB_BY_SLUG[page.slug] ?? null;
+  const profileToolTab = PROFILE_CALCULATOR_TAB_BY_SLUG[page.slug] ?? null;
+
+  const [categoryProducts, galvanizedPriceHistory, profileBuildingHistory, profileHollowHistory] = await Promise.all([
+    relatedCategories.length
+      ? getProducts({ categorySlug: relatedCategories[0].slug, pageSize: 3 })
+      : Promise.resolve({ items: [] }),
+    page.slug === "ورق-گالوانیزه" ? getCategoryPriceHistory("ورق-گالوانیزه") : Promise.resolve([]),
+    page.slug === "قیمت-پروفیل" ? getCategoryPriceHistory("پروفیل-صنعتی-و-ساختمانی") : Promise.resolve([]),
+    page.slug === "قیمت-پروفیل" ? getCategoryPriceHistory("قوطی-پروفیل") : Promise.resolve([]),
+  ]);
+  const profilePriceHistory = [...profileBuildingHistory, ...profileHollowHistory].sort(
+    (a, b) => new Date(a.effectiveAtIso).getTime() - new Date(b.effectiveAtIso).getTime(),
+  );
 
   const faqs = buildLandingFaqs({
     title: page.title,
@@ -90,6 +156,96 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           <div className="surface p-6 sm:p-8">
             <Prose content={page.contentMd} />
           </div>
+
+          {page.slug === "ورق-گالوانیزه" ? (
+            <PriceTrendChart
+              title="نمودار روند تغییرات قیمت ورق گالوانیزه"
+              points={galvanizedPriceHistory}
+              quoteHref="/quote?category=ورق-گالوانیزه"
+            />
+          ) : null}
+
+          {page.slug === "قیمت-پروفیل" ? (
+            <PriceTrendChart
+              title="نمودار روند تغییرات قیمت پروفیل و قوطی"
+              points={profilePriceHistory}
+              quoteHref="/quote?category=پروفیل-صنعتی-و-ساختمانی"
+              ctaLabel="دریافت نرخ روز پروفیل ←"
+            />
+          ) : null}
+
+          {page.slug === "تفاوت-انواع-پروفیل" ? (
+            <section
+              id="profile-types-visual"
+              aria-labelledby="profile-types-visual-heading"
+              className="mt-10 rounded-xl border border-steel-200 bg-white p-5 sm:p-6"
+            >
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 id="profile-types-visual-heading" className="text-lg font-bold text-ink-950">
+                    ترسیم فنی مقطع انواع پروفیل (باز، بسته، درب و پنجره و استیل)
+                  </h2>
+                  <p className="mt-1 text-xs text-steel-500">
+                    نمای مهندسی سطح مقطع رایج‌ترین پروفیل‌ها و قوطی‌های بازار آهن ایران برای انتخاب دقیق‌تر پیش از خرید
+                  </p>
+                </div>
+                <Link
+                  href={PUBLIC_ROUTES.profileCalculator}
+                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                >
+                  محاسبه‌گر وزن و جدول پروفیل ←
+                </Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {PROFILE_VISUAL_GALLERY.map((item) => (
+                  <div
+                    key={item.title}
+                    className="overflow-hidden rounded-lg border border-[#CFD2C8] bg-[#F7F7F3] p-3"
+                  >
+                    <div className="h-28 w-full overflow-hidden rounded border border-[#E7E8E1] bg-[#F0F0E9]">
+                      <ProfileVisual kind={item.kind} className="h-full w-full" />
+                    </div>
+                    <h3 className="mt-2.5 text-xs font-bold text-[#111412]">{item.title}</h3>
+                    <p className="mt-1 text-2xs leading-5 text-[#424744]">{item.subtitle}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {sheetToolTab ? (
+            <section className="mt-10" aria-labelledby="embedded-sheet-calculator">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="embedded-sheet-calculator" className="text-lg font-bold text-ink-950">
+                  محاسبه‌گر آنلاین وزن و برآورد فنی ورق
+                </h2>
+                <Link
+                  href={`${PUBLIC_ROUTES.sheetCalculator}?tab=${sheetToolTab}`}
+                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                >
+                  باز کردن صفحهٔ کامل ابزارهای ورق ←
+                </Link>
+              </div>
+              <SheetCalculatorSuite compact initialTab={sheetToolTab} />
+            </section>
+          ) : null}
+
+          {profileToolTab ? (
+            <section className="mt-10" aria-labelledby="embedded-profile-calculator">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="embedded-profile-calculator" className="text-lg font-bold text-ink-950">
+                  محاسبه‌گر آنلاین وزن و قیمت پروفیل و قوطی
+                </h2>
+                <Link
+                  href={`${PUBLIC_ROUTES.profileCalculator}?tab=${profileToolTab}`}
+                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                >
+                  باز کردن صفحهٔ کامل ابزارهای پروفیل ←
+                </Link>
+              </div>
+              <ProfileCalculatorSuite compact initialTab={profileToolTab} />
+            </section>
+          ) : null}
 
           <FaqSection items={faqs} headingId="faq-heading" title="پرسش‌های متداول" />
 
@@ -140,6 +296,29 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             </section>
           ) : null}
 
+          {siblingLandings.length ? (
+            <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="cluster-spokes">
+              <h2 id="cluster-spokes" className="text-lg">
+                {clusterCtx.clusterDef
+                  ? `سایر صفحات تخصصی ${clusterCtx.clusterDef.name}`
+                  : "سایر راهنماهای مرتبط این خوشه"}
+              </h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {siblingLandings.slice(0, 6).map((lp) => (
+                  <Link
+                    key={lp.slug}
+                    href={`/${lp.slug}`}
+                    className="rounded-xl border border-steel-200 bg-white p-4 transition-colors hover:border-ember-400"
+                  >
+                    <p className="text-2xs text-ember-700">{lp.cluster ?? "راهنمای تخصصی"}</p>
+                    <p className="mt-1 text-xs font-semibold text-ink-950">{lp.title}</p>
+                    <p className="mt-1 line-clamp-2 text-2xs leading-5 text-steel-500">{lp.summary}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           {relatedArticles.length ? (
             <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="related-reading">
               <h2 id="related-reading" className="text-lg">
@@ -175,15 +354,28 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
               </div>
             </div>
             <div className="surface p-5">
-              <p className="text-2xs text-steel-400">راهنماهای مرتبط</p>
+              <p className="text-2xs text-steel-400">
+                {clusterCtx.clusterDef ? `لینک‌های ${clusterCtx.clusterDef.name}` : "راهنماهای مرتبط"}
+              </p>
               <ul className="mt-2 space-y-1.5">
-                {categories.slice(0, 6).map((category) => (
-                  <li key={category.id}>
-                    <Link href={`/products/category/${category.slug}`} className="text-xs text-steel-600 hover:text-ember-700">
-                      {category.name}
-                    </Link>
-                  </li>
-                ))}
+                {siblingLandings.length
+                  ? siblingLandings.slice(0, 8).map((lp) => (
+                      <li key={lp.slug}>
+                        <Link href={`/${lp.slug}`} className="text-xs text-steel-600 hover:text-ember-700">
+                          {lp.title}
+                        </Link>
+                      </li>
+                    ))
+                  : categories.slice(0, 6).map((category) => (
+                      <li key={category.id}>
+                        <Link
+                          href={`/products/category/${category.slug}`}
+                          className="text-xs text-steel-600 hover:text-ember-700"
+                        >
+                          {category.name}
+                        </Link>
+                      </li>
+                    ))}
               </ul>
             </div>
           </div>
