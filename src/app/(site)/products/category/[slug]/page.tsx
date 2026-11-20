@@ -19,6 +19,7 @@ import { JsonLd } from "@/components/ui/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
 import { FaqSection } from "@/components/site/FaqSection";
+import { CompetitiveSpecMatrix } from "@/components/site/CompetitiveSpecMatrix";
 
 export const dynamic = "force-dynamic";
 
@@ -43,8 +44,12 @@ export async function generateMetadata({
   }
   const hasFacet = Boolean(query.q || query.availability || query.standard || query.sort);
   const clusterCtx = resolveCategoryClusterContext(category.slug);
+  const defaultTitle =
+    category.name.length > 35
+      ? `${category.name} | مشخصات و استعلام`
+      : `${category.name} | مشخصات، کاربرد و استعلام قیمت`;
   return buildMetadata({
-    title: category.seoTitle ?? `${category.name} | مشخصات، کاربرد و استعلام قیمت`,
+    title: category.seoTitle ?? defaultTitle,
     description:
       category.seoDescription ??
       (category.description ?? "").slice(0, 300) ??
@@ -147,7 +152,7 @@ export default async function CategoryPage({
       />
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="min-w-0 lg:col-span-8">
           {category.products.length > 0 ? (
             <form
               action={categoryPath}
@@ -284,6 +289,8 @@ export default async function CategoryPage({
             ) : null}
           </section>
 
+          <CompetitiveSpecMatrix slug={category.slug} />
+
           {relatedLandings.length || relatedArticles.length ? (
             <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="category-guides">
               <h2 id="category-guides" className="text-lg">
@@ -342,7 +349,7 @@ export default async function CategoryPage({
           />
         </div>
 
-        <aside className="lg:col-span-4">
+        <aside className="min-w-0 lg:col-span-4">
           <div className="sticky top-24 space-y-4">
             <div className="overflow-hidden rounded-2xl border border-steel-200 bg-white p-4">
               <ProfileVisual kind={category.iconKey} className="h-32 w-full" />

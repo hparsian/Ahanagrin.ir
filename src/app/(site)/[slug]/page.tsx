@@ -11,6 +11,7 @@ import { FaqSection } from "@/components/site/FaqSection";
 import { PriceTrendChart } from "@/components/site/PriceTrendChart";
 import { SheetCalculatorSuite, type SheetToolTab } from "@/components/site/SheetCalculatorSuite";
 import { ProfileCalculatorSuite, type ProfileToolTab } from "@/components/site/ProfileCalculatorSuite";
+import { CompetitiveSpecMatrix } from "@/components/site/CompetitiveSpecMatrix";
 import { getLandingBySlug, getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getCategoryPriceHistory } from "@/lib/price-history";
@@ -152,10 +153,12 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       />
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
-        <article className="lg:col-span-8">
+        <article className="min-w-0 lg:col-span-8">
           <div className="surface p-6 sm:p-8">
             <Prose content={page.contentMd} />
           </div>
+
+          <CompetitiveSpecMatrix slug={page.slug} />
 
           {page.slug === "ورق-گالوانیزه" ? (
             <PriceTrendChart
@@ -337,7 +340,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           ) : null}
         </article>
 
-        <aside className="lg:col-span-4">
+        <aside className="min-w-0 lg:col-span-4">
           <div className="sticky top-24 space-y-4">
             <div className="rounded-2xl bg-ink-950 p-5 text-white">
               <p className="text-sm font-semibold">قیمت را استعلام کنید</p>

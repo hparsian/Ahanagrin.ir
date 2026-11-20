@@ -8,7 +8,7 @@ import { breadcrumbJsonLd, buildMetadata, faqJsonLd, webApplicationJsonLd } from
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
 export const metadata: Metadata = buildMetadata({
-  title: "محاسبه‌گر تخصصی وزن و قیمت پروفیل، قوطی سبک و استیل | آهن آگرین",
+  title: "محاسبه‌گر وزن و قیمت پروفیل، قوطی سبک و استیل",
   description:
     "محاسبه وزن و قیمت پروفیل آهنی، قوطی سبک ۲×۲، پروفیل درب و پنجره و قوطی استیل ۲۰۱، ۳۰۴ و ۳۱۶ به ازای هر متر، هر شاخه و کل سفارش همراه با جدول وزن مرجع.",
   path: "/tools/profile-calculator",
@@ -23,6 +23,13 @@ export const metadata: Metadata = buildMetadata({
 });
 
 const VALID_TABS: ProfileToolTab[] = ["weight", "price", "stainless", "table"];
+
+const PROFILE_DENSITY_ROWS = [
+  { material: "پروفیل و قوطی آهنی / سبک (ST37 و روغنی)", density: "7.85", usage: "سازه سبک، قفسه، درب و پنجره و نرده" },
+  { material: "پروفیل استیل ۲۰۱ (دکوراتیو داخلی)", density: "7.85", usage: "نرده داخلی، دکوراسیون خشک و طلایی PVD" },
+  { material: "پروفیل استیل ۳۰۴ نگیر", density: "7.93", usage: "نمای بیرونی، صنایع غذایی و محیط مرطوب" },
+  { material: "پروفیل استیل ۳۱۶ نگیر ضداسید", density: "7.98", usage: "محیط‌های کلری، ساحلی و صنایع شیمیایی" },
+];
 
 const faqs = [
   {
@@ -76,9 +83,9 @@ export default async function ProfileCalculatorPage({
 
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-6">
-            <section className="rounded-xl border border-[#CFD2C8] bg-white p-5 sm:p-6">
+            <section className="rounded-md border border-[#CFD2C8] bg-white p-5 sm:p-6">
               <h2 className="text-base font-bold text-[#111412]">چگالی استاندارد در محاسبهٔ انواع پروفیل</h2>
-              <div className="mt-3 overflow-x-auto">
+              <div className="mt-3 hidden md:block">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[#CFD2C8] text-[#545A56]">
@@ -88,28 +95,30 @@ export default async function ProfileCalculatorPage({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E7E8E1]">
-                    <tr>
-                      <td className="py-2 font-medium text-[#111412]">پروفیل و قوطی آهنی / سبک (ST37 و روغنی)</td>
-                      <td className="py-2 font-mono tabular-nums">7.85</td>
-                      <td className="py-2 text-[#424744]">سازه سبک، قفسه، درب و پنجره و نرده</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-medium text-[#111412]">پروفیل استیل ۲۰۱ (دکوراتیو داخلی)</td>
-                      <td className="py-2 font-mono tabular-nums">7.85</td>
-                      <td className="py-2 text-[#424744]">نرده داخلی، دکوراسیون خشک و طلایی PVD</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-medium text-[#111412]">پروفیل استیل ۳۰۴ نگیر</td>
-                      <td className="py-2 font-mono tabular-nums">7.93</td>
-                      <td className="py-2 text-[#424744]">نمای بیرونی، صنایع غذایی و محیط مرطوب</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-medium text-[#111412]">پروفیل استیل ۳۱۶ نگیر ضداسید</td>
-                      <td className="py-2 font-mono tabular-nums">7.98</td>
-                      <td className="py-2 text-[#424744]">محیط‌های کلری، ساحلی و صنایع شیمیایی</td>
-                    </tr>
+                    {PROFILE_DENSITY_ROWS.map((row) => (
+                      <tr key={row.material}>
+                        <td className="py-2 font-medium text-[#111412]">{row.material}</td>
+                        <td className="py-2 font-mono tabular-nums text-[#2D4831]" dir="ltr">
+                          {row.density}
+                        </td>
+                        <td className="py-2 text-[#424744]">{row.usage}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="mt-3 grid gap-2.5 md:hidden">
+                {PROFILE_DENSITY_ROWS.map((row) => (
+                  <div key={row.material} className="rounded border border-[#E7E8E1] bg-[#F7F7F3] p-3 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-[#111412]">{row.material}</p>
+                      <span className="shrink-0 font-mono text-[0.72rem] font-bold text-[#2D4831] tabular-nums" dir="ltr">
+                        {row.density} g/cm³
+                      </span>
+                    </div>
+                    <p className="mt-1 text-2xs leading-5 text-[#424744]">{row.usage}</p>
+                  </div>
+                ))}
               </div>
             </section>
 
@@ -120,16 +129,23 @@ export default async function ProfileCalculatorPage({
                   { label: "خرید پروفیل فولادی", href: "/خرید-پروفیل" },
                   { label: "قیمت پروفیل امروز", href: "/قیمت-پروفیل" },
                   { label: "قیمت قوطی پروفیل", href: "/قیمت-قوطی-پروفیل" },
+                  { label: "پروفیل ساختمانی", href: "/پروفیل-ساختمانی" },
+                  { label: "پروفیل صنعتی", href: "/پروفیل-صنعتی" },
                   { label: "قیمت و خرید پروفیل سبک", href: "/پروفیل-سبک" },
+                  { label: "پروفیل مبلی (ورق روغنی)", href: "/پروفیل-مبلی" },
                   { label: "پروفیل درب و پنجره", href: "/پروفیل-درب-و-پنجره" },
+                  { label: "پروفیل گالوانیزه", href: "/پروفیل-گالوانیزه" },
+                  { label: "پروفیل زد Z سوله", href: "/پروفیل-زد" },
                   { label: "پروفیل استیل (۲۰۱، ۳۰۴، ۳۱۶)", href: "/پروفیل-استیل" },
                   { label: "پروفیل استیل دکوراتیو و طلایی", href: "/پروفیل-استیل-دکوراتیو" },
+                  { label: "تفاوت انواع پروفیل و قوطی", href: "/تفاوت-انواع-پروفیل" },
+                  { label: "فرمول و جدول وزن پروفیل", href: "/وزن-پروفیل" },
                   { label: "محاسبه‌گر تخصصی ورق", href: PUBLIC_ROUTES.sheetCalculator },
                 ].map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="rounded-lg border border-steel-300 bg-white px-3.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F] hover:text-[#2D4831]"
+                    className="rounded-md border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] transition-colors hover:border-[#24382F] hover:text-[#2D4831]"
                   >
                     {item.label}
                   </Link>

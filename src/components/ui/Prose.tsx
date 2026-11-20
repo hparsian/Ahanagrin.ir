@@ -65,7 +65,7 @@ export function Prose({ content, className = "" }: { content: string; className?
     if (!table || table.length === 0) return;
     const [head, ...rows] = table;
     blocks.push(
-      <div key={`table-${blocks.length}`} className="overflow-x-auto">
+      <div key={`table-${blocks.length}`} className="w-full max-w-full overflow-x-auto">
         <table>
           <thead>
             <tr>

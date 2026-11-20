@@ -27,9 +27,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const slug = paramToSlug((await params).slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
+  const defaultTitle =
+    product.name.length > 42
+      ? product.name
+      : `${product.name} | مشخصات و استعلام قیمت`;
   return buildMetadata({
-    title: product.seoTitle ?? `${product.name} | مشخصات فنی و استعلام قیمت`,
-    description: product.seoDescription ?? truncate(product.description, 280),
+    title: product.seoTitle ?? defaultTitle,
+    description: product.seoDescription ?? truncate(product.description, 160),
     path: `/products/${product.slug}`,
     image: product.image?.url ?? null,
   });
@@ -196,7 +200,7 @@ export default async function ProductPage({
       />
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="min-w-0 lg:col-span-8">
           <ProductVariantSelector
             product={configuratorProduct}
             variants={serializableVariants}
@@ -247,7 +251,7 @@ export default async function ProductPage({
           />
         </div>
 
-        <aside className="lg:col-span-4">
+        <aside className="min-w-0 lg:col-span-4">
           <div className="sticky top-24 space-y-4">
             <div className="rounded-2xl bg-ink-950 p-5 text-white">
               <p className="text-sm font-semibold">نیاز به مشاورهٔ فنی دارید؟</p>

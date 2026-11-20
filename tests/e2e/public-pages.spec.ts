@@ -210,6 +210,8 @@ test.describe("صفحات عمومی", () => {
     const toolRes = await page.goto("/tools/profile-calculator");
     expect(toolRes?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("پروفیل");
+    const calcTitle = await page.title();
+    expect(calcTitle).not.toMatch(/آهن آگرین.*آهن آگرین/);
 
     const docOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -230,10 +232,33 @@ test.describe("صفحات عمومی", () => {
     await page.getByRole("tab", { name: /جدول وزن کارخانه‌ای/ }).click();
     await expect(page.getByText(/قوطی سبک ۲۰×۲۰/).first()).toBeVisible();
 
-    // بررسی صفحه قیمت پروفیل (نمودار واقعی + ماشین‌حساب تعبیه‌شده)
+    // بررسی صفحه قیمت پروفیل (نمودار واقعی + ماشین‌حساب تعبیه‌شده + ماتریس مشخصات)
     await page.goto("/قیمت-پروفیل");
     await expect(page.locator("#price-trend-heading")).toBeVisible();
     await expect(page.locator("#embedded-profile-calculator")).toBeVisible();
+    await expect(page.locator("#profile-box-matrix")).toBeVisible();
+    const matrixOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(matrixOverflow).toBe(false);
+  });
+
+  test("ماتریس فنی رقابتی در صفحات ورق، پروفیل سبک و پروفیل استیل در موبایل بدون اسکرول افقی رندر می‌شود", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const checks = [
+      { path: "/قیمت-ورق-فولادی", selector: "#sheet-spec-matrix" },
+      { path: "/پروفیل-سبک", selector: "#profile-light-matrix" },
+      { path: "/پروفیل-استیل", selector: "#profile-stainless-matrix" },
+    ];
+    for (const item of checks) {
+      const res = await page.goto(item.path);
+      expect(res?.status()).toBe(200);
+      await expect(page.locator(item.selector)).toBeVisible();
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+    }
   });
 
   test("پنل برای کاربر ناشناس به صفحهٔ ورود هدایت می‌شود", async ({ page }) => {

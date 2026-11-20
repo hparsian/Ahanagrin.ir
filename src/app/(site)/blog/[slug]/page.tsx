@@ -76,7 +76,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       </div>
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="min-w-0 lg:col-span-8">
           <div className="surface p-6 sm:p-8">
             <Prose content={article.contentMd} className="max-w-none" />
 
@@ -134,7 +134,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           ) : null}
         </div>
 
-        <aside className="lg:col-span-4">
+        <aside className="min-w-0 lg:col-span-4">
           <div className="sticky top-24 space-y-4">
             <div className="surface p-5 text-xs leading-7 text-steel-600">
               <p className="text-sm font-semibold text-ink-900">دربارهٔ این مقاله</p>

@@ -253,7 +253,7 @@ export function ProfileCalculatorSuite({
         </div>
       ) : (
         <div className="mt-5 grid gap-6 lg:grid-cols-12">
-          <div className="rounded-lg border border-[#CFD2C8] bg-white p-4 sm:p-5 lg:col-span-7">
+          <div className="min-w-0 rounded-lg border border-[#CFD2C8] bg-white p-4 sm:p-5 lg:col-span-7">
             {tab === "weight" && (
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-sm font-bold text-[#111412]">
@@ -473,7 +473,7 @@ export function ProfileCalculatorSuite({
           </div>
 
           {/* ستون نتایج */}
-          <div className="flex flex-col justify-between rounded-lg bg-[#111412] p-5 text-[#F0F0E9] lg:col-span-5">
+          <div className="flex min-w-0 flex-col justify-between rounded-lg bg-[#111412] p-5 text-[#F0F0E9] lg:col-span-5">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-2xs font-semibold text-[#9BBE72]">خروجی محاسبهٔ نظری</span>

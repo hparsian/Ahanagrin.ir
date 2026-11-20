@@ -120,7 +120,7 @@
 
   /* متن مقاله — بدون وابستگی به پلاگین تایپوگرافی */
   .prose-fa {
-    @apply text-[0.975rem] leading-8 text-[#343B36];
+    @apply min-w-0 max-w-full text-[0.975rem] leading-8 text-[#343B36];
   }
   .prose-fa > * + * {
     @apply mt-4;
