@@ -12,7 +12,6 @@ on:
 permissions:
   contents: read
 
-
 concurrency:
   group: ahanagrin-linux-build-${{ github.ref }}
   cancel-in-progress: false
@@ -100,20 +99,22 @@ jobs:
             exit 1
           }
 
-          if ! find .next/standalone/node_modules -type f -name 'sharp-linux-x64.node' -print -quit | grep -q .; then
+          if ! find .next/standalone/node_modules -type f -name 'sharp-linux-x64*.node' -print -quit | grep -q .; then
             echo "Missing sharp Linux x64 native binary in standalone output" >&2
+            find .next/standalone/node_modules -type f -name '*.node' -print || true
             exit 1
           fi
 
           PRISMA_VERSION="$(node -p "require('./node_modules/prisma/package.json').version")"
           TSX_VERSION="$(node -p "require('./node_modules/tsx/package.json').version")"
+          BCRYPTJS_VERSION="$(node -p "require('./node_modules/bcryptjs/package.json').version")"
           DB_TOOLS_DIR="$RUNNER_TEMP/ahanagrin-db-tools"
           PACKAGE_DIR="$RUNNER_TEMP/ahanagrin-linux-x64"
           mkdir -p "$DB_TOOLS_DIR" "$PACKAGE_DIR"
 
-          echo "Installing offline database tools: prisma@$PRISMA_VERSION and tsx@$TSX_VERSION"
+          echo "Installing offline database tools: prisma@$PRISMA_VERSION, tsx@$TSX_VERSION, bcryptjs@$BCRYPTJS_VERSION"
           npm install --prefix "$DB_TOOLS_DIR" --no-save --package-lock=false \
-            "prisma@$PRISMA_VERSION" "tsx@$TSX_VERSION" --no-audit --no-fund
+            "prisma@$PRISMA_VERSION" "tsx@$TSX_VERSION" "bcryptjs@$BCRYPTJS_VERSION" --no-audit --no-fund
 
           if ! find "$DB_TOOLS_DIR/node_modules/@prisma/engines" -type f \
             \( -name 'schema-engine-debian-openssl-3.0.x' -o -name 'schema-engine-debian-openssl-3.0.x.exe' \) \
@@ -122,6 +123,8 @@ jobs:
             find "$DB_TOOLS_DIR/node_modules/@prisma/engines" -maxdepth 2 -type f -print || true
             exit 1
           fi
+
+          test -d "$DB_TOOLS_DIR/node_modules/bcryptjs"
 
           # Next.js standalone runtime plus its static assets and public files.
           cp -a .next/standalone/. "$PACKAGE_DIR/"
@@ -146,6 +149,10 @@ jobs:
           SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
           APP_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
           cd "$APP_ROOT"
+          if [[ ! -f "$APP_ROOT/.env" && -z "${DATABASE_URL:-}" ]]; then
+            echo "خطا: فایل .env در $APP_ROOT پیدا نشد و متغیر DATABASE_URL نیز تنظیم نشده است." >&2
+            exit 1
+          fi
           exec node "$SCRIPT_DIR/node_modules/prisma/build/index.js" migrate deploy --schema "$APP_ROOT/prisma/schema.prisma"
           SCRIPT
 
@@ -155,16 +162,21 @@ jobs:
           SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
           APP_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
           cd "$APP_ROOT"
+          if [[ ! -f "$APP_ROOT/.env" && -z "${DATABASE_URL:-}" ]]; then
+            echo "خطا: فایل .env در $APP_ROOT پیدا نشد و متغیر DATABASE_URL نیز تنظیم نشده است." >&2
+            exit 1
+          fi
           export PATH="$SCRIPT_DIR/node_modules/.bin:$PATH"
+          export NODE_PATH="$SCRIPT_DIR/node_modules${NODE_PATH:+:$NODE_PATH}"
           exec node "$SCRIPT_DIR/node_modules/prisma/build/index.js" db seed --schema "$APP_ROOT/prisma/schema.prisma"
           SCRIPT
 
           cat > "$PACKAGE_DIR/db-tools/README-FA.txt" <<'DOC'
           ابزارهای آفلاین دیتابیس آهن آگرین
 
-          پیش‌نیاز: فایل .env واقعی برنامه باید در ریشه همین بسته قرار گرفته باشد و
-          DATABASE_URL آن به PostgreSQL مقصد اشاره کند. فایل .env را داخل Git یا
-          Artifact قرار ندهید.
+          پیش‌نیاز: فایل .env واقعی برنامه باید در ریشه همین بسته قرار گرفته باشد (یا symlink
+          به shared/.env باشد) و DATABASE_URL آن به PostgreSQL مقصد اشاره کند. فایل .env را
+          داخل Git یا Artifact قرار ندهید.
 
           اعمال migrationهای موجود:
             ./db-tools/migrate-deploy.sh
@@ -200,6 +212,7 @@ jobs:
           Next.js output: standalone
           Prisma CLI: ${PRISMA_VERSION}
           TSX: ${TSX_VERSION}
+          Bcryptjs: ${BCRYPTJS_VERSION}
           Prisma schema engine: Linux OpenSSL 3.0
           Database migrations: included under prisma/migrations
           Offline database commands: db-tools/migrate-deploy.sh and db-tools/seed.sh
