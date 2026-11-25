@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # Safely preserve the known VPS-only project changes on a new GitHub branch.
-# This script does NOT deploy, merge, pull, reset, clean, migrate, or restart services.
+# This script does NOT deploy, merge, pull, clean, migrate, or restart services.
 
 REPO_DIR="/home/agrinadmin/Ahanagrin.ir"
 EXPECTED_HEAD="48722ed"
@@ -66,7 +66,7 @@ say "Checking whitespace and scanning staged changes for common secret patterns.
 git diff --cached --check
 if git diff --cached --no-ext-diff | grep -Eiq \
   '(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|OPENSSH|EC) PRIVATE KEY-----|postgres(ql)?://[^[:space:]]+:[^@[:space:]]+@)'; then
-  git reset --quiet
+  git restore --staged -- .
   die "A possible credential pattern was detected. Staging was cleared; inspect locally without sharing secrets."
 fi
 
@@ -78,11 +78,11 @@ printf 'It will NOT change main, Production, the database, or running services.\
 printf '\nTo authorize this GitHub branch push, type PUSH-GITHUB: '
 read -r confirmation
 [[ "$confirmation" == "PUSH-GITHUB" ]] || {
-  git reset --quiet
+  git restore --staged -- .
   die "Confirmation not received. Staging cleared; no commit or push performed."
 }
 
-git -c core.hooksPath=/dev/null commit -m "chore: preserve audited VPS-local project changes"
+git commit -m "chore: preserve audited VPS-local project changes"
 git push --set-upstream origin "$RECOVERY_BRANCH"
 
 say "Recovery branch pushed successfully. No merge or VPS deployment was performed."
