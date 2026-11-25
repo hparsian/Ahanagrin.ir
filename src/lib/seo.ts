@@ -61,18 +61,15 @@ export function buildMetadata(input: MetaInput): Metadata {
 /** فقط اطلاعات تأییدشدهٔ کسب‌وکار؛ بدون ادعای ثبت، مجوز یا امتیاز */
 export function organizationJsonLd(settings: PublicSettings) {
   const sameAs = [INSTAGRAM_URL, settings.officeMapUrl, settings.warehouseMapUrl].filter(Boolean) as string[];
-  const contactPoints =
-    settings.phone || settings.landline || settings.mobile
-      ? [
-          {
-            "@type": "ContactPoint",
-            telephone: settings.phone || settings.mobile || settings.landline,
-            contactType: "sales",
-            areaServed: "IR",
-            availableLanguage: ["fa"],
-          },
-        ]
-      : [];
+  const contactPhones = [settings.phone || settings.mobile || settings.landline, settings.mobile2]
+    .filter((v, idx, arr): v is string => Boolean(v) && arr.indexOf(v) === idx);
+  const contactPoints = contactPhones.map((tel) => ({
+    "@type": "ContactPoint",
+    telephone: tel,
+    contactType: "sales",
+    areaServed: "IR",
+    availableLanguage: ["fa"],
+  }));
 
   return {
     "@context": "https://schema.org",

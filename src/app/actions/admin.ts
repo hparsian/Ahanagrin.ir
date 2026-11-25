@@ -1177,6 +1177,8 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
     phone: formData.get("phone"),
     mobile: formData.get("mobile"),
     whatsapp: formData.get("whatsapp"),
+    mobile2: formData.get("mobile2"),
+    whatsapp2: formData.get("whatsapp2"),
     landline: formData.get("landline"),
     email: formData.get("email"),
     officeAddress: formData.get("officeAddress"),
@@ -1202,6 +1204,8 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
     gtmContainerId: formData.get("gtmContainerId"),
     searchConsoleVerification: formData.get("searchConsoleVerification"),
     whatsappMessageTemplate: formData.get("whatsappMessageTemplate"),
+    comingSoonEnabled: bool(formData, "comingSoonEnabled"),
+    comingSoonMessage: formData.get("comingSoonMessage"),
   });
   if (!parsed.success) flash("/admin/settings", "error", Object.values(fieldErrors(parsed.error))[0]);
   const data = parsed.data;
@@ -1216,7 +1220,11 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
     action: "settings.update",
     entity: "SiteSetting",
     entityId: "singleton",
-    meta: { pricesEnabled: data.pricesEnabled, analyticsEnabled: data.analyticsEnabled },
+    meta: {
+      pricesEnabled: data.pricesEnabled,
+      analyticsEnabled: data.analyticsEnabled,
+      comingSoonEnabled: data.comingSoonEnabled,
+    },
   });
   revalidatePath("/", "layout");
   flash("/admin/settings", "success", "تنظیمات ذخیره شد.");

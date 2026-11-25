@@ -11,6 +11,8 @@ export type PublicSettings = {
   phone: string | null;
   mobile: string | null;
   whatsapp: string | null;
+  mobile2: string | null;
+  whatsapp2: string | null;
   landline: string | null;
   email: string | null;
   officeAddress: string | null;
@@ -33,6 +35,8 @@ export type PublicSettings = {
   gtmContainerId: string | null;
   searchConsoleVerification: string | null;
   whatsappMessageTemplate: string | null;
+  comingSoonEnabled: boolean;
+  comingSoonMessage: string | null;
 };
 
 export const FALLBACK_SETTINGS: PublicSettings = {
@@ -43,6 +47,8 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   phone: "021-44069168",
   mobile: "09375958151",
   whatsapp: "00989375958151",
+  mobile2: null,
+  whatsapp2: null,
   landline: "021-44069168",
   email: CONTACT_EMAIL,
   officeAddress:
@@ -66,6 +72,8 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   gtmContainerId: null,
   searchConsoleVerification: null,
   whatsappMessageTemplate: null,
+  comingSoonEnabled: false,
+  comingSoonMessage: null,
 };
 
 /** فقط فیلدهای عمومی — مقادیری مانند ایمیل مدیر کلیدهای محرمانه هرگز به کلاینت نمی‌روند */
@@ -79,6 +87,8 @@ export function toPublicSettings(row: SiteSetting | null): PublicSettings {
     phone: row.phone,
     mobile: row.mobile,
     whatsapp: row.whatsapp,
+    mobile2: row.mobile2,
+    whatsapp2: row.whatsapp2,
     landline: row.landline,
     email: row.email || FALLBACK_SETTINGS.email,
     officeAddress: row.officeAddress,
@@ -101,6 +111,8 @@ export function toPublicSettings(row: SiteSetting | null): PublicSettings {
     gtmContainerId: row.gtmContainerId,
     searchConsoleVerification: row.searchConsoleVerification,
     whatsappMessageTemplate: row.whatsappMessageTemplate,
+    comingSoonEnabled: row.comingSoonEnabled,
+    comingSoonMessage: row.comingSoonMessage,
   };
 }
 
@@ -120,7 +132,9 @@ export const getFullSettings = cache(async (): Promise<SiteSetting | null> => {
 
 export {
   whatsappLink,
+  whatsappLinkForNumber,
   telegramLink,
+  telegramLinkForNumber,
   buildInquiryWhatsAppMessage,
   buildInquiryWhatsAppLink,
   type WhatsAppSettingsLike,

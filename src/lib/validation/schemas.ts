@@ -256,6 +256,8 @@ export const settingsFormSchema = z.object({
   phone: optionalText(30),
   mobile: optionalText(30),
   whatsapp: optionalText(30),
+  mobile2: optionalText(30),
+  whatsapp2: optionalText(30),
   landline: optionalText(30),
   email: z.preprocess(emptyToUndefined, z.string().email("ایمیل معتبر نیست.").optional()),
   officeAddress: optionalText(400),
@@ -281,6 +283,8 @@ export const settingsFormSchema = z.object({
   gtmContainerId: optionalText(40),
   searchConsoleVerification: optionalText(200),
   whatsappMessageTemplate: optionalText(300),
+  comingSoonEnabled: z.coerce.boolean().default(false),
+  comingSoonMessage: optionalText(1200),
 });
 
 export const userFormSchema = z.object({

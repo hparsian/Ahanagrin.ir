@@ -125,6 +125,8 @@ model SiteSetting {
   phone                    String?
   mobile                   String?
   whatsapp                 String?
+  mobile2                  String?
+  whatsapp2                String?
   landline                 String?
   email                    String?
   officeAddress            String?
@@ -150,6 +152,8 @@ model SiteSetting {
   gtmContainerId           String?
   searchConsoleVerification String?
   whatsappMessageTemplate  String?
+  comingSoonEnabled        Boolean  @default(false)
+  comingSoonMessage        String?
   updatedAt                DateTime @updatedAt
 }
 

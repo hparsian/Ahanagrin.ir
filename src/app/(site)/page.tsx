@@ -476,6 +476,16 @@ export default async function HomePage() {
                       {settings.whatsapp ?? settings.mobile}
                     </a>
                   ) : null}
+                  {(settings.mobile2 || settings.whatsapp2) &&
+                  (settings.mobile2 || settings.whatsapp2) !== settings.mobile ? (
+                    <a
+                      href={telHref(settings.mobile2 ?? settings.whatsapp2 ?? "")}
+                      dir="ltr"
+                      className="text-xs text-[#CFD2C8] tabular-nums transition-colors hover:text-[#9BBE72]"
+                    >
+                      {settings.whatsapp2 ?? settings.mobile2}
+                    </a>
+                  ) : null}
                 </div>
               ) : null}
               {settings.officeAddress ? (

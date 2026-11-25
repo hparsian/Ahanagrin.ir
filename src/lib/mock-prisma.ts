@@ -61,6 +61,8 @@ function createInitialStore(): MockStore {
     phone: "021-44069168",
     mobile: "09375958151",
     whatsapp: "00989375958151",
+    mobile2: null,
+    whatsapp2: null,
     landline: "021-44069168",
     email: "agrin.sazan@gmail.com",
     officeAddress: "تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱",
@@ -88,6 +90,8 @@ function createInitialStore(): MockStore {
     gtmContainerId: null,
     searchConsoleVerification: null,
     whatsappMessageTemplate: "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.",
+    comingSoonEnabled: false,
+    comingSoonMessage: null,
     updatedAt: now,
   };
 

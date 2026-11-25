@@ -50,6 +50,8 @@ export default async function AdminSettingsPage({
                 <Field label="تلفن فروش" name="phone" defaultValue={settings?.phone} dir="ltr" placeholder="021-00000000" />
                 <Field label="موبایل" name="mobile" defaultValue={settings?.mobile} dir="ltr" />
                 <Field label="واتس‌اپ" name="whatsapp" defaultValue={settings?.whatsapp} dir="ltr" hint="برای لینک wa.me" />
+                <Field label="موبایل دوم (اختیاری)" name="mobile2" defaultValue={settings?.mobile2} dir="ltr" />
+                <Field label="واتس‌اپ دوم (اختیاری)" name="whatsapp2" defaultValue={settings?.whatsapp2} dir="ltr" hint="شمارهٔ واتس‌اپ یا پیام‌رسان دوم" />
                 <Field label="تلفن ثابت دفتر" name="landline" defaultValue={settings?.landline} dir="ltr" />
                 <Field label="ساعات کاری" name="officeHours" defaultValue={settings?.officeHours} placeholder="شنبه تا پنجشنبه ۹ تا ۱۷" />
                 <Field
@@ -129,6 +131,24 @@ export default async function AdminSettingsPage({
                 <p className="text-[0.65rem] leading-5 text-steel-400">
                   اگر اعتبارنامه‌ها تنظیم نشده باشند، ارسال انجام نمی‌شود و خطا فقط در لاگ سرور ثبت می‌گردد.
                 </p>
+              </div>
+            </Card>
+
+            <Card title="وضعیت نمایش سایت (به‌زودی)">
+              <div className="space-y-3">
+                <Checkbox
+                  label="فعال‌سازی حالت در دست راه‌اندازی (Coming Soon)"
+                  name="comingSoonEnabled"
+                  defaultChecked={settings?.comingSoonEnabled ?? false}
+                  hint="با فعال‌سازی، صفحات عمومی سایت پیام راه‌اندازی را نمایش می‌دهند؛ پنل مدیریت همچنان در دسترس می‌ماند."
+                />
+                <Textarea
+                  label="پیام صفحهٔ «به‌زودی»"
+                  name="comingSoonMessage"
+                  defaultValue={settings?.comingSoonMessage}
+                  rows={3}
+                  hint="در صورت خالی بودن، متن پیش‌فرض معرفی و راه‌های تماس نمایش داده می‌شود."
+                />
               </div>
             </Card>
 

@@ -22,3 +22,7 @@ Thumbs.db
 .vscode/
 next-env.d.ts
 tsconfig.tsbuildinfo
+
+# Ignore all environment-specific files
+.env.*
+!.env.example
