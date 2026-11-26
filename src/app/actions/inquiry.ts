@@ -107,7 +107,10 @@ export async function submitInquiry(
   try {
     ipLimit = await consumeRateLimit(ipKey, 6, 3600);
   } catch (error) {
-    console.error("[inquiry] IP rate limit unavailable", error);
+    console.error(
+      "[inquiry] IP rate limit unavailable",
+      error instanceof Error ? error.name : typeof error,
+    );
     return {
       status: "error",
       message: "ثبت درخواست موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.",
@@ -123,7 +126,10 @@ export async function submitInquiry(
   try {
     phoneLimit = await consumeRateLimit(`inquiry-phone:${hashIp(data.phone)}`, 5, 86400);
   } catch (error) {
-    console.error("[inquiry] phone rate limit unavailable", error);
+    console.error(
+      "[inquiry] phone rate limit unavailable",
+      error instanceof Error ? error.name : typeof error,
+    );
     return {
       status: "error",
       message: "ثبت درخواست موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.",

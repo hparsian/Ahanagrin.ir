@@ -37,7 +37,9 @@ describe("inquiry rate limiting", () => {
   });
 
   it("rejects before inquiry creation when IP rate limiting fails", async () => {
-    mocks.consumeRateLimit.mockRejectedValue(new Error("database unavailable"));
+    mocks.consumeRateLimit.mockRejectedValue(
+      Object.assign(new Error("sensitive database detail"), { name: "RateLimitStorageError" }),
+    );
 
     const result = await submitInquiry({ status: "idle" }, validFormData());
 
@@ -45,12 +47,18 @@ describe("inquiry rate limiting", () => {
     expect(result.message).toContain("موقتاً");
     expect(mocks.createInquiry).not.toHaveBeenCalled();
     expect(mocks.consumeRateLimit).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith(
+      "[inquiry] IP rate limit unavailable",
+      "RateLimitStorageError",
+    );
   });
 
   it("rejects before inquiry creation when phone rate limiting fails", async () => {
     mocks.consumeRateLimit
       .mockResolvedValueOnce({ allowed: true, remaining: 5, retryAfterSeconds: 0 })
-      .mockRejectedValueOnce(new Error("database unavailable"));
+      .mockRejectedValueOnce(
+        Object.assign(new Error("sensitive database detail"), { name: "RateLimitStorageError" }),
+      );
 
     const result = await submitInquiry({ status: "idle" }, validFormData());
 
@@ -58,5 +66,9 @@ describe("inquiry rate limiting", () => {
     expect(result.message).toContain("موقتاً");
     expect(mocks.createInquiry).not.toHaveBeenCalled();
     expect(mocks.consumeRateLimit).toHaveBeenCalledTimes(2);
+    expect(console.error).toHaveBeenCalledWith(
+      "[inquiry] phone rate limit unavailable",
+      "RateLimitStorageError",
+    );
   });
 });

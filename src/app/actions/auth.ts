@@ -35,7 +35,10 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   try {
     limit = await consumeRateLimit(`login:${hashIp(ip)}`, 10, 900);
   } catch (error) {
-    console.error("[auth] login rate limit unavailable", error);
+    console.error(
+      "[auth] login rate limit unavailable",
+      error instanceof Error ? error.name : typeof error,
+    );
     return { error: "ورود موقتاً در دسترس نیست. لطفاً بعداً تلاش کنید." };
   }
   if (!limit.allowed) {

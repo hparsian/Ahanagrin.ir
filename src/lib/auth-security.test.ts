@@ -46,6 +46,7 @@ vi.mock("@/lib/audit", () => ({ logAudit: mocks.audit }));
 describe("login rate limiting", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     mocks.sameOrigin.mockResolvedValue(undefined);
     mocks.rateLimitDeleteMany.mockResolvedValue({ count: 0 });
     mocks.clientContext.mockResolvedValue(
@@ -54,7 +55,15 @@ describe("login rate limiting", () => {
     mocks.rateLimitUpsert.mockRejectedValue(new Error("database down"));
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("rejects login before user lookup when rate limiting fails", async () => {
+    const rateLimitError = Object.assign(new Error("sensitive database detail"), {
+      name: "RateLimitStorageError",
+    });
+    mocks.rateLimitUpsert.mockRejectedValue(rateLimitError);
     const formData = new FormData();
     formData.set("email", "admin@example.test");
     formData.set("password", "CorrectHorseBattery9");
@@ -64,6 +73,10 @@ describe("login rate limiting", () => {
     expect(result.error).toContain("موقتاً در دسترس نیست");
     expect(mocks.userFindUnique).not.toHaveBeenCalled();
     expect(mocks.sessionCreate).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith(
+      "[auth] login rate limit unavailable",
+      "RateLimitStorageError",
+    );
   });
 
   it("propagates rate-limit database errors to callers", async () => {

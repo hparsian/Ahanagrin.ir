@@ -35,8 +35,8 @@ const globalForMock = globalThis as unknown as { __ahanagrinMockStore?: MockStor
 
 function createInitialStore(): MockStore {
   const now = new Date();
-  const adminEmail = process.env.ADMIN_EMAIL || "admin@ahanagrin.local";
-  const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe1404!";
+  const adminEmail = process.env.ADMIN_EMAIL || `mock-${randomUUID()}@example.invalid`;
+  const adminPassword = process.env.ADMIN_PASSWORD || randomUUID();
   const adminName = process.env.ADMIN_NAME || "مدیر ارشد آهن آگرین";
 
   const adminUser: Row = {
