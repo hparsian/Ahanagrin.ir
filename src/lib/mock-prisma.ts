@@ -832,6 +832,13 @@ function makeDelegate(modelName: keyof MockStore) {
 }
 
 export function createMockPrisma(): PrismaClient {
+  const mockAllowed =
+    process.env.NODE_ENV === "test" ||
+    (process.env.NODE_ENV === "development" && process.env.AHANAGRIN_USE_MOCK_DB === "true");
+  if (!mockAllowed) {
+    throw new Error("Mock Prisma requires the test runtime or explicit development opt-in");
+  }
+
   const client: Record<string, any> = {
     user: makeDelegate("user"),
     session: makeDelegate("session"),

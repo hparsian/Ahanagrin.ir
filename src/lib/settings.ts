@@ -76,6 +76,21 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   comingSoonMessage: null,
 };
 
+const BUILD_SETTINGS: PublicSettings = {
+  ...FALLBACK_SETTINGS,
+  phone: null,
+  mobile: null,
+  whatsapp: null,
+  mobile2: null,
+  whatsapp2: null,
+  landline: null,
+  email: null,
+  officeAddress: null,
+  warehouseAddress: null,
+  salesCoverage: null,
+  deliveryNote: null,
+};
+
 /** فقط فیلدهای عمومی — مقادیری مانند ایمیل مدیر کلیدهای محرمانه هرگز به کلاینت نمی‌روند */
 export function toPublicSettings(row: SiteSetting | null): PublicSettings {
   if (!row) return FALLBACK_SETTINGS;
@@ -121,8 +136,11 @@ export const getSettings = cache(async (): Promise<PublicSettings> => {
     const row = await prisma.siteSetting.findUnique({ where: { id: "singleton" } });
     return toPublicSettings(row);
   } catch (error) {
-    console.error("[settings] خواندن تنظیمات ناموفق بود", error);
-    return FALLBACK_SETTINGS;
+    if (process.env.NEXT_PHASE === "phase-production-build" && !process.env.DATABASE_URL) {
+      console.warn("[settings] using non-contact build defaults; runtime database access remains required");
+      return BUILD_SETTINGS;
+    }
+    throw error;
   }
 });
 

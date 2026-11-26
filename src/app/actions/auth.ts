@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
-import { createSession, destroySession, getCurrentUser } from "@/lib/auth/session";
+import { createSession, destroySession, getCurrentUser, type SessionUser } from "@/lib/auth/session";
 import { loginSchema, fieldErrors } from "@/lib/validation/schemas";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { assertSameOrigin, hashIp } from "@/lib/security";
@@ -31,7 +31,13 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   }
 
   const { ip } = await getClientContext();
-  const limit = await consumeRateLimit(`login:${hashIp(ip)}`, 10, 900).catch(() => ({ allowed: true }));
+  let limit;
+  try {
+    limit = await consumeRateLimit(`login:${hashIp(ip)}`, 10, 900);
+  } catch (error) {
+    console.error("[auth] login rate limit unavailable", error);
+    return { error: "ورود موقتاً در دسترس نیست. لطفاً بعداً تلاش کنید." };
+  }
   if (!limit.allowed) {
     return { error: "تلاش‌های ناموفق بیش از حد مجاز. پانزده دقیقهٔ دیگر تلاش کنید." };
   }
@@ -74,7 +80,12 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 }
 
 export async function logoutAction(): Promise<void> {
-  const user = await getCurrentUser();
+  let user: SessionUser | null = null;
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    console.error("[auth] logout identity lookup failed", error);
+  }
   await destroySession();
   if (user) {
     await logAudit({

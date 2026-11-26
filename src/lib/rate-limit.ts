@@ -27,7 +27,9 @@ export async function consumeRateLimit(
   if (Math.random() < 0.05) {
     await prisma.rateLimit
       .deleteMany({ where: { windowStart: { lt: new Date(Date.now() - 24 * 3600 * 1000) } } })
-      .catch(() => undefined);
+      .catch((error) => {
+        console.warn("[rate-limit] expired bucket cleanup failed", error);
+      });
   }
 
   const retryAfterSeconds = Math.max(

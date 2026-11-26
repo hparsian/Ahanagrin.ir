@@ -103,16 +103,32 @@ export async function submitInquiry(
 
   const { ip } = await getClientContext();
   const ipKey = `inquiry-ip:${hashIp(ip)}`;
-  const ipLimit = await consumeRateLimit(ipKey, 6, 3600).catch(() => ({ allowed: true }));
+  let ipLimit;
+  try {
+    ipLimit = await consumeRateLimit(ipKey, 6, 3600);
+  } catch (error) {
+    console.error("[inquiry] IP rate limit unavailable", error);
+    return {
+      status: "error",
+      message: "ثبت درخواست موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.",
+    };
+  }
   if (!ipLimit.allowed) {
     return {
       status: "error",
       message: "تعداد درخواست‌ها از این شبکه بیش از حد مجاز است. لطفاً بعداً تلاش کنید یا تلفنی تماس بگیرید.",
     };
   }
-  const phoneLimit = await consumeRateLimit(`inquiry-phone:${hashIp(data.phone)}`, 5, 86400).catch(() => ({
-    allowed: true,
-  }));
+  let phoneLimit;
+  try {
+    phoneLimit = await consumeRateLimit(`inquiry-phone:${hashIp(data.phone)}`, 5, 86400);
+  } catch (error) {
+    console.error("[inquiry] phone rate limit unavailable", error);
+    return {
+      status: "error",
+      message: "ثبت درخواست موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید.",
+    };
+  }
   if (!phoneLimit.allowed) {
     return {
       status: "error",
