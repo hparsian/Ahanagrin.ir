@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
-import { getFullSettings } from "@/lib/settings";
+import { getFullSettings, normalizeSearchConsoleToken } from "@/lib/settings";
 import { AdminPageHeader, Card, Checkbox, Field, Textarea } from "@/components/admin/form";
 import { Flash, SubmitButton } from "@/components/admin/ui";
 import { saveSeoAction } from "@/app/actions/admin";
@@ -22,6 +22,7 @@ export default async function AdminSeoPage({
     prisma.article.count({ where: { status: "PUBLISHED", OR: [{ seoTitle: null }, { seoDescription: null }] } }),
     prisma.category.count({ where: { isActive: true, OR: [{ seoTitle: null }, { seoDescription: null }] } }),
   ]);
+  const normalizedToken = normalizeSearchConsoleToken(settings?.searchConsoleVerification);
 
   return (
     <>
@@ -63,12 +64,29 @@ export default async function AdminSeoPage({
 
           <Card title="Search Console">
             <Field
-              label="کد تأیید مالکیت (meta tag)"
+              label="کد تأیید مالکیت (HTML meta tag)"
               name="searchConsoleVerification"
-              defaultValue={settings?.searchConsoleVerification}
+              defaultValue={normalizedToken ?? settings?.searchConsoleVerification}
               dir="ltr"
-              hint="مقدار content در تگ google-site-verification را وارد کنید."
+              placeholder="qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c"
+              hint="مقدار content یا رشتهٔ google-site-verification=... یا کل تگ <meta> را وارد کنید؛ به‌طور خودکار به توکن استاندارد تبدیل می‌شود."
             />
+            {normalizedToken ? (
+              <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-2xs text-emerald-900">
+                <p className="font-semibold">متا تگ فعال در صفحات سایت:</p>
+                <code className="mt-1 block overflow-x-auto font-mono text-[0.7rem]" dir="ltr">
+                  {`<meta name="google-site-verification" content="${normalizedToken}" />`}
+                </code>
+              </div>
+            ) : null}
+            <p className="mt-2.5 text-[0.7rem] leading-6 text-steel-500">
+              توجه: این تگ برای روش <strong>HTML tag</strong> (ملک نوع <strong>URL prefix</strong>) در Search Console
+              استفاده می‌شود. برای روش <strong>Domain (DNS TXT)</strong> باید رکورد{" "}
+              <code className="font-mono" dir="ltr">
+                google-site-verification={normalizedToken ?? "TOKEN"}
+              </code>{" "}
+              را در پنل DNS دامنه ثبت کنید.
+            </p>
           </Card>
 
           <Card title="متن سلب مسئولیت قیمت">

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -27,16 +28,20 @@ const securityHeaders = [
   },
 ];
 
-const nextConfig: NextConfig = {
-  output: "standalone",
-  poweredByHeader: false,
-  compress: true,
-  reactStrictMode: true,
-  // دامنه‌های اضافی برای دسترسی به سرور توسعه (مثلاً پیش‌نمایش) — از متغیر محیطی خوانده می‌شود
-  allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS ?? "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+const envAllowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+export default function createNextConfig(phase: string): NextConfig {
+  return {
+    distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
+    output: "standalone",
+    poweredByHeader: false,
+    compress: true,
+    reactStrictMode: true,
+    // دامنه‌های اضافی برای دسترسی به سرور توسعه (مثلاً پیش‌نمایش) — از متغیر محیطی خوانده می‌شود
+    allowedDevOrigins: Array.from(new Set(["*.run.app", ...envAllowedDevOrigins])),
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 420, 640, 768, 1024, 1280, 1536, 1920],
@@ -55,6 +60,5 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-};
-
-export default nextConfig;
+  };
+}

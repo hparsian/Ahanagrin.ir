@@ -86,7 +86,9 @@ function createInitialStore(): MockStore {
     analyticsEnabled: false,
     gaMeasurementId: null,
     gtmContainerId: null,
-    searchConsoleVerification: null,
+    searchConsoleVerification:
+      process.env.GOOGLE_SITE_VERIFICATION?.replace(/^google-site-verification=/i, "").trim() ||
+      "qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c",
     whatsappMessageTemplate: "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.",
     updatedAt: now,
   };

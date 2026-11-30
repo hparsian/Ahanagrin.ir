@@ -29,6 +29,7 @@ import {
 } from "@/lib/validation/schemas";
 import { buildVariantDisplayTitle, evaluateProductPublishReadiness } from "@/lib/quality";
 import { ALLOWED_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from "@/lib/constants";
+import { normalizeSearchConsoleToken } from "@/lib/settings";
 
 function flash(path: string, key: "success" | "error", message: string): never {
   redirect(`${path}?${key}=${encodeURIComponent(message)}`);
@@ -1197,14 +1198,15 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
     emailNotificationsEnabled: bool(formData, "emailNotificationsEnabled"),
     notificationEmail: formData.get("notificationEmail"),
     smsNotificationsEnabled: bool(formData, "smsNotificationsEnabled"),
-    analyticsEnabled: bool(formData, "analyticsEnabled"),
-    gaMeasurementId: formData.get("gaMeasurementId"),
-    gtmContainerId: formData.get("gtmContainerId"),
-    searchConsoleVerification: formData.get("searchConsoleVerification"),
     whatsappMessageTemplate: formData.get("whatsappMessageTemplate"),
   });
   if (!parsed.success) flash("/admin/settings", "error", Object.values(fieldErrors(parsed.error))[0]);
-  const data = parsed.data;
+  const data = { ...parsed.data };
+  // فیلدهای سئو و تحلیل از صفحهٔ /admin/seo مدیریت می‌شوند؛ در ذخیرهٔ تنظیمات عمومی بازنویسی نشوند
+  if (!formData.has("analyticsEnabled")) delete (data as Record<string, unknown>).analyticsEnabled;
+  if (!formData.has("gaMeasurementId")) delete (data as Record<string, unknown>).gaMeasurementId;
+  if (!formData.has("gtmContainerId")) delete (data as Record<string, unknown>).gtmContainerId;
+  if (!formData.has("searchConsoleVerification")) delete (data as Record<string, unknown>).searchConsoleVerification;
   await prisma.siteSetting.upsert({
     where: { id: "singleton" },
     create: { id: "singleton", ...data },
@@ -1216,7 +1218,7 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
     action: "settings.update",
     entity: "SiteSetting",
     entityId: "singleton",
-    meta: { pricesEnabled: data.pricesEnabled, analyticsEnabled: data.analyticsEnabled },
+    meta: { pricesEnabled: data.pricesEnabled },
   });
   revalidatePath("/", "layout");
   flash("/admin/settings", "success", "تنظیمات ذخیره شد.");
@@ -1369,6 +1371,8 @@ export async function saveSeoAction(formData: FormData): Promise<void> {
     flash("/admin/seo", "error", "شناسهٔ Tag Manager باید با GTM- شروع شود.");
   }
 
+  const searchConsoleVerification = normalizeSearchConsoleToken(optional("searchConsoleVerification"));
+
   await prisma.siteSetting.upsert({
     where: { id: "singleton" },
     create: {
@@ -1376,14 +1380,14 @@ export async function saveSeoAction(formData: FormData): Promise<void> {
       analyticsEnabled: bool(formData, "analyticsEnabled"),
       gaMeasurementId,
       gtmContainerId,
-      searchConsoleVerification: optional("searchConsoleVerification"),
+      searchConsoleVerification,
       priceDisclaimer: optional("priceDisclaimer"),
     },
     update: {
       analyticsEnabled: bool(formData, "analyticsEnabled"),
       gaMeasurementId,
       gtmContainerId,
-      searchConsoleVerification: optional("searchConsoleVerification"),
+      searchConsoleVerification,
       priceDisclaimer: optional("priceDisclaimer"),
     },
   });

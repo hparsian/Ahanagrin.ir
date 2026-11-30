@@ -45,6 +45,9 @@ async function seedSettings() {
       priceStaleHours: 48,
       priceDisclaimer:
         "قیمت محصولات فولادی به تاریخ استعلام، مقدار سفارش، کارخانهٔ تولید و مقصد تحویل وابسته است. اعداد این سایت مبنای قطعی فروش نیستند و پس از استعلام تأیید می‌شوند.",
+      searchConsoleVerification:
+        process.env.GOOGLE_SITE_VERIFICATION?.replace(/^google-site-verification=/i, "").trim() ||
+        "qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c",
       whatsappMessageTemplate: "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.",
     },
     update: {

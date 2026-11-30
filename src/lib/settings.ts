@@ -35,6 +35,28 @@ export type PublicSettings = {
   whatsappMessageTemplate: string | null;
 };
 
+export function normalizeSearchConsoleToken(raw?: string | null): string | null {
+  if (!raw) return null;
+  let value = raw.trim();
+  if (!value) return null;
+
+  // اگر کاربر کل تگ <meta name="google-site-verification" content="..." /> را وارد کرده باشد
+  const contentMatch = value.match(/content\s*=\s*["']([^"']+)["']/i);
+  if (contentMatch?.[1]) {
+    value = contentMatch[1].trim();
+  }
+
+  // حذف پیشوند رکورد TXT یا name=value مثل google-site-verification=...
+  value = value.replace(/^google-site-verification\s*=\s*/i, "").trim();
+  value = value.replace(/^["']|["']$/g, "").trim();
+
+  return value || null;
+}
+
+const DEFAULT_SEARCH_CONSOLE_TOKEN =
+  normalizeSearchConsoleToken(process.env.GOOGLE_SITE_VERIFICATION) ??
+  "qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c";
+
 export const FALLBACK_SETTINGS: PublicSettings = {
   brandName: "آهن آگرین",
   brandLatin: "Ahan Agrin",
@@ -64,7 +86,7 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   analyticsEnabled: false,
   gaMeasurementId: null,
   gtmContainerId: null,
-  searchConsoleVerification: null,
+  searchConsoleVerification: DEFAULT_SEARCH_CONSOLE_TOKEN,
   whatsappMessageTemplate: null,
 };
 
@@ -99,7 +121,9 @@ export function toPublicSettings(row: SiteSetting | null): PublicSettings {
     analyticsEnabled: row.analyticsEnabled,
     gaMeasurementId: row.gaMeasurementId,
     gtmContainerId: row.gtmContainerId,
-    searchConsoleVerification: row.searchConsoleVerification,
+    searchConsoleVerification:
+      normalizeSearchConsoleToken(row.searchConsoleVerification) ??
+      normalizeSearchConsoleToken(process.env.GOOGLE_SITE_VERIFICATION),
     whatsappMessageTemplate: row.whatsappMessageTemplate,
   };
 }
