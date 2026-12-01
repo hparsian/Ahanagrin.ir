@@ -1,0 +1,6 @@
+Cmnd_Alias AHANAGRIN_DEPLOY_OPS = \
+    /usr/local/sbin/ahanagrin-deploy-ops prepare *, \
+    /usr/local/sbin/ahanagrin-deploy-ops activate *, \
+    /usr/local/sbin/ahanagrin-deploy-ops rollback *
+
+ahanagrin-deploy ALL=(root) NOPASSWD: AHANAGRIN_DEPLOY_OPS

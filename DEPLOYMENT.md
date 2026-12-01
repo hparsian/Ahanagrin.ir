@@ -73,9 +73,14 @@ DATABASE_URL="postgresql://ahanagrin:A-STRONG-DB-PASSWORD@127.0.0.1:5432/ahanagr
 ```bash
 sudo -u ahanagrin -H git clone <REPOSITORY_URL> /var/www/ahanagrin/app
 cd /var/www/ahanagrin/app
-sudo -u ahanagrin -H cp .env.example .env
-sudo -u ahanagrin -H nano .env
+sudo -u ahanagrin -H cp .env.example /var/www/ahanagrin/.env
+sudo -u ahanagrin -H nano /var/www/ahanagrin/.env
+sudo chown ahanagrin:ahanagrin /var/www/ahanagrin/.env
+sudo chmod 0600 /var/www/ahanagrin/.env
+sudo -u ahanagrin -H ln -s /var/www/ahanagrin/.env /var/www/ahanagrin/app/.env
 ```
+
+`app/.env` فقط symlink به فایل اصلی است تا Prisma/Next CLI هنگام build متغیرها را از پوشهٔ پروژه بخوانند؛ secret دوم ساخته نمی‌شود. در مهاجرت VPS موجود که `app/.env` غایب است، بعد از backup و پیش از build می‌توان همین symlink را ساخت. Unit سرویس همچنان فایل اصلی `/var/www/ahanagrin/.env` را می‌خواند.
 
 حداقل مقادیر لازم برای تولید:
 
@@ -112,7 +117,7 @@ sudo -u ahanagrin -H npm run build
 
 ```bash
 sudo -u ahanagrin -H npm run db:seed
-sudo -u ahanagrin -H sed -i '/^ADMIN_PASSWORD=/d' .env
+sudo -u ahanagrin -H sed -i '/^ADMIN_PASSWORD=/d' /var/www/ahanagrin/.env
 ```
 
 ### آماده‌سازی خروجی standalone
@@ -127,22 +132,130 @@ sudo -u ahanagrin -H cp -r public .next/standalone/public
 
 ---
 
-## ۶. سرویس systemd
+## ۶. سرویس systemd و مهاجرت یک‌باره
 
-فایل `deploy/ahanagrin.service` را کپی و فعال کنید:
+VPS آهن‌آگرین از این مسیرهای واقعی استفاده می‌کند:
+
+- Standalone فعلی: `/var/www/ahanagrin/app/.next/standalone`
+- فایل EnvironmentFile: `/var/www/ahanagrin/.env` (مالک `ahanagrin`، مجوز `600`)
+- Uploadها: `/var/lib/ahanagrin/uploads`
+- دیتابیس PostgreSQL: `ahanagrin`
+- سرویس: `ahanagrin.service`؛ کاربر اجرا: `ahanagrin`
+
+`.env` و uploads از release خارج می‌مانند. Adapter آن‌ها را جابه‌جا یا خودکار restore نمی‌کند. برای مهاجرت از layout فعلی، این مراحل را یک بار و در نشست مدیر سرور اجرا کنید. هیچ مرحله‌ای را اگر `current` از قبل وجود دارد تکرار نکنید.
+
+### نصب helper و مجوز محدود
+
+از ریشهٔ مخزن:
+
+روی workstation، کلید اختصاصی deploy بسازید و فقط فایل `.pub` را به مدیر VPS بدهید:
+
+```powershell
+ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\ahanagrin-deploy" -C "ahanagrin-deploy"
+```
+
+کلید خصوصی `ahanagrin-deploy` را در فرم انتشار انتخاب کنید؛ هرگز آن را به VPS یا فایل `authorized_keys` کپی نکنید.
 
 ```bash
-sudo cp deploy/ahanagrin.service /etc/systemd/system/ahanagrin.service
+set -euo pipefail
+if id ahanagrin-deploy >/dev/null 2>&1; then
+  echo "ahanagrin-deploy already exists; inspect it and stop before continuing." >&2
+  exit 1
+fi
+if getent group ahanagrin-deploy >/dev/null; then
+  echo "ahanagrin-deploy group already exists; inspect it and stop before continuing." >&2
+  exit 1
+fi
+sudo test ! -e /usr/local/sbin/ahanagrin-deploy-ops
+sudo test ! -e /etc/sudoers.d/ahanagrin-deploy
+sudo test ! -e /var/www/ahanagrin/incoming
+sudo test ! -e /var/www/ahanagrin/releases
+sudo groupadd --system ahanagrin-deploy
+sudo useradd --create-home --home-dir /var/lib/ahanagrin-deploy \
+  --shell /bin/bash --gid ahanagrin-deploy ahanagrin-deploy
+DEPLOY_ACCOUNT_PASSWORD=$(openssl rand -hex 32)
+printf 'ahanagrin-deploy:%s\n' "$DEPLOY_ACCOUNT_PASSWORD" | sudo chpasswd
+unset DEPLOY_ACCOUNT_PASSWORD
+sudo install -d -o ahanagrin-deploy -g ahanagrin-deploy -m 0700 /var/lib/ahanagrin-deploy/.ssh
+sudo test ! -e /var/lib/ahanagrin-deploy/.ssh/authorized_keys
+DEPLOY_PUBLIC_KEY='ssh-ed25519 REPLACE_WITH_THE_APPROVED_DEPLOYMENT_PUBLIC_KEY'
+printf 'restrict %s\n' "$DEPLOY_PUBLIC_KEY" | sudo tee /var/lib/ahanagrin-deploy/.ssh/authorized_keys >/dev/null
+sudo chown ahanagrin-deploy:ahanagrin-deploy /var/lib/ahanagrin-deploy/.ssh/authorized_keys
+sudo chmod 0600 /var/lib/ahanagrin-deploy/.ssh/authorized_keys
+sudo install -o root -g root -m 0755 deploy/ahanagrin-deploy-ops.cjs /usr/local/sbin/ahanagrin-deploy-ops
+sudo install -o root -g root -m 0440 deploy/ahanagrin-deploy.sudoers /etc/sudoers.d/ahanagrin-deploy
+sudo visudo -cf /etc/sudoers.d/ahanagrin-deploy
+sudo install -d -o root -g ahanagrin-deploy -m 2770 /var/www/ahanagrin/incoming
+sudo install -d -o root -g root -m 0755 /var/www/ahanagrin/releases
+if ! sudo test -e /var/backups/ahanagrin; then
+  sudo install -d -o root -g root -m 0700 /var/backups/ahanagrin
+fi
+sudo test -d /var/backups/ahanagrin
+sudo test ! -L /var/backups/ahanagrin
+sudo chown root:root /var/backups/ahanagrin
+sudo chmod 0700 /var/backups/ahanagrin
+```
+
+کلید را با کلید عمومیِ اختصاصی deployment جایگزین کنید؛ کلید خصوصی فقط روی workstation بماند. برای جلوگیری از account-locked و حفظ ورود کلید عمومی، یک گذرواژهٔ تصادفی 256-bit ایجاد، ثبت و بلافاصله از shell پاک می‌شود؛ آن را ذخیره یا ارسال نکنید. حساب جدید `ahanagrin-deploy` عضو گروه `sudo` نیست و مجوز SSH key آن با `restrict`، forwarding و PTY را می‌بندد. حساب فعلی `agrinadmin` را تغییر ندهید؛ این حساب مدیر VPS است و عضویت موجودش در گروه sudo با رمز عبور همچنان اختیار مدیریتی دارد. حساب deployment فقط می‌تواند در `incoming` فایل بگذارد و از طریق sudoers helper ثابت را اجرا کند؛ به `.env` و backup root-only دسترسی ندارد.
+
+فایل sudoers حساب deployment را فقط به helper ثابت با عملیات `prepare`, `activate` و `rollback` محدود می‌کند. عملیات دستی `backup` و `verify` فقط مدیر سرور یا cron روت اجرا می‌کنند. Helper تعداد و قالب شناسهٔ release را اعتبارسنجی می‌کند و مسیر دیتابیس، uploads، سرویس و Health Check در کد ثابت است. هیچ مجوز مستقیمی برای `systemctl`, `pg_dump`, `tar`, shell روت یا فایل backup اعطا نمی‌شود.
+
+پیش از تغییر unit، از DB و uploads backup بگیرید و اعتبار آن را بررسی کنید:
+
+```bash
+BACKUP_ID=migration-$(date -u +%Y%m%d%H%M%S)
+sudo /usr/local/sbin/ahanagrin-deploy-ops backup "$BACKUP_ID"
+sudo /usr/local/sbin/ahanagrin-deploy-ops verify "$BACKUP_ID"
+```
+
+Backup در `/var/backups/ahanagrin/$BACKUP_ID/` با مجوز root-only نگه‌داری می‌شود. PostgreSQL با `pg_dump -Fc` از دیتابیس `ahanagrin` dump می‌گیرد؛ uploads از `/var/lib/ahanagrin/uploads` آرشیو می‌شود. Helper `pg_restore --list`, `tar -tzf` و SHA-256 هر دو فایل را بررسی می‌کند. این بررسی سلامت آرشیو است، نه آزمون restore کامل. Backup روی همان دیسک در برابر خرابی VPS محافظت نمی‌کند؛ نسخهٔ رمزگذاری‌شده را جداگانه به مقصد خارج از سرور انتقال دهید.
+
+### ساخت release اولیه بدون حذف یا جابه‌جایی نسخهٔ زنده
+
+سایت را قبل از مهاجرت بررسی کنید و مطمئن شوید Health Check فعلی موفق است. سپس:
+
+```bash
+set -euo pipefail
+sudo test -d /var/www/ahanagrin/app/.next/standalone
+sudo test -f /var/www/ahanagrin/.env
+sudo test -d /var/lib/ahanagrin/uploads
+sudo test ! -e /var/www/ahanagrin/current
+sudo test ! -L /var/www/ahanagrin/current
+sudo chown root:root /var/www/ahanagrin
+sudo chmod 0755 /var/www/ahanagrin
+INITIAL_RELEASE_ID=initial-$(date -u +%Y%m%d%H%M%S)
+INITIAL_RELEASE=/var/www/ahanagrin/releases/$INITIAL_RELEASE_ID
+sudo test ! -e "$INITIAL_RELEASE"
+sudo install -d -o root -g root -m 0755 "$INITIAL_RELEASE"
+sudo cp -a /var/www/ahanagrin/app/.next/standalone/. "$INITIAL_RELEASE/"
+sudo chown -R root:ahanagrin "$INITIAL_RELEASE"
+sudo chmod -R u=rwX,g=rX,o= "$INITIAL_RELEASE"
+sudo ln -s "$INITIAL_RELEASE" /var/www/ahanagrin/current
+```
+
+ریشهٔ `/var/www/ahanagrin` و دایرکتوری‌های `releases` root-owned می‌مانند تا پروسهٔ وب با کاربر `ahanagrin` نتواند symlink نسخهٔ فعال را جابه‌جا کند؛ فقط helper روت آن را تغییر می‌دهد. نسخهٔ فعلی در `app/.next/standalone` دست‌نخورده باقی می‌ماند و قابل بازگشت است. پیش از نصب unit جدید، نسخهٔ فعلی unit را نگه دارید:
+
+```bash
+UNIT_BACKUP=/etc/systemd/system/ahanagrin.service.pre-release-migration
+sudo test ! -e "$UNIT_BACKUP"
+sudo cp -a /etc/systemd/system/ahanagrin.service "$UNIT_BACKUP"
+sudo install -o root -g root -m 0644 deploy/ahanagrin.service /etc/systemd/system/ahanagrin.service
 sudo systemctl daemon-reload
-sudo systemctl enable --now ahanagrin
-sudo systemctl status ahanagrin
+sudo systemctl restart ahanagrin.service
+curl --fail --show-error --max-time 10 http://127.0.0.1:3000/ >/dev/null
+sudo systemctl is-active --quiet ahanagrin.service
 ```
 
-بررسی سلامت داخلی:
+اگر restart یا Health Check شکست خورد، برگردید به unit قبلی و نسخهٔ قبلی را فعال کنید:
 
 ```bash
-curl -I http://127.0.0.1:3000/
+sudo cp -a "$UNIT_BACKUP" /etc/systemd/system/ahanagrin.service
+sudo systemctl daemon-reload
+sudo systemctl restart ahanagrin.service
+curl --fail --show-error --max-time 10 http://127.0.0.1:3000/ >/dev/null
 ```
+
+در این حالت symlink `current` و release اولیه را حذف نکنید؛ unit قبلی از مسیر قدیمی استفاده می‌کند و امکان بررسی و تکرار مهاجرت باقی می‌ماند.
 
 ---
 
@@ -170,77 +283,79 @@ sudo systemctl status certbot.timer   # تمدید خودکار
 
 ## ۸. پشتیبان‌گیری
 
-### پایگاه داده (روزانه با cron)
+### Backup هنگام انتشار و backup زمان‌بندی‌شده
 
 ```bash
-sudo mkdir -p /var/backups/ahanagrin
-sudo tee /usr/local/bin/ahanagrin-backup.sh >/dev/null <<'SH'
+sudo tee /usr/local/sbin/ahanagrin-daily-backup >/dev/null <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-STAMP=$(date +%F-%H%M)
-DEST=/var/backups/ahanagrin
-sudo -u postgres pg_dump -Fc ahanagrin > "$DEST/db-$STAMP.dump"
-tar -czf "$DEST/uploads-$STAMP.tar.gz" -C /var/lib/ahanagrin uploads
-# نگه‌داشتن ۱۴ نسخهٔ آخر
-ls -1t "$DEST"/db-*.dump | tail -n +15 | xargs -r rm -f
-ls -1t "$DEST"/uploads-*.tar.gz | tail -n +15 | xargs -r rm -f
+BACKUP_ID="daily-$(date -u +%Y%m%d%H%M%S)"
+/usr/local/sbin/ahanagrin-deploy-ops backup "$BACKUP_ID"
+/usr/local/sbin/ahanagrin-deploy-ops verify "$BACKUP_ID"
 SH
-sudo chmod +x /usr/local/bin/ahanagrin-backup.sh
-echo "15 2 * * * root /usr/local/bin/ahanagrin-backup.sh >> /var/log/ahanagrin-backup.log 2>&1" | sudo tee /etc/cron.d/ahanagrin-backup
+sudo chown root:root /usr/local/sbin/ahanagrin-daily-backup
+sudo chmod 0755 /usr/local/sbin/ahanagrin-daily-backup
+echo "15 2 * * * root /usr/local/sbin/ahanagrin-daily-backup >> /var/log/ahanagrin-backup.log 2>&1" | sudo tee /etc/cron.d/ahanagrin-backup
 ```
 
-نسخه‌ها را روی یک مقصد بیرونی (S3 یا سرور دیگر) هم کپی کنید؛ پشتیبان روی همان سرور در برابر
-خرابی دیسک محافظت نمی‌کند.
+`prepare` در انتشار همان backup را پیش از upload ایجاد و بررسی می‌کند. فایل‌ها شامل `database.dump`، `uploads.tar.gz` و `manifest.json` با SHA-256 هستند؛ مسیرهای منبع در helper ثابت‌اند و محتوای `.env` وارد backup یا گزارش نمی‌شود. Backupها در `/var/backups/ahanagrin/<ID>` با مالک root و مجوز `0700/0600` نگه‌داری می‌شوند. حذف خودکار نسخه‌های قدیمی فعال نیست. نسخهٔ رمزگذاری‌شده را به مقصد خارج از VPS منتقل و سیاست نگه‌داری را جداگانه تنظیم کنید؛ backup روی همان دیسک در برابر خرابی VPS محافظت نمی‌کند.
 
-### بازیابی
+### Restore داده (دستی و با توقف سرویس)
+
+Restore خودکار نیست. اگر بازگرداندن داده واقعاً لازم شد، ابتدا backup مقصد را بررسی و یک emergency backup از وضعیت فعلی بسازید. این عملیات DB را جایگزین می‌کند؛ در زمان restore درخواست‌های سایت متوقف خواهند بود:
 
 ```bash
-sudo systemctl stop ahanagrin
+set -euo pipefail
+BACKUP_ID=REPLACE_WITH_VERIFIED_ID
+[[ "$BACKUP_ID" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ ]]
+sudo /usr/local/sbin/ahanagrin-deploy-ops verify "$BACKUP_ID"
+sudo /usr/local/sbin/ahanagrin-deploy-ops backup "before-restore-$(date -u +%Y%m%d%H%M%S)"
+sudo systemctl stop ahanagrin.service
 sudo -u postgres dropdb --if-exists ahanagrin
 sudo -u postgres createdb -O ahanagrin ahanagrin
-sudo -u postgres pg_restore -d ahanagrin /var/backups/ahanagrin/db-YYYY-MM-DD-HHMM.dump
-sudo rm -rf /var/lib/ahanagrin/uploads && sudo mkdir -p /var/lib/ahanagrin/uploads
-sudo tar -xzf /var/backups/ahanagrin/uploads-YYYY-MM-DD-HHMM.tar.gz -C /var/lib/ahanagrin
+sudo -u postgres pg_restore --exit-on-error --no-owner --role=ahanagrin \
+  -d ahanagrin "/var/backups/ahanagrin/$BACKUP_ID/database.dump"
+RESTORE_TMP="/var/lib/ahanagrin/.restore-$BACKUP_ID"
+OLD_UPLOADS="/var/lib/ahanagrin/uploads.before-restore-$BACKUP_ID"
+sudo test ! -e "$RESTORE_TMP"
+sudo test ! -e "$OLD_UPLOADS"
+sudo install -d -o root -g root -m 0700 "$RESTORE_TMP"
+sudo tar -xzf "/var/backups/ahanagrin/$BACKUP_ID/uploads.tar.gz" -C "$RESTORE_TMP"
+sudo test -d "$RESTORE_TMP/uploads"
+sudo mv /var/lib/ahanagrin/uploads "$OLD_UPLOADS"
+sudo mv "$RESTORE_TMP/uploads" /var/lib/ahanagrin/uploads
 sudo chown -R ahanagrin:ahanagrin /var/lib/ahanagrin/uploads
-sudo systemctl start ahanagrin
+sudo systemctl start ahanagrin.service
+curl --fail --show-error --max-time 10 http://127.0.0.1:3000/ >/dev/null
 ```
+
+پوشهٔ `uploads.before-restore-*` را تا پایان بررسی دستی نگه دارید؛ هیچ دستور cleanup خودکاری اجرا نمی‌شود.
 
 ---
 
-## ۹. به‌روزرسانی و rollback
+## ۹. انتشار و rollback
 
-### انتشار نسخهٔ جدید
+### انتشار با WebControl Center
 
-```bash
-cd /var/www/ahanagrin/app
-sudo -u ahanagrin -H git fetch --all && sudo -u ahanagrin -H git checkout <TAG_OR_COMMIT>
-sudo -u ahanagrin -H npm ci
-sudo -u ahanagrin -H npx prisma migrate deploy
-sudo -u ahanagrin -H npm run build
-sudo -u ahanagrin -H cp -r .next/static .next/standalone/.next/static
-sudo -u ahanagrin -H cp -r public .next/standalone/public
-sudo systemctl restart ahanagrin
-```
+- در UI از پورت SSH تأییدشدهٔ سرور، `ahanagrin-deploy` و host key ثبت‌شده با قالب `[host]:port` استفاده کنید.
+- برای VPS بررسی‌شده، میزبان `87.107.155.102` و پورت `9011` است؛ پروفایل adapter برای host, port, user, deploy root, service و Health Check دیگر، انتشار AhanAgrin را رد می‌کند.
+- Artifact را از `.next/standalone` انتخاب کنید؛ پس از build باید شامل `server.js`، `.next` و `node_modules` runtime باشد. فایل‌های `.env` و uploads نباید داخل Artifact باشند.
+- تنظیمات AhanAgrin دقیقاً: ریشه `/var/www/ahanagrin`، سرویس `ahanagrin` و Health Check برابر `http://127.0.0.1:3000/`. این ترکیب به helper محدود AhanAgrin می‌رود؛ کاربر، ریشه و Health Check اشتباه رد می‌شوند.
+- Adapter قبل از upload `prepare` را اجرا می‌کند: backup PostgreSQL دیتابیس `ahanagrin` و `/var/lib/ahanagrin/uploads`، بررسی checksum/archive و ثبت current قبلی. سپس Artifact در `incoming` بارگذاری می‌شود.
+- Helper root-owned فقط payload را به `releases/<ID>` منتقل می‌کند، `current` را اتمیک عوض می‌کند، سرویس را restart و Health Check را اجرا می‌کند. Adapter migration دیتابیس یا اجرای npm انجام نمی‌دهد؛ migration باید جداگانه و با روش سازگار انجام شود.
 
-قبل از هر انتشار، یک پشتیبان دستی بگیرید:
+### Rollback کد
 
-```bash
-sudo /usr/local/bin/ahanagrin-backup.sh
-```
+در شکست فعال‌سازی یا Health Check، Deployment Manager از helper می‌خواهد `current` را به release قبلی برگرداند، سرویس را restart کند و سلامت release قبلی را نیز بررسی کند. اگر restart یا Health Check در rollback هم شکست بخورد، وضعیت failure و خطای rollback جداگانه گزارش می‌شود؛ backupها و releaseها باقی می‌مانند.
 
-### rollback
+rollback خودکار **فقط کد** را برمی‌گرداند و دیتابیس/uploads را دست‌نخورده نگه می‌دارد؛ adapter داده‌ای را تغییر نمی‌دهد. برای بازگرداندن کد به‌صورت دستی، از شناسهٔ انتشار ناموفق استفاده کنید:
 
 ```bash
-cd /var/www/ahanagrin/app
-sudo -u ahanagrin -H git checkout <PREVIOUS_TAG>
-sudo -u ahanagrin -H npm ci && sudo -u ahanagrin -H npm run build
-sudo -u ahanagrin -H cp -r .next/static .next/standalone/.next/static
-sudo -u ahanagrin -H cp -r public .next/standalone/public
-sudo systemctl restart ahanagrin
+FAILED_RELEASE_ID=REPLACE_WITH_RELEASE_ID
+sudo /usr/local/sbin/ahanagrin-deploy-ops rollback "$FAILED_RELEASE_ID"
 ```
 
-اگر نسخهٔ جدید migration ناسازگار داشته باشد، پایگاه داده را از پشتیبان قبل از انتشار بازیابی
-کنید. **migrationهای این پروژه فقط افزایشی طراحی شده‌اند؛ برای تغییرات مخرب ابتدا پشتیبان بگیرید.**
+اگر تغییر schema لازم باشد، migrationهای سازگارِ افزایشی را جداگانه اعمال کنید؛ restore داده فقط با توقف سرویس و اجرای صریح مراحل بخش ۸ انجام شود، چون ممکن است نوشته‌های پس از backup را حذف کند.
 
 ---
 

@@ -37,6 +37,7 @@ export default function createNextConfig(phase: string): NextConfig {
   return {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
     output: "standalone",
+    outputFileTracingRoot: process.cwd(),
     poweredByHeader: false,
     compress: true,
     reactStrictMode: true,

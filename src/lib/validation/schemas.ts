@@ -7,7 +7,7 @@ export const optionalText = (max: number) =>
   z.preprocess(emptyToUndefined, z.string().trim().max(max).optional());
 
 export const phoneSchema = z
-  .string({ required_error: "شمارهٔ تماس الزامی است." })
+  .string({ error: "شمارهٔ تماس الزامی است." })
   .transform((v) => normalizePhone(v))
   .refine((v) => v.length >= 8 && v.length <= 15 && /^\d+$/.test(v), {
     message: "شمارهٔ تماس معتبر نیست. نمونه: ۰۹۱۲۱۲۳۴۵۶۷",
@@ -24,7 +24,7 @@ export const inquirySchema = z
   .object({
     type: inquiryTypeSchema.default("QUOTE"),
     name: z
-      .string({ required_error: "نام و نام خانوادگی الزامی است." })
+      .string({ error: "نام و نام خانوادگی الزامی است." })
       .trim()
       .min(2, "نام باید حداقل ۲ کاراکتر باشد.")
       .max(80, "نام بیش از حد بلند است."),
