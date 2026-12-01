@@ -19,9 +19,9 @@ async function listFiles(root, current = root, files = {}) {
   return files;
 }
 
-function makeCommandSimulator(databaseDump) {
+function makeCommandSimulator(databaseDump, initialHealthFailures = 10) {
   const commands = [];
-  let healthFailures = 10;
+  let healthFailures = initialHealthFailures;
 
   const runCommand = async (command, args, options = {}) => {
     commands.push([command, [...args]]);
@@ -67,6 +67,15 @@ test("validates release IDs before using them in privileged paths", () => {
   assert.equal(validateReleaseId("20261201123456-abcdef12"), "20261201123456-abcdef12");
   assert.throws(() => validateReleaseId("../current"), /release ID/);
   assert.throws(() => validateReleaseId("id;rm -rf /"), /release ID/);
+});
+
+test("retries the health check until the service is ready", async () => {
+  const { commands, runCommand } = makeCommandSimulator(Buffer.from("unused"), 2);
+  const ops = createOperations({ runCommand, sleep: async () => {} });
+
+  await ops.checkHealth();
+
+  assert.equal(commands.filter(([command]) => command === "curl").length, 3);
 });
 
 test("creates verifiable database/uploads backups and restores the previous code after failed health checks", async () => {

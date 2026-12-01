@@ -27,10 +27,27 @@ fail() {
 
 restore_unit() {
   if [[ "$UNIT_CHANGED" == 1 ]]; then
-    cp -a "$UNIT_BACKUP" "$UNIT"
-    systemctl daemon-reload
-    systemctl restart ahanagrin.service || true
+    if ! cp -a "$UNIT_BACKUP" "$UNIT"; then
+      printf 'Could not restore the previous systemd unit.\n' >&2
+      return 1
+    fi
+    if ! systemctl daemon-reload; then
+      printf 'Could not reload systemd after restoring the previous unit.\n' >&2
+      return 1
+    fi
+    if ! systemctl restart ahanagrin.service; then
+      printf 'Could not restart the service with the previous unit.\n' >&2
+      return 1
+    fi
     UNIT_CHANGED=0
+    if ! systemctl is-active --quiet ahanagrin.service; then
+      printf 'The service is not active after restoring the previous unit.\n' >&2
+      return 1
+    fi
+    if ! node "$HELPER_SOURCE" check-health "$initial_id"; then
+      printf 'Health Check failed after restoring the previous unit.\n' >&2
+      return 1
+    fi
   fi
 }
 
@@ -48,8 +65,16 @@ ensure_directory() {
 
 on_error() {
   local status=$?
-  restore_unit
-  printf 'Migration failed (exit %s). Existing standalone app was preserved.\n' "$status" >&2
+  trap - ERR
+  if [[ "$UNIT_CHANGED" == 1 ]]; then
+    if restore_unit; then
+      printf 'Migration failed (exit %s); previous unit restored and health-checked.\n' "$status" >&2
+    else
+      printf 'Migration failed (exit %s); automatic rollback FAILED. Inspect systemd and Health Check immediately.\n' "$status" >&2
+    fi
+  else
+    printf 'Migration failed (exit %s). Existing standalone app was preserved.\n' "$status" >&2
+  fi
   exit "$status"
 }
 trap on_error ERR
@@ -177,7 +202,7 @@ UNIT_CHANGED=1
 systemctl daemon-reload
 systemctl restart ahanagrin.service
 systemctl is-active --quiet ahanagrin.service
-curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ >/dev/null
+node "$HELPER_SOURCE" check-health "$initial_id"
 UNIT_CHANGED=0
 trap - ERR
 

@@ -367,7 +367,7 @@ function createOperations(options = {}) {
     await restartAndCheck();
   }
 
-  return { backup, verify, prepare, activate, rollback };
+  return { backup, verify, prepare, activate, rollback, checkHealth };
 }
 
 async function main(args) {
@@ -378,10 +378,11 @@ async function main(args) {
   const [action, releaseId] = args;
   validateReleaseId(releaseId);
   const operations = createOperations();
-  if (!["backup", "verify", "prepare", "activate", "rollback"].includes(action)) {
+  if (!["backup", "verify", "prepare", "activate", "rollback", "check-health"].includes(action)) {
     throw new Error("Unsupported operation.");
   }
-  await operations[action](releaseId);
+  const operation = action === "check-health" ? operations.checkHealth : operations[action];
+  await operation(releaseId);
   process.stdout.write(`OK ${action} ${releaseId}\n`);
 }
 
