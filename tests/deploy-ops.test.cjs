@@ -26,6 +26,7 @@ function makeCommandSimulator(databaseDump) {
   const runCommand = async (command, args, options = {}) => {
     commands.push([command, [...args]]);
     if (command === "runuser") {
+      assert.equal(options.cwd, "/");
       await fs.writeFile(options.stdoutFile, databaseDump, { flag: "wx" });
       return;
     }
@@ -122,7 +123,7 @@ test("creates verifiable database/uploads backups and restores the previous code
     const uploadSnapshot = JSON.parse(zlib.gunzipSync(await fs.readFile(path.join(backupPath, "uploads.tar.gz"))).toString("utf8"));
     assert.equal(uploadSnapshot["invoice.pdf"], "before-deploy");
     assert.ok(commands.some(([command, args]) => command === "runuser" &&
-      args.includes("pg_dump") && args.includes("ahanagrin")));
+      args.includes("pg_dump") && args.includes("ahanagrin_db")));
     assert.ok(commands.some(([command, args]) => command === "tar" &&
       args.includes(path.dirname(uploadsPath)) && args.includes(path.basename(uploadsPath))));
     assert.ok(commands.some(([command, args]) => command === "chown" &&

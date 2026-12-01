@@ -2,8 +2,9 @@
 # پشتیبان‌گیری و اعتبارسنجی غیرمخرب PostgreSQL و فایل‌های آپلودی آهن آگرین
 # مسیر پیشنهادی نصب: /usr/local/bin/ahanagrin-backup.sh (chmod 750، مالک root)
 set -Eeuo pipefail
+cd /
 
-DB_NAME="${DB_NAME:-ahanagrin}"
+DB_NAME="${DB_NAME:-ahanagrin_db}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/ahanagrin}"
 UPLOADS_PARENT="${UPLOADS_PARENT:-/var/lib/ahanagrin}"
 UPLOADS_DIR_NAME="${UPLOADS_DIR_NAME:-uploads}"

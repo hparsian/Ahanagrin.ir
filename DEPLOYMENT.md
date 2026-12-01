@@ -139,7 +139,7 @@ VPS آهن‌آگرین از این مسیرهای واقعی استفاده م�
 - Standalone فعلی: `/var/www/ahanagrin/app/.next/standalone`
 - فایل EnvironmentFile: `/var/www/ahanagrin/.env` (مالک `ahanagrin`، مجوز `600`)
 - Uploadها: `/var/lib/ahanagrin/uploads`
-- دیتابیس PostgreSQL: `ahanagrin`
+- دیتابیس PostgreSQL: `ahanagrin_db` (از `DATABASE_URL` فایل `.env` سرور تأیید شده است)
 - سرویس: `ahanagrin.service`؛ کاربر اجرا: `ahanagrin`
 
 `.env` و uploads از release خارج می‌مانند. Adapter آن‌ها را جابه‌جا یا خودکار restore نمی‌کند. برای مهاجرت از layout فعلی، این مراحل را یک بار و در نشست مدیر سرور اجرا کنید. هیچ مرحله‌ای را اگر `current` از قبل وجود دارد تکرار نکنید.
@@ -211,7 +211,7 @@ sudo /usr/local/sbin/ahanagrin-vps-migrate-once \
   <full-40-character-commit-sha>
 ```
 
-اسکریپت پیش از تغییر، active health check، مسیرهای واقعی و commit source را اعتبارسنجی می‌کند؛ Backupهای موجود را نگه می‌دارد و جابه‌جا یا حذف نمی‌کند. فقط مجوز دایرکتوری Backup را به `root:root 0700` محدود می‌کند تا سرویس نتواند Backupها را تغییر دهد؛ وجود symlink در این مسیر باعث توقف می‌شود. سپس Backup جدید دیتابیس و uploads می‌گیرد و صحت آرشیو و checksumها را می‌سنجد. در شکست restart یا Health Check، unit قبلی را بازمی‌گرداند. این مسیر migration دیتابیس یا restore داده اجرا نمی‌کند. اگر این اسکریپت را اجرا می‌کنید، مراحل دستی زیر را نیز اجرا نکنید.
+اسکریپت پیش از تغییر، active health check، مسیرهای واقعی و commit source را اعتبارسنجی می‌کند؛ در صورت قطع‌شدن پس از نصب حساب/مجوزها، فقط وضعیت جزئیِ مورد انتظار را می‌پذیرد و پیش از ادامه مالکیت، گروه‌ها، مجوزها و کلید محدود SSH را می‌سنجد. Backupهای موجود را نگه می‌دارد و جابه‌جا یا حذف نمی‌کند. فقط مجوز دایرکتوری Backup را به `root:root 0700` محدود می‌کند تا سرویس نتواند Backupها را تغییر دهد؛ وجود symlink در این مسیر باعث توقف می‌شود. سپس Backup جدید دیتابیس و uploads می‌گیرد و صحت آرشیو و checksumها را می‌سنجد. در شکست restart یا Health Check، unit قبلی را بازمی‌گرداند. این مسیر migration دیتابیس یا restore داده اجرا نمی‌کند. اگر این اسکریپت را اجرا می‌کنید، مراحل دستی زیر را نیز اجرا نکنید.
 
 پیش از تغییر unit، از DB و uploads backup بگیرید و اعتبار آن را بررسی کنید:
 
@@ -221,7 +221,7 @@ sudo /usr/local/sbin/ahanagrin-deploy-ops backup "$BACKUP_ID"
 sudo /usr/local/sbin/ahanagrin-deploy-ops verify "$BACKUP_ID"
 ```
 
-Backup در `/var/backups/ahanagrin/$BACKUP_ID/` با مجوز root-only نگه‌داری می‌شود. PostgreSQL با `pg_dump -Fc` از دیتابیس `ahanagrin` dump می‌گیرد؛ uploads از `/var/lib/ahanagrin/uploads` آرشیو می‌شود. Helper `pg_restore --list`, `tar -tzf` و SHA-256 هر دو فایل را بررسی می‌کند. این بررسی سلامت آرشیو است، نه آزمون restore کامل. Backup روی همان دیسک در برابر خرابی VPS محافظت نمی‌کند؛ نسخهٔ رمزگذاری‌شده را جداگانه به مقصد خارج از سرور انتقال دهید.
+Backup در `/var/backups/ahanagrin/$BACKUP_ID/` با مجوز root-only نگه‌داری می‌شود. PostgreSQL با `pg_dump -Fc` از دیتابیس `ahanagrin_db` dump می‌گیرد؛ uploads از `/var/lib/ahanagrin/uploads` آرشیو می‌شود. Helper `pg_restore --list`, `tar -tzf` و SHA-256 هر دو فایل را بررسی می‌کند. این بررسی سلامت آرشیو است، نه آزمون restore کامل. Backup روی همان دیسک در برابر خرابی VPS محافظت نمی‌کند؛ نسخهٔ رمزگذاری‌شده را جداگانه به مقصد خارج از سرور انتقال دهید.
 
 ### ساخت release اولیه بدون حذف یا جابه‌جایی نسخهٔ زنده
 
@@ -356,7 +356,7 @@ curl --fail --show-error --max-time 10 http://127.0.0.1:3000/ >/dev/null
 - برای VPS بررسی‌شده، میزبان `87.107.155.102` و پورت `9011` است؛ پروفایل adapter برای host, port, user, deploy root, service و Health Check دیگر، انتشار AhanAgrin را رد می‌کند.
 - Artifact را از `.next/standalone` انتخاب کنید؛ پس از build باید شامل `server.js`، `.next` و `node_modules` runtime باشد. فایل‌های `.env` و uploads نباید داخل Artifact باشند.
 - تنظیمات AhanAgrin دقیقاً: ریشه `/var/www/ahanagrin`، سرویس `ahanagrin` و Health Check برابر `http://127.0.0.1:3000/`. این ترکیب به helper محدود AhanAgrin می‌رود؛ کاربر، ریشه و Health Check اشتباه رد می‌شوند.
-- Adapter قبل از upload `prepare` را اجرا می‌کند: backup PostgreSQL دیتابیس `ahanagrin` و `/var/lib/ahanagrin/uploads`، بررسی checksum/archive و ثبت current قبلی. سپس Artifact در `incoming` بارگذاری می‌شود.
+- Adapter قبل از upload `prepare` را اجرا می‌کند: backup PostgreSQL دیتابیس `ahanagrin_db` و `/var/lib/ahanagrin/uploads`، بررسی checksum/archive و ثبت current قبلی. سپس Artifact در `incoming` بارگذاری می‌شود.
 - Helper root-owned فقط payload را به `releases/<ID>` منتقل می‌کند، فقط `.next/cache` را برای نوشتن cache runtime در اختیار کاربر سرویس می‌گذارد، `current` را اتمیک عوض می‌کند، سرویس را restart و Health Check را اجرا می‌کند. Adapter migration دیتابیس یا اجرای npm انجام نمی‌دهد؛ migration باید جداگانه و با روش سازگار انجام شود.
 
 ### Rollback کد

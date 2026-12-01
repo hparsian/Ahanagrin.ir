@@ -34,6 +34,18 @@ restore_unit() {
   fi
 }
 
+ensure_directory() {
+  local path=$1 owner=$2 group=$3 mode=$4
+  if [[ -e "$path" || -L "$path" ]]; then
+    [[ -d "$path" && ! -L "$path" ]] || fail "Expected a real directory: $path"
+    [[ "$(stat -c '%U:%G' "$path")" == "$owner:$group" ]] ||
+      fail "Unexpected ownership on $path."
+    [[ "$(stat -c '%a' "$path")" == "$mode" ]] || chmod "$mode" "$path"
+  else
+    install -d -o "$owner" -g "$group" -m "$mode" "$path"
+  fi
+}
+
 on_error() {
   local status=$?
   restore_unit
@@ -56,27 +68,23 @@ ssh-keygen -lf "$PUBLIC_KEY" >/dev/null || fail "Deployment public key is invali
 [[ "$(systemctl is-active ahanagrin.service)" == active ]] || fail "The existing service is not active."
 curl --fail --silent --show-error --max-time 10 http://127.0.0.1:3000/ >/dev/null || fail "The existing health check failed."
 
-for path in \
-  /usr/local/sbin/ahanagrin-deploy-ops \
-  /etc/sudoers.d/ahanagrin-deploy \
-  /var/lib/ahanagrin-deploy \
-  /var/lib/ahanagrin-deploy/.ssh/authorized_keys \
-  "$DEPLOY_ROOT/current" \
-  "$DEPLOY_ROOT/releases" \
-  "$DEPLOY_ROOT/shared" \
-  "$DEPLOY_ROOT/incoming" \
-  "$UNIT_BACKUP"; do
+for path in "$DEPLOY_ROOT/current" "$UNIT_BACKUP"; do
   [[ ! -e "$path" && ! -L "$path" ]] || fail "Refusing to overwrite existing path: $path"
 done
-if id ahanagrin-deploy >/dev/null 2>&1 || getent group ahanagrin-deploy >/dev/null 2>&1; then
-  fail "The deployment user or group already exists; inspect the partial setup before retrying."
-fi
 
 if [[ -L "$BACKUP_ROOT" || ! -d "$BACKUP_ROOT" ]]; then
   fail "Backup root must be an existing real directory."
 fi
 if find "$BACKUP_ROOT" -type l -print -quit | grep -q .; then
   fail "Backup root contains a symlink; inspect it before changing ownership."
+fi
+if [[ -d "$DEPLOY_ROOT/releases" ]] &&
+  [[ -n "$(find "$DEPLOY_ROOT/releases" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+  fail "The releases directory is not empty; inspect the partial setup before retrying."
+fi
+if [[ -d "$DEPLOY_ROOT/incoming" ]] &&
+  [[ -n "$(find "$DEPLOY_ROOT/incoming" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+  fail "The incoming directory is not empty; inspect the partial setup before retrying."
 fi
 
 if find "$APP_ROOT/.next/standalone" \( -type l -o -name '.env' -o -name '.env.*' -o -name uploads \) -print -quit | grep -q .; then
@@ -85,17 +93,48 @@ fi
 
 visudo -c >/dev/null
 
-groupadd --system ahanagrin-deploy
-useradd --create-home --home-dir /var/lib/ahanagrin-deploy \
-  --shell /bin/bash --gid ahanagrin-deploy ahanagrin-deploy
-deploy_password="$(openssl rand -hex 32)"
-printf 'ahanagrin-deploy:%s\n' "$deploy_password" | chpasswd
-unset deploy_password
+if id ahanagrin-deploy >/dev/null 2>&1; then
+  IFS=: read -r _ _ deploy_uid deploy_gid _ deploy_home deploy_shell < <(getent passwd ahanagrin-deploy)
+  [[ "$deploy_home" == /var/lib/ahanagrin-deploy && "$deploy_shell" == /bin/bash ]] ||
+    fail "Existing deployment account has an unexpected home or shell."
+  [[ "$(getent group ahanagrin-deploy | cut -d: -f3)" == "$deploy_gid" ]] ||
+    fail "Existing deployment account does not use its dedicated primary group."
+  [[ "$(id -nG ahanagrin-deploy)" == ahanagrin-deploy ]] ||
+    fail "Existing deployment account belongs to unexpected supplementary groups."
+else
+  getent group ahanagrin-deploy >/dev/null 2>&1 &&
+    fail "Deployment group exists without its expected account."
+  groupadd --system ahanagrin-deploy
+  useradd --create-home --home-dir /var/lib/ahanagrin-deploy \
+    --shell /bin/bash --gid ahanagrin-deploy ahanagrin-deploy
+  deploy_password="$(openssl rand -hex 32)"
+  printf 'ahanagrin-deploy:%s\n' "$deploy_password" | chpasswd
+  unset deploy_password
+fi
 
-install -d -o ahanagrin-deploy -g ahanagrin-deploy -m 0700 /var/lib/ahanagrin-deploy/.ssh
-printf 'restrict %s\n' "$(cat "$PUBLIC_KEY")" > /var/lib/ahanagrin-deploy/.ssh/authorized_keys
-chown ahanagrin-deploy:ahanagrin-deploy /var/lib/ahanagrin-deploy/.ssh/authorized_keys
-chmod 0600 /var/lib/ahanagrin-deploy/.ssh/authorized_keys
+ensure_directory /var/lib/ahanagrin-deploy ahanagrin-deploy ahanagrin-deploy 750
+ensure_directory /var/lib/ahanagrin-deploy/.ssh ahanagrin-deploy ahanagrin-deploy 700
+expected_authorized_key="restrict $(cat "$PUBLIC_KEY")"
+authorized_keys=/var/lib/ahanagrin-deploy/.ssh/authorized_keys
+if [[ -e "$authorized_keys" || -L "$authorized_keys" ]]; then
+  [[ -f "$authorized_keys" && ! -L "$authorized_keys" ]] ||
+    fail "Deployment authorized_keys is not a regular file."
+  [[ "$(stat -c '%U:%G:%a' "$authorized_keys")" == ahanagrin-deploy:ahanagrin-deploy:600 ]] ||
+    fail "Deployment authorized_keys has unexpected ownership or permissions."
+  grep -Fxq "$expected_authorized_key" "$authorized_keys" ||
+    fail "Deployment authorized_keys does not contain the expected restricted key."
+else
+  printf '%s\n' "$expected_authorized_key" > "$authorized_keys"
+  chown ahanagrin-deploy:ahanagrin-deploy "$authorized_keys"
+  chmod 0600 "$authorized_keys"
+fi
+
+for path in /usr/local/sbin/ahanagrin-deploy-ops /etc/sudoers.d/ahanagrin-deploy; do
+  if [[ -e "$path" || -L "$path" ]]; then
+    [[ -f "$path" && ! -L "$path" ]] || fail "Refusing to replace non-regular path: $path"
+    [[ "$(stat -c '%U:%G' "$path")" == root:root ]] || fail "Unexpected owner for $path"
+  fi
+done
 
 install -o root -g root -m 0755 "$HELPER_SOURCE" /usr/local/sbin/ahanagrin-deploy-ops
 install -o root -g root -m 0440 "$SUDOERS_SOURCE" /etc/sudoers.d/ahanagrin-deploy
@@ -103,12 +142,13 @@ visudo -cf /etc/sudoers.d/ahanagrin-deploy
 
 chown root:root "$DEPLOY_ROOT"
 chmod 0755 "$DEPLOY_ROOT"
-install -d -o root -g root -m 0755 "$DEPLOY_ROOT/releases" "$DEPLOY_ROOT/shared"
-install -d -o root -g ahanagrin-deploy -m 2770 "$DEPLOY_ROOT/incoming"
+ensure_directory "$DEPLOY_ROOT/releases" root root 755
+ensure_directory "$DEPLOY_ROOT/shared" root root 755
+ensure_directory "$DEPLOY_ROOT/incoming" root ahanagrin-deploy 2770
 chown root:root "$BACKUP_ROOT"
 chmod 0700 "$BACKUP_ROOT"
 
-backup_id="migration-$(date -u +%Y%m%d%H%M%S)"
+backup_id="migration-$(date -u +%Y%m%d%H%M%S)-$RANDOM"
 /usr/local/sbin/ahanagrin-deploy-ops backup "$backup_id"
 /usr/local/sbin/ahanagrin-deploy-ops verify "$backup_id"
 printf 'Verified migration backup: %s\n' "$backup_id"

@@ -12,7 +12,7 @@ const productionPaths = {
   deployRoot: "/var/www/ahanagrin",
   backupRoot: "/var/backups/ahanagrin",
   uploadsPath: "/var/lib/ahanagrin/uploads",
-  databaseName: "ahanagrin",
+  databaseName: "ahanagrin_db",
   serviceName: "ahanagrin.service",
   healthUrl: "http://127.0.0.1:3000/",
   deployUser: "ahanagrin-deploy",
@@ -40,7 +40,10 @@ function isWithin(parent, candidate) {
 
 async function runCommand(command, args, options = {}) {
   const captureOutput = Boolean(options.stdoutFile);
-  const child = spawn(command, args, { stdio: ["ignore", captureOutput ? "pipe" : "ignore", "pipe"] });
+  const child = spawn(command, args, {
+    cwd: options.cwd,
+    stdio: ["ignore", captureOutput ? "pipe" : "ignore", "pipe"]
+  });
   const completion = new Promise((resolve, reject) => {
     let stderr = "";
     child.stderr.setEncoding("utf8");
@@ -169,7 +172,8 @@ function createOperations(options = {}) {
       const databaseDump = path.join(temporaryPath, "database.dump");
       const uploadsArchive = path.join(temporaryPath, "uploads.tar.gz");
       await run("runuser", ["-u", "postgres", "--", "pg_dump", "--format=custom", paths.databaseName], {
-        stdoutFile: databaseDump
+        stdoutFile: databaseDump,
+        cwd: "/"
       });
       await run("pg_restore", ["--list", databaseDump]);
       await run("tar", [
