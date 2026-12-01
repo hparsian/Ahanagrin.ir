@@ -200,6 +200,19 @@ sudo chmod 0700 /var/backups/ahanagrin
 
 فایل sudoers حساب deployment را فقط به helper ثابت با عملیات `prepare`, `activate` و `rollback` محدود می‌کند. عملیات دستی `backup` و `verify` فقط مدیر سرور یا cron روت اجرا می‌کنند. Helper تعداد و قالب شناسهٔ release را اعتبارسنجی می‌کند و مسیر دیتابیس، uploads، سرویس و Health Check در کد ثابت است. هیچ مجوز مستقیمی برای `systemctl`, `pg_dump`, `tar`, shell روت یا فایل backup اعطا نمی‌شود.
 
+برای مهاجرت یک‌باره می‌توان به‌جای اجرای دستی مراحل ساخت حساب، Backup، release اولیه و تعویض unit از اسکریپت repository استفاده کرد. اسکریپت و کلید عمومی را در home مدیر VPS قرار دهید؛ source build باید clone تمیز همان commit باشد:
+
+```bash
+sudo install -o root -g root -m 0750 \
+  /home/agrinadmin/ahanagrin-vps-migrate-once.sh \
+  /usr/local/sbin/ahanagrin-vps-migrate-once
+sudo /usr/local/sbin/ahanagrin-vps-migrate-once \
+  /home/agrinadmin/ahanagrin-build-<short-sha> \
+  <full-40-character-commit-sha>
+```
+
+اسکریپت پیش از تغییر، active health check، مسیرهای واقعی، خالی‌بودن Backup root و قالب/commit source را اعتبارسنجی می‌کند؛ Backup دیتابیس و uploads را می‌گیرد و صحت آرشیو و checksumها را می‌سنجد. در شکست restart یا Health Check، unit قبلی را بازمی‌گرداند. این مسیر migration دیتابیس یا restore داده اجرا نمی‌کند. اگر این اسکریپت را اجرا می‌کنید، مراحل دستی زیر را نیز اجرا نکنید.
+
 پیش از تغییر unit، از DB و uploads backup بگیرید و اعتبار آن را بررسی کنید:
 
 ```bash

@@ -11,11 +11,10 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "./seed-data/catalog";
 import { demoLandings, demoArticles } from "./seed-data/content";
+import { resolveSeedAdminCredentials } from "../src/lib/seed-config";
 
+const { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } = resolveSeedAdminCredentials();
 const prisma = new PrismaClient();
-
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@ahanagrin.local";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "ChangeMe1404!";
 const ADMIN_NAME = process.env.ADMIN_NAME || "مدیر ارشد آهن آگرین";
 
 const OFFICE_ADDRESS =
@@ -500,11 +499,6 @@ async function main() {
   console.log("\n—— پایان ——");
   console.log("ورود پنل مدیریت:");
   console.log(`  ایمیل: ${ADMIN_EMAIL}`);
-  console.log(
-    process.env.ADMIN_PASSWORD
-      ? "  گذرواژه: مقدار متغیر محیطی ADMIN_PASSWORD"
-      : "  گذرواژه: ChangeMe1404!  ⚠️ این گذرواژهٔ پیش‌فرض نمونه است؛ فوراً تغییر دهید.",
-  );
   console.log("\n⚠️ همهٔ محتوا «نمونه» است. شمارهٔ تماس، دستهٔ قیمت و موجودی را از پنل تنظیم کنید.\n");
 }
 

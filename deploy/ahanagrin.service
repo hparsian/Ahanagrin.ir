@@ -18,7 +18,7 @@ Environment=PORT=3000
 Environment=HOSTNAME=127.0.0.1
 # متغیرهای محرمانه از فایل env خوانده می‌شوند (مالک: ahanagrin، دسترسی 600)
 EnvironmentFile=/var/www/ahanagrin/.env
-ExecStart=/usr/bin/env node server.js
+ExecStart=/usr/local/bin/node server.js
 Restart=always
 RestartSec=5
 TimeoutStopSec=20

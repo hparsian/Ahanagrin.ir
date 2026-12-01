@@ -11,6 +11,8 @@ export type PublicSettings = {
   phone: string | null;
   mobile: string | null;
   whatsapp: string | null;
+  mobile2: string | null;
+  whatsapp2: string | null;
   landline: string | null;
   email: string | null;
   officeAddress: string | null;
@@ -33,6 +35,8 @@ export type PublicSettings = {
   gtmContainerId: string | null;
   searchConsoleVerification: string | null;
   whatsappMessageTemplate: string | null;
+  comingSoonEnabled: boolean;
+  comingSoonMessage: string | null;
 };
 
 export function normalizeSearchConsoleToken(raw?: string | null): string | null {
@@ -65,6 +69,8 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   phone: "021-44069168",
   mobile: "09375958151",
   whatsapp: "00989375958151",
+  mobile2: null,
+  whatsapp2: null,
   landline: "021-44069168",
   email: CONTACT_EMAIL,
   officeAddress:
@@ -88,6 +94,23 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   gtmContainerId: null,
   searchConsoleVerification: DEFAULT_SEARCH_CONSOLE_TOKEN,
   whatsappMessageTemplate: null,
+  comingSoonEnabled: false,
+  comingSoonMessage: null,
+};
+
+const BUILD_SETTINGS: PublicSettings = {
+  ...FALLBACK_SETTINGS,
+  phone: null,
+  mobile: null,
+  whatsapp: null,
+  mobile2: null,
+  whatsapp2: null,
+  landline: null,
+  email: null,
+  officeAddress: null,
+  warehouseAddress: null,
+  salesCoverage: null,
+  deliveryNote: null,
 };
 
 /** فقط فیلدهای عمومی — مقادیری مانند ایمیل مدیر کلیدهای محرمانه هرگز به کلاینت نمی‌روند */
@@ -101,6 +124,8 @@ export function toPublicSettings(row: SiteSetting | null): PublicSettings {
     phone: row.phone,
     mobile: row.mobile,
     whatsapp: row.whatsapp,
+    mobile2: row.mobile2,
+    whatsapp2: row.whatsapp2,
     landline: row.landline,
     email: row.email || FALLBACK_SETTINGS.email,
     officeAddress: row.officeAddress,
@@ -125,6 +150,8 @@ export function toPublicSettings(row: SiteSetting | null): PublicSettings {
       normalizeSearchConsoleToken(row.searchConsoleVerification) ??
       normalizeSearchConsoleToken(process.env.GOOGLE_SITE_VERIFICATION),
     whatsappMessageTemplate: row.whatsappMessageTemplate,
+    comingSoonEnabled: row.comingSoonEnabled,
+    comingSoonMessage: row.comingSoonMessage,
   };
 }
 
@@ -133,8 +160,11 @@ export const getSettings = cache(async (): Promise<PublicSettings> => {
     const row = await prisma.siteSetting.findUnique({ where: { id: "singleton" } });
     return toPublicSettings(row);
   } catch (error) {
-    console.error("[settings] خواندن تنظیمات ناموفق بود", error);
-    return FALLBACK_SETTINGS;
+    if (process.env.NEXT_PHASE === "phase-production-build" && !process.env.DATABASE_URL) {
+      console.warn("[settings] using non-contact build defaults; runtime database access remains required");
+      return BUILD_SETTINGS;
+    }
+    throw error;
   }
 });
 
@@ -144,7 +174,9 @@ export const getFullSettings = cache(async (): Promise<SiteSetting | null> => {
 
 export {
   whatsappLink,
+  whatsappLinkForNumber,
   telegramLink,
+  telegramLinkForNumber,
   buildInquiryWhatsAppMessage,
   buildInquiryWhatsAppLink,
   type WhatsAppSettingsLike,

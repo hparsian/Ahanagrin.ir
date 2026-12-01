@@ -35,8 +35,8 @@ const globalForMock = globalThis as unknown as { __ahanagrinMockStore?: MockStor
 
 function createInitialStore(): MockStore {
   const now = new Date();
-  const adminEmail = process.env.ADMIN_EMAIL || "admin@ahanagrin.local";
-  const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe1404!";
+  const adminEmail = process.env.ADMIN_EMAIL || `mock-${randomUUID()}@example.invalid`;
+  const adminPassword = process.env.ADMIN_PASSWORD || randomUUID();
   const adminName = process.env.ADMIN_NAME || "مدیر ارشد آهن آگرین";
 
   const adminUser: Row = {
@@ -61,6 +61,8 @@ function createInitialStore(): MockStore {
     phone: "021-44069168",
     mobile: "09375958151",
     whatsapp: "00989375958151",
+    mobile2: null,
+    whatsapp2: null,
     landline: "021-44069168",
     email: "agrin.sazan@gmail.com",
     officeAddress: "تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱",
@@ -90,6 +92,8 @@ function createInitialStore(): MockStore {
       process.env.GOOGLE_SITE_VERIFICATION?.replace(/^google-site-verification=/i, "").trim() ||
       "qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c",
     whatsappMessageTemplate: "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.",
+    comingSoonEnabled: false,
+    comingSoonMessage: null,
     updatedAt: now,
   };
 
@@ -830,6 +834,13 @@ function makeDelegate(modelName: keyof MockStore) {
 }
 
 export function createMockPrisma(): PrismaClient {
+  const mockAllowed =
+    process.env.NODE_ENV === "test" ||
+    (process.env.NODE_ENV === "development" && process.env.AHANAGRIN_USE_MOCK_DB === "true");
+  if (!mockAllowed) {
+    throw new Error("Mock Prisma requires the test runtime or explicit development opt-in");
+  }
+
   const client: Record<string, any> = {
     user: makeDelegate("user"),
     session: makeDelegate("session"),

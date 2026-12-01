@@ -1,135 +1,106 @@
 import { PrismaClient } from "@prisma/client";
 import { createMockPrisma } from "@/lib/mock-prisma";
 
-const globalForPrisma = globalThis as unknown as {
-  realPrisma?: PrismaClient | null;
-  mockPrisma?: PrismaClient;
-  useMockPrisma?: boolean;
+type GlobalForPrisma = typeof globalThis & {
+  __ahanagrinPrisma?: PrismaClient;
+  __ahanagrinMockPrisma?: PrismaClient;
 };
 
-function getMockPrisma(): PrismaClient {
-  if (!globalForPrisma.mockPrisma) {
-    globalForPrisma.mockPrisma = createMockPrisma();
-  }
-  return globalForPrisma.mockPrisma;
-}
+const globalForPrisma = globalThis as GlobalForPrisma;
 
-function getRealPrisma(): PrismaClient | null {
-  if (globalForPrisma.realPrisma !== undefined) {
-    return globalForPrisma.realPrisma;
-  }
-  if (!process.env.DATABASE_URL) {
-    globalForPrisma.realPrisma = null;
-    globalForPrisma.useMockPrisma = true;
-    return null;
-  }
-  try {
-    const client = new PrismaClient({
-      log: process.env.NODE_ENV === "development" ? ["error"] : ["error"],
-    });
-    if (process.env.NODE_ENV !== "production") {
-      globalForPrisma.realPrisma = client;
-    }
-    return client;
-  } catch {
-    globalForPrisma.realPrisma = null;
-    globalForPrisma.useMockPrisma = true;
-    return null;
+export class DatabaseUnavailableError extends Error {
+  constructor(message = "Database is unavailable", options?: ErrorOptions) {
+    super(message, options);
+    this.name = "DatabaseUnavailableError";
   }
 }
 
-function isDbConnectionError(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
-  const e = err as { name?: string; message?: string; code?: string };
-  const msg = String(e.message ?? "");
+function isMockAllowed(): boolean {
   return (
-    e.name === "PrismaClientInitializationError" ||
-    msg.includes("Can't reach database server") ||
-    msg.includes("Environment variable not found") ||
-    msg.includes("ECONNREFUSED") ||
-    msg.includes("Connection refused") ||
-    e.code === "P1001"
+    process.env.NODE_ENV === "test" ||
+    (process.env.NODE_ENV === "development" && process.env.AHANAGRIN_USE_MOCK_DB === "true")
   );
 }
 
-function switchToMock(err: unknown): PrismaClient {
-  if (!globalForPrisma.useMockPrisma) {
-    globalForPrisma.useMockPrisma = true;
-    console.warn(
-      "[AI Studio] Database unreachable — using seeded in-memory Prisma store",
-      err instanceof Error ? err.message.split("\n")[0] : "",
-    );
+function getPrismaClient(): PrismaClient {
+  if (isMockAllowed()) {
+    globalForPrisma.__ahanagrinMockPrisma ??= createMockPrisma();
+    return globalForPrisma.__ahanagrinMockPrisma;
   }
-  return getMockPrisma();
+
+  if (!process.env.DATABASE_URL) {
+    throw new DatabaseUnavailableError("DATABASE_URL is required outside the explicit mock environments");
+  }
+
+  if (!globalForPrisma.__ahanagrinPrisma) {
+    try {
+      globalForPrisma.__ahanagrinPrisma = new PrismaClient({ log: ["error"] });
+    } catch (error) {
+      throw new DatabaseUnavailableError("Failed to initialize the database client", { cause: error });
+    }
+  }
+
+  return globalForPrisma.__ahanagrinPrisma;
 }
 
-function createResilientPrisma(): PrismaClient {
-  const real = getRealPrisma();
-  if (!real) {
-    globalForPrisma.useMockPrisma = true;
+function isDbConnectionError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { name?: string; message?: string; code?: string };
+  const message = String(candidate.message ?? "");
+  return (
+    candidate.name === "PrismaClientInitializationError" ||
+    /^P10(00|01|02|03|08|17)$/.test(candidate.code ?? "") ||
+    message.includes("ECONNREFUSED") ||
+    message.includes("Connection refused") ||
+    message.includes("Can't reach database server")
+  );
+}
+
+async function invokeDatabase(
+  model: string,
+  method: string | undefined,
+  args: unknown[],
+): Promise<unknown> {
+  const client = getPrismaClient() as unknown as Record<string, unknown>;
+  const target = client[model];
+  const operation =
+    method === undefined
+      ? target
+      : target && typeof target === "object"
+        ? (target as Record<string, unknown>)[method]
+        : undefined;
+
+  if (typeof operation !== "function") {
+    throw new Error(`Unknown Prisma operation: ${model}${method ? `.${method}` : ""}`);
   }
 
-  return new Proxy({} as PrismaClient, {
-    get(_target, prop: string | symbol) {
-      if (typeof prop === "symbol") return undefined;
+  try {
+    return await operation.apply(method === undefined ? client : target, args);
+  } catch (error) {
+    if (isDbConnectionError(error)) {
+      throw new DatabaseUnavailableError("Database connection failed", { cause: error });
+    }
+    throw error;
+  }
+}
 
-      if (prop === "$transaction") {
-        return async (arg: any) => {
-          if (globalForPrisma.useMockPrisma || !real) {
-            return getMockPrisma().$transaction(arg);
-          }
-          try {
-            return await real.$transaction(arg);
-          } catch (err) {
-            if (isDbConnectionError(err)) {
-              return switchToMock(err).$transaction(arg);
-            }
-            throw err;
-          }
-        };
-      }
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, model: string | symbol) {
+    if (typeof model === "symbol") return undefined;
+    if (model.startsWith("$")) {
+      return (...args: unknown[]) => invokeDatabase(model, undefined, args);
+    }
 
-      if (prop === "$queryRaw" || prop === "$executeRaw" || prop === "$connect" || prop === "$disconnect") {
-        return async (...args: any[]) => {
-          if (globalForPrisma.useMockPrisma || !real) {
-            return (getMockPrisma() as any)[prop](...args);
-          }
-          try {
-            return await (real as any)[prop](...args);
-          } catch (err) {
-            if (isDbConnectionError(err)) {
-              return (switchToMock(err) as any)[prop](...args);
-            }
-            throw err;
-          }
-        };
-      }
-
-      return new Proxy(
-        {},
-        {
-          get(_mTarget, method: string | symbol) {
-            if (typeof method === "symbol") return undefined;
-            return async (...args: any[]) => {
-              if (globalForPrisma.useMockPrisma || !real) {
-                return (getMockPrisma() as any)[prop][method](...args);
-              }
-              try {
-                return await (real as any)[prop][method](...args);
-              } catch (err) {
-                if (isDbConnectionError(err)) {
-                  return (switchToMock(err) as any)[prop][method](...args);
-                }
-                throw err;
-              }
-            };
-          },
+    return new Proxy(
+      {},
+      {
+        get(_delegate, method: string | symbol) {
+          if (typeof method === "symbol") return undefined;
+          return (...args: unknown[]) => invokeDatabase(model, method, args);
         },
-      );
-    },
-  });
-}
-
-export const prisma: PrismaClient = createResilientPrisma();
+      },
+    );
+  },
+});
 
 export type Db = PrismaClient;

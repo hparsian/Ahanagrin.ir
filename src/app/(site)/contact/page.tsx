@@ -3,7 +3,13 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
-import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
+import {
+  getSettings,
+  telegramLink,
+  telegramLinkForNumber,
+  whatsappLink,
+  whatsappLinkForNumber,
+} from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata, contactPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL, INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/constants";
 import { telHref } from "@/lib/format";
@@ -26,6 +32,10 @@ export default async function ContactPage() {
   const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile;
   const messengerPhone = settings.mobile ?? settings.whatsapp;
+  const secondaryMobile = settings.mobile2 || settings.whatsapp2;
+  const secondaryDisplay = settings.whatsapp2 || settings.mobile2;
+  const secondaryWa = whatsappLinkForNumber(secondaryDisplay, settings.whatsappMessageTemplate);
+  const secondaryTg = telegramLinkForNumber(secondaryDisplay);
   const categoryOptions = categories.map((category) => ({ id: category.id, name: category.name }));
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
@@ -83,6 +93,30 @@ export default async function ContactPage() {
                   <BaleIcon className="h-4 w-4 text-[#00BFA5]" />
                 </span>
               </a>
+            ) : null}
+
+            {secondaryMobile && secondaryMobile !== phone && secondaryMobile !== settings.mobile ? (
+              <div className="surface flex flex-wrap items-center justify-between gap-3 p-5">
+                <div>
+                  <p className="text-2xs text-steel-400">تلفن همراه فروش (خط دوم)</p>
+                  <a
+                    href={telHref(secondaryMobile)}
+                    className="mt-1 inline-block font-semibold text-ink-950 tabular-nums hover:text-ember-700"
+                    dir="ltr"
+                  >
+                    {secondaryDisplay}
+                  </a>
+                </div>
+                <SocialLinks
+                  whatsappHref={secondaryWa}
+                  telegramHref={secondaryTg}
+                  balePhone={secondaryMobile}
+                  baleDisplay={secondaryDisplay}
+                  instagramHref={null}
+                  tone="light"
+                  size="md"
+                />
+              </div>
             ) : null}
 
             {wa || tg || messengerPhone ? (

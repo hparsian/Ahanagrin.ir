@@ -1,5 +1,6 @@
 import { cache } from "react";
 import crypto from "node:crypto";
+import { isIP } from "node:net";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Role, User } from "@prisma/client";
@@ -17,9 +18,9 @@ function sha256(value: string): string {
 
 export async function getClientContext(): Promise<{ ip: string; userAgent: string }> {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  const ip = (forwarded ? forwarded.split(",")[0] : h.get("x-real-ip")) ?? "unknown";
-  return { ip: ip.trim(), userAgent: (h.get("user-agent") ?? "").slice(0, 255) };
+  const realIp = h.get("x-real-ip")?.trim() ?? "";
+  const ip = isIP(realIp) ? realIp : "unknown";
+  return { ip, userAgent: (h.get("user-agent") ?? "").slice(0, 255) };
 }
 
 export async function createSession(userId: string): Promise<void> {
@@ -31,7 +32,9 @@ export async function createSession(userId: string): Promise<void> {
     data: { tokenHash: sha256(token), userId, expiresAt, ip, userAgent },
   });
   // پاک‌سازی نشست‌های منقضی (سبک و بدون وابستگی به Cron)
-  await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => undefined);
+  await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch((error) => {
+    console.warn("[auth] expired session cleanup failed", error);
+  });
 
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
@@ -46,10 +49,20 @@ export async function createSession(userId: string): Promise<void> {
 export async function destroySession(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
-  if (token) {
-    await prisma.session.deleteMany({ where: { tokenHash: sha256(token) } }).catch(() => undefined);
+  try {
+    if (token) {
+      await prisma.session.deleteMany({ where: { tokenHash: sha256(token) } });
+    }
+  } finally {
+    store.set(SESSION_COOKIE, "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      expires: new Date(0),
+      maxAge: 0,
+    });
   }
-  store.set(SESSION_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
 }
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
@@ -57,13 +70,16 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const session = await prisma.session
-    .findUnique({ where: { tokenHash: sha256(token) }, include: { user: true } })
-    .catch(() => null);
+  const session = await prisma.session.findUnique({
+    where: { tokenHash: sha256(token) },
+    include: { user: true },
+  });
 
   if (!session) return null;
   if (session.expiresAt.getTime() < Date.now() || !session.user.isActive) {
-    await prisma.session.delete({ where: { id: session.id } }).catch(() => undefined);
+    await prisma.session.delete({ where: { id: session.id } }).catch((error) => {
+      console.warn("[auth] invalid session cleanup failed", error);
+    });
     return null;
   }
 

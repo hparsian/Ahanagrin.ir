@@ -119,6 +119,20 @@ export async function Footer() {
                 </a>
               </li>
             ) : null}
+            {(settings.mobile2 || settings.whatsapp2) &&
+            (settings.mobile2 || settings.whatsapp2) !== phone &&
+            (settings.mobile2 || settings.whatsapp2) !== settings.mobile ? (
+              <li>
+                <span className="block text-[0.68rem] text-[#858B87]/70">همراه / واتس‌اپ دوم</span>
+                <a
+                  href={telHref(settings.mobile2 ?? settings.whatsapp2 ?? "")}
+                  dir="ltr"
+                  className="inline-block text-[#F0F0E9] tabular-nums hover:text-[#9BBE72]"
+                >
+                  {settings.whatsapp2 ?? settings.mobile2}
+                </a>
+              </li>
+            ) : null}
             {settings.email ? (
               <li>
                 <span className="block text-[0.68rem] text-[#858B87]/70">ایمیل</span>
