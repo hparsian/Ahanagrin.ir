@@ -235,6 +235,8 @@ sudo ln -s "$INITIAL_RELEASE" /var/www/ahanagrin/current
 
 ریشهٔ `/var/www/ahanagrin` و دایرکتوری‌های `releases` root-owned می‌مانند تا پروسهٔ وب با کاربر `ahanagrin` نتواند symlink نسخهٔ فعال را جابه‌جا کند؛ فقط helper روت آن را تغییر می‌دهد. نسخهٔ فعلی در `app/.next/standalone` دست‌نخورده باقی می‌ماند و قابل بازگشت است. پیش از نصب unit جدید، نسخهٔ فعلی unit را نگه دارید:
 
+در releaseهای جدید، فقط `.next/cache` برای کاربر سرویس `ahanagrin` نوشتنی می‌شود تا cache تصاویر Next.js کار کند؛ باقی فایل‌های release برای سرویس فقط‌خواندنی هستند.
+
 ```bash
 UNIT_BACKUP=/etc/systemd/system/ahanagrin.service.pre-release-migration
 sudo test ! -e "$UNIT_BACKUP"
@@ -342,7 +344,7 @@ curl --fail --show-error --max-time 10 http://127.0.0.1:3000/ >/dev/null
 - Artifact را از `.next/standalone` انتخاب کنید؛ پس از build باید شامل `server.js`، `.next` و `node_modules` runtime باشد. فایل‌های `.env` و uploads نباید داخل Artifact باشند.
 - تنظیمات AhanAgrin دقیقاً: ریشه `/var/www/ahanagrin`، سرویس `ahanagrin` و Health Check برابر `http://127.0.0.1:3000/`. این ترکیب به helper محدود AhanAgrin می‌رود؛ کاربر، ریشه و Health Check اشتباه رد می‌شوند.
 - Adapter قبل از upload `prepare` را اجرا می‌کند: backup PostgreSQL دیتابیس `ahanagrin` و `/var/lib/ahanagrin/uploads`، بررسی checksum/archive و ثبت current قبلی. سپس Artifact در `incoming` بارگذاری می‌شود.
-- Helper root-owned فقط payload را به `releases/<ID>` منتقل می‌کند، `current` را اتمیک عوض می‌کند، سرویس را restart و Health Check را اجرا می‌کند. Adapter migration دیتابیس یا اجرای npm انجام نمی‌دهد؛ migration باید جداگانه و با روش سازگار انجام شود.
+- Helper root-owned فقط payload را به `releases/<ID>` منتقل می‌کند، فقط `.next/cache` را برای نوشتن cache runtime در اختیار کاربر سرویس می‌گذارد، `current` را اتمیک عوض می‌کند، سرویس را restart و Health Check را اجرا می‌کند. Adapter migration دیتابیس یا اجرای npm انجام نمی‌دهد؛ migration باید جداگانه و با روش سازگار انجام شود.
 
 ### Rollback کد
 

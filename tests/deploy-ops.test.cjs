@@ -129,6 +129,11 @@ test("creates verifiable database/uploads backups and restores the previous code
       args.includes("root:ahanagrin")));
     assert.ok(commands.some(([command, args]) => command === "chmod" &&
       args.includes("u=rwX,g=rX,o=")));
+    assert.ok(commands.some(([command, args]) => command === "chown" &&
+      args.includes("ahanagrin:ahanagrin") &&
+      args.includes(path.join(releasesRoot, releaseId, ".next", "cache"))));
+    assert.ok(commands.some(([command, args]) => command === "chmod" &&
+      args.includes("u=rwX,g=rwX,o=")));
     assert.equal(commands.filter(([command]) => command === "systemctl").length, 2);
     assert.ok(await fs.stat(path.join(releasesRoot, releaseId)));
   } finally {

@@ -340,6 +340,10 @@ function createOperations(options = {}) {
     await fs.rename(incomingPath, releasePath);
     await run("chown", ["-R", `root:${paths.appGroup}`, releasePath]);
     await run("chmod", ["-R", "u=rwX,g=rX,o=", releasePath]);
+    const nextCachePath = path.join(releasePath, ".next", "cache");
+    await fs.mkdir(nextCachePath, { recursive: true, mode: 0o750 });
+    await run("chown", ["-R", `${paths.appUser}:${paths.appGroup}`, nextCachePath]);
+    await run("chmod", ["-R", "u=rwX,g=rwX,o=", nextCachePath]);
     await setCurrentTarget(releasePath, releaseId);
     await restartAndCheck();
   }
