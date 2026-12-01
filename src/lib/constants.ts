@@ -11,6 +11,7 @@ export const SITE_NAME = "آهن آگرین";
 export const SITE_LOCALE = "fa_IR";
 export const TIMEZONE = "Asia/Tehran";
 export const CONTACT_EMAIL = "agrin.sazan@gmail.com";
+export const SECONDARY_MOBILE = "09126541978";
 export const INSTAGRAM_URL = "https://www.instagram.com/agrin.sazan/";
 export const INSTAGRAM_HANDLE = "@agrin.sazan";
 

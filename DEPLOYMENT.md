@@ -256,3 +256,23 @@ sudo systemctl restart ahanagrin
 - [ ] cron پشتیبان‌گیری اجرا شده و فایل dump ساخته است
 - [ ] در پنل → تنظیمات کسب‌وکار، تلفن/واتس‌اپ/ایمیل واقعی وارد شده است
 - [ ] دادهٔ DEMO بازبینی یا حذف شده است
+
+---
+
+## ۱۱. استقرار خودکار توسط هوش مصنوعی و CI/CD
+
+برای اینکه هوش مصنوعی یا خط لولهٔ CI/CD بتواند کل مخزن را با یک دستور یا هر `git push` به VPS و سایت زنده (`https://ahanagrin.ir`) منتقل کند، سه مسیر آماده در مخزن تعبیه شده است (جزئیات کامل در `AGENTS.md`):
+
+1. **اندپوینت سلامت:** `GET /api/health` وضعیت اجرای برنامه و اتصال پایگاه داده را با کد `200` گزارش می‌دهد.
+2. **استقرار خودکار روی سرور (`deploy/deploy-vps.sh`):**
+   - به‌روزرسانی کد (از Git یا `rsync` یا بستهٔ آفلاین `.tar.gz`)
+   - پشتیبان‌گیری خودکار `pg_dump` از پایگاه داده و فایل‌های آپلودشده
+   - اجرای `npx prisma migrate deploy`، `npm run build` و همگام‌سازی `.next/static` و `public`
+   - ری‌استارت `systemd`، بررسی `/api/health` و **بازگشت خودکار (rollback)** در صورت خطا
+3. **پوش یک‌دستوری از محیط محلی یا هوش مصنوعی (`scripts/push-to-vps.sh`):**
+   ```bash
+   VPS_HOST="SERVER_IP" VPS_USER="root" npm run deploy:vps
+   ```
+4. **استقرار خودکار با GitHub Actions (`.github/workflows/deploy-vps.yml`):**
+   - با تنظیم Secrets مخزن (`VPS_HOST`، `VPS_USER`، `VPS_SSH_KEY`) و Variable با نام `VPS_DEPLOY_ENABLED=true`، با هر push روی شاخهٔ `main` نسخهٔ standalone ساخته شده و به‌صورت اتمیک روی VPS فعال می‌شود.
+

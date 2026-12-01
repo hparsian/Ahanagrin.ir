@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCategories } from "@/lib/catalog";
 import { getNavigation } from "@/lib/content";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, PUBLIC_ROUTES } from "@/lib/constants";
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { Logo } from "./Logo";
 import { SocialLinks } from "./SocialLinks";
@@ -116,6 +116,14 @@ export async function Footer() {
                 </span>
                 <a href={telHref(settings.mobile)} dir="ltr" className="inline-block text-[#F0F0E9] tabular-nums hover:text-[#9BBE72]">
                   {settings.whatsapp ?? settings.mobile}
+                </a>
+              </li>
+            ) : null}
+            {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+              <li>
+                <span className="block text-[0.68rem] text-[#858B87]/70">تلفن همراه فروش</span>
+                <a href={telHref(SECONDARY_MOBILE)} dir="ltr" className="inline-block text-[#F0F0E9] tabular-nums hover:text-[#9BBE72]">
+                  {SECONDARY_MOBILE}
                 </a>
               </li>
             ) : null}

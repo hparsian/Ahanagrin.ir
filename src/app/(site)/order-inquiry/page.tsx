@@ -7,7 +7,7 @@ import { buildMetadata } from "@/lib/seo";
 import { telHref } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/Button";
 import { SocialLinks } from "@/components/site/SocialLinks";
-import { PUBLIC_ROUTES } from "@/lib/constants";
+import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -61,12 +61,17 @@ export default async function OrderInquiryPage() {
             <div className="rounded-2xl bg-ink-950 p-5 text-white">
               <p className="text-sm font-semibold">پیگیری تلفنی</p>
               {phone ? (
-                <a href={telHref(phone)} dir="ltr" className="mt-2 block text-sm text-steel-200 hover:text-white">
+                <a href={telHref(phone)} dir="ltr" className="mt-2 block text-sm text-steel-200 tabular-nums hover:text-white">
                   {phone}
                 </a>
               ) : (
                 <p className="mt-2 text-xs text-steel-400">شمارهٔ تماس هنوز ثبت نشده است.</p>
               )}
+              {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+                <a href={telHref(SECONDARY_MOBILE)} dir="ltr" className="mt-1 block text-xs text-steel-200 tabular-nums hover:text-white">
+                  {SECONDARY_MOBILE}
+                </a>
+              ) : null}
               <div className="mt-3">
                 <SocialLinks
                   whatsappHref={wa}

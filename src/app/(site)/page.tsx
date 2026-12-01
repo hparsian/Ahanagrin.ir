@@ -8,7 +8,7 @@ import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { resolveHomeContent } from "@/lib/home";
 import { buildMetadata } from "@/lib/seo";
 import { HOME_SEO_KEYWORDS } from "@/lib/seo-clusters";
-import { PUBLIC_ROUTES } from "@/lib/constants";
+import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { formatJalali, formatNumber, telHref } from "@/lib/format";
 import { Hero } from "@/components/site/Hero";
 import { CategoryCard, ProductCard, ArticleCard } from "@/components/site/Cards";
@@ -455,6 +455,14 @@ export default async function HomePage() {
                     <PhoneIcon className="h-4 w-4" />
                   </span>
                   <span dir="ltr" className="tabular-nums">{phone}</span>
+                </a>
+              ) : null}
+              {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+                <a href={telHref(SECONDARY_MOBILE)} className="flex items-center gap-2.5 text-[#F0F0E9] hover:text-[#9BBE72]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-md border border-[#343B36] bg-[#24382F] text-[#9BBE72]">
+                    <PhoneIcon className="h-4 w-4" />
+                  </span>
+                  <span dir="ltr" className="tabular-nums">{SECONDARY_MOBILE}</span>
                 </a>
               ) : null}
               {wa || tg || settings.mobile ? (

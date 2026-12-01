@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Menu, Search } from "lucide-react";
 import { getNavigation } from "@/lib/content";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { PUBLIC_ROUTES } from "@/lib/constants";
+import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { Logo } from "./Logo";
 import { SocialLinks } from "./SocialLinks";
@@ -45,11 +45,23 @@ export async function Header() {
             </Link>
             <span className="h-3 w-px bg-[#343B36]" aria-hidden="true" />
             {phone ? (
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-2">
                 <span className="text-[#858B87]">دفتر مرکزی:</span>
                 <a href={telHref(phone)} className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#9BBE72]" dir="ltr">
                   {phone}
                 </a>
+                {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+                  <>
+                    <span className="text-[#545A56]" aria-hidden="true">·</span>
+                    <a
+                      href={telHref(SECONDARY_MOBILE)}
+                      className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#9BBE72]"
+                      dir="ltr"
+                    >
+                      {SECONDARY_MOBILE}
+                    </a>
+                  </>
+                ) : null}
               </span>
             ) : (
               <Link href={PUBLIC_ROUTES.orderInquiry} className="text-[#F0F0E9]/80 transition-colors hover:text-[#9BBE72]">

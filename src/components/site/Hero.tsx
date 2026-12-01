@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { PublicSettings } from "@/lib/settings";
 import type { HomeContent } from "@/lib/home";
-import { PUBLIC_ROUTES } from "@/lib/constants";
+import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { formatNumber, telHref } from "@/lib/format";
 import { SocialLinks } from "./SocialLinks";
 import { ArrowIcon, CheckIcon } from "@/components/ui/Icons";
@@ -112,6 +112,15 @@ export function Hero({
                   dir="ltr"
                 >
                   {settings.mobile}
+                </a>
+              ) : null}
+              {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+                <a
+                  href={telHref(SECONDARY_MOBILE)}
+                  className="text-[#CFD2C8] tabular-nums transition-colors hover:text-[#9BBE72]"
+                  dir="ltr"
+                >
+                  {SECONDARY_MOBILE}
                 </a>
               ) : null}
             </div>

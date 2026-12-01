@@ -5,7 +5,7 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata, contactPageJsonLd } from "@/lib/seo";
-import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL, INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/constants";
+import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL, INSTAGRAM_HANDLE, INSTAGRAM_URL, SECONDARY_MOBILE } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { SocialLinks } from "@/components/site/SocialLinks";
@@ -82,6 +82,21 @@ export default async function ContactPage() {
                   <TelegramIcon className="h-4 w-4 text-[#229ED9]" />
                   <BaleIcon className="h-4 w-4 text-[#00BFA5]" />
                 </span>
+              </a>
+            ) : null}
+
+            {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+              <a
+                href={telHref(SECONDARY_MOBILE)}
+                className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
+              >
+                <div>
+                  <p className="text-2xs text-steel-400">خط مستقیم فروش و مشاوره</p>
+                  <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
+                    {SECONDARY_MOBILE}
+                  </p>
+                </div>
+                <span className="rounded-lg bg-ember-50 px-2.5 py-1 text-2xs text-ember-700">تماس</span>
               </a>
             ) : null}
 

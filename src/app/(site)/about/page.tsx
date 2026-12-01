@@ -4,7 +4,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { aboutPageJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
-import { PUBLIC_ROUTES } from "@/lib/constants";
+import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
 import { telHref } from "@/lib/format";
 import { Icon } from "@/components/ui/Icons";
@@ -141,11 +141,18 @@ export default async function AboutPage() {
               <span className="block text-2xs text-steel-500">انبار</span>
               {settings.warehouseAddress ?? "بازار آهن شادآباد، تهران"}
             </p>
-            {phone ? (
-              <a href={telHref(phone)} dir="ltr" className="mt-4 inline-block rounded-lg border border-white/20 px-3 py-2 text-xs">
-                {phone}
-              </a>
-            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {phone ? (
+                <a href={telHref(phone)} dir="ltr" className="inline-block rounded-lg border border-white/20 px-3 py-2 text-xs tabular-nums">
+                  {phone}
+                </a>
+              ) : null}
+              {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+                <a href={telHref(SECONDARY_MOBILE)} dir="ltr" className="inline-block rounded-lg border border-white/20 px-3 py-2 text-xs tabular-nums">
+                  {SECONDARY_MOBILE}
+                </a>
+              ) : null}
+            </div>
             {settings.email ? (
               <a href={`mailto:${settings.email}`} dir="ltr" className="mt-2 block text-xs text-steel-300 hover:text-white">
                 {settings.email}

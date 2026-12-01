@@ -252,4 +252,14 @@ describe("لینک داینامیک واتس‌اپ و مخزن داده تنو�
     });
     expect(typeof updated.count).toBe("number");
   });
+
+  it("شماره ۰۹۱۲۶۵۴۱۹۷۸ را در ثابت‌ها و اسکیما ساختاریافته ارائه می‌دهد", async () => {
+    const { SECONDARY_MOBILE } = await import("@/lib/constants");
+    const { organizationJsonLd } = await import("@/lib/seo");
+    expect(SECONDARY_MOBILE).toBe("09126541978");
+    const schema = organizationJsonLd(FALLBACK_SETTINGS);
+    expect(
+      schema.contactPoint?.some((cp: { telephone?: string | null }) => cp.telephone === "09126541978"),
+    ).toBe(true);
+  });
 });
