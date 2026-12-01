@@ -211,7 +211,7 @@ sudo /usr/local/sbin/ahanagrin-vps-migrate-once \
   <full-40-character-commit-sha>
 ```
 
-اسکریپت پیش از تغییر، active health check، مسیرهای واقعی، خالی‌بودن Backup root و قالب/commit source را اعتبارسنجی می‌کند؛ Backup دیتابیس و uploads را می‌گیرد و صحت آرشیو و checksumها را می‌سنجد. در شکست restart یا Health Check، unit قبلی را بازمی‌گرداند. این مسیر migration دیتابیس یا restore داده اجرا نمی‌کند. اگر این اسکریپت را اجرا می‌کنید، مراحل دستی زیر را نیز اجرا نکنید.
+اسکریپت پیش از تغییر، active health check، مسیرهای واقعی و commit source را اعتبارسنجی می‌کند؛ Backupهای موجود را نگه می‌دارد و جابه‌جا یا حذف نمی‌کند. فقط مجوز دایرکتوری Backup را به `root:root 0700` محدود می‌کند تا سرویس نتواند Backupها را تغییر دهد؛ وجود symlink در این مسیر باعث توقف می‌شود. سپس Backup جدید دیتابیس و uploads می‌گیرد و صحت آرشیو و checksumها را می‌سنجد. در شکست restart یا Health Check، unit قبلی را بازمی‌گرداند. این مسیر migration دیتابیس یا restore داده اجرا نمی‌کند. اگر این اسکریپت را اجرا می‌کنید، مراحل دستی زیر را نیز اجرا نکنید.
 
 پیش از تغییر unit، از DB و uploads backup بگیرید و اعتبار آن را بررسی کنید:
 

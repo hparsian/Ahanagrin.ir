@@ -75,8 +75,8 @@ fi
 if [[ -L "$BACKUP_ROOT" || ! -d "$BACKUP_ROOT" ]]; then
   fail "Backup root must be an existing real directory."
 fi
-if find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -print -quit | grep -q .; then
-  fail "Backup root is not empty; inspect it before changing ownership."
+if find "$BACKUP_ROOT" -type l -print -quit | grep -q .; then
+  fail "Backup root contains a symlink; inspect it before changing ownership."
 fi
 
 if find "$APP_ROOT/.next/standalone" \( -type l -o -name '.env' -o -name '.env.*' -o -name uploads \) -print -quit | grep -q .; then
