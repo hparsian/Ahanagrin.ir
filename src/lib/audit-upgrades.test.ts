@@ -1,4 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import manifest from "../app/manifest";
 import { articleJsonLd, organizationJsonLd, productJsonLd } from "./seo";
 import { FALLBACK_SETTINGS } from "./settings";
 import {
@@ -68,6 +72,7 @@ describe("Schema.org structured data accuracy", () => {
       landline: null,
     });
     expect(org.telephone).toBe("09375958151");
+    expect(org.logo).toBe("https://ahanagrin.ir/icon.png");
     expect(org.department).toHaveLength(2);
     expect(JSON.stringify(org.department)).toContain("بازار آهن شادآباد، اخوان یارلو");
     expect(JSON.stringify(org.department)).toContain("شمس‌آباد، بلوار نخلستان، گلشید سه");
@@ -141,5 +146,42 @@ describe("lookupInquiryStatus", () => {
     expect(matched?.status).toBe("IN_PROGRESS");
     expect(matched?.events).toHaveLength(1);
     expect(JSON.stringify(matched)).not.toContain("یادداشت");
+  });
+});
+
+describe("Favicon, Apple Touch Icon & Web App Manifest", () => {
+  it("فایل multi-size favicon.ico با ۳ ابعاد ۱۶، ۳۲ و ۴۸ معتبر است", () => {
+    const ico = fs.readFileSync(path.join(process.cwd(), "public/favicon.ico"));
+    expect(ico.readUInt16LE(0)).toBe(0);
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBe(3);
+    expect([ico[6], ico[22], ico[38]]).toEqual([16, 32, 48]);
+  });
+
+  it("آیکون‌های PNG در مضرب ۴۸ پیکسل و apple-icon بدون کانال شفافیت (مناسب iOS) هستند", async () => {
+    const apple = await sharp(path.join(process.cwd(), "src/app/apple-icon.png")).metadata();
+    expect(apple.width).toBe(180);
+    expect(apple.height).toBe(180);
+    expect(apple.hasAlpha).toBe(false);
+
+    const icon48 = await sharp(path.join(process.cwd(), "public/icons/favicon-48x48.png")).metadata();
+    expect(icon48.width).toBe(48);
+    expect(icon48.height).toBe(48);
+
+    const icon192 = await sharp(path.join(process.cwd(), "public/icons/icon-192x192.png")).metadata();
+    expect(icon192.width).toBe(192);
+    expect(icon192.height).toBe(192);
+
+    const icon512 = await sharp(path.join(process.cwd(), "src/app/icon.png")).metadata();
+    expect(icon512.width).toBe(512);
+    expect(icon512.height).toBe(512);
+  });
+
+  it("manifest وب‌اپ با جهت RTL و آیکون‌های استاندارد برگردانده می‌شود", () => {
+    const m = manifest();
+    expect(m.dir).toBe("rtl");
+    expect(m.lang).toBe("fa-IR");
+    expect(m.icons?.some((icon) => icon.sizes === "192x192")).toBe(true);
+    expect(m.icons?.some((icon) => icon.sizes === "512x512")).toBe(true);
   });
 });

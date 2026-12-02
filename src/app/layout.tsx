@@ -46,11 +46,15 @@ export async function generateMetadata(): Promise<Metadata> {
     referrer: "origin-when-cross-origin",
     formatDetection: { telephone: true, address: true, email: true },
     alternates: { canonical: "/" },
+    manifest: "/manifest.webmanifest",
     icons: {
       icon: [
+        { url: "/favicon.ico", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+        { url: "/icons/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+        { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
         { url: "/icon.png", sizes: "512x512", type: "image/png" },
-        { url: "/brand-icon.png", sizes: "256x256", type: "image/png" },
       ],
+      shortcut: [{ url: "/favicon.ico", type: "image/x-icon" }],
       apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
     },
     openGraph: {

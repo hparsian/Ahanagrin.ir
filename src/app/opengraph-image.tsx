@@ -134,7 +134,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>SALES OFFICE: TEHRAN, SADEGHIEH</span>
-          <span>WAREHOUSE: SHADABAD STEEL MARKET</span>
+          <span>WAREHOUSES: SHADABAD &amp; SHAMSABAD</span>
           <span style={{ color: "#9BBE72" }}>VERIFIED QUOTE-BASED PRICING</span>
         </div>
       </div>

@@ -21,9 +21,19 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/fonts") ||
     pathname.startsWith("/media") ||
     pathname.startsWith("/brand") ||
+    pathname.startsWith("/icons") ||
+    pathname.startsWith("/images") ||
+    pathname.startsWith("/assets") ||
+    pathname.startsWith("/sitemaps") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/icon.png" ||
+    pathname === "/apple-icon.png" ||
+    pathname === "/brand-icon.png" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/opengraph-image" ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
-    pathname.startsWith("/sitemaps");
+    /\.(?:ico|png|jpg|jpeg|webp|avif|svg|woff2)$/i.test(pathname);
 
   // ریدایرکت‌های مدیریت‌شده فقط در محیط اجرا، از طریق loopback داخلی و با مهلت زمانی کوتاه بررسی می‌شوند
   if (process.env.NODE_ENV === "production" && request.method === "GET" && !isAsset) {

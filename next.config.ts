@@ -58,6 +58,14 @@ export default function createNextConfig(phase: string): NextConfig {
         source: "/media/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
       },
+      {
+        source: "/icons/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
+      },
+      {
+        source: "/(favicon\\.ico|brand-icon\\.png)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
+      },
     ];
   },
   };

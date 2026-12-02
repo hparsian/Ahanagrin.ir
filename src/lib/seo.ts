@@ -97,7 +97,7 @@ export function organizationJsonLd(settings: PublicSettings) {
     name: settings.brandName,
     alternateName: settings.brandLatin,
     url: SITE_URL,
-    logo: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/opengraph-image"),
+    logo: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/icon.png"),
     image: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/opengraph-image"),
     description:
       settings.aboutShort ??

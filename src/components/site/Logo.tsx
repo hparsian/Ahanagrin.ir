@@ -27,8 +27,8 @@ export function Logo({
     <span className="flex items-center gap-2.5">
       <span
         aria-hidden="true"
-        className={`relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-md ring-1 ${
-          tone === "dark" ? "bg-[#24382F] ring-[#343B36]" : "bg-[#111412] ring-[#343B36]"
+        className={`relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-md bg-[#F3F6FB] ring-1 ${
+          tone === "dark" ? "ring-[#343B36]" : "ring-[#CFD2C8]"
         }`}
       >
         <Image
@@ -36,6 +36,7 @@ export function Logo({
           alt=""
           width={36}
           height={36}
+          sizes="36px"
           className="h-9 w-9 object-cover"
           priority
         />
