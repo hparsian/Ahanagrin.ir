@@ -50,17 +50,7 @@ async function seedSettings() {
         "qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c",
       whatsappMessageTemplate: "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.",
     },
-    update: {
-      brandName: "آهن آگرین",
-      phone: "021-44069168",
-      mobile: "09375958151",
-      whatsapp: "00989375958151",
-      landline: "021-44069168",
-      email: "agrin.sazan@gmail.com",
-      officeAddress: OFFICE_ADDRESS,
-      warehouseAddress: WAREHOUSE_ADDRESS,
-      salesCoverage: "تهران و سراسر ایران",
-    },
+    update: {},
   });
   console.log("✓ تنظیمات سایت");
 }
