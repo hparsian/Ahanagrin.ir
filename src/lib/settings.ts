@@ -1,7 +1,7 @@
 import { cache } from "react";
 import type { SiteSetting } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { CONTACT_EMAIL } from "@/lib/constants";
+import { CONTACT_EMAIL, WAREHOUSE_1_ADDRESS, WAREHOUSE_2_ADDRESS } from "@/lib/constants";
 
 export type PublicSettings = {
   brandName: string;
@@ -18,6 +18,7 @@ export type PublicSettings = {
   officeHours: string | null;
   officeMapUrl: string | null;
   warehouseAddress: string | null;
+  warehouse2Address: string | null;
   warehouseMapUrl: string | null;
   warehouseNote: string | null;
   salesCoverage: string | null;
@@ -72,7 +73,8 @@ export const FALLBACK_SETTINGS: PublicSettings = {
   officePostalCode: null,
   officeHours: null,
   officeMapUrl: null,
-  warehouseAddress: "بازار آهن شادآباد، تهران",
+  warehouseAddress: WAREHOUSE_1_ADDRESS,
+  warehouse2Address: WAREHOUSE_2_ADDRESS,
   warehouseMapUrl: null,
   warehouseNote: null,
   salesCoverage: "تهران و سراسر ایران",
@@ -107,7 +109,13 @@ export function toPublicSettings(row: SiteSetting | null): PublicSettings {
     officePostalCode: row.officePostalCode,
     officeHours: row.officeHours,
     officeMapUrl: row.officeMapUrl,
-    warehouseAddress: row.warehouseAddress || FALLBACK_SETTINGS.warehouseAddress,
+    warehouseAddress:
+      !row.warehouseAddress ||
+      row.warehouseAddress.trim() === "بازار آهن شادآباد، تهران" ||
+      row.warehouseAddress.trim() === "بازار آهن شادآباد"
+        ? WAREHOUSE_1_ADDRESS
+        : row.warehouseAddress,
+    warehouse2Address: WAREHOUSE_2_ADDRESS,
     warehouseMapUrl: row.warehouseMapUrl,
     warehouseNote: row.warehouseNote,
     salesCoverage: row.salesCoverage || FALLBACK_SETTINGS.salesCoverage,

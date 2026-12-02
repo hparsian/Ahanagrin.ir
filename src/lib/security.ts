@@ -1,6 +1,12 @@
 import crypto from "node:crypto";
 import { headers } from "next/headers";
 
+function normalizeHostHeader(value: string | null): string | null {
+  if (!value) return null;
+  const first = value.split(",")[0]?.trim().toLowerCase();
+  return first || null;
+}
+
 /**
  * جلوگیری از درخواست‌های بین‌سایتی روی اکشن‌های تغییردهنده.
  * اگر مرورگر Origin بفرستد، میزبان آن باید با میزبان درخواست یکی باشد؛ اگر Origin نباشد،
@@ -8,17 +14,20 @@ import { headers } from "next/headers";
  */
 export async function assertSameOrigin(): Promise<void> {
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const forwardedHost = normalizeHostHeader(h.get("x-forwarded-host"));
+  const directHost = normalizeHostHeader(h.get("host"));
   const origin = h.get("origin");
 
   if (origin) {
     let originHost: string;
     try {
-      originHost = new URL(origin).host;
+      originHost = new URL(origin).host.toLowerCase();
     } catch {
       throw new Error("ORIGIN_MISMATCH");
     }
-    if (!host || originHost !== host) {
+    const matchesForwarded = Boolean(forwardedHost && originHost === forwardedHost);
+    const matchesDirect = Boolean(directHost && originHost === directHost);
+    if (!matchesForwarded && !matchesDirect) {
       throw new Error("ORIGIN_MISMATCH");
     }
     return;
@@ -29,6 +38,8 @@ export async function assertSameOrigin(): Promise<void> {
   if (site === "same-origin" || site === "none") return;
   throw new Error("ORIGIN_MISMATCH");
 }
+
+export { isSafeRedirectTarget } from "@/lib/redirect-safety";
 
 // اگر IP_HASH_SALT تنظیم نشده باشد، در تولید از نمک تصادفی هر فرایند استفاده می‌شود
 // تا هش IP در همهٔ نصب‌ها قابل مقایسه نباشد.

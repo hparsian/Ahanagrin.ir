@@ -169,6 +169,57 @@ export function ProfileCalculatorSuite({
 
   const activePresetInfo = STAINLESS_PROFILE_PRESETS[stGrade];
 
+  const quoteHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (tab === "weight") {
+      const qty = Math.max(1, Math.round(parseNum(pPieces) || 1));
+      const wText = weightCalc.data ? ` — وزن کل حدود ${weightCalc.data.weightKg.toFixed(1)} kg` : "";
+      if (shape === "box") {
+        params.set("productName", `قوطی پروفیل ${pHeight}×${pWidth} ضخامت ${pThickness}`);
+        params.set("specs", `مقطع ${pHeight}×${pWidth} میلی‌متر، ضخامت ${pThickness} میل، طول ${pLength} میلی‌متر${wText}`);
+      } else {
+        params.set("productName", `لوله فولادی قطر ${pDiameter} ضخامت ${pThickness}`);
+        params.set("specs", `قطر ${pDiameter} میلی‌متر، ضخامت ${pThickness} میل، طول ${pLength} میلی‌متر${wText}`);
+      }
+      params.set("qty", String(qty));
+      params.set("unit", "شاخه");
+    } else if (tab === "price") {
+      const qty = Math.max(1, Math.round(parseNum(prPieces) || 1));
+      params.set("productName", "پروفیل و قوطی فولادی");
+      params.set("specs", `وزن هر شاخه ${prUnitWeight} kg، طول ${prLength} میلی‌متر، ${qty} شاخه`);
+      params.set("qty", String(qty));
+      params.set("unit", "شاخه");
+    } else if (tab === "stainless") {
+      const qty = Math.max(1, Math.round(parseNum(stPieces) || 1));
+      const wText = stainlessCalc.data ? ` — وزن کل حدود ${stainlessCalc.data.weightKg.toFixed(1)} kg` : "";
+      params.set("productName", `پروفیل استیل ${stGrade} سایز ${stHeight}×${stWidth}`);
+      params.set("specs", `گرید ${stGrade}، مقطع ${stHeight}×${stWidth} میلی‌متر، ضخامت ${stThickness} میل، طول ${stLength} میلی‌متر${wText}`);
+      params.set("qty", String(qty));
+      params.set("unit", "شاخه");
+    }
+    return params.size ? `${PUBLIC_ROUTES.quote}?${params.toString()}` : PUBLIC_ROUTES.quote;
+  }, [
+    tab,
+    shape,
+    pHeight,
+    pWidth,
+    pDiameter,
+    pThickness,
+    pLength,
+    pPieces,
+    weightCalc.data,
+    prUnitWeight,
+    prLength,
+    prPieces,
+    stGrade,
+    stHeight,
+    stWidth,
+    stThickness,
+    stLength,
+    stPieces,
+    stainlessCalc.data,
+  ]);
+
   return (
     <div className="rounded-xl border border-[#CFD2C8] bg-[#F0F0E9] p-4 sm:p-6">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="انتخاب ابزار محاسبه پروفیل">
@@ -236,12 +287,20 @@ export function ProfileCalculatorSuite({
                     <p className="font-bold text-[#111412]">هر شاخه: {formatNumber(row.barWeightKg, 2)} kg</p>
                     <p className="text-[0.68rem] text-[#545A56]">هر متر: {formatNumber(row.perMeterKg, 2)} kg/m</p>
                   </div>
-                  <Link
-                    href={`/${row.slugHint}`}
-                    className="text-[0.7rem] font-semibold text-[#2D4831] hover:underline"
-                  >
-                    مشخصات ←
-                  </Link>
+                  <div className="flex items-center gap-2.5">
+                    <Link
+                      href={`${PUBLIC_ROUTES.quote}?productName=${encodeURIComponent(row.title)}&specs=${encodeURIComponent(`شاخه ۶ متری — وزن نظری حدود ${row.barWeightKg.toFixed(2)} کیلوگرم`)}&unit=${encodeURIComponent("شاخه")}`}
+                      className="text-[0.7rem] font-bold text-[#111412] underline decoration-[#9BBE72] underline-offset-4 hover:text-[#2D4831]"
+                    >
+                      استعلام
+                    </Link>
+                    <Link
+                      href={`/${row.slugHint}`}
+                      className="text-[0.7rem] font-semibold text-[#2D4831] hover:underline"
+                    >
+                      مشخصات ←
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
@@ -583,7 +642,7 @@ export function ProfileCalculatorSuite({
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
-                  href={PUBLIC_ROUTES.quote}
+                  href={quoteHref}
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-[#9BBE72] px-3 py-2 text-xs font-bold text-[#111412] hover:bg-[#8AB05F]"
                 >
                   استعلام قیمت روز پروفیل

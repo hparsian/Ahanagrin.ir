@@ -2,7 +2,16 @@ import Link from "next/link";
 import { getCategories } from "@/lib/catalog";
 import { getNavigation } from "@/lib/content";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
+import {
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  PUBLIC_ROUTES,
+  SECONDARY_MOBILE,
+  WAREHOUSE_1_ADDRESS,
+  WAREHOUSE_1_LABEL,
+  WAREHOUSE_2_ADDRESS,
+  WAREHOUSE_2_LABEL,
+} from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { Logo } from "./Logo";
 import { SocialLinks } from "./SocialLinks";
@@ -93,12 +102,14 @@ export async function Footer() {
                 <span className="text-[#F0F0E9]/85">{settings.officeAddress}</span>
               </li>
             ) : null}
-            {settings.warehouseAddress ? (
-              <li>
-                <span className="block text-[0.68rem] text-[#858B87]/70">انبار</span>
-                <span className="text-[#F0F0E9]/85">{settings.warehouseAddress}</span>
-              </li>
-            ) : null}
+            <li>
+              <span className="block text-[0.68rem] text-[#858B87]/70">{WAREHOUSE_1_LABEL}</span>
+              <span className="text-[#F0F0E9]/85">{settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</span>
+            </li>
+            <li>
+              <span className="block text-[0.68rem] text-[#858B87]/70">{WAREHOUSE_2_LABEL}</span>
+              <span className="text-[#F0F0E9]/85">{settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}</span>
+            </li>
             {phone ? (
               <li>
                 <span className="block text-[0.68rem] text-[#858B87]/70">تلفن فروش</span>

@@ -14,6 +14,10 @@ export const CONTACT_EMAIL = "agrin.sazan@gmail.com";
 export const SECONDARY_MOBILE = "09126541978";
 export const INSTAGRAM_URL = "https://www.instagram.com/agrin.sazan/";
 export const INSTAGRAM_HANDLE = "@agrin.sazan";
+export const WAREHOUSE_1_LABEL = "انبار شماره ۱";
+export const WAREHOUSE_1_ADDRESS = "بازار آهن شادآباد، اخوان یارلو";
+export const WAREHOUSE_2_LABEL = "انبار شماره ۲";
+export const WAREHOUSE_2_ADDRESS = "شمس‌آباد، بلوار نخلستان، گلشید سه";
 
 export const ROLE_LABEL: Record<Role, string> = {
   SUPER_ADMIN: "مدیر ارشد سیستم",

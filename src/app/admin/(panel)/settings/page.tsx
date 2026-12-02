@@ -67,7 +67,12 @@ export default async function AdminSettingsPage({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="کد پستی دفتر" name="officePostalCode" defaultValue={settings?.officePostalCode} dir="ltr" />
                   <Field label="لینک نقشهٔ دفتر" name="officeMapUrl" defaultValue={settings?.officeMapUrl} dir="ltr" />
-                  <Field label="نشانی انبار" name="warehouseAddress" defaultValue={settings?.warehouseAddress} />
+                  <Field
+                    label="نشانی انبار شماره ۱ (شادآباد)"
+                    name="warehouseAddress"
+                    defaultValue={settings?.warehouseAddress}
+                    hint="انبار شماره ۲ (شمس‌آباد، بلوار نخلستان، گلشید سه) نیز در سایت نمایش داده می‌شود."
+                  />
                   <Field label="لینک نقشهٔ انبار" name="warehouseMapUrl" defaultValue={settings?.warehouseMapUrl} dir="ltr" />
                 </div>
                 <Textarea label="یادداشت انبار" name="warehouseNote" defaultValue={settings?.warehouseNote} rows={2} />

@@ -23,6 +23,7 @@ import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { paramToSlug } from "@/lib/slug";
+import { isSafeRedirectTarget } from "@/lib/security";
 
 const SHEET_CALCULATOR_TAB_BY_SLUG: Record<string, SheetToolTab> = {
   "قیمت-ورق-فولادی": "weight",
@@ -85,11 +86,13 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
   const page = await getLandingBySlug(slug);
 
   if (!page) {
-    // مدیریت ریدایرکت‌های ۳۰۱/۳۰۲ ثبت‌شده در پنل
+    // مدیریت ریدایرکت‌های ۳۰۱/۳۰۲ ثبت‌شده در پنل با بررسی ایمنی مقصد
     const rule = await prisma.redirect
       .findFirst({ where: { fromPath: `/${slug}`, isActive: true, statusCode: { not: 410 } } })
       .catch(() => null);
-    if (rule) redirect(rule.toPath);
+    if (rule && isSafeRedirectTarget(rule.toPath, { allowHttpUrls: true })) {
+      redirect(rule.toPath);
+    }
     notFound();
   }
 

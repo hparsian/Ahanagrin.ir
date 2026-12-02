@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Check, Copy } from "lucide-react";
 import type { AvailabilityStatus } from "@prisma/client";
 import type { ProductVariantDetail } from "@/lib/catalog";
 import { AVAILABILITY_LABEL, AVAILABILITY_STYLE } from "@/lib/constants";
@@ -62,6 +63,7 @@ export function ProductVariantSelector({
 
   const [selectedId, setSelectedId] = useState<string>(defaultVariant?.id ?? "");
   const [previewUnits, setPreviewUnits] = useState<string>("10");
+  const [copiedSku, setCopiedSku] = useState(false);
   const selected = variants.find((v) => v.id === selectedId) ?? defaultVariant;
 
   const activePrice = selected ? selected.computedPrice : product.computedPrice;
@@ -190,9 +192,28 @@ export function ProductVariantSelector({
               <div className="flex items-center justify-between gap-2">
                 <p className="text-2xs font-medium text-steel-600">انتخاب مشخصه / سایز ({formatNumber(variants.length)} تنوع)</p>
                 {selected ? (
-                  <span className="font-mono text-2xs text-steel-400" dir="ltr">
-                    {selected.sku}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(selected.sku);
+                        setCopiedSku(true);
+                        window.setTimeout(() => setCopiedSku(false), 1800);
+                      } catch {
+                        // خطای دسترسی کلیپ‌بورد نادیده گرفته می‌شود
+                      }
+                    }}
+                    title="کپی کد کالا"
+                    className="inline-flex items-center gap-1 rounded border border-steel-200 px-2 py-0.5 font-mono text-2xs text-steel-500 transition-colors hover:border-steel-400 hover:text-ink-900"
+                    dir="ltr"
+                  >
+                    {copiedSku ? (
+                      <Check className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    <span>{selected.sku}</span>
+                  </button>
                 ) : null}
               </div>
               <div className="mt-2.5 grid gap-2" role="radiogroup" aria-label="انتخاب تنوع محصول">
@@ -386,8 +407,16 @@ export function ProductVariantSelector({
                   return (
                     <tr
                       key={variant.id}
+                      tabIndex={0}
+                      aria-selected={isActive}
                       onClick={() => handleSelect(variant)}
-                      className={`cursor-pointer transition-colors ${
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleSelect(variant);
+                        }
+                      }}
+                      className={`cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#24382F] ${
                         isActive ? "bg-ember-50/70" : "hover:bg-steel-50"
                       }`}
                     >

@@ -1,6 +1,7 @@
 import { availabilityLabel, formatDimension, type PriceDisplay, type ProductDetail, type ProductVariantDetail } from "@/lib/catalog";
 import type { PublicSettings } from "@/lib/settings";
 import { formatNumber } from "@/lib/format";
+import { WAREHOUSE_1_ADDRESS, WAREHOUSE_2_ADDRESS } from "@/lib/constants";
 
 export type FaqItem = {
   question: string;
@@ -135,13 +136,14 @@ export function buildProductFaqs(input: {
     });
   }
 
-  // ۳) موجودی، بارگیری از انبار و محدوده ارسال
-  const warehouse = cleanText(settings.warehouseAddress) || "بازار آهن شادآباد، تهران";
+  // ۳) موجودی، بارگیری از انبارها و محدوده ارسال
+  const warehouse1 = cleanText(settings.warehouseAddress) || WAREHOUSE_1_ADDRESS;
+  const warehouse2 = cleanText(settings.warehouse2Address) || WAREHOUSE_2_ADDRESS;
   const coverage = cleanText(settings.salesCoverage) || "تهران و سراسر ایران";
   const deliveryNote = cleanText(settings.deliveryNote);
   faqs.push({
     question: `وضعیت موجودی، محل تحویل و شرایط ارسال ${product.name} چیست؟`,
-    answer: `وضعیت فعلی ${subjectName} در کاتالوگ «${availability}» ثبت شده است. بارگیری و تأمین سفارش‌ها از انبار (${warehouse}) با پوشش ارسال به ${coverage} انجام می‌شود${
+    answer: `وضعیت فعلی ${subjectName} در کاتالوگ «${availability}» ثبت شده است. بارگیری و تأمین سفارش‌ها از انبار شماره ۱ (${warehouse1}) و انبار شماره ۲ (${warehouse2}) با پوشش ارسال به ${coverage} انجام می‌شود${
       deliveryNote ? `؛ ${deliveryNote}` : ""
     }. زمان و هزینهٔ دقیق حمل هنگام صدور پیش‌فاکتور اعلام می‌گردد.`,
   });
@@ -176,7 +178,8 @@ export function buildLandingFaqs(input: {
 
   const dynamic: FaqItem[] = [];
   const topic = cleanText(cluster) || cleanText(title);
-  const warehouse = cleanText(settings.warehouseAddress) || "بازار آهن شادآباد، تهران";
+  const warehouse1 = cleanText(settings.warehouseAddress) || WAREHOUSE_1_ADDRESS;
+  const warehouse2 = cleanText(settings.warehouse2Address) || WAREHOUSE_2_ADDRESS;
   const coverage = cleanText(settings.salesCoverage) || "تهران و سراسر ایران";
   const phonePart = settings.phone ? ` یا تماس با دفتر مرکزی (${settings.phone})` : "";
 
@@ -212,7 +215,7 @@ export function buildLandingFaqs(input: {
 
   dynamic.push({
     question: `تحویل و ارسال بار در ${settings.brandName} از کجا و به چه شهرهایی انجام می‌شود؟`,
-    answer: `تأمین و بارگیری کالاها از انبار (${warehouse}) برای ${coverage} انجام می‌شود.${
+    answer: `تأمین و بارگیری کالاها از انبار شماره ۱ (${warehouse1}) و انبار شماره ۲ (${warehouse2}) برای ${coverage} انجام می‌شود.${
       settings.officeAddress ? ` دفتر مرکزی در ${settings.officeAddress} مستقر است.` : ""
     } شرایط حمل و هزینهٔ کرایه بار پیش از نهایی‌سازی سفارش در پیش‌فاکتور درج می‌گردد.`,
   });
@@ -232,7 +235,8 @@ export function buildCategoryFaqs(input: {
 }): FaqItem[] {
   const { categoryName, shortName, productCount, standards, specFieldLabels, sampleProducts, settings } = input;
   const label = cleanText(shortName) || cleanText(categoryName);
-  const warehouse = cleanText(settings.warehouseAddress) || "بازار آهن شادآباد، تهران";
+  const warehouse1 = cleanText(settings.warehouseAddress) || WAREHOUSE_1_ADDRESS;
+  const warehouse2 = cleanText(settings.warehouse2Address) || WAREHOUSE_2_ADDRESS;
   const coverage = cleanText(settings.salesCoverage) || "تهران و سراسر ایران";
   const phonePart = settings.phone ? ` یا تماس با دفتر مرکزی (${settings.phone})` : "";
   const faqs: FaqItem[] = [];
@@ -264,7 +268,7 @@ export function buildCategoryFaqs(input: {
 
   faqs.push({
     question: `بارگیری و ارسال سفارش‌های ${categoryName} از کجا انجام می‌شود؟`,
-    answer: `تأمین و بارگیری از انبار (${warehouse}) و همچنین هماهنگی ارسال مستقیم به ${coverage} انجام می‌شود. پیش از نهایی‌سازی سفارش، زمان تحویل و شرایط حمل به‌صورت شفاف اعلام می‌گردد.`,
+    answer: `تأمین و بارگیری از انبار شماره ۱ (${warehouse1}) و انبار شماره ۲ (${warehouse2}) و همچنین هماهنگی ارسال مستقیم به ${coverage} انجام می‌شود. پیش از نهایی‌سازی سفارش، زمان تحویل و شرایط حمل به‌صورت شفاف اعلام می‌گردد.`,
   });
 
   return deduplicateFaqs(faqs);

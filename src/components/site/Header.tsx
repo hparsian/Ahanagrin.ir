@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Menu, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { getNavigation } from "@/lib/content";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { Logo } from "./Logo";
 import { SocialLinks } from "./SocialLinks";
+import { MobileNavDrawer } from "./MobileNavDrawer";
 import { ChevronIcon } from "@/components/ui/Icons";
 
 const fallbackNav = [
@@ -41,7 +42,7 @@ export async function Header() {
           </p>
           <div className="flex shrink-0 items-center gap-4 whitespace-nowrap">
             <Link href={PUBLIC_ROUTES.warehouse} className="transition-colors hover:text-[#9BBE72]">
-              انبار: {settings.warehouseAddress ?? "بازار آهن شادآباد"}
+              انبار ۱: شادآباد (اخوان یارلو) · انبار ۲: شمس‌آباد (گلشید سه)
             </Link>
             <span className="h-3 w-px bg-[#343B36]" aria-hidden="true" />
             {phone || SECONDARY_MOBILE ? (
@@ -133,52 +134,14 @@ export async function Header() {
             className="hidden xl:inline-flex"
           />
 
-          <details className="group relative lg:hidden">
-            <summary
-              className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-md border border-[#CFD2C8] bg-white text-[#111412] [&::-webkit-details-marker]:hidden"
-              aria-label="باز کردن منو"
-            >
-              <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-            </summary>
-            <div className="absolute end-0 top-12 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-2 shadow-lift">
-              <ul>
-                {allItems.map((item) => (
-                  <li key={item.href}>
-                    <Link href={item.href} className="block rounded px-3 py-2.5 text-sm font-medium text-[#111412] hover:bg-[#E7E8E1]">
-                      {item.label}
-                    </Link>
-                    {item.children.length ? (
-                      <ul className="mb-1 ps-4">
-                        {item.children.map((child) => (
-                          <li key={child.href}>
-                            <Link href={child.href} className="block rounded px-3 py-2 text-xs text-[#424744] hover:bg-[#E7E8E1]">
-                              {child.label}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={PUBLIC_ROUTES.quote}
-                className="mt-2 block rounded-md bg-[#24382F] px-3 py-2.5 text-center text-sm font-semibold text-[#F0F0E9]"
-              >
-                استعلام قیمت
-              </Link>
-              <div className="mt-2 flex justify-center border-t border-[#CFD2C8] pt-2">
-                <SocialLinks
-                  whatsappHref={wa}
-                  telegramHref={tg}
-                  balePhone={settings.mobile ?? settings.whatsapp}
-                  baleDisplay={settings.whatsapp ?? settings.mobile}
-                  tone="light"
-                  size="sm"
-                />
-              </div>
-            </div>
-          </details>
+          <MobileNavDrawer
+            items={allItems}
+            whatsappHref={wa}
+            telegramHref={tg}
+            balePhone={settings.mobile ?? settings.whatsapp}
+            baleDisplay={settings.whatsapp ?? settings.mobile}
+            phone={phone}
+          />
         </div>
       </div>
     </header>

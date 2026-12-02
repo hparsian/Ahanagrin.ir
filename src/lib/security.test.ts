@@ -3,6 +3,7 @@ import {
   generateTrackingCode,
   hasValidFileSignature,
   hashIp,
+  isSafeRedirectTarget,
   safeCompare,
   sanitizeText,
 } from "./security";
@@ -92,5 +93,24 @@ describe("generateTrackingCode", () => {
     const code = generateTrackingCode();
     expect(code).toMatch(/^AG-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
     expect(code).not.toMatch(/[IO01]/);
+  });
+});
+
+describe("isSafeRedirectTarget", () => {
+  it("مسیرهای داخلی معتبر را می‌پذیرد", () => {
+    expect(isSafeRedirectTarget("/products")).toBe(true);
+    expect(isSafeRedirectTarget("/خرید-پروفیل")).toBe(true);
+    expect(isSafeRedirectTarget("/quote?product=test")).toBe(true);
+  });
+
+  it("ریدایرکت باز و پروتکل‌های خطرناک را رد می‌کند", () => {
+    expect(isSafeRedirectTarget("//evil.com")).toBe(false);
+    expect(isSafeRedirectTarget("/\\evil.com")).toBe(false);
+    expect(isSafeRedirectTarget("javascript:alert(1)")).toBe(false);
+    expect(isSafeRedirectTarget("data:text/html,<script>alert(1)</script>")).toBe(false);
+    expect(isSafeRedirectTarget("https://evil.com")).toBe(false);
+    expect(isSafeRedirectTarget("https://ahanagrin.ir/products", { allowHttpUrls: true })).toBe(true);
+    expect(isSafeRedirectTarget("javascript:alert(1)", { allowHttpUrls: true })).toBe(false);
+    expect(isSafeRedirectTarget("#faq", { allowAnchors: true })).toBe(true);
   });
 });

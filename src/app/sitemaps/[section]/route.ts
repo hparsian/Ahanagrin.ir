@@ -24,10 +24,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
   const { section } = await params;
 
   if (section === "pages") {
-    const landings = await prisma.landingPage.findMany({
-      where: { isActive: true },
-      select: { slug: true, updatedAt: true },
-    });
+    const landings = await prisma.landingPage
+      .findMany({
+        where: { isActive: true },
+        select: { slug: true, updatedAt: true },
+      })
+      .catch(() => []);
     const entries: SitemapEntry[] = [
       ...staticPages,
       ...landings.map((page) => ({
@@ -42,13 +44,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
 
   if (section === "catalog") {
     const [categories, products] = await Promise.all([
-      prisma.category.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
-      prisma.product.findMany({
-        where: { isActive: true },
-        select: { slug: true, updatedAt: true },
-        orderBy: { updatedAt: "desc" },
-        take: 5000,
-      }),
+      prisma.category
+        .findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } })
+        .catch(() => []),
+      prisma.product
+        .findMany({
+          where: { isActive: true },
+          select: { slug: true, updatedAt: true },
+          orderBy: { updatedAt: "desc" },
+          take: 5000,
+        })
+        .catch(() => []),
     ]);
     const entries: SitemapEntry[] = [
       ...categories.map((category) => ({
@@ -68,12 +74,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
   }
 
   if (section === "content") {
-    const articles = await prisma.article.findMany({
-      where: { status: "PUBLISHED" },
-      select: { slug: true, updatedAt: true },
-      orderBy: { publishedAt: "desc" },
-      take: 5000,
-    });
+    const articles = await prisma.article
+      .findMany({
+        where: { status: "PUBLISHED" },
+        select: { slug: true, updatedAt: true },
+        orderBy: { publishedAt: "desc" },
+        take: 5000,
+      })
+      .catch(() => []);
     const entries: SitemapEntry[] = articles.map((article) => ({
       loc: `/blog/${article.slug}`,
       lastmod: article.updatedAt,

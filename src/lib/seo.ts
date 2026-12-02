@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import type { PublicSettings } from "@/lib/settings";
-import { INSTAGRAM_URL, SECONDARY_MOBILE, SITE_LOCALE, SITE_NAME, SITE_URL } from "@/lib/constants";
+import {
+  INSTAGRAM_URL,
+  SECONDARY_MOBILE,
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_URL,
+  WAREHOUSE_1_ADDRESS,
+  WAREHOUSE_2_ADDRESS,
+} from "@/lib/constants";
 import { formatMoney, truncate } from "@/lib/format";
 import { encodePath } from "@/lib/slug";
 
@@ -94,7 +102,7 @@ export function organizationJsonLd(settings: PublicSettings) {
     description:
       settings.aboutShort ??
       "تأمین‌کنندهٔ پروفیل، قوطی، ورق فولادی، تیرآهن، میلگرد و لوله در تهران و سراسر ایران",
-    telephone: settings.phone ?? undefined,
+    telephone: settings.phone ?? settings.mobile ?? settings.landline ?? SECONDARY_MOBILE,
     email: settings.email ?? undefined,
     address: settings.officeAddress
       ? {
@@ -106,20 +114,28 @@ export function organizationJsonLd(settings: PublicSettings) {
         }
       : undefined,
     areaServed: settings.salesCoverage ?? "ایران",
-    department: settings.warehouseAddress
-      ? [
-          {
-            "@type": "Place",
-            name: "انبار آهن آگرین",
-            address: {
-              "@type": "PostalAddress",
-              streetAddress: settings.warehouseAddress,
-              addressLocality: "تهران",
-              addressCountry: "IR",
-            },
-          },
-        ]
-      : undefined,
+    department: [
+      {
+        "@type": "Place",
+        name: "انبار شماره ۱ آهن آگرین (شادآباد)",
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS,
+          addressLocality: "تهران",
+          addressCountry: "IR",
+        },
+      },
+      {
+        "@type": "Place",
+        name: "انبار شماره ۲ آهن آگرین (شمس‌آباد)",
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS,
+          addressLocality: "تهران",
+          addressCountry: "IR",
+        },
+      },
+    ],
     contactPoint: contactPoints.length ? contactPoints : undefined,
     sameAs: sameAs.length ? sameAs : undefined,
     slogan: settings.slogan ?? undefined,
@@ -276,6 +292,19 @@ type ProductForSchema = {
   variantOffers?: VariantOfferForSchema[];
 };
 
+function schemaAvailability(status: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" | "UNKNOWN"): string {
+  switch (status) {
+    case "IN_STOCK":
+      return "https://schema.org/InStock";
+    case "OUT_OF_STOCK":
+      return "https://schema.org/OutOfStock";
+    case "ORDER_ONLY":
+      return "https://schema.org/PreOrder";
+    default:
+      return "https://schema.org/LimitedAvailability";
+  }
+}
+
 /**
  * Product schema فقط برای محصول واقعی.
  * Offer تنها زمانی اضافه می‌شود که قیمت منتشرشدهٔ معتبر و منقضی‌نشده وجود داشته باشد.
@@ -310,8 +339,7 @@ export function productJsonLd(product: ProductForSchema) {
         priceCurrency,
         price: v.priceAmount,
         priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
-        availability:
-          v.availability === "IN_STOCK" ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+        availability: schemaAvailability(v.availability),
         seller: { "@id": `${SITE_URL}/#organization` },
       })),
     };
@@ -324,8 +352,7 @@ export function productJsonLd(product: ProductForSchema) {
       priceCurrency,
       price: v.priceAmount,
       priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
-      availability:
-        v.availability === "IN_STOCK" ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+      availability: schemaAvailability(v.availability),
       seller: { "@id": `${SITE_URL}/#organization` },
     };
   } else if (hasSingleOffer) {
@@ -335,10 +362,7 @@ export function productJsonLd(product: ProductForSchema) {
       priceCurrency,
       price: product.priceAmount,
       priceValidUntil: product.priceExpiresAt ? new Date(product.priceExpiresAt).toISOString() : undefined,
-      availability:
-        product.availability === "IN_STOCK"
-          ? "https://schema.org/InStock"
-          : "https://schema.org/PreOrder",
+      availability: schemaAvailability(product.availability),
       seller: { "@id": `${SITE_URL}/#organization` },
     };
   }
@@ -390,7 +414,7 @@ export function articleJsonLd(input: {
     headline: input.title,
     description: input.description,
     mainEntityOfPage: { "@type": "WebPage", "@id": absoluteUrl(`/blog/${input.slug}`) },
-    datePublished: input.publishedAt?.toISOString() ?? undefined,
+    datePublished: (input.publishedAt ?? input.updatedAt).toISOString(),
     dateModified: input.updatedAt.toISOString(),
     image: [input.image ? absoluteUrl(input.image) : absoluteUrl("/opengraph-image")],
     author: { "@type": "Organization", name: input.authorName || SITE_NAME },

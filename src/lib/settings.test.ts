@@ -73,6 +73,12 @@ describe("toPublicSettings", () => {
     expect(result.whatsapp).toBe(FALLBACK_SETTINGS.whatsapp);
     expect(result.officeAddress).toBe(FALLBACK_SETTINGS.officeAddress);
     expect(result.warehouseAddress).toBe(FALLBACK_SETTINGS.warehouseAddress);
+    expect(result.warehouse2Address).toBe("شمس‌آباد، بلوار نخلستان، گلشید سه");
     expect(result.searchConsoleVerification).toBe("qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c");
+
+    const legacyRow = { ...partialRow, warehouseAddress: "بازار آهن شادآباد، تهران" };
+    const upgraded = toPublicSettings(legacyRow);
+    expect(upgraded.warehouseAddress).toBe("بازار آهن شادآباد، اخوان یارلو");
+    expect(upgraded.warehouse2Address).toBe("شمس‌آباد، بلوار نخلستان، گلشید سه");
   });
 });

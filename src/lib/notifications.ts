@@ -76,6 +76,7 @@ async function sendSms(inquiry: InquiryNotification): Promise<void> {
       to,
       message: `استعلام جدید ${inquiry.trackingCode} — ${inquiry.name} — ${inquiry.phone}`,
     }),
+    signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error(`SMS gateway error: ${response.status}`);
 }

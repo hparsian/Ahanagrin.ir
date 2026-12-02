@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { isValidIranMobile, normalizePhone } from "@/lib/format";
+import { isValidIranMobile, normalizePhone, toEnglishDigits } from "@/lib/format";
+import { isSafeRedirectTarget } from "@/lib/redirect-safety";
 
 const emptyToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v);
 
@@ -61,6 +62,16 @@ export type InquiryInput = z.infer<typeof inquirySchema>;
 export const searchSchema = z.object({
   q: z.string().trim().max(100, "عبارت جست‌وجو طولانی است.").optional().default(""),
   page: z.coerce.number().int().min(1).max(50).optional().default(1),
+});
+
+export const trackingLookupSchema = z.object({
+  trackingCode: z
+    .string({ required_error: "کد پیگیری الزامی است." })
+    .transform((v) => toEnglishDigits(v).trim().toUpperCase())
+    .refine((v) => /^AG-[A-Z0-9]{4,12}$/.test(v), {
+      message: "کد پیگیری باید با قالب AG-XXXXXX وارد شود.",
+    }),
+  phone: phoneSchema,
 });
 
 export const loginSchema = z.object({
@@ -294,7 +305,14 @@ export const userFormSchema = z.object({
 
 export const navigationFormSchema = z.object({
   label: z.string().trim().min(1).max(60),
-  href: z.string().trim().min(1).max(300),
+  href: z
+    .string()
+    .trim()
+    .min(1)
+    .max(300)
+    .refine((val) => isSafeRedirectTarget(val, { allowHttpUrls: true, allowAnchors: true }), {
+      message: "نشانی لینک منو معتبر نیست (باید مسیر نسبی با / یا نشانی https:// باشد).",
+    }),
   location: z.enum(["HEADER", "FOOTER", "FOOTER_LEGAL"]).default("HEADER"),
   parentId: optionalText(40),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
@@ -308,8 +326,17 @@ export const redirectFormSchema = z.object({
     .trim()
     .min(2)
     .max(300)
-    .regex(/^\//, "مسیر باید با / شروع شود."),
-  toPath: z.string().trim().min(1).max(300),
+    .refine((val) => isSafeRedirectTarget(val, { allowHttpUrls: false }), {
+      message: "مسیر مبدأ باید با یک / شروع شود و معتبر باشد.",
+    }),
+  toPath: z
+    .string()
+    .trim()
+    .min(1)
+    .max(300)
+    .refine((val) => isSafeRedirectTarget(val, { allowHttpUrls: true }), {
+      message: "مسیر مقصد معتبر نیست (فقط مسیر داخلی / یا نشانی http/https مجاز است).",
+    }),
   statusCode: z.coerce.number().int().refine((v) => [301, 302, 308, 410].includes(v), {
     message: "کد وضعیت باید ۳۰۱، ۳۰۲، ۳۰۸ یا ۴۱۰ باشد.",
   }),

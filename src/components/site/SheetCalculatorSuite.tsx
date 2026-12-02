@@ -209,6 +209,100 @@ export function SheetCalculatorSuite({
     }
   }, [fLegA, fLegB, fLegC, fLegD, fLength, fThickness, fPieces]);
 
+  const quoteHref = useMemo(() => {
+    const params = new URLSearchParams();
+    switch (tab) {
+      case "weight": {
+        const preset = METAL_PRESETS[metalKey];
+        const qty = Math.max(1, Math.round(parseNum(wPieces) || 1));
+        const wText = weightCalc.data ? ` — وزن کل حدود ${weightCalc.data.weightKg.toFixed(1)} kg` : "";
+        params.set("productName", `${preset.label} ضخامت ${wThickness} میل`);
+        params.set("specs", `ابعاد ${wWidth}×${wLength} میلی‌متر، ضخامت ${wThickness} میل${wText}`);
+        params.set("qty", String(qty));
+        params.set("unit", "برگ");
+        break;
+      }
+      case "price": {
+        const qty = Math.max(1, Math.round(parseNum(pPieces) || 1));
+        params.set("productName", "ورق فولادی");
+        params.set("specs", `وزن کل حدود ${pWeight} کیلوگرم، ${qty} برگ`);
+        params.set("qty", String(qty));
+        params.set("unit", "برگ");
+        break;
+      }
+      case "galvanized": {
+        const qty = Math.max(1, Math.round(parseNum(gPieces) || 1));
+        const wText = galvanizedCalc.data ? ` — وزن کل حدود ${galvanizedCalc.data.weightKg.toFixed(1)} kg` : "";
+        params.set("productName", `ورق گالوانیزه ${gThickness} میل`);
+        params.set("specs", `ابعاد ${gWidth}×${gLength} میلی‌متر، پوشش روی ${gZinc} گرم${wText}`);
+        params.set("qty", String(qty));
+        params.set("unit", "برگ");
+        break;
+      }
+      case "stainless": {
+        const qty = Math.max(1, Math.round(parseNum(sPieces) || 1));
+        const wText = stainlessCalc.data ? ` — وزن کل حدود ${stainlessCalc.data.weightKg.toFixed(1)} kg` : "";
+        params.set("productName", `ورق استیل گرید ${sGrade}`);
+        params.set("specs", `ابعاد ${sWidth}×${sLength} میلی‌متر، ضخامت ${sThickness} میل${wText}`);
+        params.set("qty", String(qty));
+        params.set("unit", "برگ");
+        break;
+      }
+      case "roofing": {
+        const qty = roofingCalc.data ? Math.max(1, roofingCalc.data.sheetCount) : 1;
+        const wText = roofingCalc.data ? ` — وزن کل حدود ${roofingCalc.data.totalWeightKg.toFixed(1)} kg` : "";
+        params.set("productName", `ورق شیروانی ضخامت ${rThickness} میل`);
+        params.set("specs", `پوشش سقف ${rRoofW}×${rSlopeL} متر، رول ${rRawW}، طول برگ ${rSheetL} میلی‌متر${wText}`);
+        params.set("qty", String(qty));
+        params.set("unit", "برگ");
+        break;
+      }
+      case "flashing": {
+        const qty = Math.max(1, Math.round(parseNum(fPieces) || 1));
+        const wText = flashingCalc.data ? ` — وزن کل حدود ${flashingCalc.data.totalWeightKg.toFixed(1)} kg` : "";
+        params.set("productName", `ورق فلاشینگ ضخامت ${fThickness} میل`);
+        params.set("specs", `عرض بازشده ${flashingCalc.girth} میلی‌متر، طول شاخه ${fLength} میلی‌متر${wText}`);
+        params.set("qty", String(qty));
+        params.set("unit", "شاخه");
+        break;
+      }
+    }
+    return `${PUBLIC_ROUTES.quote}?${params.toString()}`;
+  }, [
+    tab,
+    metalKey,
+    wThickness,
+    wWidth,
+    wLength,
+    wPieces,
+    weightCalc.data,
+    pWeight,
+    pPieces,
+    gThickness,
+    gWidth,
+    gLength,
+    gZinc,
+    gPieces,
+    galvanizedCalc.data,
+    sGrade,
+    sWidth,
+    sLength,
+    sThickness,
+    sPieces,
+    stainlessCalc.data,
+    rRoofW,
+    rSlopeL,
+    rRawW,
+    rSheetL,
+    rThickness,
+    roofingCalc.data,
+    fThickness,
+    fLength,
+    fPieces,
+    flashingCalc.girth,
+    flashingCalc.data,
+  ]);
+
   return (
     <div className="space-y-6">
       {/* نوار تب‌های محاسبه‌گر */}
@@ -742,7 +836,7 @@ export function SheetCalculatorSuite({
 
           <div className="mt-5 border-t border-[#343B36] pt-4">
             <Link
-              href={PUBLIC_ROUTES.quote}
+              href={quoteHref}
               className="flex w-full items-center justify-center gap-2 rounded-md bg-[#9BBE72] px-4 py-2.5 text-xs font-bold text-[#111412] transition-colors hover:bg-[#8AB05F]"
             >
               <span>دریافت استعلام قیمت و پیش‌فاکتور این مشخصات</span>

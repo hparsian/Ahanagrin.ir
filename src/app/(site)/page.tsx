@@ -8,7 +8,14 @@ import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { resolveHomeContent } from "@/lib/home";
 import { buildMetadata } from "@/lib/seo";
 import { HOME_SEO_KEYWORDS } from "@/lib/seo-clusters";
-import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
+import {
+  PUBLIC_ROUTES,
+  SECONDARY_MOBILE,
+  WAREHOUSE_1_ADDRESS,
+  WAREHOUSE_1_LABEL,
+  WAREHOUSE_2_ADDRESS,
+  WAREHOUSE_2_LABEL,
+} from "@/lib/constants";
 import { formatJalali, formatNumber, telHref } from "@/lib/format";
 import { Hero } from "@/components/site/Hero";
 import { CategoryCard, ProductCard, ArticleCard } from "@/components/site/Cards";
@@ -51,7 +58,6 @@ export default async function HomePage() {
     featuredCategories,
     allCategories,
     featuredProducts,
-    latestProducts,
     articles,
     landings,
     priceCandidates,
@@ -61,7 +67,6 @@ export default async function HomePage() {
     getFeaturedCategories(),
     getCategories(),
     getFeaturedProducts(6),
-    getProducts({ pageSize: 6, page: 1 }),
     getPublishedArticles(3),
     getLandingPages(),
     prisma.product.findMany({
@@ -105,7 +110,10 @@ export default async function HomePage() {
   const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile ?? settings.landline;
   const categoryOptions = allCategories.map((category) => ({ id: category.id, name: category.name }));
-  const showcase = featuredProducts.length ? featuredProducts : latestProducts.items;
+  const totalProductCount = allCategories.reduce((sum, category) => sum + category.productCount, 0);
+  const showcase = featuredProducts.length
+    ? featuredProducts
+    : (await getProducts({ pageSize: 6, page: 1 })).items;
 
   // ردیف‌های واقعی تابلوی قیمت روز برای صفحه اصلی
   const boardRows: {
@@ -190,7 +198,7 @@ export default async function HomePage() {
         whatsappHref={wa}
         telegramHref={tg}
         categoryCount={allCategories.length}
-        productCount={latestProducts.total}
+        productCount={totalProductCount}
         publishedPriceCount={publishedCount}
       />
 
@@ -200,7 +208,7 @@ export default async function HomePage() {
           {[
             { label: "گروه‌های محصول", value: `${formatNumber(allCategories.length)} گروه فولادی` },
             { label: "دفتر مرکزی", value: "تهران، صادقیه" },
-            { label: "انبار مرکزی", value: "بازار آهن شادآباد" },
+            { label: "انبارها", value: "شادآباد (اخوان یارلو) و شمس‌آباد (گلشید سه)" },
             { label: "پوشش ارسال", value: settings.salesCoverage ?? "تهران و سراسر ایران" },
           ].map((item) => (
             <div key={item.label} className="px-4 py-5 sm:px-5">
@@ -306,10 +314,10 @@ export default async function HomePage() {
                   <article
                     key={row.id}
                     data-price-status={row.isPublishedPrice ? "published" : "quote"}
-                    className={`flex min-w-0 flex-col justify-between rounded-md border border-s-4 p-4 transition-colors ${
+                    className={`flex min-w-0 flex-col justify-between rounded-md border p-4 transition-colors ${
                       row.isPublishedPrice
-                        ? "border-[#24382F] border-s-[#9BBE72] bg-white shadow-card hover:border-[#111412]"
-                        : "border-[#CFD2C8] border-s-[#858B87] bg-[#F7F7F3] hover:border-[#24382F] hover:bg-white"
+                        ? "border-[#24382F] bg-white shadow-card hover:border-[#111412]"
+                        : "border-[#CFD2C8] bg-[#F7F7F3] hover:border-[#24382F] hover:bg-white"
                     }`}
                   >
                     <div className="min-w-0">
@@ -560,10 +568,17 @@ export default async function HomePage() {
           </div>
           <div className="surface flex flex-col justify-between p-5">
             <div>
-              <p className="text-2xs font-semibold tracking-wide text-[#545A56]">انبار</p>
-              <p className="mt-2 text-sm leading-7 text-[#111412]">
-                {settings.warehouseAddress ?? "بازار آهن شادآباد، تهران"}
-              </p>
+              <p className="text-2xs font-semibold tracking-wide text-[#545A56]">انبارها</p>
+              <div className="mt-2 space-y-2.5 text-sm leading-6 text-[#111412]">
+                <div>
+                  <span className="block text-2xs font-medium text-[#545A56]">{WAREHOUSE_1_LABEL}</span>
+                  <p>{settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
+                </div>
+                <div className="border-t border-[#E7E8E1] pt-2">
+                  <span className="block text-2xs font-medium text-[#545A56]">{WAREHOUSE_2_LABEL}</span>
+                  <p>{settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}</p>
+                </div>
+              </div>
               {settings.warehouseNote ? <p className="mt-2 text-xs text-[#545A56]">{settings.warehouseNote}</p> : null}
             </div>
             {settings.warehouseMapUrl ? (

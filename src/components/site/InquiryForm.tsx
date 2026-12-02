@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Check, Copy } from "lucide-react";
 import { submitInquiry, type InquiryFormState } from "@/app/actions/inquiry";
 import { Button } from "@/components/ui/Button";
 import { FieldError, FieldLabel, Hint, inputClass } from "@/components/ui/Field";
@@ -32,6 +33,7 @@ export function InquiryForm({
   defaultVariantTitle,
   defaultSpecsText,
   defaultSpecsSnapshotJson,
+  defaultQuantity,
   defaultUnit,
   sourcePath,
   compact = false,
@@ -47,6 +49,7 @@ export function InquiryForm({
   defaultVariantTitle?: string;
   defaultSpecsText?: string;
   defaultSpecsSnapshotJson?: string;
+  defaultQuantity?: string | number;
   defaultUnit?: string;
   sourcePath?: string;
   compact?: boolean;
@@ -61,6 +64,7 @@ export function InquiryForm({
   const [specsText, setSpecsText] = useState(defaultSpecsText ?? "");
   const [specsSnapshotJson, setSpecsSnapshotJson] = useState(defaultSpecsSnapshotJson ?? "");
   const [unit, setUnit] = useState(defaultUnit || "شاخه");
+  const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
     setVariantId(defaultVariantId ?? "");
@@ -109,11 +113,39 @@ export function InquiryForm({
           {state.message ?? "کارشناس فروش درخواست شما را بررسی می‌کند."}
         </p>
         {state.trackingCode && state.trackingCode !== "—" ? (
-          <div className="mt-4 rounded-xl border border-steel-200 bg-steel-50 px-4 py-3">
-            <span className="text-xs text-steel-500">کد پیگیری استعلام</span>
-            <p className="mt-1 font-mono text-lg font-semibold tracking-wider text-ink-950 tabular-nums" dir="ltr">
-              {state.trackingCode}
-            </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-steel-200 bg-steel-50 px-4 py-3">
+            <div>
+              <span className="text-xs text-steel-500">کد پیگیری استعلام</span>
+              <p className="mt-1 font-mono text-lg font-semibold tracking-wider text-ink-950 tabular-nums" dir="ltr">
+                {state.trackingCode}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!state.trackingCode) return;
+                try {
+                  await navigator.clipboard.writeText(state.trackingCode);
+                  setCopiedCode(true);
+                  window.setTimeout(() => setCopiedCode(false), 2000);
+                } catch {
+                  // خطای دسترسی کلیپ‌بورد نادیده گرفته می‌شود
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-steel-300 bg-white px-3 py-1.5 text-2xs font-medium text-ink-900 transition-colors hover:border-ink-700"
+            >
+              {copiedCode ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  <span>کپی شد</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-steel-500" aria-hidden="true" />
+                  <span>کپی کد</span>
+                </>
+              )}
+            </button>
           </div>
         ) : null}
         <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
@@ -292,6 +324,7 @@ export function InquiryForm({
               id={`quantity-${type}`}
               name="quantity"
               inputMode="numeric"
+              defaultValue={defaultQuantity ?? ""}
               className={inputClass}
               placeholder="۱۰"
             />
@@ -367,7 +400,7 @@ export function InquiryForm({
                 {option.isWhatsApp ? (
                   <>
                     <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
-                    <span className="sr-only">{option.label}</span>
+                    <span>{option.label}</span>
                   </>
                 ) : (
                   option.label

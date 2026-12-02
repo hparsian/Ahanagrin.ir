@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import {
   CalcError,
   REBAR_TABLE,
@@ -12,6 +13,7 @@ import {
   sheetWeight,
   type CalcResult,
 } from "@/lib/calc/steel";
+import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber, toEnglishDigits } from "@/lib/format";
 import { inputClass, FieldLabel, Hint } from "@/components/ui/Field";
 
@@ -112,10 +114,52 @@ function calculate(kind: Kind, f: Fields): { result: CalcResult | null; error: s
   }
 }
 
+function buildCalculatorQuoteHref(kind: Kind, f: Fields, result: CalcResult | null): string {
+  const params = new URLSearchParams();
+  const num = (key: string) => Number(toEnglishDigits(f[key] ?? "").replace(/[,\s]/g, ""));
+  const pieces = Math.max(1, Math.round(num("pieces") || 1));
+  const weightText = result ? ` — وزن کل حدود ${result.weightKg.toFixed(1)} کیلوگرم` : "";
+
+  switch (kind) {
+    case "hollow":
+      params.set("productName", `قوطی پروفیل ${f.heightMm}×${f.widthMm}`);
+      params.set("specs", `مقطع ${f.heightMm}×${f.widthMm} میلی‌متر، ضخامت ${f.thicknessMm} میل، طول ${f.lengthMm} میلی‌متر${weightText}`);
+      params.set("qty", String(pieces));
+      params.set("unit", "شاخه");
+      break;
+    case "pipe":
+      params.set("productName", `لوله فولادی قطر ${f.outerDiameterMm}`);
+      params.set("specs", `قطر ${f.outerDiameterMm} میلی‌متر، ضخامت ${f.thicknessMm} میل، طول ${f.lengthMm} میلی‌متر${weightText}`);
+      params.set("qty", String(pieces));
+      params.set("unit", "شاخه");
+      break;
+    case "sheet":
+      params.set("productName", `ورق فولادی ضخامت ${f.thicknessMm} میل`);
+      params.set("specs", `ابعاد ${f.widthMm}×${f.lengthMm} میلی‌متر، ضخامت ${f.thicknessMm} میل${weightText}`);
+      params.set("qty", String(pieces));
+      params.set("unit", "برگ");
+      break;
+    case "rebar":
+      params.set("productName", `میلگرد سایز ${f.diameterMm}`);
+      params.set("specs", `قطر ${f.diameterMm} میلی‌متر، طول ${f.lengthMm} میلی‌متر${weightText}`);
+      params.set("qty", String(pieces));
+      params.set("unit", "شاخه");
+      break;
+    case "beam":
+      params.set("productName", `تیرآهن نمره ${f.heightMm}`);
+      params.set("specs", `ارتفاع ${f.heightMm} میلی‌متر، عرض بال ${f.flangeWidthMm}، طول ${f.lengthMm} میلی‌متر${weightText}`);
+      params.set("qty", String(pieces));
+      params.set("unit", "شاخه");
+      break;
+  }
+  return `${PUBLIC_ROUTES.quote}?${params.toString()}`;
+}
+
 export function Calculator({ compact = false }: { compact?: boolean }) {
   const [kind, setKind] = useState<Kind>("hollow");
   const [fields, setFields] = useState<Fields>(DEFAULTS.hollow);
   const { result, error } = useMemo(() => calculate(kind, fields), [kind, fields]);
+  const quoteHref = useMemo(() => buildCalculatorQuoteHref(kind, fields, result), [kind, fields, result]);
 
   function selectKind(next: Kind) {
     setKind(next);
@@ -149,9 +193,17 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
             {preview ? `${formatNumber(preview.unitWeightKg, 2)} kg` : "—"}
           </span>
         </div>
-        <Link href="/tools/weight-calculator" className="mt-3 inline-block text-xs font-semibold text-[#2D4831] hover:underline">
-          محاسبه‌گر کامل وزن آهن آلات ←
-        </Link>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <Link href="/tools/weight-calculator" className="text-xs font-semibold text-[#2D4831] hover:underline">
+            محاسبه‌گر کامل وزن آهن آلات ←
+          </Link>
+          <Link
+            href={buildCalculatorQuoteHref("hollow", fields, preview)}
+            className="text-xs font-bold text-[#111412] underline decoration-[#9BBE72] underline-offset-4 hover:text-[#2D4831]"
+          >
+            استعلام همین سایز
+          </Link>
+        </div>
       </div>
     );
   }
@@ -285,7 +337,16 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
               ) : null}
             </>
           ) : null}
-          <p className="mt-4 border-t border-white/10 pt-3 text-2xs leading-5 text-steel-400">
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <Link
+              href={quoteHref}
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#9BBE72] px-4 py-2.5 text-xs font-bold text-[#111412] transition-colors hover:bg-[#8AB05F]"
+            >
+              <span>استعلام قیمت با این مشخصات</span>
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <p className="mt-3 text-2xs leading-5 text-steel-400">
             این عدد «وزن نظری» است. وزن واقعی باسکول به دلیل تلرانس ضخامت، گردی گوشه‌ها و استاندارد کارخانه
             می‌تواند متفاوت باشد.
           </p>

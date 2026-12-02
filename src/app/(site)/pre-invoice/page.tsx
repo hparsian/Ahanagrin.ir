@@ -19,7 +19,14 @@ export const metadata: Metadata = buildMetadata({
 export default async function PreInvoicePage({
   searchParams,
 }: {
-  searchParams: Promise<{ product?: string; variant?: string }>;
+  searchParams: Promise<{
+    product?: string;
+    variant?: string;
+    productName?: string;
+    specs?: string;
+    qty?: string;
+    unit?: string;
+  }>;
 }) {
   const params = await searchParams;
   const [categories, product] = await Promise.all([
@@ -31,13 +38,21 @@ export default async function PreInvoicePage({
       ? product.variants.find((v) => v.sku === params.variant || v.id === params.variant) ?? null
       : product?.variants.find((v) => v.isDefault) ?? null;
 
-  const defaultSpecsText = variant
-    ? [variant.displayTitle, variant.dimensions, variant.standard ? `استاندارد ${variant.standard}` : null]
-        .filter(Boolean)
-        .join(" — ")
-    : product
-      ? [product.dimensions, product.standard ? `استاندارد ${product.standard}` : null].filter(Boolean).join(" — ")
-      : undefined;
+  const customProductName = params.productName?.trim().slice(0, 180) || undefined;
+  const customSpecs = params.specs?.trim().slice(0, 500) || undefined;
+  const parsedQty = params.qty ? Number(params.qty) : NaN;
+  const customQty = Number.isInteger(parsedQty) && parsedQty > 0 && parsedQty <= 1_000_000 ? parsedQty : undefined;
+  const customUnit = params.unit?.trim().slice(0, 30) || undefined;
+
+  const defaultSpecsText =
+    customSpecs ??
+    (variant
+      ? [variant.displayTitle, variant.dimensions, variant.standard ? `استاندارد ${variant.standard}` : null]
+          .filter(Boolean)
+          .join(" — ")
+      : product
+        ? [product.dimensions, product.standard ? `استاندارد ${product.standard}` : null].filter(Boolean).join(" — ")
+        : undefined);
 
   return (
     <>
@@ -58,11 +73,12 @@ export default async function PreInvoicePage({
             categories={categories.map((item) => ({ id: item.id, name: item.name }))}
             defaultCategoryId={product?.category.id}
             defaultProductId={product?.id}
-            defaultProductName={product?.name}
+            defaultProductName={product?.name ?? customProductName}
             defaultVariantId={variant?.id}
             defaultVariantTitle={variant?.displayTitle}
             defaultSpecsText={defaultSpecsText}
-            defaultUnit={variant?.unitOfSale ?? product?.unitOfSale}
+            defaultQuantity={customQty}
+            defaultUnit={customUnit ?? variant?.unitOfSale ?? product?.unitOfSale}
             sourcePath={`/pre-invoice${params.product ? `?product=${params.product}` : ""}`}
             title="اطلاعات پیش‌فاکتور"
             description="برای صدور پیش‌فاکتور، نام حقوقی خریدار، کد اقتصادی یا شناسهٔ ملی (در صورت نیاز) و مشخصات کامل کالا را در بخش توضیحات ثبت کنید."

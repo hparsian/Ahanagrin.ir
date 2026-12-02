@@ -3,7 +3,13 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
-import { PUBLIC_ROUTES } from "@/lib/constants";
+import {
+  PUBLIC_ROUTES,
+  WAREHOUSE_1_ADDRESS,
+  WAREHOUSE_1_LABEL,
+  WAREHOUSE_2_ADDRESS,
+  WAREHOUSE_2_LABEL,
+} from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
 import { SocialLinks } from "@/components/site/SocialLinks";
@@ -12,9 +18,9 @@ import { JsonLd } from "@/components/ui/JsonLd";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "انبار و حمل‌ونقل | بازار آهن شادآباد، تهران",
+  title: "انبارها و حمل‌ونقل | شادآباد (اخوان یارلو) و شمس‌آباد (گلشید سه)",
   description:
-    "اطلاعات انبار آهن آگرین در بازار آهن شادآباد تهران و فرآیند بارگیری و ارسال بار به تهران و سراسر ایران؛ هماهنگی حمل بر اساس مقصد، وزن و نوع محصول.",
+    "اطلاعات دو انبار آهن آگرین: انبار شماره ۱ در بازار آهن شادآباد (اخوان یارلو) و انبار شماره ۲ در شمس‌آباد (بلوار نخلستان، گلشید سه) و فرآیند بارگیری و ارسال بار به تهران و سراسر ایران.",
   path: "/warehouse",
 });
 
@@ -27,8 +33,8 @@ export default async function WarehousePage() {
     <>
       <PageHero
         eyebrow="لجستیک"
-        title="انبار، بارگیری و ارسال بار"
-        description="انبار آهن آگرین در بازار آهن شادآباد تهران است و سفارش‌ها پس از تأیید، بر اساس مقصد و حجم بار برای ارسال هماهنگ می‌شوند."
+        title="انبارها، بارگیری و ارسال بار"
+        description="بارگیری و تحویل سفارش‌های آهن آگرین از دو انبار فعال در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه) برای تهران و سراسر ایران هماهنگ می‌شود."
         variant="dark"
         breadcrumbs={[
           { name: "صفحهٔ اصلی", href: "/" },
@@ -46,30 +52,37 @@ export default async function WarehousePage() {
         <div className="lg:col-span-7">
           <section aria-labelledby="warehouse-address">
             <h2 id="warehouse-address" className="text-xl">
-              موقعیت انبار
+              موقعیت انبارها
             </h2>
-            <p className="mt-3 text-sm leading-8 text-steel-700">
-              {settings.warehouseAddress ?? "بازار آهن شادآباد، تهران"}
-            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="surface p-5">
+                <p className="text-2xs font-semibold text-steel-500">{WAREHOUSE_1_LABEL}</p>
+                <p className="mt-2 text-sm font-medium leading-7 text-ink-950">
+                  {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}
+                </p>
+                {settings.warehouseMapUrl ? (
+                  <a
+                    href={settings.warehouseMapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex rounded-lg border border-steel-300 px-3 py-1.5 text-xs font-medium text-ink-800 hover:border-ink-700"
+                  >
+                    مشاهدهٔ مسیر انبار روی نقشه
+                  </a>
+                ) : null}
+              </div>
+              <div className="surface p-5">
+                <p className="text-2xs font-semibold text-steel-500">{WAREHOUSE_2_LABEL}</p>
+                <p className="mt-2 text-sm font-medium leading-7 text-ink-950">
+                  {settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}
+                </p>
+              </div>
+            </div>
             {settings.warehouseNote ? (
-              <p className="mt-2 rounded-xl border border-steel-200 bg-steel-50/60 p-4 text-xs leading-6 text-steel-600">
+              <p className="mt-3 rounded-xl border border-steel-200 bg-steel-50/60 p-4 text-xs leading-6 text-steel-600">
                 {settings.warehouseNote}
               </p>
             ) : null}
-            {settings.warehouseMapUrl ? (
-              <a
-                href={settings.warehouseMapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex rounded-lg border border-steel-300 px-3.5 py-2 text-xs font-medium text-ink-800 hover:border-ink-700"
-              >
-                مشاهدهٔ مسیر انبار روی نقشه
-              </a>
-            ) : (
-              <p className="mt-4 text-2xs text-steel-500">
-                لینک نقشهٔ انبار پس از ثبت در پنل مدیریت در همین بخش نمایش داده می‌شود.
-              </p>
-            )}
           </section>
 
           <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="logistics-process">
@@ -133,8 +146,13 @@ export default async function WarehousePage() {
           <div className="sticky top-24 space-y-4">
             <div className="overflow-hidden rounded-2xl bg-steel-900 p-5 text-white">
               <div className="blueprint absolute" aria-hidden="true" />
-              <p className="text-2xs uppercase tracking-wide text-steel-300">انبار مرکزی</p>
-              <p className="mt-2 text-base font-semibold">بازار آهن شادآباد</p>
+              <p className="text-2xs uppercase tracking-wide text-steel-300">انبارهای فعال</p>
+              <div className="mt-2 space-y-1.5 text-sm font-semibold">
+                <p>۱. {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
+                <p className="text-xs font-medium text-steel-200">
+                  ۲. {settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}
+                </p>
+              </div>
               <ProfileVisual kind="sheet" tone="dark" className="my-4 h-36 w-full" />
               <ul className="space-y-2 border-t border-white/10 pt-4 text-xs text-steel-300">
                 <li>• بارگیری مقاطع طولی و ورق</li>

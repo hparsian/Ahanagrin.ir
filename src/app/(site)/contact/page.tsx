@@ -5,7 +5,17 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata, contactPageJsonLd } from "@/lib/seo";
-import { PUBLIC_ROUTES, CONTACT_METHOD_LABEL, INSTAGRAM_HANDLE, INSTAGRAM_URL, SECONDARY_MOBILE } from "@/lib/constants";
+import {
+  PUBLIC_ROUTES,
+  CONTACT_METHOD_LABEL,
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  SECONDARY_MOBILE,
+  WAREHOUSE_1_ADDRESS,
+  WAREHOUSE_1_LABEL,
+  WAREHOUSE_2_ADDRESS,
+  WAREHOUSE_2_LABEL,
+} from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { SocialLinks } from "@/components/site/SocialLinks";
@@ -182,6 +192,23 @@ export default async function ContactPage() {
                   مسیریابی روی نقشه
                 </a>
               ) : null}
+            </div>
+
+            <div className="surface p-5">
+              <p className="text-2xs text-steel-400">انبارها</p>
+              <div className="mt-2 space-y-2.5 text-sm leading-7 text-ink-900">
+                <div>
+                  <span className="block text-2xs text-steel-500">{WAREHOUSE_1_LABEL}</span>
+                  <p>{settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
+                </div>
+                <div className="border-t border-steel-100 pt-2">
+                  <span className="block text-2xs text-steel-500">{WAREHOUSE_2_LABEL}</span>
+                  <p>{settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}</p>
+                </div>
+              </div>
+              <Link href={PUBLIC_ROUTES.warehouse} className="mt-3 inline-block text-xs font-medium text-ember-700 hover:underline">
+                اطلاعات انبارها و بارگیری
+              </Link>
             </div>
 
             {settings.managerName ? (

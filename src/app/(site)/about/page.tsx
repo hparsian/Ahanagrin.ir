@@ -4,7 +4,14 @@ import { PageHero } from "@/components/site/PageHero";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { aboutPageJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
-import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
+import {
+  PUBLIC_ROUTES,
+  SECONDARY_MOBILE,
+  WAREHOUSE_1_ADDRESS,
+  WAREHOUSE_1_LABEL,
+  WAREHOUSE_2_ADDRESS,
+  WAREHOUSE_2_LABEL,
+} from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
 import { telHref } from "@/lib/format";
 import { Icon } from "@/components/ui/Icons";
@@ -16,7 +23,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = buildMetadata({
   title: "دربارهٔ آهن آگرین | تأمین‌کنندهٔ پروفیل و ورق فولادی",
   description:
-    "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی است؛ با دفتر مرکزی در تهران، صادقیه و انبار در بازار آهن شادآباد و ارسال به سراسر ایران.",
+    "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی است؛ با دفتر مرکزی در تهران، صادقیه و دو انبار در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",
   path: "/about",
 });
 
@@ -56,8 +63,9 @@ export default async function AboutPage() {
                 درخواست به‌صورت جداگانه بررسی می‌شود و قیمت بر مبنای همان سفارش اعلام می‌گردد.
               </p>
               <p>
-                دفتر مرکزی ما در تهران، صادقیه، بلوار فردوس شرق است و انبار در بازار آهن شادآباد قرار دارد. این
-                دو نقطه، مسیر هماهنگی بازدید، تحویل حضوری و بارگیری را برای مشتریان تهران و شهرستان کوتاه می‌کند.
+                دفتر مرکزی ما در تهران، صادقیه، بلوار فردوس شرق است و دو انبار ما در بازار آهن شادآباد (اخوان یارلو)
+                و شمس‌آباد (بلوار نخلستان، گلشید سه) قرار دارند. این ساختار، مسیر هماهنگی بازدید، تحویل حضوری و
+                بارگیری را برای مشتریان تهران و شهرستان کوتاه می‌کند.
               </p>
             </div>
           </section>
@@ -138,8 +146,12 @@ export default async function AboutPage() {
               </p>
             ) : null}
             <p className="mt-3 text-xs leading-7 text-steel-300">
-              <span className="block text-2xs text-steel-500">انبار</span>
-              {settings.warehouseAddress ?? "بازار آهن شادآباد، تهران"}
+              <span className="block text-2xs text-steel-500">{WAREHOUSE_1_LABEL}</span>
+              {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}
+            </p>
+            <p className="mt-2.5 text-xs leading-7 text-steel-300">
+              <span className="block text-2xs text-steel-500">{WAREHOUSE_2_LABEL}</span>
+              {settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {phone ? (
@@ -191,7 +203,7 @@ export default async function AboutPage() {
       />
       <JsonLd
         data={aboutPageJsonLd(
-          "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی با دفتر مرکزی در تهران صادقیه و انبار در بازار آهن شادآباد.",
+          "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی با دفتر مرکزی در تهران صادقیه و دو انبار در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",
         )}
       />
     </>

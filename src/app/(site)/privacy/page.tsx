@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Prose } from "@/components/ui/Prose";
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: "حریم خصوصی | آهن آگرین",
@@ -62,6 +63,12 @@ export default function PrivacyPage() {
           آخرین به‌روزرسانی: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "Asia/Tehran" }).format(new Date())}
         </p>
       </div>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "صفحهٔ اصلی", href: "/" },
+          { name: "حریم خصوصی", href: "/privacy" },
+        ])}
+      />
     </>
   );
 }

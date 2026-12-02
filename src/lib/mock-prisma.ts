@@ -67,7 +67,7 @@ function createInitialStore(): MockStore {
     officePostalCode: null,
     officeHours: null,
     officeMapUrl: null,
-    warehouseAddress: "بازار آهن شادآباد، تهران",
+    warehouseAddress: "بازار آهن شادآباد، اخوان یارلو",
     warehouseMapUrl: null,
     warehouseNote: null,
     salesCoverage: "تهران و سراسر ایران",

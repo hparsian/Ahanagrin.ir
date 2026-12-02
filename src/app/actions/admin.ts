@@ -1152,6 +1152,8 @@ export async function saveRedirectAction(formData: FormData): Promise<void> {
       entityId: saved.id,
       meta: { from: data.fromPath, to: data.toPath, status: data.statusCode },
     });
+    revalidatePath("/api/redirects-map");
+    revalidatePath(data.fromPath);
     flash("/admin/redirects", "success", "ریدایرکت ذخیره شد.");
   } catch {
     flash("/admin/redirects", "error", "ذخیره ناموفق بود؛ مسیر مبدأ تکراری است؟");
@@ -1163,6 +1165,7 @@ export async function deleteRedirectAction(formData: FormData): Promise<void> {
   const id = str(formData, "id");
   await prisma.redirect.delete({ where: { id } }).catch(() => null);
   await logAudit({ userId: user.id, actorEmail: user.email, action: "redirect.delete", entity: "Redirect", entityId: id });
+  revalidatePath("/api/redirects-map");
   flash("/admin/redirects", "success", "ریدایرکت حذف شد.");
 }
 
@@ -1300,7 +1303,7 @@ const MEDIA_TYPES: Record<string, string> = {
 };
 
 export async function uploadMediaAction(formData: FormData): Promise<void> {
-  const user = await requirePermission("media.manage");
+  const user = await guard("media.manage");
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
     flash("/admin/media", "error", "فایلی انتخاب نشده است.");
@@ -1308,7 +1311,7 @@ export async function uploadMediaAction(formData: FormData): Promise<void> {
   if (file.size > ALLOWED_UPLOAD_BYTES) {
     flash("/admin/media", "error", "حجم فایل باید کمتر از ۵ مگابایت باشد.");
   }
-  if (!MEDIA_TYPES[file.type] || !ALLOWED_UPLOAD_TYPES.includes(file.type as (typeof ALLOWED_UPLOAD_TYPES)[number])) {
+  if (!MEDIA_TYPES[file.type]) {
     flash("/admin/media", "error", "فرمت مجاز: JPG، PNG، WebP یا AVIF.");
   }
   const dir = path.join(process.cwd(), "public", "media");

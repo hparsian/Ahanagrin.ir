@@ -1,16 +1,15 @@
 "use server";
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { inquirySchema, fieldErrors } from "@/lib/validation/schemas";
-import { createInquiry } from "@/lib/inquiries";
+import { inquirySchema, trackingLookupSchema, fieldErrors } from "@/lib/validation/schemas";
+import { createInquiry, lookupInquiryStatus, type InquiryLookupResult } from "@/lib/inquiries";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { assertSameOrigin, hashIp, hasValidFileSignature } from "@/lib/security";
 import { getClientContext } from "@/lib/auth/session";
 import { ALLOWED_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from "@/lib/constants";
-
 import { getSettings } from "@/lib/settings";
 import { buildInquiryWhatsAppLink } from "@/lib/whatsapp";
 
@@ -22,12 +21,23 @@ export type InquiryFormState = {
   whatsappUrl?: string | null;
 };
 
+export type LookupFormState = {
+  status: "idle" | "found" | "not_found" | "error";
+  message?: string;
+  errors?: Record<string, string>;
+  result?: InquiryLookupResult;
+};
+
 const EXTENSION_BY_TYPE: Record<string, string> = {
   "application/pdf": ".pdf",
   "image/jpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
 };
+
+function getUploadRoot(): string {
+  return process.env.UPLOAD_DIR || path.join(process.cwd(), "storage", "uploads");
+}
 
 async function saveAttachment(file: File): Promise<{ relativePath: string; filename: string } | null> {
   if (!file || file.size === 0) return null;
@@ -37,7 +47,7 @@ async function saveAttachment(file: File): Promise<{ relativePath: string; filen
   if (!ALLOWED_UPLOAD_TYPES.includes(file.type as (typeof ALLOWED_UPLOAD_TYPES)[number])) {
     throw new Error("ATTACHMENT_TYPE");
   }
-  const root = process.env.UPLOAD_DIR || path.join(process.cwd(), "storage", "uploads");
+  const root = getUploadRoot();
   await mkdir(root, { recursive: true });
   const filename = `${randomUUID()}${EXTENSION_BY_TYPE[file.type] ?? ""}`;
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -145,16 +155,9 @@ export async function submitInquiry(
     const h = await headers();
     const sourcePath = h.get("x-invoke-path") ?? data.sourcePath ?? undefined;
     const [result, settings] = await Promise.all([
-      createInquiry(data, { sourcePath }),
+      createInquiry(data, { sourcePath, attachment }),
       getSettings().catch(() => null),
     ]);
-    if (attachment) {
-      const { prisma } = await import("@/lib/db");
-      await prisma.inquiry.update({
-        where: { trackingCode: result.trackingCode },
-        data: { attachmentPath: attachment.relativePath, attachmentName: attachment.filename },
-      });
-    }
     const whatsappUrl = settings
       ? buildInquiryWhatsAppLink(settings, {
           productName: data.productNameText ?? null,
@@ -174,10 +177,65 @@ export async function submitInquiry(
       message: "درخواست شما ثبت شد و توسط کارشناس فروش بررسی می‌شود.",
     };
   } catch (error) {
+    if (attachment) {
+      await unlink(path.join(getUploadRoot(), path.basename(attachment.relativePath))).catch(() => null);
+    }
     console.error("[inquiry] ثبت درخواست ناموفق بود", error);
     return {
       status: "error",
       message: "ثبت درخواست در این لحظه ممکن نشد. لطفاً کمی بعد دوباره تلاش کنید یا تلفنی تماس بگیرید.",
+    };
+  }
+}
+
+export async function lookupInquiryAction(
+  _prev: LookupFormState,
+  formData: FormData,
+): Promise<LookupFormState> {
+  try {
+    await assertSameOrigin();
+  } catch {
+    return { status: "error", message: "درخواست نامعتبر است. صفحه را دوباره بارگذاری کنید." };
+  }
+
+  const parsed = trackingLookupSchema.safeParse({
+    trackingCode: formData.get("trackingCode") ?? "",
+    phone: formData.get("phone") ?? "",
+  });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "کد پیگیری و شمارهٔ تماس ثبت‌شده را به‌درستی وارد کنید.",
+      errors: fieldErrors(parsed.error),
+    };
+  }
+
+  const { ip } = await getClientContext();
+  const [ipLimit, codeLimit] = await Promise.all([
+    consumeRateLimit(`lookup-ip:${hashIp(ip)}`, 15, 3600).catch(() => ({ allowed: true })),
+    consumeRateLimit(`lookup-code:${hashIp(parsed.data.trackingCode)}`, 10, 900).catch(() => ({ allowed: true })),
+  ]);
+  if (!ipLimit.allowed || !codeLimit.allowed) {
+    return {
+      status: "error",
+      message: "تعداد استعلام‌های پیگیری بیش از حد مجاز است. لطفاً دقایقی دیگر تلاش کنید یا تلفنی تماس بگیرید.",
+    };
+  }
+
+  try {
+    const result = await lookupInquiryStatus(parsed.data.trackingCode, parsed.data.phone);
+    if (!result) {
+      return {
+        status: "not_found",
+        message: "پرونده‌ای با این کد پیگیری و شمارهٔ تماس یافت نشد. از صحت هر دو مورد مطمئن شوید.",
+      };
+    }
+    return { status: "found", result };
+  } catch (error) {
+    console.error("[inquiry] استعلام وضعیت ناموفق بود", error);
+    return {
+      status: "error",
+      message: "در این لحظه امکان بررسی وضعیت وجود ندارد. لطفاً کمی بعد تلاش کنید.",
     };
   }
 }

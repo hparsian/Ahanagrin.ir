@@ -117,7 +117,8 @@ describe("تولید پویای پرسش‌های متداول و اسکیمای
     expect(faqs[0].answer).toContain("021-44069168");
     expect(faqs[1].answer).toContain("EN 10219");
     expect(faqs[1].answer).toContain("ST37");
-    expect(faqs[2].answer).toContain("بازار آهن شادآباد، تهران");
+    expect(faqs[2].answer).toContain("بازار آهن شادآباد، اخوان یارلو");
+    expect(faqs[2].answer).toContain("شمس‌آباد، بلوار نخلستان، گلشید سه");
     expect(faqs[3].answer).toContain("۱۸٫۱ کیلوگرم");
 
     const schema = faqJsonLd(faqs);
@@ -161,7 +162,8 @@ describe("تولید پویای پرسش‌های متداول و اسکیمای
     expect(faqs.length).toBe(3);
     expect(faqs[0].answer).toContain("تیرآهن و ناودانی");
     expect(faqs[0].answer).toContain("تیرآهن IPE 14 ذوب‌آهن");
-    expect(faqs[2].answer).toContain("بازار آهن شادآباد، تهران");
+    expect(faqs[2].answer).toContain("بازار آهن شادآباد، اخوان یارلو");
+    expect(faqs[2].answer).toContain("شمس‌آباد، بلوار نخلستان، گلشید سه");
 
     const schema = faqJsonLd(faqs);
     expect(schema?.["@type"]).toBe("FAQPage");

@@ -26,11 +26,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const hasFacet = Boolean(params.q || params.availability || params.sort || (Number(params.page ?? 1) || 1) > 1);
+  let validCategorySlug: string | null = null;
+  if (params.category && !hasFacet) {
+    const categories = await getCategories();
+    const matched = categories.find((c) => c.slug === params.category);
+    if (matched) validCategorySlug = matched.slug;
+  }
   return buildMetadata({
     title: "کاتالوگ محصولات فولادی",
     description:
       "فهرست گروه‌های محصولات آهن آگرین شامل پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لولهٔ فولادی.",
-    path: params.category && !hasFacet ? `/products/category/${params.category}` : "/products",
+    path: validCategorySlug ? `/products/category/${validCategorySlug}` : "/products",
     noindex: hasFacet,
   });
 }
@@ -272,7 +278,7 @@ export default async function ProductsPage({
         data={collectionPageJsonLd({
           name: activeCategory ? activeCategory.name : "کاتالوگ محصولات فولادی آهن آگرین",
           description: "فهرست محصولات فولادی آهن آگرین با مشخصات فنی و امکان استعلام قیمت.",
-          path: "/products",
+          path: activeCategory ? `/products/category/${activeCategory.slug}` : "/products",
           items: products.items.map((item) => ({ name: item.name, href: `/products/${item.slug}` })),
         })}
       />

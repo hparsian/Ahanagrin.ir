@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
+import { OrderTrackingLookup } from "@/components/site/OrderTrackingLookup";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { buildMetadata } from "@/lib/seo";
@@ -38,13 +39,14 @@ export default async function OrderInquiryPage() {
       />
 
       <div className="container-page grid gap-8 py-10 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="space-y-6 lg:col-span-7">
+          <OrderTrackingLookup />
           <InquiryForm
             type="ORDER_INQUIRY"
             categories={categories.map((item) => ({ id: item.id, name: item.name }))}
             sourcePath="/order-inquiry"
-            title="فرم پیگیری"
-            description="کد پیگیری در پیام تأیید ثبت استعلام نمایش داده شده است (نمونه: AG-XXXXXX)."
+            title="درخواست پیگیری و بررسی مجدد"
+            description="اگر کد پیگیری را ندارید یا نیاز به پیگیری توسط کارشناس فروش دارید، فرم زیر را ثبت کنید."
           />
         </div>
 
