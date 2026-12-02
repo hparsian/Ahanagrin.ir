@@ -44,6 +44,7 @@ jobs:
       ADMIN_PASSWORD: "BuildOnly-NotAReal-Password-123!"
       ADMIN_NAME: "Build Runner"
       ALLOWED_DEV_ORIGINS: ""
+      PRISMA_CLI_BINARY_TARGETS: "debian-openssl-3.0.x,debian-openssl-1.1.x"
 
     steps:
       - name: Checkout source
