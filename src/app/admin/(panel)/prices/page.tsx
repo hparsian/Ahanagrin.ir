@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
 import { AdminPriceForm } from "@/components/admin/AdminPriceForm";
 import { BulkPriceUpdater } from "@/components/admin/BulkPriceUpdater";
-import { Flash, SubmitButton } from "@/components/admin/ui";
-import { unpublishPriceAction } from "@/app/actions/admin";
+import { CurrentPricesPanel, type CurrentPriceProductItem } from "@/components/admin/CurrentPricesPanel";
+import { Flash } from "@/components/admin/ui";
 import { formatJalali, formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -81,35 +82,67 @@ export default async function AdminPricesPage({
     })),
   }));
 
+  const currentItems: CurrentPriceProductItem[] = products.map((p) => ({
+    id: p.id,
+    name: p.name,
+    categoryName: p.category.name,
+    priceMode: p.priceMode,
+    pricePublished: p.pricePublished,
+    priceAmount: p.priceAmount ? p.priceAmount.toString() : null,
+    priceUnit: p.priceUnit,
+    priceUpdatedAt: p.priceUpdatedAt ? p.priceUpdatedAt.toISOString() : null,
+    priceExpiresAt: p.priceExpiresAt ? p.priceExpiresAt.toISOString() : null,
+    isExpired: p.priceExpiresAt != null && nowMs > new Date(p.priceExpiresAt).getTime(),
+    variants: p.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      displayTitle: v.displayTitle,
+      pricePublished: v.pricePublished,
+      priceAmount: v.priceAmount ? v.priceAmount.toString() : null,
+      priceUnit: v.priceUnit,
+      isExpired: v.priceExpiresAt != null && nowMs > new Date(v.priceExpiresAt).getTime(),
+    })),
+  }));
+
   return (
     <>
       <AdminPageHeader
         title="قیمت‌ها"
         description="هر قیمت باید مبلغ، واحد، منبع و تاریخ انقضا داشته باشد. پس از پایان مدت اعتبار، سیستم به‌صورت خودکار قیمت را به وضعیت «نیازمند استعلام» بازمی‌گرداند."
+        action={
+          <Link
+            href="/admin/settings"
+            className="rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"
+          >
+            تنظیمات قیمت روز
+          </Link>
+        }
       />
       <Flash success={flash.success} error={flash.error} />
 
       <div
-        className={`mb-4 rounded-md border p-4 text-2xs leading-6 ${
+        className={`mb-5 flex items-start gap-3 rounded-xl border p-4 text-2xs leading-6 ${
           settings.pricesEnabled
-            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-            : "border-amber-200 bg-amber-50 text-amber-900"
+            ? "border-emerald-300 bg-emerald-50/75 text-emerald-950"
+            : "border-amber-300 bg-amber-50/80 text-amber-950"
         }`}
       >
-        <p className="font-semibold">
-          سامانهٔ قیمت روز {settings.pricesEnabled ? "فعال است" : "غیرفعال است"}
-        </p>
-        <p className="mt-1">
-          {settings.pricesEnabled
-            ? `قیمت‌های منتشرشده تا زمان انقضای ثبت‌شده (و حداکثر ${formatNumber(settings.priceStaleHours)} ساعت) در سایت نمایش داده می‌شوند؛ پس از آن خودکار استعلامی می‌شوند.`
-            : "تا زمان فعال‌سازی در تنظیمات، هیچ قیمتی در سایت نمایش داده نمی‌شود و همهٔ محصولات استعلامی هستند. می‌توانید قیمت‌ها را ثبت و به‌صورت پیش‌نویس نگه دارید."}{" "}
-          <Link href="/admin/settings" className="underline">
-            تنظیمات قیمت
-          </Link>
-        </p>
-        <p className="mt-1">
-          {formatNumber(publishedCount)} محصول (یا تنوع) دارای قیمت منتشرشده است.
-        </p>
+        {settings.pricesEnabled ? (
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+        ) : (
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+        )}
+        <div>
+          <p className="font-semibold">
+            سامانهٔ قیمت روز {settings.pricesEnabled ? "فعال است" : "غیرفعال است"} ·{" "}
+            <span className="tabular-nums">{formatNumber(publishedCount)} محصول/تنوع دارای قیمت منتشرشده</span>
+          </p>
+          <p className="mt-1">
+            {settings.pricesEnabled
+              ? `قیمت‌های منتشرشده تا زمان انقضای ثبت‌شده (و حداکثر ${formatNumber(settings.priceStaleHours)} ساعت) در سایت نمایش داده می‌شوند؛ پس از آن خودکار استعلامی می‌شوند.`
+              : "تا زمان فعال‌سازی در تنظیمات، هیچ قیمتی در سایت نمایش داده نمی‌شود و همهٔ محصولات استعلامی هستند. می‌توانید قیمت‌ها را ثبت و به‌صورت پیش‌نویس نگه دارید."}
+          </p>
+        </div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -131,135 +164,58 @@ export default async function AdminPricesPage({
                 {entries.map((entry) => {
                   const isExpired = entry.expiresAt != null && nowMs > new Date(entry.expiresAt).getTime();
                   return (
-                    <tr key={entry.id}>
-                      <td className="px-3 py-2.5">
-                        <Link href={`/admin/products/${entry.productId}`} className="text-ink-900 hover:text-ember-700">
+                    <tr key={entry.id} className="hover:bg-[#F0F0E9]/50">
+                      <td className="px-3.5 py-2.5">
+                        <Link
+                          href={`/admin/products/${entry.productId}`}
+                          className="font-medium text-[#111412] hover:text-[#24382F] hover:underline"
+                        >
                           {entry.product.name}
                         </Link>
                         {entry.variant ? (
-                          <span className="mt-0.5 block text-[0.65rem] text-steel-500">
+                          <span className="mt-0.5 block text-[0.65rem] text-[#545A56]">
                             {entry.variant.displayTitle} ({entry.variant.sku})
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-3 py-2.5 font-medium text-ink-900 tabular-nums">
+                      <td className="px-3.5 py-2.5 font-semibold text-[#111412] tabular-nums">
                         {formatNumber(Number(entry.amount))}
                       </td>
-                      <td className="px-3 py-2.5 text-steel-600">{entry.unit}</td>
-                      <td className="px-3 py-2.5 text-steel-600">{entry.source ?? "—"}</td>
-                      <td className="px-3 py-2.5">
-                        <span className={entry.published ? (isExpired ? "text-amber-700" : "text-emerald-700") : "text-steel-500"}>
+                      <td className="px-3.5 py-2.5 text-[#545A56]">{entry.unit}</td>
+                      <td className="px-3.5 py-2.5 text-[#545A56]">{entry.source ?? "—"}</td>
+                      <td className="px-3.5 py-2.5 text-2xs">
+                        <span
+                          className={
+                            entry.published
+                              ? isExpired
+                                ? "font-medium text-amber-700"
+                                : "font-medium text-emerald-700"
+                              : "text-[#545A56]"
+                          }
+                        >
                           {entry.published ? (isExpired ? "منقضی‌شده" : "منتشرشده") : "پیش‌نویس"}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-2xs text-steel-500">
+                      <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
                         {entry.expiresAt ? formatJalali(entry.expiresAt, true) : "—"}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-2xs text-steel-500">
+                      <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
                         {formatJalali(entry.createdAt, true)}
                       </td>
-                      <td className="px-3 py-2.5 text-2xs text-steel-500">{entry.createdBy?.name ?? "—"}</td>
+                      <td className="px-3.5 py-2.5 text-2xs text-[#545A56]">{entry.createdBy?.name ?? "—"}</td>
                     </tr>
                   );
                 })}
               </AdminTable>
             ) : (
-              <p className="text-2xs text-steel-500">هنوز قیمتی ثبت نشده است.</p>
+              <p className="text-2xs text-[#545A56]">هنوز قیمتی ثبت نشده است.</p>
             )}
           </Card>
         </div>
 
         <div className="space-y-4">
-          <Card title="قیمت‌های جاری محصولات و تنوع‌ها" description="وضعیت نمایش قیمت و تاریخ انقضا در سایت">
-            <div className="max-h-[34rem] space-y-2 overflow-y-auto pe-1">
-              {products.map((product) => {
-                const productExpired =
-                  product.priceExpiresAt != null && nowMs > new Date(product.priceExpiresAt).getTime();
-                return (
-                  <div key={product.id} className="rounded-md border border-steel-200 p-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-2xs font-medium text-ink-900">{product.name}</p>
-                        <p className="text-[0.6rem] text-steel-400">{product.category.name}</p>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-[0.6rem] ${
-                          product.pricePublished
-                            ? productExpired
-                              ? "bg-amber-50 text-amber-800"
-                              : "bg-emerald-50 text-emerald-700"
-                            : product.priceMode === "FIXED"
-                              ? "bg-amber-50 text-amber-700"
-                              : "bg-steel-100 text-steel-500"
-                        }`}
-                      >
-                        {product.pricePublished
-                          ? productExpired
-                            ? "منقضی‌شده"
-                            : "منتشرشده"
-                          : product.priceMode === "FIXED"
-                            ? "بدون انتشار"
-                            : "استعلامی"}
-                      </span>
-                    </div>
-
-                    {product.pricePublished && product.priceAmount ? (
-                      <div className="mt-1.5 flex items-end justify-between">
-                        <p className="text-xs font-semibold text-ink-900 tabular-nums">
-                          {formatNumber(Number(product.priceAmount))}{" "}
-                          <span className="text-[0.6rem] font-normal text-steel-500">{product.priceUnit}</span>
-                        </p>
-                        <form action={unpublishPriceAction}>
-                          <input type="hidden" name="productId" value={product.id} />
-                          <SubmitButton variant="outline" className="!px-2 !py-1 !text-[0.6rem]">
-                            توقف انتشار
-                          </SubmitButton>
-                        </form>
-                      </div>
-                    ) : null}
-
-                    {product.priceUpdatedAt ? (
-                      <p className="mt-1 text-[0.6rem] text-steel-400">
-                        به‌روزرسانی: {formatJalali(product.priceUpdatedAt, true)}
-                        {product.priceExpiresAt ? ` · انقضا: ${formatJalali(product.priceExpiresAt, true)}` : ""}
-                      </p>
-                    ) : null}
-
-                    {product.variants.some((v) => v.pricePublished && v.priceAmount) ? (
-                      <div className="mt-2 space-y-1.5 border-t border-steel-100 pt-2">
-                        {product.variants
-                          .filter((v) => v.pricePublished && v.priceAmount)
-                          .map((v) => {
-                            const vExpired = v.priceExpiresAt != null && nowMs > new Date(v.priceExpiresAt).getTime();
-                            return (
-                              <div key={v.id} className="rounded bg-steel-50 px-2 py-1.5 text-[0.65rem]">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="truncate font-medium text-ink-900">{v.displayTitle}</span>
-                                  <span className={vExpired ? "text-amber-700" : "text-emerald-700"}>
-                                    {vExpired ? "منقضی" : "فعال"}
-                                  </span>
-                                </div>
-                                <div className="mt-1 flex items-center justify-between gap-2">
-                                  <span className="font-semibold text-ink-950 tabular-nums">
-                                    {formatNumber(Number(v.priceAmount))} {v.priceUnit}
-                                  </span>
-                                  <form action={unpublishPriceAction}>
-                                    <input type="hidden" name="productId" value={product.id} />
-                                    <input type="hidden" name="variantId" value={v.id} />
-                                    <SubmitButton variant="outline" className="!px-1.5 !py-0.5 !text-[0.58rem]">
-                                      توقف
-                                    </SubmitButton>
-                                  </form>
-                                </div>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
+          <Card title="قیمت‌های جاری محصولات و تنوع‌ها" description="جست‌وجو و پایش وضعیت انتشار">
+            <CurrentPricesPanel products={currentItems} />
           </Card>
         </div>
       </div>

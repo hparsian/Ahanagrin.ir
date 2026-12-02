@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, AdminTable, Card, Checkbox, Field, Select, Textarea } from "@/components/admin/form";
@@ -31,29 +32,34 @@ export default async function AdminRedirectsPage({
             {rules.length ? (
               <AdminTable head={["مسیر مبدأ", "مقصد", "کد", "وضعیت", "یادداشت", "تاریخ", ""]}>
                 {rules.map((rule) => (
-                  <tr key={rule.id}>
-                    <td className="px-3 py-2.5 font-mono text-2xs" dir="ltr">
+                  <tr key={rule.id} className="hover:bg-[#F0F0E9]/50">
+                    <td className="px-3.5 py-2.5 font-mono text-2xs text-[#111412]" dir="ltr">
                       {rule.fromPath}
                     </td>
-                    <td className="max-w-[14rem] truncate px-3 py-2.5 font-mono text-2xs text-steel-600" dir="ltr">
+                    <td className="max-w-[14rem] truncate px-3.5 py-2.5 font-mono text-2xs text-[#545A56]" dir="ltr">
                       {rule.toPath}
                     </td>
-                    <td className="px-3 py-2.5 text-2xs text-steel-600">{rule.statusCode}</td>
-                    <td className="px-3 py-2.5 text-2xs">
-                      <span className={rule.isActive ? "text-emerald-700" : "text-steel-400"}>
+                    <td className="px-3.5 py-2.5 font-mono text-2xs text-[#111412] tabular-nums">{rule.statusCode}</td>
+                    <td className="px-3.5 py-2.5 text-2xs">
+                      <span className={rule.isActive ? "font-semibold text-emerald-700" : "text-[#858B87]"}>
                         {rule.isActive ? "فعال" : "غیرفعال"}
                       </span>
                     </td>
-                    <td className="max-w-[10rem] truncate px-3 py-2.5 text-2xs text-steel-500">{rule.note ?? "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-2xs text-steel-400">{formatJalali(rule.createdAt)}</td>
-                    <td className="px-3 py-2.5">
+                    <td className="max-w-[10rem] truncate px-3.5 py-2.5 text-2xs text-[#545A56]">{rule.note ?? "—"}</td>
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+                      {formatJalali(rule.createdAt)}
+                    </td>
+                    <td className="px-3.5 py-2.5">
                       <div className="flex items-center gap-2">
-                        <a href={`/admin/redirects?edit=${rule.id}`} className="text-2xs text-ember-700 hover:underline">
+                        <Link
+                          href={`/admin/redirects?edit=${rule.id}`}
+                          className="rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+                        >
                           ویرایش
-                        </a>
+                        </Link>
                         <form action={deleteRedirectAction}>
                           <input type="hidden" name="id" value={rule.id} />
-                          <SubmitButton variant="danger" confirm="این قاعده حذف شود؟" className="!px-2 !py-1 !text-[0.6rem]">
+                          <SubmitButton variant="danger" size="sm" confirm="این قاعده حذف شود؟">
                             حذف
                           </SubmitButton>
                         </form>
@@ -63,9 +69,9 @@ export default async function AdminRedirectsPage({
                 ))}
               </AdminTable>
             ) : (
-              <p className="text-2xs text-steel-500">قاعده‌ای ثبت نشده است.</p>
+              <p className="text-2xs text-[#545A56]">قاعده‌ای ثبت نشده است.</p>
             )}
-            <p className="mt-3 text-[0.65rem] leading-5 text-steel-400">
+            <p className="mt-3 text-[0.68rem] leading-5 text-[#545A56]">
               ریدایرکت‌ها در محیط اجرا (production) اعمال می‌شوند و با کش کوتاه یک‌دقیقه‌ای به‌روز می‌شوند.
             </p>
           </Card>

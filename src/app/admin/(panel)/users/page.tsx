@@ -39,34 +39,37 @@ export default async function AdminUsersPage({
           <Card title="کاربران">
             <AdminTable head={["نام", "ایمیل", "نقش", "وضعیت", "آخرین ورود", ""]}>
               {users.map((user) => (
-                <tr key={user.id}>
-                  <td className="px-3 py-2.5 text-ink-900">
+                <tr key={user.id} className="hover:bg-[#F0F0E9]/50">
+                  <td className="px-3.5 py-2.5 font-medium text-[#111412]">
                     {user.name}
-                    {user.id === current.id ? <span className="ms-1 text-[0.6rem] text-steel-400">(شما)</span> : null}
+                    {user.id === current.id ? <span className="ms-1 text-[0.65rem] text-[#545A56]">(شما)</span> : null}
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-2xs text-steel-600" dir="ltr">
+                  <td className="px-3.5 py-2.5 font-mono text-2xs text-[#545A56]" dir="ltr">
                     {user.email}
                   </td>
-                  <td className="px-3 py-2.5 text-2xs text-steel-600">{ROLE_LABEL[user.role]}</td>
-                  <td className="px-3 py-2.5 text-2xs">
-                    <span className={user.isActive ? "text-emerald-700" : "text-steel-400"}>
+                  <td className="px-3.5 py-2.5 text-2xs text-[#343B36]">{ROLE_LABEL[user.role]}</td>
+                  <td className="px-3.5 py-2.5 text-2xs">
+                    <span className={user.isActive ? "font-semibold text-emerald-700" : "text-[#858B87]"}>
                       {user.isActive ? "فعال" : "غیرفعال"}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-2xs text-steel-500">
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
                     {user.lastLoginAt ? formatJalali(user.lastLoginAt, true) : "—"}
                   </td>
-                  <td className="px-3 py-2.5">
-                    <Link href={`/admin/users?edit=${user.id}`} className="text-2xs text-ember-700 hover:underline">
+                  <td className="px-3.5 py-2.5">
+                    <Link
+                      href={`/admin/users?edit=${user.id}`}
+                      className="rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+                    >
                       ویرایش
                     </Link>
                   </td>
                 </tr>
               ))}
             </AdminTable>
-            <div className="mt-4 rounded-lg bg-steel-50 p-3 text-[0.65rem] leading-5 text-steel-600">
-              <p className="font-semibold text-ink-900">تعریف نقش‌ها</p>
-              <ul className="mt-1 space-y-0.5">
+            <div className="mt-4 rounded-lg border border-[#E7E8E1] bg-[#F0F0E9]/50 p-3.5 text-[0.7rem] leading-6 text-[#343B36]">
+              <p className="font-semibold text-[#111412]">تعریف نقش‌ها</p>
+              <ul className="mt-1.5 space-y-1">
                 {ROLE_OPTIONS.map((role) => (
                   <li key={role.value}>
                     <strong>{role.label}:</strong> {ROLE_DESCRIPTION[role.value as keyof typeof ROLE_DESCRIPTION]}
@@ -96,7 +99,7 @@ export default async function AdminUsersPage({
               <Checkbox label="حساب فعال" name="isActive" defaultChecked={editing?.isActive ?? true} />
               <SubmitButton>{editing ? "ذخیرهٔ کاربر" : "ایجاد کاربر"}</SubmitButton>
               {editing ? (
-                <Link href="/admin/users" className="block text-center text-2xs text-steel-500 hover:text-ember-700">
+                <Link href="/admin/users" className="block text-center text-2xs text-[#545A56] hover:text-[#24382F]">
                   انصراف از ویرایش
                 </Link>
               ) : null}

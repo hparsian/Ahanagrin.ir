@@ -1,5 +1,6 @@
 import { access, mkdir, statfs } from "node:fs/promises";
 import path from "node:path";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, Card, StatCard } from "@/components/admin/form";
@@ -78,23 +79,27 @@ export default async function AdminSystemPage() {
           value={dbOk ? "متصل" : "قطع"}
           tone={dbOk ? "green" : "ember"}
           hint={`زمان پاسخ: ${formatNumber(dbLatency)} میلی‌ثانیه`}
+          icon="server"
         />
         <StatCard
           label="مسیر پیوست‌ها"
           value={uploadWritable ? "قابل نوشتن" : "خطا"}
           tone={uploadWritable ? "green" : "amber"}
           hint={uploadDir}
+          icon="layers"
         />
         <StatCard
           label="فضای آزاد دیسک"
           value={diskFreeGb === null ? "نامشخص" : `${formatNumber(diskFreeGb, 1)} GB`}
           hint="برای پشتیبان‌گیری و فایل‌ها"
+          icon="activity"
         />
         <StatCard
           label="استعلام‌های در انتظار"
           value={oldestNew ? "دارد" : "ندارد"}
           hint={oldestNew ? `قدیمی‌ترین: ${formatJalali(oldestNew.createdAt)}` : "همه بررسی شده‌اند"}
           tone={oldestNew ? "amber" : "green"}
+          icon="inbox"
         />
       </div>
 
@@ -114,34 +119,38 @@ export default async function AdminSystemPage() {
               ["نشست‌های منقضی", expiredSessions],
               ["رکوردهای محدودیت نرخ", rateRows],
             ].map(([label, value]) => (
-              <div key={String(label)} className="flex justify-between border-b border-steel-100 pb-1.5">
-                <dt className="text-steel-500">{label}</dt>
-                <dd className="font-medium text-ink-900">{formatNumber(Number(value))}</dd>
+              <div key={String(label)} className="flex justify-between border-b border-[#E7E8E1] pb-1.5 last:border-b-0">
+                <dt className="text-[#545A56]">{label}</dt>
+                <dd className="font-semibold text-[#111412]">{formatNumber(Number(value))}</dd>
               </div>
             ))}
           </dl>
         </Card>
 
         <Card title="بررسی متغیرهای محیطی" className="xl:col-span-2">
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid gap-2.5 sm:grid-cols-2">
             {envChecks.map((check) => (
-              <li key={check.key} className="flex items-start gap-2 rounded-lg border border-steel-200 px-3 py-2">
-                <span
-                  className={`mt-1 h-2 w-2 shrink-0 rounded-full ${check.ok ? "bg-emerald-500" : "bg-amber-500"}`}
-                  aria-hidden="true"
-                />
+              <li
+                key={check.key}
+                className="flex items-start gap-2.5 rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/35 px-3 py-2.5"
+              >
+                {check.ok ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                )}
                 <div>
-                  <p className="font-mono text-[0.65rem] text-ink-900" dir="ltr">
+                  <p className="font-mono text-[0.7rem] font-semibold text-[#111412]" dir="ltr">
                     {check.key}
                   </p>
-                  <p className="text-[0.65rem] text-steel-500">
+                  <p className="text-[0.68rem] text-[#545A56]">
                     {check.ok ? "تنظیم شده" : "تنظیم نشده"} — {check.note}
                   </p>
                 </div>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[0.65rem] leading-5 text-steel-400">
+          <p className="mt-3 text-[0.68rem] leading-5 text-[#545A56]">
             مقادیر متغیرها نمایش داده نمی‌شود؛ فقط وجود یا نبود آن‌ها بررسی می‌شود.
           </p>
         </Card>
@@ -149,30 +158,29 @@ export default async function AdminSystemPage() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card title="پشتیبان‌گیری از پایگاه داده">
-          <p className="text-2xs leading-6 text-steel-600">
+          <p className="text-2xs leading-6 text-[#343B36]">
             پشتیبان‌گیری کامل با pg_dump انجام می‌شود. نمونهٔ دستور (روی سرور، با کاربر اجرایی برنامه):
           </p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-ink-950 p-3 text-[0.65rem] leading-6 text-steel-200" dir="ltr">
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-[#111412] p-3 font-mono text-[0.68rem] leading-6 text-[#E7E8E1]" dir="ltr">
 {`# روزانه — نگهداری ۱۴ نسخه
 mkdir -p /var/backups/ahanagrin
 pg_dump "$DATABASE_URL" | gzip \\
   > /var/backups/ahanagrin/db-$(date +%F-%H%M).sql.gz
 find /var/backups/ahanagrin -name 'db-*.sql.gz' -mtime +14 -delete`}
           </pre>
-          <p className="mt-2 text-[0.65rem] leading-5 text-steel-400">
+          <p className="mt-2 text-[0.68rem] leading-5 text-[#545A56]">
             فایل‌های رسانه (public/media) و پیوست‌ها (UPLOAD_DIR) نیز باید در همان زمان پشتیبان‌گیری شوند.
-            مستند کامل در فایل DEPLOYMENT.md مخزن موجود است.
           </p>
         </Card>
 
         <Card title="بازگردانی و به‌روزرسانی">
-          <p className="text-2xs leading-6 text-steel-600">ترتیب صحیح بازگردانی:</p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-ink-950 p-3 text-[0.65rem] leading-6 text-steel-200" dir="ltr">
+          <p className="text-2xs leading-6 text-[#343B36]">ترتیب صحیح بازگردانی:</p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-[#111412] p-3 font-mono text-[0.68rem] leading-6 text-[#E7E8E1]" dir="ltr">
 {`gunzip -c db-YYYY-MM-DD-HHMM.sql.gz | psql "$DATABASE_URL"
 npx prisma migrate deploy
 npm run build && systemctl restart ahanagrin`}
           </pre>
-          <p className="mt-2 text-[0.65rem] leading-5 text-steel-400">
+          <p className="mt-2 text-[0.68rem] leading-5 text-[#545A56]">
             پیش از هر به‌روزرسانی، ابتدا پشتیبان بگیرید. بازگشت به نسخهٔ قبل با checkout تگ قبلی و اجرای مجدد build
             انجام می‌شود. مهاجرت‌های Prisma را بدون پشتیبان اجرا نکنید.
           </p>
