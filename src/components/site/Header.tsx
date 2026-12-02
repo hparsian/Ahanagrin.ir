@@ -44,15 +44,17 @@ export async function Header() {
               انبار: {settings.warehouseAddress ?? "بازار آهن شادآباد"}
             </Link>
             <span className="h-3 w-px bg-[#343B36]" aria-hidden="true" />
-            {phone ? (
+            {phone || SECONDARY_MOBILE ? (
               <span className="inline-flex items-center gap-2">
                 <span className="text-[#858B87]">دفتر مرکزی:</span>
-                <a href={telHref(phone)} className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#9BBE72]" dir="ltr">
-                  {phone}
-                </a>
+                {phone ? (
+                  <a href={telHref(phone)} className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#9BBE72]" dir="ltr">
+                    {phone}
+                  </a>
+                ) : null}
                 {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
                   <>
-                    <span className="text-[#545A56]" aria-hidden="true">·</span>
+                    {phone ? <span className="text-[#545A56]" aria-hidden="true">·</span> : null}
                     <a
                       href={telHref(SECONDARY_MOBILE)}
                       className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#9BBE72]"

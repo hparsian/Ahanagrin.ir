@@ -23,35 +23,53 @@ const OFFICE_ADDRESS =
 const WAREHOUSE_ADDRESS = "بازار آهن شادآباد، تهران";
 
 async function seedSettings() {
-  await prisma.siteSetting.upsert({
-    where: { id: "singleton" },
-    create: {
-      id: "singleton",
-      brandName: "آهن آگرین",
-      brandLatin: "Ahan Agrin",
-      phone: "021-44069168",
-      mobile: "09375958151",
-      whatsapp: "00989375958151",
-      landline: "021-44069168",
-      email: "agrin.sazan@gmail.com",
-      officeAddress: OFFICE_ADDRESS,
-      warehouseAddress: WAREHOUSE_ADDRESS,
-      salesCoverage: "تهران و سراسر ایران",
-      deliveryNote: "ارسال بار به سراسر کشور",
-      aboutShort:
-        "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی برای پروژه‌های ساختمانی و صنعتی در تهران و سراسر ایران است.",
-      currency: "TOMAN",
-      pricesEnabled: false,
-      priceStaleHours: 48,
-      priceDisclaimer:
-        "قیمت محصولات فولادی به تاریخ استعلام، مقدار سفارش، کارخانهٔ تولید و مقصد تحویل وابسته است. اعداد این سایت مبنای قطعی فروش نیستند و پس از استعلام تأیید می‌شوند.",
-      searchConsoleVerification:
-        process.env.GOOGLE_SITE_VERIFICATION?.replace(/^google-site-verification=/i, "").trim() ||
-        "qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c",
-      whatsappMessageTemplate: "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.",
-    },
-    update: {},
-  });
+  const defaults = {
+    brandName: "آهن آگرین",
+    brandLatin: "Ahan Agrin",
+    phone: "021-44069168",
+    mobile: "09375958151",
+    whatsapp: "00989375958151",
+    landline: "021-44069168",
+    email: "agrin.sazan@gmail.com",
+    officeAddress: OFFICE_ADDRESS,
+    warehouseAddress: WAREHOUSE_ADDRESS,
+    salesCoverage: "تهران و سراسر ایران",
+    deliveryNote: "ارسال بار به سراسر کشور",
+    aboutShort:
+      "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی برای پروژه‌های ساختمانی و صنعتی در تهران و سراسر ایران است.",
+    currency: "TOMAN",
+    pricesEnabled: false,
+    priceStaleHours: 48,
+    priceDisclaimer:
+      "قیمت محصولات فولادی به تاریخ استعلام، مقدار سفارش، کارخانهٔ تولید و مقصد تحویل وابسته است. اعداد این سایت مبنای قطعی فروش نیستند و پس از استعلام تأیید می‌شوند.",
+    searchConsoleVerification:
+      process.env.GOOGLE_SITE_VERIFICATION?.replace(/^google-site-verification=/i, "").trim() ||
+      "qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c",
+    whatsappMessageTemplate: "سلام، برای استعلام قیمت محصولات با شما تماس گرفتم.",
+  };
+
+  const existing = await prisma.siteSetting.findUnique({ where: { id: "singleton" } });
+  if (!existing) {
+    await prisma.siteSetting.create({ data: { id: "singleton", ...defaults } });
+  } else {
+    await prisma.siteSetting.update({
+      where: { id: "singleton" },
+      data: {
+        phone: existing.phone || defaults.phone,
+        mobile: existing.mobile || defaults.mobile,
+        whatsapp: existing.whatsapp || defaults.whatsapp,
+        landline: existing.landline || defaults.landline,
+        email: existing.email || defaults.email,
+        officeAddress: existing.officeAddress || defaults.officeAddress,
+        warehouseAddress: existing.warehouseAddress || defaults.warehouseAddress,
+        salesCoverage: existing.salesCoverage || defaults.salesCoverage,
+        deliveryNote: existing.deliveryNote || defaults.deliveryNote,
+        aboutShort: existing.aboutShort || defaults.aboutShort,
+        priceDisclaimer: existing.priceDisclaimer || defaults.priceDisclaimer,
+        whatsappMessageTemplate: existing.whatsappMessageTemplate || defaults.whatsappMessageTemplate,
+      },
+    });
+  }
   console.log("✓ تنظیمات سایت");
 }
 

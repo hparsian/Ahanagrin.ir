@@ -1373,10 +1373,20 @@ export async function saveSeoAction(formData: FormData): Promise<void> {
 
   const searchConsoleVerification = normalizeSearchConsoleToken(optional("searchConsoleVerification"));
 
+  const { FALLBACK_SETTINGS } = await import("@/lib/settings");
   await prisma.siteSetting.upsert({
     where: { id: "singleton" },
     create: {
       id: "singleton",
+      phone: FALLBACK_SETTINGS.phone,
+      mobile: FALLBACK_SETTINGS.mobile,
+      whatsapp: FALLBACK_SETTINGS.whatsapp,
+      landline: FALLBACK_SETTINGS.landline,
+      email: FALLBACK_SETTINGS.email,
+      officeAddress: FALLBACK_SETTINGS.officeAddress,
+      warehouseAddress: FALLBACK_SETTINGS.warehouseAddress,
+      salesCoverage: FALLBACK_SETTINGS.salesCoverage,
+      deliveryNote: FALLBACK_SETTINGS.deliveryNote,
       analyticsEnabled: bool(formData, "analyticsEnabled"),
       gaMeasurementId,
       gtmContainerId,
