@@ -22,7 +22,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/media") ||
     pathname.startsWith("/brand") ||
     pathname === "/robots.txt" ||
-    pathname === "/sitemap.xml";
+    pathname === "/sitemap.xml" ||
+    pathname.startsWith("/sitemaps");
 
   // ریدایرکت‌های مدیریت‌شده فقط در محیط اجرا، از طریق loopback داخلی و با مهلت زمانی کوتاه بررسی می‌شوند
   if (process.env.NODE_ENV === "production" && request.method === "GET" && !isAsset) {

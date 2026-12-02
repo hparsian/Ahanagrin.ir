@@ -20,16 +20,34 @@ const staticPages: SitemapEntry[] = [
   { loc: "/terms", changefreq: "yearly", priority: 0.3 },
 ];
 
+/**
+ * خطای دیتابیس باید ۵۰۳ برگرداند، نه ۲۰۰ با urlset خالی؛
+ * سایت‌مپ خالی یعنی «هیچ URL ای وجود ندارد» و به ایندکس آسیب می‌زند.
+ */
+function unavailable(): Response {
+  return new Response("sitemap temporarily unavailable", {
+    status: 503,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Retry-After": "600",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 export async function GET(_request: Request, { params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
 
   if (section === "pages") {
-    const landings = await prisma.landingPage
-      .findMany({
+    let landings: { slug: string; updatedAt: Date }[];
+    try {
+      landings = await prisma.landingPage.findMany({
         where: { isActive: true },
         select: { slug: true, updatedAt: true },
-      })
-      .catch(() => []);
+      });
+    } catch {
+      return unavailable();
+    }
     const entries: SitemapEntry[] = [
       ...staticPages,
       ...landings.map((page) => ({
@@ -43,19 +61,24 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
   }
 
   if (section === "catalog") {
-    const [categories, products] = await Promise.all([
-      prisma.category
-        .findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } })
-        .catch(() => []),
-      prisma.product
-        .findMany({
+    let categories: { slug: string; updatedAt: Date }[];
+    let products: { slug: string; updatedAt: Date }[];
+    try {
+      [categories, products] = await Promise.all([
+        prisma.category.findMany({
+          where: { isActive: true },
+          select: { slug: true, updatedAt: true },
+        }),
+        prisma.product.findMany({
           where: { isActive: true },
           select: { slug: true, updatedAt: true },
           orderBy: { updatedAt: "desc" },
           take: 5000,
-        })
-        .catch(() => []),
-    ]);
+        }),
+      ]);
+    } catch {
+      return unavailable();
+    }
     const entries: SitemapEntry[] = [
       ...categories.map((category) => ({
         loc: `/products/category/${category.slug}`,
@@ -74,14 +97,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
   }
 
   if (section === "content") {
-    const articles = await prisma.article
-      .findMany({
+    let articles: { slug: string; updatedAt: Date }[];
+    try {
+      articles = await prisma.article.findMany({
         where: { status: "PUBLISHED" },
         select: { slug: true, updatedAt: true },
         orderBy: { publishedAt: "desc" },
         take: 5000,
-      })
-      .catch(() => []);
+      });
+    } catch {
+      return unavailable();
+    }
     const entries: SitemapEntry[] = articles.map((article) => ({
       loc: `/blog/${article.slug}`,
       lastmod: article.updatedAt,
