@@ -333,7 +333,7 @@ deploy_in_place() {
     cd '$APP_DIR'
     set -a && source '$env_file' && set +a
     if [[ -f package-lock.json ]]; then
-      npm ci
+      npm ci --no-audit --no-fund || npm install --no-audit --no-fund
     else
       npm install --no-audit --no-fund
     fi
