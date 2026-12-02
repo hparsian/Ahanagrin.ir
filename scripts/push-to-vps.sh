@@ -92,7 +92,7 @@ if [[ "$DEPLOY_MODE" == "git" ]]; then
   else
     git push origin "$DEPLOY_BRANCH"
     ssh "${SSH_OPTS[@]}" "$REMOTE" \
-      "cd '$VPS_APP_DIR' && RUN_SEED='$RUN_SEED' SKIP_BACKUP='$SKIP_BACKUP' DEPLOY_BRANCH='$DEPLOY_BRANCH' SITE_URL='$SITE_URL' bash deploy/deploy-vps.sh"
+      "cd '$VPS_APP_DIR' && EXTRA_ARGS=(); [[ '$RUN_SEED' == '1' ]] && EXTRA_ARGS+=(--seed); [[ '$SKIP_BACKUP' == '1' ]] && EXTRA_ARGS+=(--skip-backup); if [[ \$(id -u) -eq 0 ]]; then /usr/bin/bash deploy/deploy-vps.sh --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"; else sudo -n /usr/bin/bash deploy/deploy-vps.sh --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"; fi"
   fi
 else
   echo "▸ همگام‌سازی کامل مخزن با $REMOTE:$VPS_APP_DIR (حالت rsync)..."
@@ -110,6 +110,7 @@ else
     --exclude "!.env.example"
     --exclude ".uploads"
     --exclude "storage"
+    --exclude "public/media"
     --exclude "test-results"
     --exclude "playwright-report"
   )
@@ -117,12 +118,12 @@ else
   if [[ "$DRY_RUN" == "1" ]]; then
     echo "[dry-run] ssh ${SSH_OPTS[*]} $REMOTE 'mkdir -p $VPS_APP_DIR'"
     echo "[dry-run] rsync -az --delete -e \"$RSYNC_SSH\" ${RSYNC_EXCLUDES[*]} ./ $REMOTE:$VPS_APP_DIR/"
-    echo "[dry-run] ssh ${SSH_OPTS[*]} $REMOTE 'cd $VPS_APP_DIR && RUN_SEED=$RUN_SEED SKIP_BACKUP=$SKIP_BACKUP SITE_URL=$SITE_URL bash deploy/deploy-vps.sh --skip-git'"
+    echo "[dry-run] ssh ${SSH_OPTS[*]} $REMOTE 'cd $VPS_APP_DIR && bash deploy/deploy-vps.sh --skip-git --site-url $SITE_URL'"
   else
-    ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$VPS_APP_DIR'"
+    ssh "${SSH_OPTS[@]}" "$REMOTE" "sudo -n mkdir -p '$VPS_APP_DIR' 2>/dev/null || mkdir -p '$VPS_APP_DIR'; sudo -n chown -R \$(id -un):\$(id -gn) '$VPS_APP_DIR' 2>/dev/null || true"
     rsync -az --delete -e "$RSYNC_SSH" "${RSYNC_EXCLUDES[@]}" ./ "$REMOTE:$VPS_APP_DIR/"
     ssh "${SSH_OPTS[@]}" "$REMOTE" \
-      "cd '$VPS_APP_DIR' && chmod +x deploy/deploy-vps.sh && RUN_SEED='$RUN_SEED' SKIP_BACKUP='$SKIP_BACKUP' SITE_URL='$SITE_URL' bash deploy/deploy-vps.sh --skip-git"
+      "cd '$VPS_APP_DIR' && chmod +x deploy/deploy-vps.sh && EXTRA_ARGS=(); [[ '$RUN_SEED' == '1' ]] && EXTRA_ARGS+=(--seed); [[ '$SKIP_BACKUP' == '1' ]] && EXTRA_ARGS+=(--skip-backup); if [[ \$(id -u) -eq 0 ]]; then /usr/bin/bash deploy/deploy-vps.sh --skip-git --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"; else sudo -n /usr/bin/bash deploy/deploy-vps.sh --skip-git --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"; fi"
   fi
 fi
 

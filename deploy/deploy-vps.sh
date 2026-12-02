@@ -2,18 +2,19 @@
 set -euo pipefail
 
 # اسکریپت استقرار خودکار و ایدمپوتنت روی VPS برای آهن آگرین (ahanagrin.ir)
-# قابل اجرا توسط هوش مصنوعی، GitHub Actions یا مدیر سرور.
+# سازگار با ساختار symlink روی /var/www/ahanagrin/current و سرویس systemd فعلی سرور.
 #
 # حالت‌ها:
 #   1) اجرا داخل مخزن گیت روی VPS:       bash deploy/deploy-vps.sh
 #   2) اجرا پس از rsync مستقیم فایل‌ها:   bash deploy/deploy-vps.sh --skip-git
-#   3) استقرار بستهٔ آفلاین CI (tar.gz):  bash deploy/deploy-vps.sh --archive /tmp/ahanagrin-linux-x64.tar.gz
+#   3) استقرار بستهٔ آفلاین CI (tar.gz):  bash deploy/deploy-vps.sh --archive /tmp/ahanagrin-release.tar.gz
 
 APP_BASE="${APP_BASE:-/var/www/ahanagrin}"
 APP_DIR="${APP_DIR:-$APP_BASE/app}"
 RELEASES_DIR="${RELEASES_DIR:-$APP_BASE/releases}"
 SHARED_DIR="${SHARED_DIR:-$APP_BASE/shared}"
 UPLOAD_DIR="${UPLOAD_DIR:-/var/lib/ahanagrin/uploads}"
+MEDIA_DIR="${MEDIA_DIR:-$SHARED_DIR/media}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/ahanagrin}"
 SERVICE_NAME="${SERVICE_NAME:-ahanagrin}"
 SERVICE_USER="${SERVICE_USER:-ahanagrin}"
@@ -35,6 +36,10 @@ while [[ $# -gt 0 ]]; do
       ARCHIVE_PATH="${2:-}"
       shift 2
       ;;
+    --site-url)
+      SITE_URL="${2:-$SITE_URL}"
+      shift 2
+      ;;
     --seed)
       RUN_SEED=1
       shift
@@ -49,6 +54,80 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+# تشخیص مسیر فعال سرویس (پیش‌فرض سرور زنده: /var/www/ahanagrin/current)
+detect_active_link() {
+  if [[ -L "$APP_BASE/current" ]]; then
+    echo "$APP_BASE/current"
+    return
+  fi
+  if [[ -f "/etc/systemd/system/${SERVICE_NAME}.service" ]] && grep -q "$APP_BASE/current" "/etc/systemd/system/${SERVICE_NAME}.service"; then
+    echo "$APP_BASE/current"
+    return
+  fi
+  echo "$APP_DIR"
+}
+
+# یافتن فایل .env واقعی سرور بدون دستکاری نسخهٔ موجود
+resolve_env_file() {
+  if [[ -f "$APP_BASE/.env" ]]; then
+    echo "$APP_BASE/.env"
+    return
+  fi
+  if [[ -f "$SHARED_DIR/.env" ]]; then
+    echo "$SHARED_DIR/.env"
+    return
+  fi
+  if [[ -f "$APP_DIR/.env" ]]; then
+    echo "$APP_DIR/.env"
+    return
+  fi
+  return 1
+}
+
+load_env_file() {
+  local env_file="$1"
+  set -a
+  # shellcheck disable=SC1090
+  source "$env_file"
+  set +a
+  UPLOAD_DIR="${UPLOAD_DIR:-/var/lib/ahanagrin/uploads}"
+  MEDIA_DIR="${MEDIA_DIR:-$SHARED_DIR/media}"
+}
+
+extract_db_name() {
+  local url="${DATABASE_URL:-}"
+  if [[ -z "$url" ]]; then
+    echo "ahanagrin"
+    return
+  fi
+  local no_query="${url%%\?*}"
+  local db="${no_query##*/}"
+  if [[ -n "$db" && "$db" != "$no_query" ]]; then
+    echo "$db"
+  else
+    echo "ahanagrin"
+  fi
+}
+
+sync_existing_media_dir() {
+  local source_dir="$1"
+  mkdir -p "$MEDIA_DIR"
+  if [[ -d "$source_dir" && ! -L "$source_dir" ]]; then
+    if [[ -n "$(ls -A "$source_dir" 2>/dev/null || true)" ]]; then
+      echo "▸ انتقال فایل‌های رسانهٔ موجود از $source_dir به $MEDIA_DIR ..."
+      cp -an "$source_dir"/. "$MEDIA_DIR"/
+    fi
+  fi
+}
+
+link_shared_media_dir() {
+  local target_public_dir="$1"
+  mkdir -p "$target_public_dir" "$MEDIA_DIR"
+  sync_existing_media_dir "$target_public_dir/media"
+  rm -rf "$target_public_dir/media"
+  ln -sfn "$MEDIA_DIR" "$target_public_dir/media"
+}
 
 run_as_app_user() {
   if [[ "$(id -un)" == "$SERVICE_USER" ]]; then
@@ -67,21 +146,32 @@ backup_database_and_uploads() {
   fi
 
   mkdir -p "$BACKUP_DIR"
-  local stamp
+  local stamp db_name
   stamp="$(date +%F-%H%M%S)"
+  db_name="$(extract_db_name)"
 
-  if command -v pg_dump >/dev/null 2>&1 && id postgres >/dev/null 2>&1; then
-    if sudo -u postgres psql -lqt | cut -d \| -f 1 | grep -qw ahanagrin; then
-      echo "▸ تهیهٔ پشتیبان از پایگاه داده (db-$stamp.dump)..."
-      sudo -u postgres pg_dump -Fc ahanagrin > "$BACKUP_DIR/db-$stamp.dump"
+  if command -v pg_dump >/dev/null 2>&1; then
+    if id postgres >/dev/null 2>&1 && (cd /tmp && sudo -u postgres psql -lqt) | cut -d \| -f 1 | grep -qw "$db_name"; then
+      echo "▸ تهیهٔ پشتیبان از پایگاه داده ($db_name -> db-$stamp.dump)..."
+      (cd /tmp && sudo -u postgres pg_dump -Fc "$db_name") > "$BACKUP_DIR/db-$stamp.dump"
+      ls -1t "$BACKUP_DIR"/db-*.dump 2>/dev/null | tail -n +15 | xargs -r rm -f
+    elif [[ -n "${DATABASE_URL:-}" ]]; then
+      echo "▸ تهیهٔ پشتیبان از پایگاه داده با DATABASE_URL (db-$stamp.dump)..."
+      pg_dump -Fc "${DATABASE_URL%%\?*}" > "$BACKUP_DIR/db-$stamp.dump"
       ls -1t "$BACKUP_DIR"/db-*.dump 2>/dev/null | tail -n +15 | xargs -r rm -f
     fi
   fi
 
   if [[ -d "$UPLOAD_DIR" ]] && [[ -n "$(ls -A "$UPLOAD_DIR" 2>/dev/null || true)" ]]; then
-    echo "▸ تهیهٔ پشتیبان از فایل‌های آپلودشده (uploads-$stamp.tar.gz)..."
+    echo "▸ تهیهٔ پشتیبان از فایل‌های پیوست (uploads-$stamp.tar.gz)..."
     tar -czf "$BACKUP_DIR/uploads-$stamp.tar.gz" -C "$(dirname "$UPLOAD_DIR")" "$(basename "$UPLOAD_DIR")"
     ls -1t "$BACKUP_DIR"/uploads-*.tar.gz 2>/dev/null | tail -n +15 | xargs -r rm -f
+  fi
+
+  if [[ -d "$MEDIA_DIR" ]] && [[ -n "$(ls -A "$MEDIA_DIR" 2>/dev/null || true)" ]]; then
+    echo "▸ تهیهٔ پشتیبان از رسانه و تصاویر (media-$stamp.tar.gz)..."
+    tar -czf "$BACKUP_DIR/media-$stamp.tar.gz" -C "$(dirname "$MEDIA_DIR")" "$(basename "$MEDIA_DIR")"
+    ls -1t "$BACKUP_DIR"/media-*.tar.gz 2>/dev/null | tail -n +15 | xargs -r rm -f
   fi
 }
 
@@ -102,18 +192,19 @@ wait_for_health() {
   return 1
 }
 
-sync_systemd_and_nginx() {
+ensure_systemd_and_nginx() {
   local src_root="$1"
-  if [[ -f "$src_root/deploy/ahanagrin.service" ]] && command -v systemctl >/dev/null 2>&1; then
-    if [[ ! -f /etc/systemd/system/ahanagrin.service ]] || ! cmp -s "$src_root/deploy/ahanagrin.service" /etc/systemd/system/ahanagrin.service; then
-      echo "▸ به‌روزرسانی فایل systemd ($SERVICE_NAME.service)..."
-      cp "$src_root/deploy/ahanagrin.service" /etc/systemd/system/ahanagrin.service
-      systemctl daemon-reload
-      systemctl enable "$SERVICE_NAME" >/dev/null 2>&1 || true
-    fi
+  local service_path="/etc/systemd/system/${SERVICE_NAME}.service"
+  # اگر سرویس از قبل روی سرور تنظیم شده باشد، آن را بازنویسی نمی‌کنیم تا مسیرهای سفارشی سرور خراب نشوند
+  if [[ ! -f "$service_path" ]] && [[ -f "$src_root/deploy/ahanagrin.service" ]] && command -v systemctl >/dev/null 2>&1; then
+    echo "▸ نصب فایل systemd ($service_path)..."
+    cp "$src_root/deploy/ahanagrin.service" "$service_path"
+    systemctl daemon-reload
+    systemctl enable "$SERVICE_NAME" >/dev/null 2>&1 || true
   fi
 
-  if command -v nginx >/dev/null 2>&1 && [[ -f /etc/nginx/sites-enabled/ahanagrin ]]; then
+  # هرگز فایل‌های Nginx و گواهی‌های SSL/Certbot بازنویسی نمی‌شوند؛ فقط بررسی سلامت و reload انجام می‌شود
+  if command -v nginx >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
     nginx -t && systemctl reload nginx
   fi
 }
@@ -125,30 +216,34 @@ deploy_archive_release() {
     exit 1
   fi
 
-  local env_file=""
-  if [[ -f "$SHARED_DIR/.env" ]]; then
-    env_file="$SHARED_DIR/.env"
-  elif [[ -f "$APP_DIR/.env" ]]; then
-    mkdir -p "$SHARED_DIR"
-    cp "$APP_DIR/.env" "$SHARED_DIR/.env"
-    chmod 600 "$SHARED_DIR/.env"
-    env_file="$SHARED_DIR/.env"
-  else
-    echo "خطا: فایل .env در $SHARED_DIR/.env یا $APP_DIR/.env یافت نشد." >&2
+  local env_file
+  if ! env_file="$(resolve_env_file)"; then
+    echo "خطا: فایل .env در $APP_BASE/.env یا $SHARED_DIR/.env یا $APP_DIR/.env یافت نشد." >&2
     exit 1
   fi
 
-  mkdir -p "$RELEASES_DIR" "$UPLOAD_DIR"
+  load_env_file "$env_file"
+
+  local active_link
+  active_link="$(detect_active_link)"
+
+  mkdir -p "$RELEASES_DIR" "$UPLOAD_DIR" "$MEDIA_DIR"
   local stamp release_dir previous_target=""
   stamp="$(date -u +%Y%m%d%H%M%S)"
-  release_dir="$RELEASES_DIR/$stamp"
+  release_dir="$RELEASES_DIR/release-$stamp"
 
-  if [[ -L "$APP_DIR" ]]; then
-    previous_target="$(readlink -f "$APP_DIR" || true)"
-  elif [[ -d "$APP_DIR" ]]; then
+  if [[ -L "$active_link" ]]; then
+    previous_target="$(readlink -f "$active_link" || true)"
+  elif [[ -d "$active_link" ]]; then
     previous_target="$APP_BASE/legacy-backup-$stamp"
-    mv "$APP_DIR" "$previous_target"
+    mv "$active_link" "$previous_target"
   fi
+
+  # حفظ رسانه‌های بارگذاری‌شدهٔ قبلی پیش از سوئیچ به نسخهٔ جدید
+  if [[ -n "$previous_target" ]]; then
+    sync_existing_media_dir "$previous_target/public/media"
+  fi
+  sync_existing_media_dir "$APP_DIR/public/media"
 
   backup_database_and_uploads
 
@@ -156,16 +251,12 @@ deploy_archive_release() {
   mkdir -p "$release_dir"
   tar -xzf "$archive" -C "$release_dir"
   ln -sfn "$env_file" "$release_dir/.env"
+  link_shared_media_dir "$release_dir/public"
   if id "$SERVICE_USER" >/dev/null 2>&1; then
-    chown -R "$SERVICE_USER:$SERVICE_USER" "$release_dir" "$UPLOAD_DIR" "$SHARED_DIR"
+    chown -R "$SERVICE_USER:$SERVICE_USER" "$release_dir" "$UPLOAD_DIR" "$MEDIA_DIR"
   fi
 
   echo "▸ اجرای Prisma migrate deploy..."
-  set -a
-  # shellcheck disable=SC1090
-  source "$env_file"
-  set +a
-
   if [[ -x "$release_dir/db-tools/migrate-deploy.sh" ]]; then
     run_as_app_user "cd '$release_dir' && ./db-tools/migrate-deploy.sh"
   else
@@ -177,9 +268,9 @@ deploy_archive_release() {
     run_as_app_user "cd '$release_dir' && ./db-tools/seed.sh"
   fi
 
-  echo "▸ سوئیچ اتمیک به نسخهٔ جدید ($APP_DIR -> $release_dir)..."
-  ln -sfn "$release_dir" "$APP_DIR"
-  sync_systemd_and_nginx "$release_dir"
+  echo "▸ سوئیچ اتمیک به نسخهٔ جدید ($active_link -> $release_dir)..."
+  ln -sfn "$release_dir" "$active_link"
+  ensure_systemd_and_nginx "$release_dir"
 
   echo "▸ راه‌اندازی مجدد سرویس $SERVICE_NAME..."
   systemctl restart "$SERVICE_NAME"
@@ -187,7 +278,7 @@ deploy_archive_release() {
   if ! wait_for_health; then
     if [[ -n "$previous_target" && -d "$previous_target" ]]; then
       echo "⚠ بازگشت خودکار (rollback) به نسخهٔ قبلی: $previous_target" >&2
-      ln -sfn "$previous_target" "$APP_DIR"
+      ln -sfn "$previous_target" "$active_link"
       systemctl restart "$SERVICE_NAME" || true
     fi
     exit 1
@@ -204,19 +295,24 @@ deploy_in_place() {
     exit 1
   fi
 
-  local env_file="$APP_DIR/.env"
-  if [[ ! -f "$env_file" ]]; then
-    if [[ -f "$SHARED_DIR/.env" ]]; then
-      ln -sfn "$SHARED_DIR/.env" "$env_file"
-    else
-      echo "خطا: فایل .env در $APP_DIR یافت نشد." >&2
-      exit 1
-    fi
+  local env_file
+  if ! env_file="$(resolve_env_file)"; then
+    echo "خطا: فایل .env در $APP_BASE/.env یا $SHARED_DIR/.env یا $APP_DIR/.env یافت نشد." >&2
+    exit 1
   fi
 
-  mkdir -p "$UPLOAD_DIR"
+  load_env_file "$env_file"
+
+  if [[ ! -e "$APP_DIR/.env" ]]; then
+    ln -sfn "$env_file" "$APP_DIR/.env"
+  fi
+
+  sync_existing_media_dir "$APP_DIR/public/media"
+  sync_existing_media_dir "$APP_DIR/.next/standalone/public/media"
+
+  mkdir -p "$UPLOAD_DIR" "$MEDIA_DIR"
   if id "$SERVICE_USER" >/dev/null 2>&1; then
-    chown -R "$SERVICE_USER:$SERVICE_USER" "$APP_DIR" "$UPLOAD_DIR"
+    chown -R "$SERVICE_USER:$SERVICE_USER" "$APP_DIR" "$UPLOAD_DIR" "$MEDIA_DIR"
   fi
 
   local prev_commit=""
@@ -251,9 +347,21 @@ deploy_in_place() {
     mkdir -p .next/standalone/.next
     cp -a .next/static .next/standalone/.next/static
     cp -a public .next/standalone/public
+    ln -sfn '$env_file' .next/standalone/.env
   "
 
-  sync_systemd_and_nginx "$APP_DIR"
+  link_shared_media_dir "$APP_DIR/.next/standalone/public"
+  if id "$SERVICE_USER" >/dev/null 2>&1; then
+    chown -R "$SERVICE_USER:$SERVICE_USER" "$MEDIA_DIR"
+  fi
+
+  local active_link
+  active_link="$(detect_active_link)"
+  if [[ "$active_link" == "$APP_BASE/current" ]]; then
+    ln -sfn "$APP_DIR/.next/standalone" "$APP_BASE/current"
+  fi
+
+  ensure_systemd_and_nginx "$APP_DIR"
 
   echo "▸ راه‌اندازی مجدد سرویس $SERVICE_NAME..."
   systemctl restart "$SERVICE_NAME"
@@ -273,6 +381,7 @@ deploy_in_place() {
         mkdir -p .next/standalone/.next
         cp -a .next/static .next/standalone/.next/static
         cp -a public .next/standalone/public
+        ln -sfn '$env_file' .next/standalone/.env
       " || true
       systemctl restart "$SERVICE_NAME" || true
     fi
