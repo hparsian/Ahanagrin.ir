@@ -308,8 +308,10 @@ function schemaAvailability(status: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" |
 /**
  * Product schema فقط برای محصول واقعی.
  * Offer تنها زمانی اضافه می‌شود که قیمت منتشرشدهٔ معتبر و منقضی‌نشده وجود داشته باشد.
+ * Google برای Product حداقل یکی از offers/review/aggregateRating را الزامی می‌داند؛
+ * پس اگر هیچ Offer معتبری وجود نداشت، null برمی‌گردد تا اسکیمای نامعتبر چاپ نشود.
  */
-export function productJsonLd(product: ProductForSchema) {
+export function productJsonLd(product: ProductForSchema): Record<string, unknown> | null {
   const isExpired =
     product.priceExpiresAt != null && Date.now() > new Date(product.priceExpiresAt).getTime();
 
@@ -367,6 +369,8 @@ export function productJsonLd(product: ProductForSchema) {
     };
   }
 
+  if (!offersBlock) return null;
+
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -382,7 +386,7 @@ export function productJsonLd(product: ProductForSchema) {
     additionalProperty: product.standard
       ? [{ "@type": "PropertyValue", name: "استاندارد", value: product.standard }]
       : undefined,
-    ...(offersBlock ? { offers: offersBlock } : {}),
+    offers: offersBlock,
   };
 }
 

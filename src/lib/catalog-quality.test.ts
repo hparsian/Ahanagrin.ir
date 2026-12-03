@@ -56,7 +56,7 @@ describe("کنترل انقضای قیمت و تبدیل خودکار به اس�
     expect(valid.text).toContain("۴۸۵٬۰۰۰");
   });
 
-  it("اسکیما productJsonLd هنگام انقضای قیمت Offer را حذف می‌کند و با چند تنوع معتبر AggregateOffer می‌سازد", () => {
+  it("اسکیما productJsonLd بدون Offer معتبر (قیمت منقضی) خروجی null می‌دهد و با چند تنوع معتبر AggregateOffer می‌سازد", () => {
     const expiredSchema = productJsonLd({
       name: "قوطی ۴۰×۴۰",
       slug: "box-40x40",
@@ -71,7 +71,7 @@ describe("کنترل انقضای قیمت و تبدیل خودکار به اس�
       availability: "IN_STOCK",
       categoryName: "قوطی و پروفیل",
     });
-    expect("offers" in expiredSchema).toBe(false);
+    expect(expiredSchema).toBeNull();
 
     const validUntil = new Date(Date.now() + 24 * 3600 * 1000);
     const activeSchema = productJsonLd({
@@ -88,10 +88,9 @@ describe("کنترل انقضای قیمت و تبدیل خودکار به اس�
       availability: "IN_STOCK",
       categoryName: "قوطی و پروفیل",
     });
-    expect("offers" in activeSchema).toBe(true);
-    expect((activeSchema as { offers?: { priceValidUntil?: string } }).offers?.priceValidUntil).toBe(
-      validUntil.toISOString(),
-    );
+    expect(
+      (activeSchema as { offers?: { priceValidUntil?: string } } | null)?.offers?.priceValidUntil,
+    ).toBe(validUntil.toISOString());
 
     const aggregateSchema = productJsonLd({
       name: "قوطی ۴۰×۴۰",
