@@ -6,6 +6,12 @@ import { Flash, SubmitButton } from "@/components/admin/ui";
 import { saveSeoAction } from "@/app/actions/admin";
 import { SITE_URL } from "@/lib/constants";
 import { prisma } from "@/lib/db";
+import {
+  SEO_CLUSTERS,
+  resolveArticleClusterContext,
+  resolveCategoryClusterContext,
+  resolveLandingClusterContext,
+} from "@/lib/seo-clusters";
 
 export const dynamic = "force-dynamic";
 
@@ -16,13 +22,58 @@ export default async function AdminSeoPage({
 }) {
   await requirePermission("seo.manage");
   const flash = await searchParams;
-  const [settings, unpublishedProducts, missingSeo, missingCategorySeo] = await Promise.all([
+  const [settings, unpublishedProducts, activeCategories, activeLandings, publishedArticles] = await Promise.all([
     getFullSettings(),
     prisma.product.count({ where: { isActive: true, OR: [{ seoTitle: null }, { seoDescription: null }] } }),
-    prisma.article.count({ where: { status: "PUBLISHED", OR: [{ seoTitle: null }, { seoDescription: null }] } }),
-    prisma.category.count({ where: { isActive: true, OR: [{ seoTitle: null }, { seoDescription: null }] } }),
+    prisma.category.findMany({
+      where: { isActive: true },
+      select: { slug: true, name: true, seoTitle: true, seoDescription: true },
+    }),
+    prisma.landingPage.findMany({
+      where: { isActive: true },
+      select: { slug: true, title: true, cluster: true, metaTitle: true, metaDescription: true },
+    }),
+    prisma.article.findMany({
+      where: { status: "PUBLISHED" },
+      select: { slug: true, cluster: true, tags: true, title: true, seoTitle: true, seoDescription: true },
+    }),
   ]);
+  const missingCategorySeo = activeCategories.filter((c) => !c.seoTitle || !c.seoDescription).length;
+  const missingSeo = publishedArticles.filter((a) => !a.seoTitle || !a.seoDescription).length;
   const normalizedToken = normalizeSearchConsoleToken(settings?.searchConsoleVerification);
+
+  const landingSlugSet = new Set(activeLandings.map((l) => l.slug));
+  const categorySlugSet = new Set(activeCategories.map((c) => c.slug));
+  const orphanCategories = activeCategories.filter((c) => !resolveCategoryClusterContext(c.slug).clusterDef);
+  const orphanLandings = activeLandings.filter(
+    (l) => !resolveLandingClusterContext({ slug: l.slug, cluster: l.cluster }).clusterDef,
+  );
+  const metaLengthIssues = [
+    ...activeLandings
+      .filter((l) => l.metaTitle.length > 60 || l.metaDescription.length < 110 || l.metaDescription.length > 165)
+      .map((l) => `فرود ${l.slug}`),
+    ...activeCategories
+      .filter((c) => c.seoDescription && (c.seoDescription.length < 110 || c.seoDescription.length > 165))
+      .map((c) => `دسته ${c.slug}`),
+  ];
+
+  const clusterAuditRows = Object.values(SEO_CLUSTERS).map((clusterDef) => {
+    const coveredLandings = clusterDef.landingSlugs.filter((s) => landingSlugSet.has(s)).length;
+    const coveredCategories = clusterDef.categorySlugs.filter((s) => categorySlugSet.has(s)).length;
+    const linkedArticles = publishedArticles.filter(
+      (a) =>
+        resolveArticleClusterContext({ cluster: a.cluster, tags: a.tags, title: a.title }).clusterDef?.key ===
+        clusterDef.key,
+    ).length;
+    return {
+      ...clusterDef,
+      hubReady: landingSlugSet.has(clusterDef.hubSlug),
+      coveredLandings,
+      coveredCategories,
+      linkedArticles,
+    };
+  });
+  const faNum = new Intl.NumberFormat("fa-IR");
 
   return (
     <>
@@ -182,6 +233,81 @@ export default async function AdminSeoPage({
           </Card>
         </div>
       </form>
+
+      <div className="mt-4">
+        <Card title="ممیزی معماری خوشه‌های کلمات کلیدی (Topic Clusters)">
+          <div className="mb-3 grid gap-2 sm:grid-cols-3 text-2xs tabular-nums">
+            <div className="rounded-lg border border-steel-200 bg-steel-50/70 px-3 py-2 flex items-center justify-between">
+              <span className="text-steel-600">دسته‌بندی‌های بدون خوشه (یتیم)</span>
+              <span className={orphanCategories.length > 0 ? "font-bold text-red-700" : "font-bold text-emerald-700"}>
+                {faNum.format(orphanCategories.length)}
+              </span>
+            </div>
+            <div className="rounded-lg border border-steel-200 bg-steel-50/70 px-3 py-2 flex items-center justify-between">
+              <span className="text-steel-600">صفحات فرود بدون خوشه</span>
+              <span className={orphanLandings.length > 0 ? "font-bold text-red-700" : "font-bold text-emerald-700"}>
+                {faNum.format(orphanLandings.length)}
+              </span>
+            </div>
+            <div className="rounded-lg border border-steel-200 bg-steel-50/70 px-3 py-2 flex items-center justify-between">
+              <span className="text-steel-600">هشدار طول عنوان/توضیح متا</span>
+              <span className={metaLengthIssues.length > 0 ? "font-bold text-amber-700" : "font-bold text-emerald-700"}>
+                {faNum.format(metaLengthIssues.length)}
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-2xs">
+              <thead>
+                <tr className="border-b border-steel-200 bg-steel-50 text-steel-500">
+                  <th className="px-3 py-2 text-start font-semibold">خوشهٔ موضوعی</th>
+                  <th className="px-3 py-2 text-start font-semibold">صفحهٔ مادر (Hub)</th>
+                  <th className="px-3 py-2 text-start font-semibold">زیرصفحات فعال</th>
+                  <th className="px-3 py-2 text-start font-semibold">گروه‌های محصول</th>
+                  <th className="px-3 py-2 text-start font-semibold">مقالات متصل</th>
+                  <th className="px-3 py-2 text-start font-semibold">ابزار خوشه</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-steel-100 tabular-nums">
+                {clusterAuditRows.map((row) => (
+                  <tr key={row.key} className="hover:bg-steel-50/50">
+                    <td className="px-3 py-2.5 font-semibold text-ink-900">{row.name}</td>
+                    <td className="px-3 py-2.5">
+                      <a
+                        href={row.hubHref}
+                        target="_blank"
+                        className={`hover:underline ${row.hubReady ? "text-emerald-700" : "text-red-700"}`}
+                      >
+                        /{row.hubSlug}
+                      </a>
+                    </td>
+                    <td className="px-3 py-2.5 text-ink-800">
+                      {faNum.format(row.coveredLandings)} از {faNum.format(row.landingSlugs.length)}
+                    </td>
+                    <td className="px-3 py-2.5 text-ink-800">
+                      {row.categorySlugs.length
+                        ? `${faNum.format(row.coveredCategories)} از ${faNum.format(row.categorySlugs.length)}`
+                        : "خوشهٔ دانشی/ابزاری"}
+                    </td>
+                    <td className="px-3 py-2.5 text-ink-800">{faNum.format(row.linkedArticles)}</td>
+                    <td className="px-3 py-2.5">
+                      <a href={row.calculatorHref} target="_blank" className="text-ember-700 hover:underline" dir="ltr">
+                        {row.calculatorHref}
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {metaLengthIssues.length ? (
+            <p className="mt-2.5 text-[0.7rem] text-amber-800">
+              موارد نیازمند بررسی طول متا: {metaLengthIssues.join("، ")}
+            </p>
+          ) : null}
+        </Card>
+      </div>
     </>
   );
 }

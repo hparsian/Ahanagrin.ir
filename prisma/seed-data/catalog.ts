@@ -46,7 +46,7 @@ export const demoCategories: DemoCategory[] = [
 در آهن آگرین، پروفیل صنعتی و ساختمانی بر اساس ابعاد و ضخامت درخواستی استعلام می‌شود؛ مشخصات مورد نیاز خود را در فرم استعلام ثبت کنید تا گزینه‌های موجود بررسی شود.`,
     seoTitle: "پروفیل صنعتی و ساختمانی | مشخصات و استعلام قیمت",
     seoDescription:
-      "راهنمای پروفیل صنعتی و ساختمانی: ابعاد، ضخامت، استاندارد و کاربرد. استعلام قیمت پروفیل برای تهران و سراسر ایران.",
+      "مشخصات فنی پروفیل صنعتی و ساختمانی در ضخامت‌های ۱٫۵ تا ۶ میل، گرید ST37 و ST52، ابعاد شاخه ۶ متری و استعلام قیمت روز از انبارهای تهران با ارسال سراسری.",
     specFields: [
       { key: "profile_family", label: "خانوادهٔ پروفیل", type: "SELECT", options: ["صنعتی", "ساختمانی"], sortOrder: 1, showInCard: true },
       { key: "section_size", label: "ابعاد مقطع", type: "TEXT", placeholder: "مثلاً ۴۰×۴۰", sortOrder: 2, showInCard: true },
@@ -74,7 +74,7 @@ export const demoCategories: DemoCategory[] = [
 برای دریافت قیمت قوطی پروفیل، ابعاد، ضخامت و تعداد شاخهٔ مورد نیاز را ثبت کنید.`,
     seoTitle: "قوطی پروفیل | ابعاد، ضخامت و استعلام قیمت",
     seoDescription:
-      "قوطی پروفیل مربع و مستطیل با ضخامت‌های رایج بازار؛ مشخصات فنی، جدول ابعاد و استعلام قیمت برای تهران و ایران.",
+      "مشخصات و قیمت روز قوطی پروفیل مربع و مستطیل (۲۰×۲۰ تا ۱۴۰×۱۴۰) در ضخامت‌های ۱ تا ۶ میلی‌متر؛ جدول وزن شاخه ۶ متری و استعلام از انبار شادآباد تهران.",
     specFields: [
       { key: "section_size", label: "ابعاد مقطع", type: "TEXT", placeholder: "۴۰×۴۰ یا ۸۰×۴۰", sortOrder: 1, showInCard: true },
       { key: "wall_thickness", label: "ضخامت", unit: "میلی‌متر", type: "NUMBER", sortOrder: 2, showInCard: true },
@@ -129,7 +129,7 @@ export const demoCategories: DemoCategory[] = [
 برای استعلام قیمت ورق روغنی، ضخامت، ابعاد و مقدار مورد نیاز را ثبت کنید.`,
     seoTitle: "ورق روغنی | خرید، مشخصات و استعلام قیمت",
     seoDescription:
-      "ورق روغنی سردنورد با سطح صاف و گریدهای ST12 تا ST14؛ کاربرد در پرس‌کاری و قطعات صنعتی، مشخصات ابعاد و استعلام قیمت.",
+      "فروش و استعلام قیمت ورق روغنی سردنورد فولاد مبارکه و هفت الماس (گریدهای ST12، ST13 و ST14) در ضخامت ۰٫۴ تا ۳ میل؛ بررسی وزن برگ و کاربرد پرسی.",
     specFields: [
       { key: "thickness", label: "ضخامت", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 1, showInCard: true },
       { key: "sheet_width", label: "عرض", unit: "میلی‌متر", type: "NUMBER", sortOrder: 2, showInCard: true },
@@ -156,7 +156,7 @@ export const demoCategories: DemoCategory[] = [
 قیمت ورق گالوانیزه به ضخامت، وزن پوشش روی، کارخانه و مقدار سفارش بستگی دارد.`,
     seoTitle: "ورق گالوانیزه | ضخامت، پوشش روی و استعلام قیمت",
     seoDescription:
-      "ورق گالوانیزه با پوشش روی و مقاومت به خوردگی؛ بررسی ضخامت، وزن پوشش g/m² و استعلام قیمت برای پروژه‌های ساختمانی و صنعتی.",
+      "مشخصات فنی ورق گالوانیزه گرم با پوشش روی Z100 تا Z275 و استاندارد EN 10346؛ بررسی ضخامت، وزن شاخه ۶ متری و استعلام قیمت کیلویی و متری.",
     specFields: [
       { key: "thickness", label: "ضخامت", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 1, showInCard: true },
       { key: "sheet_width", label: "عرض", unit: "میلی‌متر", type: "NUMBER", sortOrder: 2 },
@@ -183,7 +183,7 @@ export const demoCategories: DemoCategory[] = [
 برای استعلام قیمت ورق رنگی، ضخامت، ابعاد، رنگ و مقدار سفارش را ثبت کنید.`,
     seoTitle: "ورق رنگی | انواع رنگ، ضخامت و استعلام قیمت",
     seoDescription:
-      "ورق رنگی گالوانیزه با پوشش پلی‌استر برای سقف، نما و دیوار؛ بررسی ضخامت، نوع رنگ و استعلام قیمت ورق رنگی.",
+      "مشخصات و قیمت ورق رنگی گالوانیزه (پلی‌استر و PVDF) برند هفت الماس و مبارکه برای سقف، نما و ساندویچ‌پنل؛ بررسی کد رنگ RAL، ضخامت و استعلام روز.",
     specFields: [
       { key: "thickness", label: "ضخامت", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 1, showInCard: true },
       { key: "sheet_width", label: "عرض", unit: "میلی‌متر", type: "NUMBER", sortOrder: 2 },
@@ -210,7 +210,7 @@ export const demoCategories: DemoCategory[] = [
 برای استعلام قیمت تیرآهن، سایز، استاندارد و مقدار مورد نیاز را ثبت کنید.`,
     seoTitle: "تیرآهن | سایزها، وزن و استعلام قیمت",
     seoDescription:
-      "تیرآهن IPE و IPB برای سازه‌های فلزی؛ بررسی سایز، ضخامت جان و بال، وزن نظری و استعلام قیمت تیرآهن.",
+      "فروش و استعلام قیمت روز تیرآهن IPE بال موازی و هاش IPB کارخانه‌های ذوب‌آهن اصفهان و فایکو؛ جدول وزن شاخه ۱۲ متری، مشخصات جان و بال و ارسال سراسری.",
     specFields: [
       { key: "section_size", label: "سایز", type: "TEXT", placeholder: "IPE 140 / IPB 200", sortOrder: 1, showInCard: true },
       { key: "height", label: "ارتفاع", unit: "میلی‌متر", type: "NUMBER", sortOrder: 2, showInCard: true },
@@ -238,7 +238,7 @@ export const demoCategories: DemoCategory[] = [
 برای استعلام قیمت میلگرد، قطر، گرید، مقدار و مقصد تحویل را ثبت کنید.`,
     seoTitle: "میلگرد آجدار | قطر، گرید و استعلام قیمت",
     seoDescription:
-      "میلگرد آجدار با قطرهای ۸ تا ۳۲ میلی‌متر و گریدهای A2 و A3؛ جدول وزن نظری و استعلام قیمت میلگرد.",
+      "مشخصات و قیمت روز میلگرد آجدار گرید A2 و A3 و ساده A1 در قطرهای ۸ تا ۳۲ میلی‌متر مطابق استاندارد ISIRI 3132؛ جدول وزن شاخه ۱۲ متری و استعلام.",
     specFields: [
       { key: "diameter", label: "قطر اسمی", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 1, showInCard: true },
       { key: "steel_grade", label: "گرید", type: "SELECT", options: ["A1", "A2", "A3"], sortOrder: 2, showInCard: true },
@@ -264,7 +264,7 @@ export const demoCategories: DemoCategory[] = [
 برای استعلام قیمت نبشی و ناودانی، نوع مقطع، ابعاد، ضخامت و مقدار مورد نیاز را ثبت کنید.`,
     seoTitle: "نبشی و ناودانی | ابعاد، ضخامت و استعلام قیمت",
     seoDescription:
-      "خرید نبشی و ناودانی فولادی؛ بررسی ابعاد بال، ضخامت، تفاوت پرسی و فابریک و استعلام قیمت.",
+      "خرید و استعلام قیمت نبشی بال مساوی و ناودانی سبک و سنگین اروپایی (پرسی و فابریک) با گرید ST37 در شاخه‌های ۶ و ۱۲ متری؛ جدول وزن و ارسال از انبار تهران.",
     specFields: [
       { key: "section_type", label: "نوع مقطع", type: "SELECT", options: ["نبشی", "ناودانی"], sortOrder: 1, showInCard: true },
       { key: "leg_width", label: "عرض بال", unit: "میلی‌متر", type: "NUMBER", sortOrder: 2, showInCard: true },
@@ -291,7 +291,7 @@ export const demoCategories: DemoCategory[] = [
 برای استعلام قیمت لولهٔ فولادی، قطر، ضخامت، نوع درز و مقدار را ثبت کنید.`,
     seoTitle: "لوله فولادی | قطر، ضخامت و استعلام قیمت",
     seoDescription:
-      "لوله فولادی درزدار و بدون درز؛ بررسی قطر، ضخامت دیواره، استاندارد و استعلام قیمت لوله برای پروژه‌ها و تأسیسات.",
+      "خرید و استعلام قیمت لوله فولادی درزدار جوشی و لوله بدون درز مانیسمان رده ۲۰، ۴۰ و ۸۰ (استاندارد API 5L و ASTM A53) برای تأسیسات، سیالات و سازه فلزی.",
     specFields: [
       { key: "outer_diameter", label: "قطر بیرونی", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 1, showInCard: true },
       { key: "wall_thickness", label: "ضخامت دیواره", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 2, showInCard: true },

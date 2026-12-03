@@ -88,6 +88,7 @@ export function Field({
   step,
   maxLength,
   disabled,
+  list,
 }: {
   label: string;
   name: string;
@@ -102,6 +103,7 @@ export function Field({
   step?: string;
   maxLength?: number;
   disabled?: boolean;
+  list?: string;
 }) {
   return (
     <div>
@@ -122,6 +124,7 @@ export function Field({
         step={step}
         maxLength={maxLength}
         disabled={disabled}
+        list={list}
         className={`${control} ${type === "number" ? "tabular-nums" : ""}`}
       />
       {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#545A56]">{hint}</p> : null}

@@ -2,72 +2,136 @@ import { describe, expect, it } from "vitest";
 import {
   HOME_SEO_KEYWORDS,
   SEO_CLUSTERS,
+  SPOKE_KEYWORDS,
   resolveArticleClusterContext,
   resolveCategoryClusterContext,
   resolveLandingClusterContext,
+  resolveProductClusterContext,
 } from "@/lib/seo-clusters";
 import { resolveMatrixDomainForSlug } from "@/components/site/CompetitiveSpecMatrix";
 import { demoCategories } from "../../prisma/seed-data/catalog";
 import { demoArticles, demoLandings } from "../../prisma/seed-data/content";
 
-describe("معماری خوشه‌های سئو ورق و پروفیل (SEO Topic Clusters)", () => {
-  it("همهٔ لینک‌های اسلاگ خوشهٔ پروفیل و ورق در داده‌های لندینگ و دسته‌بندی وجود دارند", () => {
+describe("معماری ۵گانهٔ خوشه‌های سئو (SEO Topic Clusters)", () => {
+  it("همهٔ اسلاگ‌های لندینگ و دسته‌بندی در ۵ خوشهٔ پروفیل، ورق، سازه‌ای، استانداردها و محاسبات معتبر و بدون یتیم هستند", () => {
     const landingSlugs = new Set(demoLandings.map((l) => l.slug));
     const categorySlugs = new Set(demoCategories.map((c) => c.slug));
-    for (const slug of SEO_CLUSTERS.profile.landingSlugs) {
-      expect(landingSlugs.has(slug), `Missing profile landing slug: ${slug}`).toBe(true);
+
+    for (const cluster of Object.values(SEO_CLUSTERS)) {
+      expect(landingSlugs.has(cluster.hubSlug), `Missing hubSlug for ${cluster.key}: ${cluster.hubSlug}`).toBe(true);
+      expect(cluster.hubHref).toBe(`/${cluster.hubSlug}`);
+      for (const slug of cluster.landingSlugs) {
+        expect(landingSlugs.has(slug), `Missing ${cluster.key} landing slug: ${slug}`).toBe(true);
+      }
+      for (const catSlug of cluster.categorySlugs) {
+        expect(categorySlugs.has(catSlug), `Missing ${cluster.key} category slug: ${catSlug}`).toBe(true);
+      }
     }
-    for (const slug of SEO_CLUSTERS.sheet.landingSlugs) {
-      expect(landingSlugs.has(slug), `Missing sheet landing slug: ${slug}`).toBe(true);
+
+    // پوشش ۱۰۰٪ تمام ۱۳ گروه محصولی در خوشه‌های اصلی محصول
+    for (const cat of demoCategories) {
+      const catCtx = resolveCategoryClusterContext(cat.slug);
+      expect(catCtx.clusterDef, `Orphan category without cluster: ${cat.slug}`).not.toBeNull();
+      expect(["profile", "sheet", "structural"]).toContain(catCtx.clusterDef?.key);
+      expect(catCtx.recommendedLandingSlugs.length).toBeGreaterThanOrEqual(2);
+      expect(
+        (cat.seoDescription ?? "").length,
+        `Short or missing category seoDescription on ${cat.slug}`,
+      ).toBeGreaterThanOrEqual(115);
+      expect(
+        (cat.seoDescription ?? "").length,
+        `Overlong category seoDescription on ${cat.slug}`,
+      ).toBeLessThanOrEqual(165);
     }
-    for (const catSlug of SEO_CLUSTERS.profile.categorySlugs) {
-      expect(categorySlugs.has(catSlug), `Missing profile category slug: ${catSlug}`).toBe(true);
+
+    // پوشش ۱۰۰٪ تمام صفحات فرود و مقالات بدون هیچ صفحهٔ یتیم
+    for (const landing of demoLandings) {
+      const landingCtx = resolveLandingClusterContext({
+        slug: landing.slug,
+        cluster: landing.cluster,
+        relatedCategorySlugs: landing.relatedCategorySlugs,
+      });
+      expect(landingCtx.clusterDef, `Orphan landing without cluster: ${landing.slug}`).not.toBeNull();
+      expect(SPOKE_KEYWORDS[landing.slug]?.length ?? 0, `Missing SPOKE_KEYWORDS for ${landing.slug}`).toBeGreaterThanOrEqual(3);
     }
-    for (const catSlug of SEO_CLUSTERS.sheet.categorySlugs) {
-      expect(categorySlugs.has(catSlug), `Missing sheet category slug: ${catSlug}`).toBe(true);
+
+    for (const article of demoArticles) {
+      const artCtx = resolveArticleClusterContext({
+        cluster: article.cluster,
+        tags: article.tags,
+        title: article.title,
+      });
+      expect(artCtx.clusterDef, `Orphan article without cluster: ${article.slug}`).not.toBeNull();
     }
-    expect(landingSlugs.has("ورق-استیل")).toBe(true);
-    expect(landingSlugs.has("ورق-فلاشینگ")).toBe(true);
-    expect(landingSlugs.has("ورق-شیروانی")).toBe(true);
-    expect(landingSlugs.has("پروفیل-سبک")).toBe(true);
-    expect(landingSlugs.has("پروفیل-درب-و-پنجره")).toBe(true);
-    expect(landingSlugs.has("پروفیل-استیل")).toBe(true);
-    expect(landingSlugs.has("پروفیل-استیل-دکوراتیو")).toBe(true);
   });
 
-  it("برای صفحات لندینگ و گروه، کلمات کلیدی و صفحات هم‌خوشه را صحیح برمی‌گرداند", () => {
+  it("مسیردهی دقیق خوشه‌ها، جلوگیری از هم‌نوع‌خواری کلمات کلیدی و اولویت‌بندی رتبه‌دار لندینگ‌ها", () => {
     const sheetCtx = resolveLandingClusterContext({ slug: "ورق-استیل", cluster: "ورق فولادی" });
     expect(sheetCtx.clusterDef?.key).toBe("sheet");
-    expect(sheetCtx.siblingSlugs).toContain("قیمت-ورق-فولادی");
-    expect(sheetCtx.siblingSlugs).toContain("ورق-فلاشینگ");
+    expect(sheetCtx.siblingSlugs[0]).toBe("قیمت-ورق-فولادی");
     expect(sheetCtx.siblingSlugs).not.toContain("ورق-استیل");
     expect(sheetCtx.keywords).toContain("قیمت ورق استیل 304 نگیر");
 
-    const catCtx = resolveCategoryClusterContext("ورق-فلاشینگ");
-    expect(catCtx.clusterDef?.key).toBe("sheet");
-    expect(catCtx.recommendedLandingSlugs).toContain("ورق-فلاشینگ");
+    // عدم تزریق کلمات کلیدی ورق استیل به زیرصفحهٔ نامرتبط ورق آجدار (anti-cannibalization)
+    const checkerCtx = resolveLandingClusterContext({ slug: "ورق-آجدار", cluster: "ورق فولادی" });
+    expect(checkerCtx.keywords[0]).toContain("آجدار");
+    expect(checkerCtx.keywords).not.toContain("قیمت ورق استیل 304 نگیر");
 
-    const profileCatCtx = resolveCategoryClusterContext("قوطی-پروفیل");
-    expect(profileCatCtx.clusterDef?.key).toBe("profile");
-    expect(profileCatCtx.recommendedLandingSlugs).toContain("پروفیل-مبلی");
-    expect(profileCatCtx.recommendedLandingSlugs).toContain("پروفیل-سبک");
-    expect(profileCatCtx.recommendedLandingSlugs).toContain("پروفیل-درب-و-پنجره");
-    expect(profileCatCtx.recommendedLandingSlugs).toContain("پروفیل-زد");
+    // صفحهٔ وزن پروفیل باید به خوشهٔ محاسبات فنی و لینک‌های میان‌خوشه‌ای متصل شود
+    const profileWeightCtx = resolveLandingClusterContext({ slug: "وزن-پروفیل", cluster: "محاسبات فنی" });
+    expect(profileWeightCtx.clusterDef?.key).toBe("calculator");
+    expect(profileWeightCtx.siblingSlugs[0]).toBe("جدول-وزن-آهن-آلات");
+    expect(profileWeightCtx.siblingSlugs).toContain("خرید-پروفیل");
 
-    const stainlessProfileCatCtx = resolveCategoryClusterContext("پروفیل-استیل");
-    expect(stainlessProfileCatCtx.clusterDef?.key).toBe("profile");
-    expect(stainlessProfileCatCtx.recommendedLandingSlugs).toContain("پروفیل-استیل");
-    expect(stainlessProfileCatCtx.recommendedLandingSlugs).toContain("پروفیل-استیل-دکوراتیو");
+    // دسته‌بندی‌های خوشهٔ سازه‌ای
+    expect(resolveCategoryClusterContext("تیرآهن").clusterDef?.key).toBe("structural");
+    expect(resolveCategoryClusterContext("میلگرد").clusterDef?.key).toBe("structural");
+    expect(resolveCategoryClusterContext("نبشی-و-ناودانی").clusterDef?.key).toBe("structural");
+    expect(resolveCategoryClusterContext("لوله-فولادی").clusterDef?.key).toBe("structural");
+    expect(resolveCategoryClusterContext("تیرآهن").recommendedLandingSlugs[0]).toBe("قیمت-تیرآهن");
+    expect(resolveCategoryClusterContext("نبشی-و-ناودانی").recommendedLandingSlugs[0]).toBe("نبشی-و-ناودانی");
 
-    const artCtx = resolveArticleClusterContext({ cluster: "ورق فولادی", tags: ["ورق سیاه"] });
+    // کانتکست محصول
+    const prodCtx = resolveProductClusterContext({
+      productName: "تیرآهن IPE 160 ذوب آهن",
+      categorySlug: "تیرآهن",
+      tags: ["تیرآهن ۱۶", "ذوب آهن"],
+      standard: "DIN 1025",
+    });
+    expect(prodCtx.clusterDef?.key).toBe("structural");
+    expect(prodCtx.keywords).toContain("تیرآهن IPE 160 ذوب آهن");
+    expect(prodCtx.keywords).toContain("استاندارد DIN 1025");
+    expect(prodCtx.calculatorHref).toBe("/tools/weight-calculator");
+    expect(prodCtx.recommendedLandingSlugs[0]).toBe("قیمت-تیرآهن");
+
+    // رتبه‌بندی هوشمند مقالات بر اساس عنوان و برچسب‌ها
+    const artCtx = resolveArticleClusterContext({
+      cluster: "ورق فولادی",
+      title: "راهنمای کامل ورق گالوانیزه و شیروانی",
+      tags: ["ورق گالوانیزه", "ورق رنگی"],
+    });
     expect(artCtx.clusterDef?.key).toBe("sheet");
+    expect(artCtx.recommendedLandingSlugs[0]).toBe("ورق-گالوانیزه");
     expect(artCtx.recommendedCategorySlugs).toContain("ورق-سیاه");
-    expect(HOME_SEO_KEYWORDS.length).toBeGreaterThan(10);
+    expect(HOME_SEO_KEYWORDS.length).toBeGreaterThan(12);
   });
 
-  it("تمام لندینگ‌های سئو عمق محتوای استاندارد، متاتگ بهینه، FAQ کافی و صفر صفحهٔ یتیم دارند", () => {
+  it("تمام ۳۳ لندینگ سئو عمق محتوای استاندارد، متاتگ بهینه، FAQ کافی، صفر لینک شکسته و صفر صفحهٔ یتیم دارند", () => {
+    const landingSlugs = new Set(demoLandings.map((l) => l.slug));
+    const staticValidPaths = new Set([
+      "quote",
+      "prices",
+      "products",
+      "contact",
+      "about",
+      "blog",
+      "tools/weight-calculator",
+      "tools/profile-calculator",
+      "tools/sheet-calculator",
+    ]);
     const inboundCounts = Object.fromEntries(demoLandings.map((l) => [l.slug, 0]));
-    const countLinks = (md: string, selfSlug?: string) => {
+
+    const inspectLinks = (md: string, sourceSlug: string, isLanding = false) => {
       for (const m of md.matchAll(/\]\(\/([^)#?\s]+)\)/g)) {
         let target = m[1];
         try {
@@ -75,7 +139,16 @@ describe("معماری خوشه‌های سئو ورق و پروفیل (SEO Topi
         } catch {
           // ignore malformed URI sequence
         }
-        if (inboundCounts[target] !== undefined && target !== selfSlug) {
+        const isKnownStatic =
+          staticValidPaths.has(target) ||
+          target.startsWith("products/") ||
+          target.startsWith("blog/");
+        expect(
+          landingSlugs.has(target) || isKnownStatic,
+          `Broken internal link /${target} inside ${sourceSlug}`,
+        ).toBe(true);
+
+        if (inboundCounts[target] !== undefined && (!isLanding || target !== sourceSlug)) {
           inboundCounts[target] += 1;
         }
       }
@@ -87,18 +160,22 @@ describe("معماری خوشه‌های سئو ورق و پروفیل (SEO Topi
       const h3Count = (landing.contentMd.match(/^###\s+/gm) ?? []).length;
 
       expect(landing.metaTitle.length, `metaTitle too long: ${landing.slug}`).toBeLessThanOrEqual(58);
-      expect(landing.metaDescription.length, `metaDescription length out of bounds: ${landing.slug}`).toBeGreaterThanOrEqual(110);
+      expect(landing.metaDescription.length, `metaDescription too short: ${landing.slug}`).toBeGreaterThanOrEqual(110);
+      expect(landing.metaDescription.length, `metaDescription too long: ${landing.slug}`).toBeLessThanOrEqual(162);
       expect(words, `thin contentMd on ${landing.slug}`).toBeGreaterThanOrEqual(300);
       expect(h2Count, `missing H2 on ${landing.slug}`).toBeGreaterThanOrEqual(2);
       expect(h3Count, `missing H3 on ${landing.slug}`).toBeGreaterThanOrEqual(1);
       expect(landing.faq.length, `too few FAQs on ${landing.slug}`).toBeGreaterThanOrEqual(3);
       expect(landing.contentMd).not.toContain("نقشه‌برداری");
       expect(landing.contentMd).not.toContain("کاروفناوری");
-      countLinks(landing.contentMd, landing.slug);
+      inspectLinks(landing.contentMd, landing.slug, true);
     }
 
     for (const article of demoArticles) {
-      countLinks(article.contentMd);
+      expect(article.seoTitle.length, `article seoTitle too long: ${article.slug}`).toBeLessThanOrEqual(60);
+      expect(article.seoDescription.length, `article seoDescription too short: ${article.slug}`).toBeGreaterThanOrEqual(110);
+      expect(article.seoDescription.length, `article seoDescription too long: ${article.slug}`).toBeLessThanOrEqual(162);
+      inspectLinks(article.contentMd, article.slug, false);
     }
 
     for (const landing of demoLandings) {
@@ -110,9 +187,14 @@ describe("معماری خوشه‌های سئو ورق و پروفیل (SEO Topi
     expect(inboundCounts["محاسبه-وزن-ورق"]).toBeGreaterThanOrEqual(2);
     expect(inboundCounts["جدول-وزن-آهن-آلات"]).toBeGreaterThanOrEqual(2);
     expect(inboundCounts["استانداردهای-فولاد"]).toBeGreaterThanOrEqual(2);
+    expect(inboundCounts["راهنمای-خرید-آهن-آلات"]).toBeGreaterThanOrEqual(2);
+    expect(inboundCounts["قیمت-تیرآهن"]).toBeGreaterThanOrEqual(2);
+    expect(inboundCounts["قیمت-میلگرد"]).toBeGreaterThanOrEqual(2);
+    expect(inboundCounts["نبشی-و-ناودانی"]).toBeGreaterThanOrEqual(2);
+    expect(inboundCounts["لوله-فولادی"]).toBeGreaterThanOrEqual(2);
   });
 
-  it("ماتریس مشخصات فنی رقابتی تمام اسلاگ‌های کلیدی ورق، پروفیل و وزن را پوشش می‌دهد", () => {
+  it("ماتریس مشخصات فنی رقابتی تمام اسلاگ‌های ورق، پروفیل، مقاطع سازه‌ای و وزن را پوشش می‌دهد", () => {
     expect(resolveMatrixDomainForSlug("قیمت-ورق-فولادی")).toBe("black-sheet");
     expect(resolveMatrixDomainForSlug("ورق-روغنی")).toBe("oiled-pickled-checker");
     expect(resolveMatrixDomainForSlug("ورق-گالوانیزه")).toBe("galvanized-color-roofing");
@@ -122,6 +204,10 @@ describe("معماری خوشه‌های سئو ورق و پروفیل (SEO Topi
     expect(resolveMatrixDomainForSlug("پروفیل-درب-و-پنجره")).toBe("profile-window-galv-z");
     expect(resolveMatrixDomainForSlug("پروفیل-استیل")).toBe("profile-stainless");
     expect(resolveMatrixDomainForSlug("وزن-پروفیل")).toBe("weight-tables");
+    expect(resolveMatrixDomainForSlug("راهنمای-خرید-آهن-آلات")).toBe("structural-sections");
+    expect(resolveMatrixDomainForSlug("قیمت-تیرآهن")).toBe("structural-sections");
+    expect(resolveMatrixDomainForSlug("قیمت-میلگرد")).toBe("structural-sections");
+    expect(resolveMatrixDomainForSlug("نبشی-و-ناودانی")).toBe("structural-sections");
+    expect(resolveMatrixDomainForSlug("لوله-فولادی")).toBe("structural-sections");
   });
 });
-

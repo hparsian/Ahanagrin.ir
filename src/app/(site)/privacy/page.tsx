@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
-  title: "حریم خصوصی | آهن آگرین",
+  title: "سیاست حریم خصوصی و حفاظت از داده‌ها",
   description:
     "سیاست حریم خصوصی آهن آگرین: چه اطلاعاتی جمع‌آوری می‌شود، چرا نگه داشته می‌شود، چه کسی به آن دسترسی دارد و چگونه می‌توانید درخواست حذف یا اصلاح ثبت کنید.",
   path: "/privacy",
@@ -42,7 +42,7 @@ const content = `
 اگر این سیاست تغییر کند، نسخهٔ جدید در همین صفحه منتشر می‌شود. تاریخ آخرین به‌روزرسانی در پایین صفحه قابل مشاهده است.
 
 ## تماس
-برای پرسش دربارهٔ حریم خصوصی، از صفحهٔ [تماس با ما](/contact) استفاده کنید. اطلاعات تماس فقط در صورتی نمایش داده می‌شود که در پنل مدیریت ثبت شده باشد.
+برای پرسش دربارهٔ حریم خصوصی، درخواست اصلاح یا حذف اطلاعات، از راه‌های رسمی در صفحهٔ [تماس با ما](/contact) با ما در ارتباط باشید.
 `;
 
 export default function PrivacyPage() {
@@ -59,9 +59,7 @@ export default function PrivacyPage() {
       />
       <div className="container-page max-w-3xl py-10">
         <Prose content={content} />
-        <p className="mt-8 text-2xs text-steel-400">
-          آخرین به‌روزرسانی: {new Intl.DateTimeFormat("fa-IR-u-ca-persian", { dateStyle: "long", timeZone: "Asia/Tehran" }).format(new Date())}
-        </p>
+        <p className="mt-8 text-2xs text-steel-400">آخرین بازنگری سیاست حریم خصوصی: آذر ۱۴۰۵</p>
       </div>
       <JsonLd
         data={breadcrumbJsonLd([

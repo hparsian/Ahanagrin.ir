@@ -407,19 +407,29 @@ export function articleJsonLd(input: {
   updatedAt: Date;
   image?: string | null;
   authorName?: string | null;
+  cluster?: string | null;
+  tags?: string[];
+  wordCount?: number;
+  readMinutes?: number;
 }) {
+  const url = absoluteUrl(`/blog/${input.slug}`);
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     headline: input.title,
-    description: input.description,
-    mainEntityOfPage: { "@type": "WebPage", "@id": absoluteUrl(`/blog/${input.slug}`) },
+    description: truncate(input.description, 300),
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
     datePublished: (input.publishedAt ?? input.updatedAt).toISOString(),
     dateModified: input.updatedAt.toISOString(),
     image: [input.image ? absoluteUrl(input.image) : absoluteUrl("/opengraph-image")],
     author: { "@type": "Organization", name: input.authorName || SITE_NAME },
     publisher: { "@id": `${SITE_URL}/#organization` },
     inLanguage: "fa-IR",
+    ...(input.cluster ? { articleSection: input.cluster } : {}),
+    ...(input.tags && input.tags.length ? { keywords: input.tags.join(", ") } : {}),
+    ...(input.wordCount && input.wordCount > 0 ? { wordCount: input.wordCount } : {}),
+    ...(input.readMinutes && input.readMinutes > 0 ? { timeRequired: `PT${input.readMinutes}M` } : {}),
   };
 }
 

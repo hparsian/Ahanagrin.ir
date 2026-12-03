@@ -21,9 +21,9 @@ import { JsonLd } from "@/components/ui/JsonLd";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "دربارهٔ آهن آگرین | تأمین‌کنندهٔ پروفیل و ورق فولادی",
+  title: "دربارهٔ ما | تأمین‌کنندهٔ پروفیل و ورق فولادی",
   description:
-    "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی است؛ با دفتر مرکزی در تهران، صادقیه و دو انبار در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",
+    "آشنایی با آهن آگرین: تأمین پروفیل، قوطی و ورق فولادی با دفتر مرکزی در تهران صادقیه و انبارهای شادآباد (اخوان یارلو) و شمس‌آباد (گلشید سه).",
   path: "/about",
 });
 
@@ -188,8 +188,15 @@ export default async function AboutPage() {
           <div className="mt-4 rounded-2xl border border-steel-200 bg-white p-5 text-xs leading-7 text-steel-600">
             <p className="font-semibold text-ink-900">اطلاعات تماس رسمی</p>
             <p className="mt-2">
-              فقط شماره‌ها و نشانی‌های ثبت‌شده در همین سایت و پنل مدیریت معتبر است. اگر اطلاعات تماس در این صفحه
-              نمایش داده نمی‌شود، یعنی هنوز توسط مدیر سایت ثبت نشده است.
+              مکاتبات، پیش‌فاکتورها و هماهنگی بارگیری تنها از طریق شماره‌ها و نشانی‌های درج‌شده در همین وب‌سایت،{" "}
+              <Link href={PUBLIC_ROUTES.contact} className="font-medium text-[#2D4831] hover:underline">
+                صفحهٔ تماس با ما
+              </Link>{" "}
+              و{" "}
+              <Link href={PUBLIC_ROUTES.warehouse} className="font-medium text-[#2D4831] hover:underline">
+                صفحهٔ انبارها
+              </Link>{" "}
+              معتبر است.
             </p>
           </div>
         </aside>

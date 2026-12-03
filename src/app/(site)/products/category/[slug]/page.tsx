@@ -11,7 +11,7 @@ import { getCategories, getCategoryBySlug, getProducts, type ProductSort } from 
 import { getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { buildCategoryFaqs } from "@/lib/faq";
-import { resolveCategoryClusterContext } from "@/lib/seo-clusters";
+import { resolveArticleClusterContext, resolveCategoryClusterContext } from "@/lib/seo-clusters";
 import { buildMetadata, breadcrumbJsonLd, collectionPageJsonLd, faqJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
@@ -100,19 +100,29 @@ export default async function CategoryPage({
 
   const visibleProducts = filteredResult.items;
 
-  // خوشه‌بندی محتوای مرتبط (Topic Cluster Hub Linking)
+  // خوشه‌بندی محتوای مرتبط (Topic Cluster Hub Linking) با حفظ اولویت اسلاگ مستقیم و هاب خوشه
   const clusterCtx = resolveCategoryClusterContext(category.slug);
-  const clusterSlugSet = new Set(clusterCtx.recommendedLandingSlugs);
-  const relatedLandings = landings.filter(
-    (lp) => lp.relatedCategorySlugs.includes(category.slug) || clusterSlugSet.has(lp.slug),
+  const landingBySlug = new Map(landings.map((lp) => [lp.slug, lp]));
+  const orderedRecommended = clusterCtx.recommendedLandingSlugs
+    .map((s) => landingBySlug.get(s))
+    .filter((lp): lp is NonNullable<typeof lp> => Boolean(lp));
+  const orderedRecommendedSet = new Set(orderedRecommended.map((lp) => lp.slug));
+  const explicitCategoryLandings = landings.filter(
+    (lp) => lp.relatedCategorySlugs.includes(category.slug) && !orderedRecommendedSet.has(lp.slug),
   );
+  const relatedLandings = [...orderedRecommended, ...explicitCategoryLandings].slice(0, 6);
   const relatedArticleSlugs = new Set(relatedLandings.flatMap((lp) => lp.relatedArticleSlugs));
   const relatedArticles = articles
-    .filter(
-      (article) =>
-        relatedArticleSlugs.has(article.slug) ||
-        (article.cluster && category.name.includes(article.cluster)),
-    )
+    .filter((article) => {
+      if (relatedArticleSlugs.has(article.slug)) return true;
+      if (!clusterCtx.clusterDef) return false;
+      const artCluster = resolveArticleClusterContext({
+        cluster: article.cluster,
+        tags: article.tags,
+        title: article.title,
+      });
+      return artCluster.clusterDef?.key === clusterCtx.clusterDef.key;
+    })
     .slice(0, 3);
 
   const categoryFaqs = buildCategoryFaqs({
@@ -159,7 +169,7 @@ export default async function CategoryPage({
               method="get"
               className="mb-6 grid gap-2.5 rounded-2xl border border-steel-200 bg-white p-3.5 sm:grid-cols-12"
             >
-              <div className="sm:col-span-5">
+              <div className={category.standards.length > 1 ? "sm:col-span-4" : "sm:col-span-5"}>
                 <label htmlFor="cat-q" className="sr-only">
                   جست‌وجو در این گروه
                 </label>
@@ -171,7 +181,7 @@ export default async function CategoryPage({
                   className="w-full rounded-xl border border-steel-300 bg-white px-3 py-2 text-xs text-ink-900 placeholder:text-steel-400 focus:border-ember-500 focus:outline-none"
                 />
               </div>
-              <div className="sm:col-span-3">
+              <div className={category.standards.length > 1 ? "sm:col-span-2" : "sm:col-span-3"}>
                 <label htmlFor="cat-avail" className="sr-only">
                   وضعیت تأمین
                 </label>
@@ -205,23 +215,22 @@ export default async function CategoryPage({
                     ))}
                   </select>
                 </div>
-              ) : (
-                <div className="sm:col-span-2">
-                  <label htmlFor="cat-sort" className="sr-only">
-                    مرتب‌سازی
-                  </label>
-                  <select
-                    id="cat-sort"
-                    name="sort"
-                    defaultValue={sort}
-                    className="w-full rounded-xl border border-steel-300 bg-white px-2.5 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
-                  >
-                    <option value="featured">پیشنهادی</option>
-                    <option value="name">الفبا</option>
-                    <option value="newest">جدیدترین</option>
-                  </select>
-                </div>
-              )}
+              ) : null}
+              <div className="sm:col-span-2">
+                <label htmlFor="cat-sort" className="sr-only">
+                  مرتب‌سازی
+                </label>
+                <select
+                  id="cat-sort"
+                  name="sort"
+                  defaultValue={sort}
+                  className="w-full rounded-xl border border-steel-300 bg-white px-2.5 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                >
+                  <option value="featured">پیشنهادی</option>
+                  <option value="name">الفبا</option>
+                  <option value="newest">جدیدترین</option>
+                </select>
+              </div>
               <div className="flex gap-1.5 sm:col-span-2">
                 <button
                   type="submit"
@@ -366,7 +375,7 @@ export default async function CategoryPage({
                 <ButtonLink href={`/quote?category=${category.slug}`} size="sm">
                   ثبت استعلام
                 </ButtonLink>
-                <ButtonLink href={PUBLIC_ROUTES.calculator} variant="dark" size="sm">
+                <ButtonLink href={clusterCtx.clusterDef?.calculatorHref ?? PUBLIC_ROUTES.calculator} variant="dark" size="sm">
                   محاسبه‌گر وزن مقاطع
                 </ButtonLink>
                 <ButtonLink href={PUBLIC_ROUTES.prices} variant="dark" size="sm">

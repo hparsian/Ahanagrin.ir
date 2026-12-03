@@ -31,16 +31,55 @@ export const getArticleBySlug = cache(async (slug: string) => {
 });
 
 export const getRelatedArticles = cache(async (slug: string, cluster: string | null, limit = 3) => {
-  return prisma.article.findMany({
-    where: {
-      status: "PUBLISHED",
-      slug: { not: slug },
-      ...(cluster ? { cluster } : {}),
-    },
+  const selectFields = {
+    slug: true,
+    title: true,
+    excerpt: true,
+    coverImageUrl: true,
+    readMinutes: true,
+    publishedAt: true,
+    cluster: true,
+  } as const;
+
+  const sameCluster = cluster
+    ? await prisma.article.findMany({
+        where: { status: "PUBLISHED", slug: { not: slug }, cluster },
+        orderBy: { publishedAt: "desc" },
+        take: limit,
+        select: selectFields,
+      })
+    : [];
+
+  if (sameCluster.length >= limit) {
+    return sameCluster;
+  }
+
+  const excluded = [slug, ...sameCluster.map((item) => item.slug)];
+  const fallback = await prisma.article.findMany({
+    where: { status: "PUBLISHED", slug: { notIn: excluded } },
     orderBy: { publishedAt: "desc" },
-    take: limit,
-    select: { slug: true, title: true, excerpt: true, coverImageUrl: true, readMinutes: true, publishedAt: true },
+    take: limit - sameCluster.length,
+    select: selectFields,
   });
+
+  return [...sameCluster, ...fallback];
+});
+
+export const getRelatedProductsBySlugs = cache(async (slugs: string[]) => {
+  const cleanSlugs = slugs.map((s) => s.trim()).filter(Boolean);
+  if (!cleanSlugs.length) return [];
+  const rows = await prisma.product.findMany({
+    where: { isActive: true, slug: { in: cleanSlugs } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      dimensions: true,
+      category: { select: { name: true, slug: true } },
+    },
+  });
+  const bySlug = new Map(rows.map((p) => [p.slug, p]));
+  return cleanSlugs.map((s) => bySlug.get(s)).filter((p): p is NonNullable<typeof p> => Boolean(p));
 });
 
 export const getLandingBySlug = cache(async (slug: string) => {

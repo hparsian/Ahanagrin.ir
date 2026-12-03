@@ -24,9 +24,9 @@ import { BaleIcon, InstagramIcon, TelegramIcon, WhatsAppIcon } from "@/component
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "تماس با آهن آگرین | دفتر مرکزی تهران، صادقیه",
+  title: "تماس با واحد فروش | دفتر مرکزی تهران صادقیه",
   description:
-    "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. نشانی دفتر مرکزی: تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱.",
+    "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. دفتر مرکزی در تهران صادقیه و انبارهای شادآباد (اخوان یارلو) و شمس‌آباد.",
   path: "/contact",
 });
 
@@ -226,12 +226,12 @@ export default async function ContactPage() {
                 key === "WHATSAPP" ? (
                   <li key={key} className="flex items-center gap-2">
                     <span>•</span>
-                    <span className="inline-flex items-center gap-1.5">
+                    <span>پیام‌رسان‌ها (واتس‌اپ، تلگرام، بله)</span>
+                    <span className="inline-flex items-center gap-1.5" aria-hidden="true">
                       <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
                       <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
                       <BaleIcon className="h-3.5 w-3.5 text-[#00BFA5]" />
                     </span>
-                    <span className="sr-only">{CONTACT_METHOD_LABEL[key]}</span>
                   </li>
                 ) : (
                   <li key={key}>• {CONTACT_METHOD_LABEL[key]}</li>
@@ -260,7 +260,7 @@ export default async function ContactPage() {
       <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
       <JsonLd
         data={contactPageJsonLd(
-          "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. نشانی دفتر مرکزی در تهران صادقیه.",
+          "راه‌های تماس با واحد فروش آهن آگرین، دفتر مرکزی تهران صادقیه و دو انبار شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",
         )}
       />
     </>

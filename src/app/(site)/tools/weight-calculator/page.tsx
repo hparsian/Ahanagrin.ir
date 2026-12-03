@@ -9,7 +9,7 @@ import { ChevronIcon } from "@/components/ui/Icons";
 import Link from "next/link";
 
 export const metadata: Metadata = buildMetadata({
-  title: "محاسبه وزن آهن آلات | محاسبه‌گر وزن پروفیل، ورق و میلگرد",
+  title: "محاسبه‌گر وزن پروفیل، ورق، میلگرد و تیرآهن",
   description:
     "محاسبهٔ وزن نظری قوطی پروفیل، لولهٔ گرد، ورق فولادی، میلگرد و تیرآهن بر اساس ابعاد و چگالی فولاد؛ همراه با روش محاسبه و جدول وزن میلگرد.",
   path: "/tools/weight-calculator",

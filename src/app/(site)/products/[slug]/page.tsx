@@ -15,8 +15,10 @@ import { JsonLd } from "@/components/ui/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
 import { FaqSection } from "@/components/site/FaqSection";
 import { displayPrice, getCategories, getProductBySlug, formatDimension } from "@/lib/catalog";
+import { getLandingPages } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { buildProductFaqs } from "@/lib/faq";
+import { resolveProductClusterContext } from "@/lib/seo-clusters";
 import { buildMetadata, breadcrumbJsonLd, faqJsonLd, productJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, truncate } from "@/lib/format";
@@ -28,14 +30,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
-    product.name.length > 42
+    product.name.length > 26
       ? product.name
       : `${product.name} | مشخصات و استعلام قیمت`;
+  const clusterCtx = resolveProductClusterContext({
+    productName: product.name,
+    categorySlug: product.category.slug,
+    tags: product.tags,
+    standard: product.standard,
+  });
   return buildMetadata({
     title: product.seoTitle ?? defaultTitle,
     description: product.seoDescription ?? truncate(product.description, 160),
     path: `/products/${product.slug}`,
     image: product.image?.url ?? null,
+    keywords: clusterCtx.keywords,
   });
 }
 
@@ -48,12 +57,25 @@ export default async function ProductPage({
 }) {
   const slug = paramToSlug((await params).slug);
   const query = await searchParams;
-  const [product, categories, settings] = await Promise.all([
+  const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
     getCategories(),
     getSettings(),
+    getLandingPages(),
   ]);
   if (!product) notFound();
+
+  const clusterCtx = resolveProductClusterContext({
+    productName: product.name,
+    categorySlug: product.category.slug,
+    tags: product.tags,
+    standard: product.standard,
+  });
+  const landingBySlug = new Map(allLandings.map((lp) => [lp.slug, lp]));
+  const clusterGuides = clusterCtx.recommendedLandingSlugs
+    .map((s) => landingBySlug.get(s))
+    .filter((lp): lp is NonNullable<typeof lp> => Boolean(lp))
+    .slice(0, 4);
 
   const price = displayPrice(product, settings);
   const breadcrumbs = [
@@ -262,11 +284,28 @@ export default async function ProductPage({
                 <ButtonLink href={PUBLIC_ROUTES.contact} variant="dark" size="sm">
                   اطلاعات تماس
                 </ButtonLink>
-                <ButtonLink href={PUBLIC_ROUTES.calculator} variant="dark" size="sm">
+                <ButtonLink href={clusterCtx.calculatorHref} variant="dark" size="sm">
                   محاسبه‌گر وزن
                 </ButtonLink>
               </div>
             </div>
+
+            {clusterGuides.length ? (
+              <div className="surface p-4">
+                <p className="text-2xs text-steel-400">
+                  {clusterCtx.clusterDef ? `راهنماهای ${clusterCtx.clusterDef.name}` : "راهنماهای مرتبط"}
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {clusterGuides.map((lp) => (
+                    <li key={lp.slug}>
+                      <Link href={`/${lp.slug}`} className="text-xs text-steel-600 hover:text-ember-700">
+                        {lp.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
             <div className="surface p-4">
               <p className="text-2xs text-steel-400">همین گروه</p>

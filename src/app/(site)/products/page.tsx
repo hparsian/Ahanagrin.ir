@@ -33,7 +33,7 @@ export async function generateMetadata({
     if (matched) validCategorySlug = matched.slug;
   }
   return buildMetadata({
-    title: "کاتالوگ محصولات فولادی",
+    title: "کاتالوگ محصولات فولادی | مشخصات و استعلام قیمت",
     description:
       "فهرست گروه‌های محصولات آهن آگرین شامل پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لولهٔ فولادی.",
     path: validCategorySlug ? `/products/category/${validCategorySlug}` : "/products",

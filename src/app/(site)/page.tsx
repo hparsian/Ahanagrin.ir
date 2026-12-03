@@ -33,9 +33,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
   return buildMetadata({
-    title: `${settings.brandName} | قیمت روز پروفیل، ورق سیاه و مقاطع فولادی در تهران`,
+    title: `${settings.brandName} | قیمت روز پروفیل، ورق و مقاطع فولادی`,
     description:
-      "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی، ساختمانی، مبلی و گالوانیزه، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه، اسیدشویی، آجدار و رنگی در تهران و سراسر ایران. استعلام قیمت روز و مشاورهٔ فنی.",
+      "تأمین پروفیل صنعتی و ساختمانی، قوطی، ورق سیاه، روغنی، گالوانیزه، رنگی، استیل، تیرآهن و میلگرد در تهران و سراسر ایران با استعلام قیمت روز.",
     path: "/",
     absoluteTitle: true,
     keywords: HOME_SEO_KEYWORDS,
@@ -45,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const whyLinks = [
   PUBLIC_ROUTES.products,
   PUBLIC_ROUTES.warehouse,
-  PUBLIC_ROUTES.warehouse,
+  `${PUBLIC_ROUTES.warehouse}#logistics-process`,
   PUBLIC_ROUTES.prices,
   PUBLIC_ROUTES.quote,
   PUBLIC_ROUTES.orderInquiry,
@@ -634,7 +634,7 @@ export default async function HomePage() {
               <div className="mt-10 border-t border-[#CFD2C8] pt-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-bold text-[#111412]">
-                    راهنماهای تخصصی خوشهٔ ورق فولادی، پروفیل و استانداردها
+                    راهنماهای تخصصی خوشه‌های ورق فولادی، پروفیل، مقاطع سازه‌ای و استانداردها
                   </p>
                   <div className="flex flex-wrap gap-3 text-xs font-semibold">
                     <Link href="/قیمت-ورق-فولادی" className="text-[#2D4831] hover:underline">
@@ -643,11 +643,20 @@ export default async function HomePage() {
                     <Link href="/خرید-پروفیل" className="text-[#2D4831] hover:underline">
                       صفحهٔ جامع پروفیل و قوطی
                     </Link>
+                    <Link href="/راهنمای-خرید-آهن-آلات" className="text-[#2D4831] hover:underline">
+                      راهنمای مقاطع سازه‌ای
+                    </Link>
+                    <Link href="/جدول-وزن-آهن-آلات" className="text-[#2D4831] hover:underline">
+                      جدول وزن آهن آلات
+                    </Link>
+                    <Link href="/استانداردهای-فولاد" className="text-[#2D4831] hover:underline">
+                      استانداردهای فولاد
+                    </Link>
                     <Link href={PUBLIC_ROUTES.profileCalculator} className="text-[#2D4831] hover:underline">
-                      محاسبه‌گر تخصصی پروفیل
+                      محاسبه‌گر پروفیل
                     </Link>
                     <Link href={PUBLIC_ROUTES.sheetCalculator} className="text-[#2D4831] hover:underline">
-                      محاسبه‌گر تخصصی ورق
+                      محاسبه‌گر ورق
                     </Link>
                   </div>
                 </div>
@@ -655,10 +664,10 @@ export default async function HomePage() {
                   const prioritySlugs = [
                     "قیمت-ورق-فولادی",
                     "خرید-پروفیل",
-                    "قیمت-ورق-سیاه",
-                    "قیمت-پروفیل",
+                    "راهنمای-خرید-آهن-آلات",
+                    "قیمت-تیرآهن",
+                    "قیمت-میلگرد",
                     "ورق-گالوانیزه",
-                    "پروفیل-استیل",
                   ];
                   const priorityMap = new Map(landings.map((lp) => [lp.slug, lp]));
                   const featured = prioritySlugs
@@ -669,6 +678,7 @@ export default async function HomePage() {
                   const cards = [...featured, ...remaining].slice(0, 6);
                   const quickSpokes = remaining.filter((lp) =>
                     [
+                      "قیمت-پروفیل",
                       "قیمت-قوطی-پروفیل",
                       "پروفیل-سبک",
                       "پروفیل-مبلی",
@@ -677,8 +687,10 @@ export default async function HomePage() {
                       "پروفیل-ساختمانی",
                       "پروفیل-گالوانیزه",
                       "پروفیل-زد",
+                      "پروفیل-استیل",
                       "پروفیل-استیل-دکوراتیو",
                       "تفاوت-انواع-پروفیل",
+                      "قیمت-ورق-سیاه",
                       "ورق-استیل",
                       "ورق-روغنی",
                       "ورق-فلاشینگ",
@@ -686,6 +698,9 @@ export default async function HomePage() {
                       "ورق-اسیدشویی",
                       "ورق-آجدار",
                       "ورق-رنگی",
+                      "نبشی-و-ناودانی",
+                      "لوله-فولادی",
+                      "جدول-وزن-آهن-آلات",
                       "استانداردهای-فولاد",
                     ].includes(lp.slug),
                   );
@@ -710,7 +725,7 @@ export default async function HomePage() {
                       </div>
                       {quickSpokes.length ? (
                         <nav
-                          aria-label="لینک‌های تخصصی خوشه ورق و پروفیل"
+                          aria-label="لینک‌های تخصصی خوشه‌های ورق، پروفیل و مقاطع سازه‌ای"
                           className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#CFD2C8]/70 pt-4 text-xs"
                         >
                           <span className="font-semibold text-[#424744]">سایر زیرصفحات تخصصی:</span>
@@ -745,7 +760,7 @@ export default async function HomePage() {
                 اعلام قیمت آهن آلات به تاریخ استعلام، مقدار، مقطع و مقصد تحویل وابسته است. فرم استعلام یا تماس
                 تلفنی، سریع‌ترین مسیر برای دریافت پاسخ دقیق است.
               </p>
-              <p className="mt-2 text-2xs text-[#545A56]">تاریخ صفحه: {formatJalali(new Date())}</p>
+              <p className="mt-2 text-2xs text-[#545A56]">تاریخ امروز: {formatJalali(new Date())}</p>
             </div>
             <div className="flex flex-wrap gap-2.5">
               <ButtonLink href={PUBLIC_ROUTES.quote} variant="secondary" size="lg">

@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { Prose } from "@/components/ui/Prose";
+import { Prose, extractMarkdownHeadings } from "@/components/ui/Prose";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { ArticleCard } from "@/components/site/Cards";
-import { getArticleBySlug, getLandingPages, getRelatedArticles } from "@/lib/content";
+import { getArticleBySlug, getLandingPages, getRelatedArticles, getRelatedProductsBySlugs } from "@/lib/content";
+import { getCategories } from "@/lib/catalog";
 import { resolveArticleClusterContext } from "@/lib/seo-clusters";
 import { buildMetadata, articleJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { paramToSlug } from "@/lib/slug";
-import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +21,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const slug = paramToSlug((await params).slug);
   const article = await getArticleBySlug(slug);
   if (!article) return { title: "مقاله یافت نشد", robots: { index: false, follow: false } };
-  const clusterCtx = resolveArticleClusterContext({ cluster: article.cluster, tags: article.tags });
+  const clusterCtx = resolveArticleClusterContext({
+    cluster: article.cluster,
+    tags: article.tags,
+    title: article.title,
+  });
   return buildMetadata({
     title: article.seoTitle ?? article.title,
     description: article.seoDescription ?? article.excerpt,
@@ -36,13 +42,28 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const slug = paramToSlug((await params).slug);
   const article = await getArticleBySlug(slug);
   if (!article) notFound();
-  const [related, allLandings] = await Promise.all([
+  const [related, allLandings, categories, relatedProducts] = await Promise.all([
     getRelatedArticles(article.slug, article.cluster, 3),
     getLandingPages(),
+    getCategories(),
+    getRelatedProductsBySlugs(article.relatedProductSlugs),
   ]);
-  const clusterCtx = resolveArticleClusterContext({ cluster: article.cluster, tags: article.tags });
-  const clusterLandingSet = new Set(clusterCtx.recommendedLandingSlugs);
-  const clusterLandings = allLandings.filter((lp) => clusterLandingSet.has(lp.slug));
+  const clusterCtx = resolveArticleClusterContext({
+    cluster: article.cluster,
+    tags: article.tags,
+    title: article.title,
+  });
+  const landingBySlug = new Map(allLandings.map((lp) => [lp.slug, lp]));
+  const clusterLandings = clusterCtx.recommendedLandingSlugs
+    .map((s) => landingBySlug.get(s))
+    .filter((lp): lp is NonNullable<typeof lp> => Boolean(lp));
+  const recommendedCategorySet = new Set(clusterCtx.recommendedCategorySlugs);
+  const clusterCategories = categories.filter((c) => recommendedCategorySet.has(c.slug));
+
+  const headings = extractMarkdownHeadings(article.contentMd);
+  const wordCount = article.contentMd.trim().split(/\s+/).filter(Boolean).length;
+  const calculatorHref = clusterCtx.clusterDef?.calculatorHref ?? PUBLIC_ROUTES.calculator;
+
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
     { name: "مقالات", href: "/blog" },
@@ -67,6 +88,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               </>
             ) : null}
             <span>{formatNumber(article.readMinutes)} دقیقه مطالعه</span>
+            <span>· {formatNumber(wordCount)} کلمه</span>
             {article.publishedAt ? <span>· {formatJalali(article.publishedAt)}</span> : null}
             <span>· نویسنده: {article.author?.name ?? article.authorName ?? "تحریریهٔ آهن آگرین"}</span>
           </div>
@@ -77,7 +99,38 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
+          {article.coverImageUrl ? (
+            <div className="relative mb-6 aspect-[16/9] overflow-hidden rounded-xl border border-steel-200 bg-[#181E1B]">
+              <Image
+                src={article.coverImageUrl}
+                alt={article.coverAlt ?? article.title}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 66vw"
+                className="object-cover"
+              />
+            </div>
+          ) : null}
+
           <div className="surface p-6 sm:p-8">
+            {headings.length >= 3 ? (
+              <nav
+                aria-label="فهرست مطالب مقاله"
+                className="mb-7 rounded-xl border border-[#CFD2C8] bg-[#F7F7F3] p-4 sm:p-5"
+              >
+                <p className="text-xs font-bold text-[#111412]">فهرست مطالب این راهنما</p>
+                <ul className="mt-2.5 space-y-1.5 text-xs">
+                  {headings.map((h) => (
+                    <li key={h.id} className={h.level === 3 ? "ps-4 text-2xs" : ""}>
+                      <a href={`#${h.id}`} className="text-[#2D4831] hover:underline">
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+
             <Prose content={article.contentMd} className="max-w-none" />
 
             {article.tags.length ? (
@@ -104,8 +157,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               <ButtonLink href={PUBLIC_ROUTES.quote} size="sm">
                 درخواست استعلام
               </ButtonLink>
-              <ButtonLink href={PUBLIC_ROUTES.calculator} variant="dark" size="sm">
-                محاسبه‌گر وزن
+              <ButtonLink href={calculatorHref} variant="dark" size="sm">
+                محاسبه‌گر وزن مرتبط
               </ButtonLink>
             </div>
           </div>
@@ -126,6 +179,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                       coverImageUrl: item.coverImageUrl,
                       readMinutes: item.readMinutes,
                       publishedAt: item.publishedAt,
+                      cluster: item.cluster,
                     }}
                   />
                 ))}
@@ -148,13 +202,17 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </div>
             <div className="surface p-5">
               <p className="text-2xs text-steel-400">محصولات مرتبط</p>
-              <ul className="mt-2 space-y-1.5">
-                {article.relatedProductSlugs.length ? (
-                  article.relatedProductSlugs.map((productSlug) => (
-                    <li key={productSlug}>
-                      <Link href={`/products/${productSlug}`} className="text-xs text-steel-600 hover:text-ember-700">
-                        {productSlug.replace(/-/g, " ")}
+              <ul className="mt-2 space-y-2">
+                {relatedProducts.length ? (
+                  relatedProducts.map((product) => (
+                    <li key={product.slug}>
+                      <Link href={`/products/${product.slug}`} className="block text-xs font-medium text-ink-900 hover:text-ember-700">
+                        {product.name}
                       </Link>
+                      <span className="block text-[0.68rem] text-steel-400">
+                        {product.category.name}
+                        {product.dimensions ? ` · ${product.dimensions}` : ""}
+                      </span>
                     </li>
                   ))
                 ) : (
@@ -182,6 +240,23 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 </ul>
               </div>
             ) : null}
+            {clusterCategories.length ? (
+              <div className="surface p-5">
+                <p className="text-2xs text-steel-400">گروه‌های محصول مرتبط</p>
+                <ul className="mt-2 space-y-1.5">
+                  {clusterCategories.map((cat) => (
+                    <li key={cat.slug}>
+                      <Link
+                        href={`/products/category/${cat.slug}`}
+                        className="text-xs text-steel-600 hover:text-ember-700"
+                      >
+                        {cat.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         </aside>
       </div>
@@ -189,12 +264,16 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <JsonLd
         data={articleJsonLd({
           title: article.title,
-          description: article.excerpt,
+          description: article.seoDescription ?? article.excerpt,
           slug: article.slug,
           publishedAt: article.publishedAt,
           updatedAt: article.updatedAt,
           image: article.coverImageUrl,
           authorName: article.author?.name ?? article.authorName,
+          cluster: article.cluster,
+          tags: article.tags,
+          wordCount,
+          readMinutes: article.readMinutes,
         })}
       />
       <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />

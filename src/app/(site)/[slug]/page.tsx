@@ -12,12 +12,13 @@ import { PriceTrendChart } from "@/components/site/PriceTrendChart";
 import { SheetCalculatorSuite, type SheetToolTab } from "@/components/site/SheetCalculatorSuite";
 import { ProfileCalculatorSuite, type ProfileToolTab } from "@/components/site/ProfileCalculatorSuite";
 import { CompetitiveSpecMatrix } from "@/components/site/CompetitiveSpecMatrix";
+import { Calculator } from "@/components/site/Calculator";
 import { getLandingBySlug, getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getCategoryPriceHistory } from "@/lib/price-history";
 import { getSettings } from "@/lib/settings";
 import { buildLandingFaqs } from "@/lib/faq";
-import { resolveLandingClusterContext } from "@/lib/seo-clusters";
+import { resolveArticleClusterContext, resolveLandingClusterContext } from "@/lib/seo-clusters";
 import { buildMetadata, breadcrumbJsonLd, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -35,6 +36,8 @@ const SHEET_CALCULATOR_TAB_BY_SLUG: Record<string, SheetToolTab> = {
   "ورق-استیل": "stainless",
   "ورق-فلاشینگ": "flashing",
   "ورق-شیروانی": "roofing",
+  "ورق-اسیدشویی": "weight",
+  "ورق-آجدار": "weight",
   "محاسبه-وزن-ورق": "weight",
 };
 
@@ -48,10 +51,19 @@ const PROFILE_CALCULATOR_TAB_BY_SLUG: Record<string, ProfileToolTab> = {
   "پروفیل-مبلی": "weight",
   "پروفیل-درب-و-پنجره": "table",
   "پروفیل-گالوانیزه": "table",
+  "پروفیل-زد": "price",
   "پروفیل-استیل": "stainless",
   "پروفیل-استیل-دکوراتیو": "stainless",
   "وزن-پروفیل": "weight",
 };
+
+const STRUCTURAL_WEIGHT_CALCULATOR_SLUGS = new Set([
+  "قیمت-تیرآهن",
+  "قیمت-میلگرد",
+  "نبشی-و-ناودانی",
+  "لوله-فولادی",
+  "جدول-وزن-آهن-آلات",
+]);
 
 const PROFILE_VISUAL_GALLERY = [
   { kind: "hollow", title: "قوطی پروفیل مربع و مستطیل", subtitle: "سایز ۲۰×۲۰ تا ۱۴۰×۱۴۰ · ضخامت ۱٫۵ تا ۶ میل" },
@@ -103,13 +115,32 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     getSettings(),
   ]);
   const relatedCategories = categories.filter((category) => page.relatedCategorySlugs.includes(category.slug));
-  const relatedArticles = articles.filter((article) => page.relatedArticleSlugs.includes(article.slug));
   const clusterCtx = resolveLandingClusterContext({
     slug: page.slug,
     cluster: page.cluster,
     relatedCategorySlugs: page.relatedCategorySlugs,
   });
-  const siblingLandings = allLandings.filter((lp) => clusterCtx.siblingSlugs.includes(lp.slug));
+  const explicitArticles = articles.filter((article) => page.relatedArticleSlugs.includes(article.slug));
+  const explicitArticleSlugs = new Set(explicitArticles.map((a) => a.slug));
+  const clusterArticles = clusterCtx.clusterDef
+    ? articles.filter(
+        (article) =>
+          !explicitArticleSlugs.has(article.slug) &&
+          resolveArticleClusterContext({
+            cluster: article.cluster,
+            tags: article.tags,
+            title: article.title,
+          }).clusterDef?.key === clusterCtx.clusterDef?.key,
+      )
+    : [];
+  const relatedArticles = [...explicitArticles, ...clusterArticles].slice(0, 4);
+  const landingBySlug = new Map(allLandings.map((lp) => [lp.slug, lp]));
+  const siblingLandings = clusterCtx.siblingSlugs
+    .map((s) => landingBySlug.get(s))
+    .filter((lp): lp is NonNullable<typeof lp> => Boolean(lp));
+  const quoteHref = relatedCategories[0]
+    ? `${PUBLIC_ROUTES.quote}?category=${encodeURIComponent(relatedCategories[0].slug)}`
+    : PUBLIC_ROUTES.quote;
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
     { name: page.title, href: `/${page.slug}` },
@@ -253,6 +284,23 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             </section>
           ) : null}
 
+          {!sheetToolTab && !profileToolTab && STRUCTURAL_WEIGHT_CALCULATOR_SLUGS.has(page.slug) ? (
+            <section className="mt-10" aria-labelledby="embedded-weight-calculator">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="embedded-weight-calculator" className="text-lg font-bold text-ink-950">
+                  محاسبه‌گر آنلاین وزن مقاطع و جدول میلگرد
+                </h2>
+                <Link
+                  href={PUBLIC_ROUTES.calculator}
+                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                >
+                  محاسبه‌گر کامل وزن تیرآهن، میلگرد و لوله ←
+                </Link>
+              </div>
+              <Calculator compact />
+            </section>
+          ) : null}
+
           <FaqSection items={faqs} headingId="faq-heading" title="پرسش‌های متداول" />
 
           {relatedCategories.length ? (
@@ -351,7 +399,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 مشخصات مقطع، ضخامت، مقدار و مقصد تحویل را بفرستید؛ کارشناس فروش قیمت را برای همان سفارش اعلام می‌کند.
               </p>
               <div className="mt-4 grid gap-2">
-                <ButtonLink href={PUBLIC_ROUTES.quote} size="sm">
+                <ButtonLink href={quoteHref} size="sm">
                   فرم استعلام قیمت
                 </ButtonLink>
                 <ButtonLink href={PUBLIC_ROUTES.products} variant="dark" size="sm">
@@ -393,6 +441,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           <InquiryForm
             type="QUOTE"
             categories={categories.map((item) => ({ id: item.id, name: item.name }))}
+            defaultCategoryId={relatedCategories[0]?.id}
             sourcePath={`/${page.slug}`}
             title="استعلام قیمت"
             description="فرم زیر را تکمیل کنید؛ پاسخ توسط واحد فروش ارائه می‌شود."

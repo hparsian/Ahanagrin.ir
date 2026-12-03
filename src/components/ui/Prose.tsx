@@ -1,6 +1,42 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+export type MarkdownHeading = {
+  id: string;
+  level: 2 | 3;
+  text: string;
+};
+
+function stripInlineMarkdown(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
+}
+
+export function extractMarkdownHeadings(content: string): MarkdownHeading[] {
+  const headings: MarkdownHeading[] = [];
+  let idx = 0;
+  for (const rawLine of content.replace(/\r\n/g, "\n").split("\n")) {
+    const line = rawLine.trimEnd();
+    if (/^###\s+/.test(line)) {
+      headings.push({
+        id: `sec-${idx++}`,
+        level: 3,
+        text: stripInlineMarkdown(line.replace(/^###\s+/, "")),
+      });
+    } else if (/^##\s+/.test(line)) {
+      headings.push({
+        id: `sec-${idx++}`,
+        level: 2,
+        text: stripInlineMarkdown(line.replace(/^##\s+/, "")),
+      });
+    }
+  }
+  return headings;
+}
+
 /**
  * رندر امن Markdown سبک (بدون HTML خام و بدون وابستگی خارجی).
  * پشتیبانی: ## عنوان، ### عنوان، - لیست، 1. لیست، **پررنگ**، [لینک](url)، > نقل‌قول، | جدول |
@@ -51,6 +87,7 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
 export function Prose({ content, className = "" }: { content: string; className?: string }) {
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
+  let headingIdx = 0;
   let list: { ordered: boolean; items: string[] } | null = null;
   let table: string[][] | null = null;
 
@@ -107,10 +144,20 @@ export function Prose({ content, className = "" }: { content: string; className?
     flushTable();
     if (/^###\s+/.test(line)) {
       flushList();
-      blocks.push(<h3 key={`h3-${blocks.length}`}>{inline(line.replace(/^###\s+/, ""), `h3-${blocks.length}`)}</h3>);
+      const id = `sec-${headingIdx++}`;
+      blocks.push(
+        <h3 id={id} key={`h3-${blocks.length}`} className="scroll-mt-24">
+          {inline(line.replace(/^###\s+/, ""), `h3-${blocks.length}`)}
+        </h3>,
+      );
     } else if (/^##\s+/.test(line)) {
       flushList();
-      blocks.push(<h2 key={`h2-${blocks.length}`}>{inline(line.replace(/^##\s+/, ""), `h2-${blocks.length}`)}</h2>);
+      const id = `sec-${headingIdx++}`;
+      blocks.push(
+        <h2 id={id} key={`h2-${blocks.length}`} className="scroll-mt-24">
+          {inline(line.replace(/^##\s+/, ""), `h2-${blocks.length}`)}
+        </h2>,
+      );
     } else if (/^>\s+/.test(line)) {
       flushList();
       blocks.push(

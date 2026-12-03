@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import type { PrismaClient } from "@prisma/client";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "../../prisma/seed-data/catalog";
 import { demoArticles, demoLandings } from "../../prisma/seed-data/content";
+import { truncate } from "./format";
 
 type Row = Record<string, any>;
 
@@ -174,10 +175,19 @@ function createInitialStore(): MockStore {
       priceSource: null,
       pricePublished: false,
       specs: prod.specs ?? {},
-      seoTitle: prod.seoTitle ?? `${prod.name} | مشخصات و استعلام قیمت`,
+      seoTitle:
+        prod.seoTitle ??
+        (prod.name.length > 26 ? prod.name : `${prod.name} | مشخصات و استعلام قیمت`),
       seoDescription:
         prod.seoDescription ??
-        `${prod.name} — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.`,
+        (() => {
+          const clean = prod.description.replace(/\s+/g, " ").trim();
+          const enriched =
+            clean.length >= 120
+              ? clean
+              : `${clean} — مشاهدهٔ جدول مشخصات فنی، استاندارد تولید و ثبت درخواست استعلام قیمت روز در آهن آگرین.`;
+          return truncate(enriched, 155);
+        })(),
       tags: prod.tags ?? [],
       featured: prod.featured ?? false,
       isActive: true,

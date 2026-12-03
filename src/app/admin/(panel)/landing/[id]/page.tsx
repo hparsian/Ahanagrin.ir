@@ -5,6 +5,8 @@ import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, Card, Checkbox, Field, Textarea } from "@/components/admin/form";
 import { Flash, SubmitButton } from "@/components/admin/ui";
 import { saveLandingAction } from "@/app/actions/admin";
+import { SEO_CLUSTERS } from "@/lib/seo-clusters";
+import { formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +26,13 @@ export default async function AdminLandingEditPage({
   const page = isNew ? null : await prisma.landingPage.findUnique({ where: { id } });
   if (!isNew && !page) notFound();
 
-  const faqText =
-    page && Array.isArray(page.faq) ? JSON.stringify(page.faq as FaqItem[], null, 2) : "";
+  const faqList = page && Array.isArray(page.faq) ? (page.faq as FaqItem[]) : [];
+  const faqText = faqList.length ? JSON.stringify(faqList, null, 2) : "";
+  const words = page ? page.contentMd.trim().split(/\s+/).filter(Boolean).length : 0;
+  const h2Count = page ? (page.contentMd.match(/^##\s+/gm) ?? []).length : 0;
+  const h3Count = page ? (page.contentMd.match(/^###\s+/gm) ?? []).length : 0;
+  const metaTitleLen = page?.metaTitle.length ?? 0;
+  const metaDescLen = page?.metaDescription.length ?? 0;
 
   return (
     <>
@@ -43,14 +50,27 @@ export default async function AdminLandingEditPage({
       />
       <Flash success={flash.success} error={flash.error} />
 
+      <datalist id="landing-cluster-presets">
+        {Object.values(SEO_CLUSTERS).map((c) => (
+          <option key={c.key} value={c.clusterLabel} />
+        ))}
+      </datalist>
+
       <form action={saveLandingAction} className="grid gap-4 xl:grid-cols-3">
         {page ? <input type="hidden" name="id" value={page.id} /> : null}
         <div className="space-y-4 xl:col-span-2">
           <Card title="محتوا">
             <div className="space-y-3">
               <Field label="عنوان صفحه (H1)" name="title" defaultValue={page?.title} required />
-              <Field label="نامک" name="slug" defaultValue={page?.slug} required dir="ltr" hint="مثال: gheymat-ghoti-profile" />
-              <Field label="عنوان سئو" name="metaTitle" defaultValue={page?.metaTitle} required maxLength={120} />
+              <Field label="نامک" name="slug" defaultValue={page?.slug} required dir="ltr" hint="مثال: قیمت-قوطی-پروفیل" />
+              <Field
+                label="عنوان سئو"
+                name="metaTitle"
+                defaultValue={page?.metaTitle}
+                required
+                maxLength={120}
+                hint="طول بهینه برای نتایج جست‌وجو: ۳۰ تا ۶۰ کاراکتر."
+              />
               <Textarea
                 label="توضیح متا"
                 name="metaDescription"
@@ -58,6 +78,7 @@ export default async function AdminLandingEditPage({
                 rows={2}
                 required
                 maxLength={300}
+                hint="طول بهینه برای اسنیپت گوگل: ۱۲۰ تا ۱۶۰ کاراکتر."
               />
               <Textarea label="خلاصه (زیر عنوان)" name="summary" defaultValue={page?.summary} rows={2} required />
               <Textarea
@@ -84,6 +105,55 @@ export default async function AdminLandingEditPage({
         </div>
 
         <div className="space-y-4">
+          {page ? (
+            <Card title="ممیزی سریع صفحه">
+              <ul className="space-y-1.5 text-2xs tabular-nums">
+                <li className="flex justify-between">
+                  <span className="text-steel-500">تعداد کلمات</span>
+                  <span className={words >= 300 ? "font-semibold text-emerald-700" : "font-semibold text-amber-700"}>
+                    {formatNumber(words)} کلمه
+                  </span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-steel-500">ساختار تیتر (H2 / H3)</span>
+                  <span className={h2Count >= 2 ? "font-semibold text-emerald-700" : "font-semibold text-amber-700"}>
+                    {formatNumber(h2Count)} / {formatNumber(h3Count)}
+                  </span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-steel-500">پرسش متداول (FAQ)</span>
+                  <span className={faqList.length >= 2 ? "font-semibold text-emerald-700" : "font-semibold text-amber-700"}>
+                    {formatNumber(faqList.length)} مورد
+                  </span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-steel-500">طول عنوان سئو</span>
+                  <span
+                    className={
+                      metaTitleLen >= 30 && metaTitleLen <= 60
+                        ? "font-semibold text-emerald-700"
+                        : "font-semibold text-amber-700"
+                    }
+                  >
+                    {formatNumber(metaTitleLen)} کاراکتر
+                  </span>
+                </li>
+                <li className="flex justify-between">
+                  <span className="text-steel-500">طول متای توضیح</span>
+                  <span
+                    className={
+                      metaDescLen >= 115 && metaDescLen <= 162
+                        ? "font-semibold text-emerald-700"
+                        : "font-semibold text-amber-700"
+                    }
+                  >
+                    {formatNumber(metaDescLen)} کاراکتر
+                  </span>
+                </li>
+              </ul>
+            </Card>
+          ) : null}
+
           <Card title="لینک‌سازی داخلی">
             <div className="space-y-3">
               <Field
@@ -99,7 +169,13 @@ export default async function AdminLandingEditPage({
                 defaultValue={page?.relatedArticleSlugs.join("، ")}
                 dir="ltr"
               />
-              <Field label="خوشهٔ موضوعی" name="cluster" defaultValue={page?.cluster} />
+              <Field
+                label="خوشهٔ موضوعی"
+                name="cluster"
+                defaultValue={page?.cluster}
+                placeholder="راهنمای خرید پروفیل"
+                list="landing-cluster-presets"
+              />
             </div>
           </Card>
 

@@ -5,11 +5,13 @@ import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import {
   PUBLIC_ROUTES,
+  SECONDARY_MOBILE,
   WAREHOUSE_1_ADDRESS,
   WAREHOUSE_1_LABEL,
   WAREHOUSE_2_ADDRESS,
   WAREHOUSE_2_LABEL,
 } from "@/lib/constants";
+import { telHref } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/Button";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
 import { SocialLinks } from "@/components/site/SocialLinks";
@@ -18,9 +20,9 @@ import { JsonLd } from "@/components/ui/JsonLd";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "انبارها و حمل‌ونقل | شادآباد (اخوان یارلو) و شمس‌آباد (گلشید سه)",
+  title: "انبار شادآباد و شمس‌آباد | ارسال بار",
   description:
-    "اطلاعات دو انبار آهن آگرین: انبار شماره ۱ در بازار آهن شادآباد (اخوان یارلو) و انبار شماره ۲ در شمس‌آباد (بلوار نخلستان، گلشید سه) و فرآیند بارگیری و ارسال بار به تهران و سراسر ایران.",
+    "نشانی و شرایط بارگیری دو انبار آهن آگرین در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه) همراه با ارسال به سراسر ایران.",
   path: "/warehouse",
 });
 
@@ -28,6 +30,7 @@ export default async function WarehousePage() {
   const settings = await getSettings();
   const wa = whatsappLink(settings);
   const tg = telegramLink(settings);
+  const phone = settings.phone ?? settings.mobile ?? settings.landline;
 
   return (
     <>
@@ -144,31 +147,45 @@ export default async function WarehousePage() {
 
         <aside className="lg:col-span-5">
           <div className="sticky top-24 space-y-4">
-            <div className="overflow-hidden rounded-2xl bg-steel-900 p-5 text-white">
-              <div className="blueprint absolute" aria-hidden="true" />
-              <p className="text-2xs uppercase tracking-wide text-steel-300">انبارهای فعال</p>
-              <div className="mt-2 space-y-1.5 text-sm font-semibold">
-                <p>۱. {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
-                <p className="text-xs font-medium text-steel-200">
-                  ۲. {settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}
-                </p>
+            <div className="relative overflow-hidden rounded-2xl bg-steel-900 p-5 text-white">
+              <div className="blueprint pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+              <div className="relative">
+                <p className="text-2xs uppercase tracking-wide text-steel-300">انبارهای فعال</p>
+                <div className="mt-2 space-y-1.5 text-sm font-semibold">
+                  <p>۱. {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
+                  <p className="text-xs font-medium text-steel-200">
+                    ۲. {settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}
+                  </p>
+                </div>
+                <ProfileVisual kind="sheet" tone="dark" className="my-4 h-36 w-full" />
+                <ul className="space-y-2 border-t border-white/10 pt-4 text-xs text-steel-300">
+                  <li>• بارگیری مقاطع طولی و ورق</li>
+                  <li>• هماهنگی حمل به شهرستان</li>
+                  <li>• امکان بازدید با هماهنگی قبلی</li>
+                </ul>
               </div>
-              <ProfileVisual kind="sheet" tone="dark" className="my-4 h-36 w-full" />
-              <ul className="space-y-2 border-t border-white/10 pt-4 text-xs text-steel-300">
-                <li>• بارگیری مقاطع طولی و ورق</li>
-                <li>• هماهنگی حمل به شهرستان</li>
-                <li>• امکان بازدید با هماهنگی قبلی</li>
-              </ul>
             </div>
 
             <div className="surface p-5">
-              <h2 className="text-sm font-semibold text-ink-900">دفتر مرکزی</h2>
+              <h2 className="text-sm font-semibold text-ink-900">دفتر مرکزی و هماهنگی بارگیری</h2>
               <p className="mt-2 text-xs leading-7 text-steel-600">
                 {settings.officeAddress ?? "نشانی دفتر در پنل مدیریت ثبت نشده است."}
               </p>
               {settings.officeHours ? (
                 <p className="mt-2 text-xs text-steel-500">ساعات کاری: {settings.officeHours}</p>
               ) : null}
+              <div className="mt-3 flex flex-wrap gap-3 text-xs font-medium text-ink-900 tabular-nums" dir="ltr">
+                {phone ? (
+                  <a href={telHref(phone)} className="hover:text-ember-700">
+                    {phone}
+                  </a>
+                ) : null}
+                {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+                  <a href={telHref(SECONDARY_MOBILE)} className="hover:text-ember-700">
+                    {SECONDARY_MOBILE}
+                  </a>
+                ) : null}
+              </div>
               <Link href={PUBLIC_ROUTES.contact} className="mt-3 inline-block text-xs font-medium text-ember-700 hover:underline">
                 اطلاعات تماس کامل
               </Link>
