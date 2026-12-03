@@ -3,7 +3,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import manifest from "../app/manifest";
-import { articleJsonLd, organizationJsonLd, productJsonLd } from "./seo";
+import { absoluteUrl, articleJsonLd, organizationJsonLd, productJsonLd } from "./seo";
 import { FALLBACK_SETTINGS } from "./settings";
 import {
   navigationFormSchema,
@@ -72,7 +72,7 @@ describe("Schema.org structured data accuracy", () => {
       landline: null,
     });
     expect(org.telephone).toBe("09375958151");
-    expect(org.logo).toBe("https://ahanagrin.ir/icon.png");
+    expect(org.logo).toBe(absoluteUrl("/icon.png"));
     expect(org.department).toHaveLength(2);
     expect(JSON.stringify(org.department)).toContain("بازار آهن شادآباد، اخوان یارلو");
     expect(JSON.stringify(org.department)).toContain("شمس‌آباد، بلوار نخلستان، گلشید سه");
@@ -115,6 +115,7 @@ describe("lookupInquiryStatus", () => {
       create: { phone: "09129998877", name: "تست پیگیری" },
       update: {},
     });
+    await prisma.inquiry.deleteMany({ where: { trackingCode: "AG-TST998" } });
     const inquiry = await prisma.inquiry.create({
       data: {
         trackingCode: "AG-TST998",
