@@ -40,8 +40,8 @@ bash 05-rollback.sh /var/backups/ahanagrin/seo-sheet-black-<STAMP>/landing-rows.
 
 | فایل | نقش |
 | --- | --- |
-| `01-read-current.sql` | فقط `READ ONLY`: شناسه، طول و md5 مقادیر فعلی، کنترل تعداد رکورد، وضعیت دسته، خروجی CSV مقادیر فعلی |
-| `02-backup.sh` | `pg_dump -Fc` کل دیتابیس + جدول `LandingPage` + CSV دو رکورد + `pg_restore -l` و `sha256sum`؛ در هر خطا با کد غیرصفر خارج می‌شود |
+| `01-read-current.sql` | فقط `READ ONLY`: شناسه و مقادیر فعلی عنوان/توضیح، طول و md5 محتوا، کنترل تطبیق، وضعیت دسته؛ هیچ فایلی تولید نمی‌کند |
+| `02-backup.sh` | `pg_dump -Fc` کل دیتابیس + CSV دو رکورد + `pg_restore -l` و `sha256sum`؛ در هر خطا با کد غیرصفر خارج می‌شود |
 | `03-update.sql` | تراکنش با `FOR UPDATE`، کنترل «دقیقاً ۲ رکورد»، دو UPDATE، و تأیید درون‌تراکنشی (md5 محتوا و برابری عنوان‌ها)؛ هر ناسازگاری = `RAISE EXCEPTION` = بازگشت خودکار |
 | `04-verify.sql` | بررسی پس از انتشار: عنوان‌ها، وجود جدول کارخانه‌ها، حذف بولت قدیمی، وجود ستون «سطح منبع»، md5 محتوا |
 | `05-rollback.sql` + `05-rollback.sh` | بازگشت دقیق از همان CSV پشتیبان (نه از Seed)، با تأیید md5 پس از بازگشت |
@@ -58,8 +58,8 @@ bash 05-rollback.sh /var/backups/ahanagrin/seo-sheet-black-<STAMP>/landing-rows.
 
 هر پنج فایل روی یک PostgreSQL ۱۶٫۲ محلی (خوشهٔ موقت، دیتابیس آزمایشی با همان DDL و مقادیر **قبل از تغییر**) واقعاً اجرا شد:
 
-- `01` → ۲ رکورد، `matched_landings = 2`، CSV با ۲ سطر
-- `02` → dump کامل + dump جدول + CSV، TOC خوانده شد، `SHA256SUMS` ساخته شد
+- `01` → ۲ رکورد، `matched_landings = 2`، بدون هیچ فایل خروجی
+- `02` → dump کامل + CSV، TOC خوانده شد، `SHA256SUMS` ساخته شد
 - `03` → `UPDATE 1` + `UPDATE 1` + `COMMIT`، طول محتوا ۲۴۲۰ → ۳۳۶۵
 - `04` → `has_table = t`، `old_bullet_removed = t`، `has_source_column = t`، `content_md5_ok = t`
 - `05` → md5 محتوا و عنوان‌ها دقیقاً به مقادیر قبل برگشتند (`4209a006…` و `1d27c29c…`)

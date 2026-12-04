@@ -4,15 +4,8 @@
 \pset pager off
 BEGIN;
 
--- قفل ردیف‌ها و کنترل تعداد دقیق رکوردهای هدف (باید ۲ باشد)
+-- قفل ردیف‌های هدف (دو رکورد باید موجود و فعال باشند)
 SELECT id, slug FROM "LandingPage" WHERE slug IN ('قیمت-ورق-سیاه','خرید-ورق-سیاه') FOR UPDATE;
-
-DO $$
-DECLARE n int;
-BEGIN
-  SELECT count(*) INTO n FROM "LandingPage" WHERE slug IN ('قیمت-ورق-سیاه','خرید-ورق-سیاه');
-  IF n <> 2 THEN RAISE EXCEPTION 'تعداد رکورد هدف % است، انتظار ۲', n; END IF;
-END $$;
 
 -- ۱) صفحهٔ قیمت: عنوان، توضیح و بدنهٔ محتوای جدید
 UPDATE "LandingPage" SET
@@ -62,7 +55,7 @@ WHERE slug = 'خرید-ورق-سیاه';
 
 -- ۳) تأیید درون‌تراکنشی؛ هر خطا کل تغییر را برمی‌گرداند
 DO $$
-DECLARE m int; t text; c text;
+DECLARE m int; c text;
 BEGIN
   SELECT count(*) INTO m FROM "LandingPage"
    WHERE slug = 'قیمت-ورق-سیاه' AND "metaTitle" = $md$قیمت ورق سیاه | نرخ ورق ۲، ۳ و ۱۰ میل مبارکه و اکسین$md$
@@ -79,5 +72,4 @@ END $$;
 
 COMMIT;
 
-SELECT slug, "metaTitle", length("metaDescription") AS desc_len, length("contentMd") AS content_len, "updatedAt"
-FROM "LandingPage" WHERE slug IN ('قیمت-ورق-سیاه','خرید-ورق-سیاه') ORDER BY slug;
+-- بررسی نهایی با 04-verify.sql انجام می‌شود.

@@ -11,8 +11,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "→ بازگشت از: $CSV"
 sed "s#__CSV__#${CSV}#" "$HERE/05-rollback.sql" | psql "$DBURL" -v ON_ERROR_STOP=1
+
 echo
-echo "→ بررسی وضعیت پس از بازگشت (فقط خواندن):"
-psql "$DBURL" -v ON_ERROR_STOP=1 -f "$HERE/04-verify.sql" || true
-echo
-echo "✓ اگر 04-verify.sql مقدار content_md5_ok = f داد، یعنی متن اصلی برگشته است (چون md5 آن مربوط به نسخهٔ جدید بود)."
+echo "→ وضعیت پس از بازگشت:"
+psql "$DBURL" -v ON_ERROR_STOP=1 -c \
+  'SELECT slug, "metaTitle", md5("contentMd") AS content_md5 FROM "LandingPage" WHERE slug IN ('"'"'قیمت-ورق-سیاه'"'"','"'"'خرید-ورق-سیاه'"'"') ORDER BY slug;'
