@@ -19,7 +19,7 @@ import { getCategoryPriceHistory } from "@/lib/price-history";
 import { getSettings } from "@/lib/settings";
 import { buildLandingFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveLandingClusterContext } from "@/lib/seo-clusters";
-import { buildMetadata, breadcrumbJsonLd, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
+import { buildMetadata, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
@@ -449,7 +449,6 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
         </div>
       </section>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="landing-breadcrumb-schema" />
       <JsonLd
         id="landing-article-schema"
         data={guideArticleJsonLd({

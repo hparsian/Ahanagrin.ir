@@ -1,4 +1,6 @@
 import { Breadcrumbs, type Crumb } from "@/components/ui/Breadcrumbs";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo";
 
 export function PageHero({
   eyebrow,
@@ -25,9 +27,13 @@ export function PageHero({
       {dark ? <div className="blueprint absolute inset-0 opacity-70" aria-hidden="true" /> : null}
       <div className="container-page relative py-9 sm:py-12">
         {breadcrumbs ? (
-          <div className={dark ? "[&_a]:text-[#CFD2C8] [&_a:hover]:text-[#9BBE72] [&_span]:text-[#858B87]" : ""}>
-            <Breadcrumbs items={breadcrumbs} />
-          </div>
+          <>
+            <div className={dark ? "[&_a]:text-[#CFD2C8] [&_a:hover]:text-[#9BBE72] [&_span]:text-[#858B87]" : ""}>
+              <Breadcrumbs items={breadcrumbs} />
+            </div>
+            {/* اسکیمای مسیر از همان آرایهٔ مسیرهای نمایش‌داده‌شده ساخته می‌شود تا هیچ صفحه‌ای نتواند از قلم بیندازد. */}
+            <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
+          </>
         ) : null}
         <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">

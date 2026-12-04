@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Prose } from "@/components/ui/Prose";
-import { JsonLd } from "@/components/ui/JsonLd";
-import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: "سیاست حریم خصوصی و حفاظت از داده‌ها",
@@ -61,12 +60,6 @@ export default function PrivacyPage() {
         <Prose content={content} />
         <p className="mt-8 text-2xs text-steel-400">آخرین بازنگری سیاست حریم خصوصی: آذر ۱۴۰۵</p>
       </div>
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "حریم خصوصی", href: "/privacy" },
-        ])}
-      />
     </>
   );
 }

@@ -19,7 +19,7 @@ import { getLandingPages } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { buildProductFaqs } from "@/lib/faq";
 import { resolveProductClusterContext } from "@/lib/seo-clusters";
-import { buildMetadata, breadcrumbJsonLd, faqJsonLd, productJsonLd } from "@/lib/seo";
+import { buildMetadata, faqJsonLd, productJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, truncate } from "@/lib/format";
 
@@ -356,7 +356,6 @@ export default async function ProductPage({
       </section>
 
       <JsonLd data={schemaProduct} id="product-schema" />
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="product-breadcrumb-schema" />
       {productFaqs.length ? <JsonLd data={faqJsonLd(productFaqs)} id="product-faq-schema" /> : null}
     </>
   );

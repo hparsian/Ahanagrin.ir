@@ -5,7 +5,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { CategoryCard, ProductCard } from "@/components/site/Cards";
 import { getCategories, getProducts, type ProductSort } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
-import { breadcrumbJsonLd, buildMetadata, collectionPageJsonLd } from "@/lib/seo";
+import { buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -273,7 +273,6 @@ export default async function ProductsPage({
         </p>
       </div>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
       <JsonLd
         data={collectionPageJsonLd({
           name: activeCategory ? activeCategory.name : "کاتالوگ محصولات فولادی آهن آگرین",

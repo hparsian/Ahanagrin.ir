@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { aboutPageJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { aboutPageJsonLd, buildMetadata } from "@/lib/seo";
 import {
   PUBLIC_ROUTES,
   SECONDARY_MOBILE,
@@ -202,12 +202,6 @@ export default async function AboutPage() {
         </aside>
       </div>
 
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "دربارهٔ ما", href: "/about" },
-        ])}
-      />
       <JsonLd
         data={aboutPageJsonLd(
           "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی با دفتر مرکزی در تهران صادقیه و دو انبار در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",

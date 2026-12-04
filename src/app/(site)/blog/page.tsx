@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { ArticleCard } from "@/components/site/Cards";
 import { getPublishedArticles } from "@/lib/content";
-import { breadcrumbJsonLd, buildMetadata, collectionPageJsonLd } from "@/lib/seo";
+import { buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { formatNumber } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
 
@@ -147,7 +147,6 @@ export default async function BlogPage({
         )}
       </div>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
       <JsonLd
         data={collectionPageJsonLd({
           name: "مقالات و راهنمای خرید آهن آلات",

@@ -4,7 +4,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { SheetCalculatorSuite, type SheetToolTab } from "@/components/site/SheetCalculatorSuite";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { FaqSection } from "@/components/site/FaqSection";
-import { breadcrumbJsonLd, buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
+import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
 export const metadata: Metadata = buildMetadata({
@@ -186,7 +186,6 @@ export default async function SheetCalculatorPage({
         </div>
       </div>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="sheet-calc-breadcrumb" />
       <JsonLd
         id="sheet-calc-webapp"
         data={webApplicationJsonLd({

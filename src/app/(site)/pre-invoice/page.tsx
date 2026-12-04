@@ -3,9 +3,8 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getProductBySlug } from "@/lib/catalog";
-import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
-import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -119,12 +118,6 @@ export default async function PreInvoicePage({
         </aside>
       </div>
 
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "پیش‌فاکتور", href: "/pre-invoice" },
-        ])}
-      />
     </>
   );
 }

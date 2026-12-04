@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Calculator } from "@/components/site/Calculator";
-import { breadcrumbJsonLd, buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
+import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { ButtonLink } from "@/components/ui/Button";
@@ -159,12 +159,6 @@ export default function CalculatorPage() {
         </div>
       </div>
 
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "محاسبه‌گر وزن", href: "/tools/weight-calculator" },
-        ])}
-      />
       <JsonLd
         data={webApplicationJsonLd({
           name: "محاسبه‌گر وزن آهن آلات آهن آگرین",

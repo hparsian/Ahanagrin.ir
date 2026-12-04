@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Prose } from "@/components/ui/Prose";
-import { JsonLd } from "@/components/ui/JsonLd";
-import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: "قوانین و مقررات استفاده از سایت",
@@ -62,12 +61,6 @@ export default function TermsPage() {
         <Prose content={content} />
         <p className="mt-8 text-2xs text-steel-400">آخرین بازنگری قوانین و مقررات: آذر ۱۴۰۵</p>
       </div>
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "قوانین و مقررات", href: "/terms" },
-        ])}
-      />
     </>
   );
 }

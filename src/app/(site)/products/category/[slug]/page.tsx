@@ -12,7 +12,7 @@ import { getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { buildCategoryFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveCategoryClusterContext } from "@/lib/seo-clusters";
-import { buildMetadata, breadcrumbJsonLd, collectionPageJsonLd, faqJsonLd } from "@/lib/seo";
+import { buildMetadata, collectionPageJsonLd, faqJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -47,13 +47,15 @@ export async function generateMetadata({
   const defaultTitle =
     category.name.length > 35
       ? `${category.name} | مشخصات و استعلام`
-      : `${category.name} | مشخصات، کاربرد و استعلام قیمت`;
+      : `${category.name} | قیمت، مشخصات و کاربرد`;
+  // slice روی رشتهٔ خالی هم رشتهٔ خالی برمی‌گرداند؛ بدون trim/|| توضیح متای دسته‌های بدون متن خالی می‌ماند.
+  const descriptionText =
+    category.seoDescription?.trim() ||
+    (category.description ?? "").replace(/\s+/g, " ").trim().slice(0, 300) ||
+    `مشاهدهٔ محصولات گروه ${category.name} در آهن آگرین همراه با مشخصات فنی و امکان استعلام قیمت.`;
   return buildMetadata({
     title: category.seoTitle ?? defaultTitle,
-    description:
-      category.seoDescription ??
-      (category.description ?? "").slice(0, 300) ??
-      `مشاهدهٔ محصولات گروه ${category.name} در آهن آگرین همراه با مشخصات فنی و امکان استعلام قیمت.`,
+    description: descriptionText,
     path: `/products/category/${category.slug}`,
     image: category.imageUrl,
     noindex: hasFacet,
@@ -415,7 +417,6 @@ export default async function CategoryPage({
         </div>
       </section>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="category-breadcrumb-schema" />
       <JsonLd
         id="category-collection-schema"
         data={collectionPageJsonLd({

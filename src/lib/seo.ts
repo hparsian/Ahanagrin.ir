@@ -258,6 +258,8 @@ export function guideArticleJsonLd(input: {
     headline: input.title,
     description: truncate(input.description, 300),
     mainEntityOfPage: { "@type": "WebPage", "@id": absoluteUrl(input.path) },
+    // Article بدون datePublished در نتایج غنی گوگل واجد شرایط نیست؛ آخرین به‌روزرسانی نزدیک‌ترین تاریخ قابل اتکاست.
+    datePublished: input.updatedAt.toISOString(),
     dateModified: input.updatedAt.toISOString(),
     author: { "@id": `${SITE_URL}/#organization` },
     publisher: { "@id": `${SITE_URL}/#organization` },

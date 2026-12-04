@@ -4,7 +4,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { ProfileCalculatorSuite, type ProfileToolTab } from "@/components/site/ProfileCalculatorSuite";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { FaqSection } from "@/components/site/FaqSection";
-import { breadcrumbJsonLd, buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
+import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
 export const metadata: Metadata = buildMetadata({
@@ -160,7 +160,6 @@ export default async function ProfileCalculatorPage({
         </div>
       </div>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="profile-calc-breadcrumb" />
       <JsonLd
         id="profile-calc-webapp"
         data={webApplicationJsonLd({

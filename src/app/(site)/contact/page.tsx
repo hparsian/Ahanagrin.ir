@@ -4,7 +4,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { breadcrumbJsonLd, buildMetadata, contactPageJsonLd } from "@/lib/seo";
+import { buildMetadata, contactPageJsonLd } from "@/lib/seo";
 import {
   PUBLIC_ROUTES,
   CONTACT_METHOD_LABEL,
@@ -257,7 +257,6 @@ export default async function ContactPage() {
           />
         </div>
       </div>
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
       <JsonLd
         data={contactPageJsonLd(
           "راه‌های تماس با واحد فروش آهن آگرین، دفتر مرکزی تهران صادقیه و دو انبار شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",

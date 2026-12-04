@@ -4,11 +4,10 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { OrderTrackingLookup } from "@/components/site/OrderTrackingLookup";
 import { getCategories } from "@/lib/catalog";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { buildMetadata, breadcrumbJsonLd } from "@/lib/seo";
+import { buildMetadata } from "@/lib/seo";
 import { telHref } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/Button";
 import { SocialLinks } from "@/components/site/SocialLinks";
-import { JsonLd } from "@/components/ui/JsonLd";
 import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -103,12 +102,6 @@ export default async function OrderInquiryPage() {
         </aside>
       </div>
 
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "پیگیری سفارش", href: "/order-inquiry" },
-        ])}
-      />
     </>
   );
 }

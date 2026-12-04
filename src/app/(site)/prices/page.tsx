@@ -7,7 +7,7 @@ import {
 } from "@/components/site/LivePriceBoard";
 import { prisma } from "@/lib/db";
 import { getSettings, whatsappLink } from "@/lib/settings";
-import { breadcrumbJsonLd, buildMetadata, collectionPageJsonLd } from "@/lib/seo";
+import { buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { displayPrice, getCategories, type ProductCardData } from "@/lib/catalog";
 import { formatJalali } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -255,7 +255,6 @@ export default async function PricesPage({
         </section>
       </div>
 
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
       <JsonLd
         data={collectionPageJsonLd({
           name: "قیمت روز آهن آلات و مقاطع فولادی",

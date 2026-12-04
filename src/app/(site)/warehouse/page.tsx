@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { buildMetadata } from "@/lib/seo";
 import {
   PUBLIC_ROUTES,
   SECONDARY_MOBILE,
@@ -15,7 +15,6 @@ import { telHref } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/Button";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
 import { SocialLinks } from "@/components/site/SocialLinks";
-import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -194,12 +193,6 @@ export default async function WarehousePage() {
         </aside>
       </div>
 
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "انبار و حمل‌ونقل", href: "/warehouse" },
-        ])}
-      />
     </>
   );
 }

@@ -4,12 +4,11 @@ import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getProductBySlug } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
-import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { buildMetadata } from "@/lib/seo";
 import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { formatJalali, telHref } from "@/lib/format";
 import { telegramLink, whatsappLink } from "@/lib/settings";
 import { SocialLinks } from "@/components/site/SocialLinks";
-import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -176,12 +175,6 @@ export default async function QuotePage({
         </aside>
       </div>
 
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "استعلام قیمت", href: "/quote" },
-        ])}
-      />
     </>
   );
 }

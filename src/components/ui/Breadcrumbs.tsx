@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { JsonLd } from "@/components/ui/JsonLd";
-import { breadcrumbJsonLd } from "@/lib/seo";
 
 export type Crumb = { name: string; href: string };
 
@@ -32,7 +30,6 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
           })}
         </ol>
       </nav>
-      {items.length > 1 ? <JsonLd data={breadcrumbJsonLd(items)} /> : null}
     </>
   );
 }
