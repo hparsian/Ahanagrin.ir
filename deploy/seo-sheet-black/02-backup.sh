@@ -22,6 +22,8 @@ MIN_FREE_MB="${MIN_FREE_MB:-256}"
 
 fail() { echo "خطا: $*" >&2; exit 1; }
 
+[[ "$MIN_FREE_MB" =~ ^[0-9]+$ ]] || fail "MIN_FREE_MB باید عدد صحیح (مگابایت) باشد، مثلاً MIN_FREE_MB=256"
+
 # ۱) کاربر اجرا: root فایل‌های ۶۰۰ و پوشهٔ ۷۰۰ را root-owned می‌کند و 05-rollback بعدی
 #    با کاربر سرویس نمی‌تواند CSV را بخواند؛ پس به‌صورت پیش‌فرض رد می‌شود.
 if [[ "${EUID}" -eq 0 && "${ALLOW_ROOT:-0}" != "1" ]]; then
@@ -31,6 +33,26 @@ fi
 [[ -n "${DATABASE_URL:-}" ]] || fail "DATABASE_URL تنظیم نشده است"
 
 # ۲) تجزیهٔ رشتهٔ اتصال به PG* — مقدار خام هرگز در argv قرار نمی‌گیرد
+# فقط %XX معتبر decode می‌شود؛ % تنها یا ناقص دست‌نخورده می‌ماند (رمزهایی مثل pa%zz)
+urldecode() {
+  local rest="$1" out=""
+  while [[ "$rest" == *"%"* ]]; do
+    out+="${rest%%\%*}"
+    rest="${rest#*\%}"
+    if [[ "$rest" =~ ^[0-9A-Fa-f]{2} ]]; then
+      out+="$(printf "\\x${rest:0:2}")"
+      rest="${rest:2}"
+    else
+      out+="%"
+    fi
+  done
+  printf '%s' "$out$rest"
+}
+
+query=""
+if [[ "$DATABASE_URL" == *"?"* ]]; then
+  query="${DATABASE_URL#*\?}"
+fi
 url="${DATABASE_URL%%\?*}"
 [[ "$url" == *"://"* ]] || fail "DATABASE_URL باید با postgresql:// شروع شود"
 rest="${url#*://}"
@@ -39,21 +61,40 @@ creds="${rest%@*}"
 hostpart="${rest##*@}"
 [[ "$hostpart" == */* ]] || fail "DATABASE_URL فاقد نام دیتابیس است"
 
-urldecode() { printf '%b' "${1//%/\\x}"; }
 PGUSER="$(urldecode "${creds%%:*}")"
 if [[ "$creds" == *:* ]]; then PGPASSWORD="$(urldecode "${creds#*:}")"; else PGPASSWORD=""; fi
 hostport="${hostpart%%/*}"
 PGDATABASE="$(urldecode "${hostpart#*/}")"
-if [[ "$hostport" == *:* ]]; then
-  PGHOST="$(urldecode "${hostport%:*}")"
+
+# هاست: نام/IPv4، یا IPv6 داخل براکت ([2001:db8::1]:5432). PGHOST باید بدون براکت باشد.
+host_raw="$hostport"
+if [[ "$hostport" == \[* ]]; then
+  host_raw="${hostport#\[}"
+  host_raw="${host_raw%%\]*}"
+  after="${hostport#*\]}"
+  PGPORT="${after#:}"
+  [[ -n "$PGPORT" ]] || PGPORT=5432
+elif [[ "$hostport" == *:* ]]; then
+  host_raw="${hostport%:*}"
   PGPORT="${hostport##*:}"
 else
-  PGHOST="$(urldecode "$hostport")"
-  PGPORT="5432"
+  PGPORT=5432
 fi
+PGHOST="$(urldecode "$host_raw")"
+
 [[ -n "$PGUSER" && -n "$PGDATABASE" && -n "$PGHOST" ]] || fail "رشتهٔ اتصال ناقص است"
+[[ "$PGPORT" =~ ^[0-9]+$ ]] || fail "پورت اتصال در DATABASE_URL معتبر نیست"
+
 export PGUSER PGPASSWORD PGHOST PGPORT PGDATABASE
 export PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-10}"
+# الزام TLS از query به PGSSLMODE منتقل می‌شود تا با حذف query از دست نرود
+if [[ "$query" == *"sslmode="* ]]; then
+  PGSSLMODE="$(urldecode "${query#*sslmode=}")"
+  PGSSLMODE="${PGSSLMODE%%&*}"
+  if [[ -n "$PGSSLMODE" ]]; then
+    export PGSSLMODE
+  fi
+fi
 unset DATABASE_URL
 
 command -v pg_dump >/dev/null 2>&1 || fail "pg_dump نصب نیست (کلاینت PostgreSQL لازم است: postgresql-client)"

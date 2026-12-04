@@ -38,7 +38,8 @@ set -a; . /var/www/ahanagrin/app/.env; set +a   # مسیر معتبر را با 
 
 - از `cat`، `echo "$DATABASE_URL"`، `set -x` و `psql "$DATABASE_URL"` در تاریخچهٔ شل خودداری کنید.
 - `02-backup.sh` خودش رشتهٔ اتصال را به `PGUSER`/`PGPASSWORD`/`PGHOST`/`PGPORT`/`PGDATABASE` تجزیه می‌کند، آن‌ها را فقط در محیط پردازه به `pg_dump`/`psql` می‌دهد و `DATABASE_URL` را `unset` می‌کند؛ بنابراین مقدار اتصال در `ps`/آرگومان فرمان‌ها دیده نمی‌شود و در خروجی هم چاپ نمی‌شود.
-- مقادیر percent-encoded در URL (`%40`، `%3A`، ...) پیش از استفاده decode می‌شوند.
+- مقادیر percent-encoded در URL (`%40`، `%3A`، ...) پیش از استفاده decode می‌شوند؛ فقط `%XX` معتبر decode می‌شود و `%` تنها در رمز دست‌نخورده می‌ماند.
+- پارامتر `sslmode` از query به `PGSSLMODE` منتقل می‌شود (مثلاً `sslmode=require`)، تا الزام TLS با حذف query از دست نرود. هاست IPv6 داخل براکت (`[2001:db8::1]`) پذیرفته و بدون براکت به libpq داده می‌شود.
 - رمز و مقدار اتصال را در هیچ فایل این پوشه، در Git یا در گزارش ننویسید.
 
 ## ترتیب اجرا
