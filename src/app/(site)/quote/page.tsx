@@ -4,7 +4,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getProductBySlug } from "@/lib/catalog";
 import { getSettings } from "@/lib/settings";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, hasInquiryPrefill } from "@/lib/seo";
 import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { formatJalali, telHref } from "@/lib/format";
 import { telegramLink, whatsappLink } from "@/lib/settings";
@@ -12,12 +12,23 @@ import { SocialLinks } from "@/components/site/SocialLinks";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildMetadata({
-  title: "درخواست استعلام قیمت آهن آلات",
-  description:
-    "فرم استعلام قیمت آهن آگرین: مشخصات مقطع، ضخامت، مقدار و مقصد تحویل را ثبت کنید تا قیمت و شرایط تأمین برای همان سفارش اعلام شود.",
-  path: "/quote",
-});
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const base = buildMetadata({
+    title: "درخواست استعلام قیمت آهن آلات",
+    description:
+      "فرم استعلام قیمت آهن آگرین: مشخصات مقطع، ضخامت، مقدار و مقصد تحویل را ثبت کنید تا قیمت و شرایط تأمین برای همان سفارش اعلام شود.",
+    path: "/quote",
+  });
+  // نسخهٔ پیش‌پر‌شده با پارامتر (؟product=، ؟variant= و …) محتوای یکتایی ندارد؛
+  // canonical به /quote اشاره می‌کند و noindex صریح از ثبت شدنش به‌عنوان صفحهٔ تکراری
+  // و مصرف بودجهٔ خزش جلوگیری می‌کند. لینک‌های داخل صفحه همچنان دنبال می‌شوند.
+  return hasInquiryPrefill(params) ? { ...base, robots: { index: false, follow: true } } : base;
+}
 
 export default async function QuotePage({
   searchParams,

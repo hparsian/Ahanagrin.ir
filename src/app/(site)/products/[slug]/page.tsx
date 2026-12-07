@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { PageHero } from "@/components/site/PageHero";
-import { paramToSlug } from "@/lib/slug";
+import { encodePath, legacySlugBase, paramToSlug } from "@/lib/slug";
 import { ProductCard } from "@/components/site/Cards";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import {
@@ -63,7 +63,16 @@ export default async function ProductPage({
     getSettings(),
     getLandingPages(),
   ]);
-  if (!product) notFound();
+  if (!product) {
+    // نامک قدیمی با پسوند ترتیبی (`-1`/`-2`/`-3`) → تغییر مسیر دائم به نامک پایه
+    const baseSlug = legacySlugBase(slug);
+    if (baseSlug) {
+      const canonicalProduct = await getProductBySlug(baseSlug);
+      // مسیر فارسی باید درصد-کدگذاری شود؛ هدر Location کاراکتر غیر ASCII را نمی‌پذیرد.
+      if (canonicalProduct) permanentRedirect(encodePath(`/products/${canonicalProduct.slug}`));
+    }
+    notFound();
+  }
 
   const clusterCtx = resolveProductClusterContext({
     productName: product.name,

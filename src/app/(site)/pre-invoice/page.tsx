@@ -3,17 +3,28 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getProductBySlug } from "@/lib/catalog";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, hasInquiryPrefill } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = buildMetadata({
-  title: "درخواست پیش‌فاکتور آهن آلات",
-  description:
-    "برای دریافت پیش‌فاکتور رسمی محصولات فولادی، مشخصات کامل سفارش و اطلاعات خریدار را ثبت کنید. پیش‌فاکتور پس از بررسی موجودی و قیمت صادر می‌شود.",
-  path: "/pre-invoice",
-});
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const base = buildMetadata({
+    title: "درخواست پیش‌فاکتور آهن آلات",
+    description:
+      "برای دریافت پیش‌فاکتور رسمی محصولات فولادی، مشخصات کامل سفارش و اطلاعات خریدار را ثبت کنید. پیش‌فاکتور پس از بررسی موجودی و قیمت صادر می‌شود.",
+    path: "/pre-invoice",
+  });
+  // نسخهٔ پیش‌پر‌شده با پارامتر (؟product=، ؟variant= و …) محتوای یکتایی ندارد؛
+  // canonical به /pre-invoice اشاره می‌کند و noindex صریح از ثبت شدنش به‌عنوان صفحهٔ
+  // تکراری و مصرف بودجهٔ خزش جلوگیری می‌کند. لینک‌های داخل صفحه همچنان دنبال می‌شوند.
+  return hasInquiryPrefill(params) ? { ...base, robots: { index: false, follow: true } } : base;
+}
 
 export default async function PreInvoicePage({
   searchParams,

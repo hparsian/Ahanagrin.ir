@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { PageHero } from "@/components/site/PageHero";
 import { Prose } from "@/components/ui/Prose";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -23,7 +23,7 @@ import { buildMetadata, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
-import { paramToSlug } from "@/lib/slug";
+import { encodePath, legacySlugBase, paramToSlug } from "@/lib/slug";
 import { isSafeRedirectTarget } from "@/lib/security";
 
 const SHEET_CALCULATOR_TAB_BY_SLUG: Record<string, SheetToolTab> = {
@@ -56,6 +56,13 @@ const PROFILE_CALCULATOR_TAB_BY_SLUG: Record<string, ProfileToolTab> = {
   "پروفیل-استیل-دکوراتیو": "stainless",
   "وزن-پروفیل": "weight",
 };
+
+/** مسیرهای ایستای یک‌سطحی برای تغییر مسیر نامک‌های قدیمی مثل `/terms-1` → `/terms` */
+const STATIC_ROUTE_BY_SLUG = new Map(
+  Object.values(PUBLIC_ROUTES)
+    .filter((path) => path !== "/" && path.split("/").filter(Boolean).length === 1)
+    .map((path) => [path.replace(/^\//, ""), path] as const),
+);
 
 const STRUCTURAL_WEIGHT_CALCULATOR_SLUGS = new Set([
   "قیمت-تیرآهن",
@@ -103,7 +110,15 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       .findFirst({ where: { fromPath: `/${slug}`, isActive: true, statusCode: { not: 410 } } })
       .catch(() => null);
     if (rule && isSafeRedirectTarget(rule.toPath, { allowHttpUrls: true })) {
-      redirect(rule.toPath);
+      // مسیر فارسی باید درصد-کدگذاری شود؛ هدر Location کاراکتر غیر ASCII را نمی‌پذیرد.
+      redirect(encodePath(rule.toPath));
+    }
+    // نامک قدیمی با پسوند ترتیبی (`-1`/`-2`/`-3`) → تغییر مسیر دائم به مسیر پایه
+    const baseSlug = legacySlugBase(slug);
+    if (baseSlug) {
+      const staticTarget = STATIC_ROUTE_BY_SLUG.get(baseSlug);
+      if (staticTarget) permanentRedirect(staticTarget);
+      if (await getLandingBySlug(baseSlug)) permanentRedirect(encodePath(`/${baseSlug}`));
     }
     notFound();
   }

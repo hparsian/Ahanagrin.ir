@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Prose, extractMarkdownHeadings } from "@/components/ui/Prose";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -12,7 +12,7 @@ import { resolveArticleClusterContext } from "@/lib/seo-clusters";
 import { buildMetadata, articleJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { PUBLIC_ROUTES } from "@/lib/constants";
-import { paramToSlug } from "@/lib/slug";
+import { encodePath, legacySlugBase, paramToSlug } from "@/lib/slug";
 import { ButtonLink } from "@/components/ui/Button";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const slug = paramToSlug((await params).slug);
   const article = await getArticleBySlug(slug);
-  if (!article) notFound();
+  if (!article) {
+    // نامک قدیمی با پسوند ترتیبی (`-1`/`-2`/`-3`) → تغییر مسیر دائم به نامک پایه
+    const baseSlug = legacySlugBase(slug);
+    if (baseSlug) {
+      const canonicalArticle = await getArticleBySlug(baseSlug);
+      if (canonicalArticle) permanentRedirect(encodePath(`/blog/${canonicalArticle.slug}`));
+    }
+    notFound();
+  }
   const [related, allLandings, categories, relatedProducts] = await Promise.all([
     getRelatedArticles(article.slug, article.cluster, 3),
     getLandingPages(),

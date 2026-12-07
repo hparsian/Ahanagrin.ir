@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { AvailabilityStatus } from "@prisma/client";
 import { PageHero } from "@/components/site/PageHero";
-import { paramToSlug } from "@/lib/slug";
+import { encodePath, legacySlugBase, paramToSlug } from "@/lib/slug";
 import { ProductCard } from "@/components/site/Cards";
 import { Prose } from "@/components/ui/Prose";
 import { InquiryForm } from "@/components/site/InquiryForm";
@@ -87,7 +87,15 @@ export default async function CategoryPage({
     getLandingPages(),
     getPublishedArticles(20),
   ]);
-  if (!category) notFound();
+  if (!category) {
+    // نامک قدیمی با پسوند ترتیبی (`-1`/`-2`/`-3`) → تغییر مسیر دائم به نامک پایه
+    const baseSlug = legacySlugBase(slug);
+    if (baseSlug) {
+      const canonicalCategory = await getCategoryBySlug(baseSlug);
+      if (canonicalCategory) permanentRedirect(encodePath(`/products/category/${canonicalCategory.slug}`));
+    }
+    notFound();
+  }
 
   const filteredResult = hasFacet
     ? await getProducts({
