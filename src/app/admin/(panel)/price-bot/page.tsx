@@ -6,10 +6,12 @@ import { Flash, SubmitButton } from "@/components/admin/ui";
 import { MIN_MATCH_SCORE } from "@/lib/price-bot";
 import {
   confirmQuoteAction,
+  deletePriceSourceAction,
   ignoreQuoteAction,
   linkQuoteAction,
   publishAllQuotesAction,
   runPriceBotAction,
+  savePriceSourceAction,
   togglePriceSourceAction,
 } from "@/app/actions/price-bot";
 import { formatJalali, formatNumber } from "@/lib/format";
@@ -131,20 +133,35 @@ export default async function AdminPriceBotPage({
       </div>
 
       <div className="space-y-4">
-        <Card title="منابع بررسی‌شده">
-          <AdminTable head={["منبع", "نشانی", "وضعیت", "آخرین اجرا", "تعداد قیمت", "خطا", ""]}>
+        <Card
+          title="منابع بررسی‌شده"
+          description="نام و نشانی هر منبع را همین‌جا ویرایش کنید؛ ربات در اجرای بعدی از همین فهرست می‌خواند."
+        >
+          <AdminTable head={["نام و نشانی (قابل ویرایش)", "وضعیت", "آخرین اجرا", "تعداد قیمت", "خطا", ""]}>
             {sources.map((source) => (
               <tr key={source.id} className="hover:bg-[#F0F0E9]/50">
-                <td className="px-3.5 py-2.5 font-medium text-[#111412]">{source.name}</td>
-                <td className="px-3.5 py-2.5 text-2xs text-[#545A56]" dir="ltr">
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="hover:text-[#24382F] hover:underline"
-                  >
-                    {source.url}
-                  </a>
+                <td className="px-3.5 py-2.5">
+                  <form action={savePriceSourceAction} className="flex flex-wrap items-center gap-1.5">
+                    <input type="hidden" name="id" value={source.id} />
+                    <input
+                      name="name"
+                      defaultValue={source.name}
+                      required
+                      aria-label="نام منبع"
+                      className="w-24 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
+                    />
+                    <input
+                      name="url"
+                      defaultValue={source.url}
+                      required
+                      dir="ltr"
+                      aria-label="نشانی منبع"
+                      className="w-56 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
+                    />
+                    <SubmitButton variant="outline" size="sm">
+                      ذخیره
+                    </SubmitButton>
+                  </form>
                 </td>
                 <td className="px-3.5 py-2.5 text-2xs">
                   <span className={source.isActive ? "font-medium text-emerald-700" : "text-[#545A56]"}>
@@ -159,23 +176,56 @@ export default async function AdminPriceBotPage({
                   {source.lastError ? <span title={source.lastError}>{source.lastError.slice(0, 60)}</span> : "—"}
                 </td>
                 <td className="px-3.5 py-2.5">
-                  <form action={togglePriceSourceAction}>
-                    <input type="hidden" name="id" value={source.id} />
-                    <SubmitButton variant="outline" size="sm">
-                      {source.isActive ? "غیرفعال" : "فعال"}
-                    </SubmitButton>
-                  </form>
+                  <div className="flex items-center gap-1.5">
+                    <form action={togglePriceSourceAction}>
+                      <input type="hidden" name="id" value={source.id} />
+                      <SubmitButton variant="outline" size="sm">
+                        {source.isActive ? "غیرفعال" : "فعال"}
+                      </SubmitButton>
+                    </form>
+                    <form action={deletePriceSourceAction}>
+                      <input type="hidden" name="id" value={source.id} />
+                      <SubmitButton variant="outline" size="sm" confirm={`منبع «${source.name}» حذف شود؟`}>
+                        حذف
+                      </SubmitButton>
+                    </form>
+                  </div>
                 </td>
               </tr>
             ))}
             {!sources.length ? (
               <tr>
-                <td colSpan={7} className="px-3.5 py-4 text-2xs text-[#545A56]">
-                  هنوز منبعی ثبت نشده است؛ با اولین اجرا، منابع پیش‌فرض (آهن ملل و آهن آنلاین) ساخته می‌شوند.
+                <td colSpan={6} className="px-3.5 py-4 text-2xs text-[#545A56]">
+                  هنوز منبعی ثبت نشده است؛ از فرم پایین اضافه کنید یا «بررسی منابع الان» را بزنید تا منابع پیش‌فرض ساخته شوند.
                 </td>
               </tr>
             ) : null}
           </AdminTable>
+
+          <form action={savePriceSourceAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-[#E7E8E1] pt-3">
+            <label className="text-[0.65rem] text-[#545A56]">
+              نام منبع جدید
+              <input
+                name="name"
+                required
+                placeholder="مثلاً آهن پرتو"
+                className="mt-1 block w-40 rounded-md border border-[#CFD2C8] px-2 py-1.5 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
+              />
+            </label>
+            <label className="text-[0.65rem] text-[#545A56]">
+              نشانی صفحهٔ قیمت
+              <input
+                name="url"
+                required
+                dir="ltr"
+                placeholder="https://example.com/prices"
+                className="mt-1 block w-72 rounded-md border border-[#CFD2C8] px-2 py-1.5 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
+              />
+            </label>
+            <SubmitButton variant="accent" size="md">
+              افزودن منبع
+            </SubmitButton>
+          </form>
         </Card>
 
         <Card

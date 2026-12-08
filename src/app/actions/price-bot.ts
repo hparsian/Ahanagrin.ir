@@ -4,28 +4,41 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
-import { assertSameOrigin } from "@/lib/security";
+import { assertSameOrigin, sanitizeText } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
-import { CONFIRMED_MATCH_SCORE, publishPendingQuotes, runPriceBot } from "@/lib/price-bot";
+import { CONFIRMED_MATCH_SCORE, normalizeSourceUrl, publishPendingQuotes, runPriceBot } from "@/lib/price-bot";
 
-const PAGE = "/admin/price-bot";
+const BOT_PAGE = "/admin/price-bot";
+const PRICES_PAGE = "/admin/prices";
 
-function flash(key: "success" | "error", message: string): never {
-  redirect(`${PAGE}?${key}=${encodeURIComponent(message)}`);
+function flashTo(path: string, key: "success" | "error", message: string): never {
+  redirect(`${path}?${key}=${encodeURIComponent(message)}`);
 }
 
-async function guard() {
+async function guard(backPath: string = BOT_PAGE) {
   const user = await requirePermission("prices.manage");
   try {
     await assertSameOrigin();
   } catch {
-    flash("error", "درخواست نامعتبر است.");
+    flashTo(backPath, "error", "درخواست نامعتبر است.");
   }
   return user;
 }
 
 function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
+}
+
+/** تازه‌سازی صفحاتی که قیمت را نشان می‌دهند */
+function revalidatePrices(slugs: string[]): void {
+  revalidatePath("/");
+  revalidatePath("/prices");
+  revalidatePath("/products");
+  revalidatePath(PRICES_PAGE);
+  revalidatePath(BOT_PAGE);
+  for (const slug of slugs) {
+    revalidatePath(`/products/${encodeURIComponent(slug)}`);
+  }
 }
 
 /** بررسی همهٔ منابع فعال و ذخیرهٔ قیمت‌های پیشنهادی (بدون انتشار) */
@@ -45,16 +58,65 @@ export async function runPriceBotAction(): Promise<void> {
         sources: result.sources.map((source) => ({ name: source.name, count: source.count, error: source.error })),
       },
     });
-    revalidatePath(PAGE);
+    revalidatePath(BOT_PAGE);
     const failed = result.sources.filter((source) => source.error).length;
     const failedNote = failed ? ` (${failed} منبع خطا داد)` : "";
-    flash(
+    flashTo(
+      BOT_PAGE,
       "success",
       `بررسی انجام شد: ${result.total} قیمت از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد به محصول وصل شد.`,
     );
   } catch (error) {
     console.error(error);
-    flash("error", "اجرای ربات ناموفق بود؛ لاگ سرور را ببینید.");
+    flashTo(BOT_PAGE, "error", "اجرای ربات ناموفق بود؛ لاگ سرور را ببینید.");
+  }
+}
+
+/**
+ * دکمهٔ «به‌روزرسانی قیمت‌ها» در صفحهٔ قیمت‌ها:
+ * منابع را می‌خواند و بلافاصله قیمت‌های تأییدشده را روی سایت زنده منتشر می‌کند.
+ */
+export async function refreshPricesAction(): Promise<void> {
+  const user = await guard(PRICES_PAGE);
+  try {
+    const result = await runPriceBot();
+    const published = await publishPendingQuotes(user.id);
+
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: "price_bot.refresh_and_publish",
+      entity: "PriceQuote",
+      entityId: result.runId,
+      meta: {
+        total: result.total,
+        matched: result.matched,
+        applied: published.applied,
+        unmatched: published.unmatched,
+        sources: result.sources.map((source) => ({ name: source.name, count: source.count, error: source.error })),
+      },
+    });
+
+    revalidatePrices(published.slugs);
+
+    if (!published.applied) {
+      flashTo(
+        PRICES_PAGE,
+        "error",
+        result.total
+          ? `${result.total} قیمت خوانده شد ولی هیچ‌کدام با محصولات سایت تطبیق نداشت؛ در «ربات قیمت روز» می‌توانید دستی وصل کنید.`
+          : "منابع قیمتی پیدا نشد؛ نشانی منابع را در «ربات قیمت روز» بررسی کنید.",
+      );
+    }
+
+    flashTo(
+      PRICES_PAGE,
+      "success",
+      `${published.applied} قیمت روی سایت منتشر شد (${result.total} قیمت خوانده شد، ${published.unmatched} پیشنهاد بدون تطبیق).`,
+    );
+  } catch (error) {
+    console.error(error);
+    flashTo(PRICES_PAGE, "error", "به‌روزرسانی قیمت‌ها ناموفق بود؛ لاگ سرور را ببینید.");
   }
 }
 
@@ -62,7 +124,7 @@ export async function runPriceBotAction(): Promise<void> {
 export async function publishAllQuotesAction(): Promise<void> {
   const user = await guard();
   try {
-    const { applied, unmatched } = await publishPendingQuotes(user.id);
+    const { applied, unmatched, slugs } = await publishPendingQuotes(user.id);
     await logAudit({
       userId: user.id,
       actorEmail: user.email,
@@ -71,27 +133,25 @@ export async function publishAllQuotesAction(): Promise<void> {
       entityId: "batch",
       meta: { applied, unmatched },
     });
-    revalidatePath("/");
-    revalidatePath("/prices");
-    revalidatePath("/products");
-    revalidatePath("/admin/prices");
-    revalidatePath(PAGE);
+    revalidatePrices(slugs);
 
     if (!applied) {
-      flash(
+      flashTo(
+        BOT_PAGE,
         "error",
         unmatched
           ? "هیچ پیشنهادی به محصول متصل نبود؛ ابتدا «بررسی منابع» را اجرا کنید یا قیمت‌ها را دستی ثبت کنید."
           : "قیمت پیشنهادی برای انتشار وجود ندارد.",
       );
     }
-    flash(
+    flashTo(
+      BOT_PAGE,
       "success",
       `${applied} قیمت روی سایت منتشر شد و «قیمت روز» فعال است${unmatched ? `؛ ${unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}.`,
     );
   } catch (error) {
     console.error(error);
-    flash("error", "انتشار قیمت‌ها ناموفق بود.");
+    flashTo(BOT_PAGE, "error", "انتشار قیمت‌ها ناموفق بود.");
   }
 }
 
@@ -99,10 +159,10 @@ export async function publishAllQuotesAction(): Promise<void> {
 export async function ignoreQuoteAction(formData: FormData): Promise<void> {
   await guard();
   const id = str(formData, "id");
-  if (!id) flash("error", "شناسهٔ پیشنهاد نامعتبر است.");
+  if (!id) flashTo(BOT_PAGE, "error", "شناسهٔ پیشنهاد نامعتبر است.");
   await prisma.priceQuote.update({ where: { id }, data: { status: "IGNORED" } }).catch(() => null);
-  revalidatePath(PAGE);
-  flash("success", "پیشنهاد نادیده گرفته شد.");
+  revalidatePath(BOT_PAGE);
+  flashTo(BOT_PAGE, "success", "پیشنهاد نادیده گرفته شد.");
 }
 
 /** اتصال دستی یک پیشنهاد بدون تطبیق به یک محصول */
@@ -110,9 +170,9 @@ export async function linkQuoteAction(formData: FormData): Promise<void> {
   const user = await guard();
   const id = str(formData, "id");
   const productId = str(formData, "productId");
-  if (!id || !productId) flash("error", "پیشنهاد یا محصول انتخاب نشده است.");
+  if (!id || !productId) flashTo(BOT_PAGE, "error", "پیشنهاد یا محصول انتخاب نشده است.");
   const product = await prisma.product.findUnique({ where: { id: productId }, select: { id: true, name: true } });
-  if (!product) flash("error", "محصول یافت نشد.");
+  if (!product) flashTo(BOT_PAGE, "error", "محصول یافت نشد.");
   // انتخاب دستی مدیر یعنی تأیید تطبیق، پس امتیاز حد آستانهٔ انتشار را می‌گیرد
   await prisma.priceQuote
     .update({ where: { id }, data: { productId: product.id, matchScore: CONFIRMED_MATCH_SCORE } })
@@ -125,21 +185,18 @@ export async function linkQuoteAction(formData: FormData): Promise<void> {
     entityId: id,
     meta: { productId: product.id, productName: product.name },
   });
-  revalidatePath(PAGE);
-  flash("success", `پیشنهاد به «${product.name}» متصل شد.`);
+  revalidatePath(BOT_PAGE);
+  flashTo(BOT_PAGE, "success", `پیشنهاد به «${product.name}» متصل شد.`);
 }
 
 /** تأیید تطبیق ضعیف (هم‌نوع بودن بدون تطبیق سایز) توسط مدیر */
 export async function confirmQuoteAction(formData: FormData): Promise<void> {
   const user = await guard();
   const id = str(formData, "id");
-  if (!id) flash("error", "شناسهٔ پیشنهاد نامعتبر است.");
+  if (!id) flashTo(BOT_PAGE, "error", "شناسهٔ پیشنهاد نامعتبر است.");
   const quote = await prisma.priceQuote.findUnique({ where: { id }, select: { productId: true } });
-  if (!quote?.productId) flash("error", "این پیشنهاد به محصولی متصل نیست.");
-  await prisma.priceQuote.update({
-    where: { id },
-    data: { matchScore: CONFIRMED_MATCH_SCORE },
-  });
+  if (!quote?.productId) flashTo(BOT_PAGE, "error", "این پیشنهاد به محصولی متصل نیست.");
+  await prisma.priceQuote.update({ where: { id }, data: { matchScore: CONFIRMED_MATCH_SCORE } });
   await logAudit({
     userId: user.id,
     actorEmail: user.email,
@@ -148,8 +205,59 @@ export async function confirmQuoteAction(formData: FormData): Promise<void> {
     entityId: id,
     meta: { productId: quote.productId },
   });
-  revalidatePath(PAGE);
-  flash("success", "تطبیق تأیید شد و در انتشار بعدی اعمال می‌شود.");
+  revalidatePath(BOT_PAGE);
+  flashTo(BOT_PAGE, "success", "تطبیق تأیید شد و در انتشار بعدی اعمال می‌شود.");
+}
+
+/** افزودن یا ویرایش یک منبع قیمت */
+export async function savePriceSourceAction(formData: FormData): Promise<void> {
+  const user = await guard();
+  const id = str(formData, "id");
+  const name = sanitizeText(str(formData, "name"), 80);
+  const url = normalizeSourceUrl(str(formData, "url"));
+
+  if (!name) flashTo(BOT_PAGE, "error", "نام منبع را وارد کنید.");
+  if (!url) flashTo(BOT_PAGE, "error", "نشانی منبع معتبر نیست؛ باید با http یا https شروع شود.");
+  const duplicated = await prisma.priceSource.findFirst({ where: { url, ...(id ? { id: { not: id } } : {}) } });
+  if (duplicated) flashTo(BOT_PAGE, "error", "این نشانی قبلاً ثبت شده است.");
+
+  try {
+    const saved = id
+      ? await prisma.priceSource.update({ where: { id }, data: { name, url } })
+      : await prisma.priceSource.create({ data: { name, url } });
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: id ? "price_source.update" : "price_source.create",
+      entity: "PriceSource",
+      entityId: saved.id,
+      meta: { name, url },
+    });
+    revalidatePath(BOT_PAGE);
+    flashTo(BOT_PAGE, "success", `منبع «${name}» ذخیره شد.`);
+  } catch (error) {
+    console.error(error);
+    flashTo(BOT_PAGE, "error", "ذخیرهٔ منبع ناموفق بود.");
+  }
+}
+
+/** حذف یک منبع قیمت */
+export async function deletePriceSourceAction(formData: FormData): Promise<void> {
+  const user = await guard();
+  const id = str(formData, "id");
+  const source = id ? await prisma.priceSource.findUnique({ where: { id } }) : null;
+  if (!source) flashTo(BOT_PAGE, "error", "منبع یافت نشد.");
+  await prisma.priceSource.delete({ where: { id } }).catch(() => null);
+  await logAudit({
+    userId: user.id,
+    actorEmail: user.email,
+    action: "price_source.delete",
+    entity: "PriceSource",
+    entityId: id,
+    meta: { name: source.name, url: source.url },
+  });
+  revalidatePath(BOT_PAGE);
+  flashTo(BOT_PAGE, "success", `منبع «${source.name}» حذف شد.`);
 }
 
 /** فعال/غیرفعال کردن یک منبع قیمت */
@@ -157,7 +265,7 @@ export async function togglePriceSourceAction(formData: FormData): Promise<void>
   const user = await guard();
   const id = str(formData, "id");
   const source = id ? await prisma.priceSource.findUnique({ where: { id } }) : null;
-  if (!source) flash("error", "منبع یافت نشد.");
+  if (!source) flashTo(BOT_PAGE, "error", "منبع یافت نشد.");
   await prisma.priceSource.update({ where: { id: source.id }, data: { isActive: !source.isActive } });
   await logAudit({
     userId: user.id,
@@ -167,6 +275,6 @@ export async function togglePriceSourceAction(formData: FormData): Promise<void>
     entityId: source.id,
     meta: { url: source.url, isActive: !source.isActive },
   });
-  revalidatePath(PAGE);
-  flash("success", `منبع «${source.name}» ${source.isActive ? "غیرفعال" : "فعال"} شد.`);
+  revalidatePath(BOT_PAGE);
+  flashTo(BOT_PAGE, "success", `منبع «${source.name}» ${source.isActive ? "غیرفعال" : "فعال"} شد.`);
 }

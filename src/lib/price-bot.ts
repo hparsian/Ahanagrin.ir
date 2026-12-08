@@ -369,6 +369,22 @@ export function bestMatch(label: string, products: BotProduct[]): { product: Bot
   return null;
 }
 
+/** نشانی منبع را معتبارسنجی می‌کند و شکل یکدست برمی‌گرداند (http/https فقط) */
+export function normalizeSourceUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withProtocol);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (!parsed.hostname.includes(".")) return null;
+    parsed.hash = "";
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchSourceHtml(url: string): Promise<string> {
   const response = await fetch(url, {
     headers: {
@@ -467,7 +483,9 @@ export async function runPriceBot(): Promise<BotRunResult> {
  * انتشار همهٔ قیمت‌های پیشنهادیِ متصل به محصول.
  * برای هر محصول فقط بهترین پیشنهاد اعمال می‌شود و بقیه نادیده گرفته می‌شوند.
  */
-export async function publishPendingQuotes(userId: string | null): Promise<{ applied: number; unmatched: number }> {
+export async function publishPendingQuotes(
+  userId: string | null,
+): Promise<{ applied: number; unmatched: number; slugs: string[] }> {
   const [settingsRow, quotes] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { priceStaleHours: true } }).catch(() => null),
     prisma.priceQuote.findMany({
@@ -490,7 +508,14 @@ export async function publishPendingQuotes(userId: string | null): Promise<{ app
     grouped.set(productId, list);
   }
 
+  const productSlugs = await prisma.product.findMany({
+    where: { id: { in: [...grouped.keys()] } },
+    select: { id: true, slug: true },
+  });
+  const slugById = new Map(productSlugs.map((product) => [product.id, product.slug]));
+
   let applied = 0;
+  const slugs: string[] = [];
   for (const [productId, group] of grouped) {
     const best = group[0];
     // اگر برای یک محصول چند مبلغ متفاوت با بالاترین امتیاز آمده باشد، انتشار امن نیست.
@@ -532,6 +557,8 @@ export async function publishPendingQuotes(userId: string | null): Promise<{ app
         }
       });
       applied += 1;
+      const slug = slugById.get(productId);
+      if (slug) slugs.push(slug);
     } catch (error) {
       console.error("[price-bot] publish failed", productId, error);
     }
@@ -548,5 +575,5 @@ export async function publishPendingQuotes(userId: string | null): Promise<{ app
   }
 
   const unmatched = await prisma.priceQuote.count({ where: { status: "PENDING" } });
-  return { applied, unmatched };
+  return { applied, unmatched, slugs };
 }

@@ -4,6 +4,10 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
+import { SubmitButton } from "@/components/admin/ui";
+import { refreshPricesAction } from "@/app/actions/price-bot";
+import { MIN_MATCH_SCORE } from "@/lib/price-bot";
+import { RefreshCw } from "lucide-react";
 import { AdminPriceForm } from "@/components/admin/AdminPriceForm";
 import { BulkPriceUpdater } from "@/components/admin/BulkPriceUpdater";
 import { CurrentPricesPanel, type CurrentPriceProductItem } from "@/components/admin/CurrentPricesPanel";
@@ -21,7 +25,7 @@ export default async function AdminPricesPage({
   const flash = await searchParams;
   const settings = await getSettings();
 
-  const [products, entries] = await Promise.all([
+  const [products, botSources, readyQuotes, entries] = await Promise.all([
     prisma.product.findMany({
       where: { isActive: true },
       orderBy: [{ category: { sortOrder: "asc" } }, { name: "asc" }],
@@ -54,6 +58,8 @@ export default async function AdminPricesPage({
         },
       },
     }),
+    prisma.priceSource.findMany({ select: { lastRunAt: true, lastCount: true, isActive: true, lastError: true } }),
+    prisma.priceQuote.count({ where: { status: "PENDING", matchScore: { gte: MIN_MATCH_SCORE } } }),
     prisma.priceEntry.findMany({
       orderBy: { createdAt: "desc" },
       take: 25,
@@ -64,6 +70,13 @@ export default async function AdminPricesPage({
       },
     }),
   ]);
+
+  const lastBotRun = botSources.reduce<Date | null>((latest, source) => {
+    if (!source.lastRunAt) return latest;
+    return !latest || source.lastRunAt > latest ? source.lastRunAt : latest;
+  }, null);
+  const activeSources = botSources.filter((source) => source.isActive).length;
+  const failingSources = botSources.filter((source) => source.isActive && source.lastError).length;
 
   const nowMs = Date.now();
   const publishedCount = products.filter(
@@ -119,6 +132,42 @@ export default async function AdminPricesPage({
         }
       />
       <Flash success={flash.success} error={flash.error} />
+
+      <div className="mb-5 rounded-xl border border-[#CFD2C8] bg-white p-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-xs font-semibold text-[#111412]">
+              <RefreshCw className="h-4 w-4 text-[#24382F]" aria-hidden="true" />
+              به‌روزرسانی قیمت‌ها از منابع معتبر
+            </p>
+            <p className="mt-1.5 text-2xs leading-6 text-[#545A56]">
+              منابع را می‌خواند، قیمت‌های تطبیق‌خورده را منتشر می‌کند و «قیمت روز» سایت را فعال می‌کند. هر ساعتی که
+              خواستید بزنید؛ مقادیر خارج از محدوده یا مبهم منتشر نمی‌شوند.
+            </p>
+            <p className="mt-1.5 text-[0.68rem] text-[#545A56] tabular-nums">
+              {activeSources ? `${formatNumber(activeSources)} منبع فعال` : "هنوز منبعی فعال نیست"}
+              {failingSources ? ` · ${formatNumber(failingSources)} منبع خطا دارد` : ""}
+              {" · "}آخرین بررسی: {lastBotRun ? formatJalali(lastBotRun, true) : "هنوز اجرا نشده"}
+              {" · "}
+              <span className="font-medium text-[#24382F]">{formatNumber(readyQuotes)} قیمت آمادهٔ انتشار</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <form action={refreshPricesAction}>
+              <SubmitButton confirm="منابع بررسی و قیمت‌های تطبیق‌خورده روی سایت زنده منتشر شوند؟">
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                به‌روزرسانی قیمت‌ها
+              </SubmitButton>
+            </form>
+            <Link
+              href="/admin/price-bot"
+              className="rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"
+            >
+              مدیریت منابع و پیشنهادها
+            </Link>
+          </div>
+        </div>
+      </div>
 
       <div
         className={`mb-5 flex items-start gap-3 rounded-xl border p-4 text-2xs leading-6 ${

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestMatch, extractQuotes, normalizeFa, scoreMatch, tokensOf } from "@/lib/price-bot";
+import { bestMatch, extractQuotes, normalizeFa, normalizeSourceUrl, scoreMatch, tokensOf } from "@/lib/price-bot";
 
 const SPAN_FIXTURE = `
 <div class="container">
@@ -105,6 +105,20 @@ describe("scoreMatch", () => {
 
   it("منبع دارای سایز با محصول بدون عدد تطبیق نمی‌شود", () => {
     expect(scoreMatch("پروفیل زد ۱۸ فولاد مبارکه", "پروفیل استیل دکوراتیو طلایی PVD و خش‌دار")).toBe(0);
+  });
+});
+
+describe("normalizeSourceUrl", () => {
+  it("نشانی معتبر را یکدست می‌کند", () => {
+    expect(normalizeSourceUrl("https://ahanmelal.com")).toBe("https://ahanmelal.com/");
+    expect(normalizeSourceUrl("  ahanmelal.com/prices#top ")).toBe("https://ahanmelal.com/prices");
+  });
+
+  it("نشانی نامعتبر یا غیر http را رد می‌کند", () => {
+    expect(normalizeSourceUrl("")).toBeNull();
+    expect(normalizeSourceUrl("javascript:alert(1)")).toBeNull();
+    expect(normalizeSourceUrl("ftp://example.com")).toBeNull();
+    expect(normalizeSourceUrl("localhost")).toBeNull();
   });
 });
 
