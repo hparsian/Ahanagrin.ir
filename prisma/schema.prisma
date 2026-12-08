@@ -600,3 +600,30 @@ model RateLimit {
 
   @@index([windowStart])
 }
+
+/// خطاهای سرور و مرورگر — برای پایش staging و سایت زنده از داخل پنل.
+/// هر خطا با «اثر انگشت» یکتا می‌شود و تکرارش فقط شمارنده را بالا می‌برد.
+model ErrorLog {
+  id          String    @id @default(cuid())
+  fingerprint String    @unique
+  level       String    @default("error")
+  source      String
+  environment String
+  message     String
+  stack       String?
+  path        String?
+  method      String?
+  routePath   String?
+  userAgent   String?
+  userId      String?
+  context     Json?
+  count       Int       @default(1)
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  resolvedAt  DateTime?
+  resolvedBy  String?
+
+  @@index([resolvedAt, lastSeenAt])
+  @@index([environment, lastSeenAt])
+  @@index([lastSeenAt])
+}

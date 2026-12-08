@@ -1,0 +1,163 @@
+name: Build release (reusable)
+
+# ساخت بستهٔ استقرار لینوکسی مشترک برای production و staging.
+# هر دو محیط از همین یک بسته استفاده می‌کنند تا آنچه روی staging آزموده می‌شود،
+# دقیقاً همان چیزی باشد که به سایت زنده می‌رود.
+
+on:
+  workflow_call:
+    inputs:
+      site_url:
+        description: "نشانی عمومی همان محیط (canonical و NEXT_PUBLIC_SITE_URL)"
+        required: false
+        type: string
+        default: "https://ahanagrin.ir"
+      app_env:
+        description: "نام محیط: production یا staging"
+        required: false
+        type: string
+        default: "production"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test & Build Linux x64 Standalone
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+
+    env:
+      CI: "true"
+      DATABASE_URL: "postgresql://build:build@127.0.0.1:5432/ahanagrin?schema=public"
+      NEXT_PUBLIC_SITE_URL: ${{ inputs.site_url }}
+      APP_ENV: ${{ inputs.app_env }}
+      IP_HASH_SALT: "build-only-not-a-secret-value"
+      UPLOAD_DIR: "/tmp/ahanagrin-build-uploads"
+      ADMIN_EMAIL: "build-only@ahanagrin.invalid"
+      ADMIN_PASSWORD: "BuildOnly-NotAReal-Password-123!"
+      ADMIN_NAME: "Build Runner"
+      ALLOWED_DEV_ORIGINS: ""
+      PRISMA_CLI_BINARY_TARGETS: "debian-openssl-3.0.x,debian-openssl-1.1.x"
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f package-lock.json ]]; then
+            npm ci --no-audit --no-fund || {
+              echo "npm ci failed (likely lockfile out of sync); falling back to npm install"
+              npm install --no-audit --no-fund --include=optional
+            }
+          else
+            npm install --no-audit --no-fund --include=optional
+          fi
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build Next.js standalone
+        env:
+          NODE_ENV: production
+        run: npm run build
+
+      - name: Assemble standalone Linux release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -s .next/standalone/server.js ]]; then
+            echo "Missing .next/standalone/server.js" >&2
+            ls -la .next/standalone || true
+            exit 1
+          fi
+
+          PRISMA_CLIENT_ENGINE=".next/standalone/node_modules/.prisma/client/libquery_engine-debian-openssl-3.0.x.so.node"
+          if [[ ! -s "$PRISMA_CLIENT_ENGINE" ]]; then
+            echo "Missing Prisma Client engine: $PRISMA_CLIENT_ENGINE" >&2
+            find -L .next/standalone -maxdepth 5 -name '*.node' || true
+            exit 1
+          fi
+
+          if ! find -L .next/standalone/node_modules -type f -name 'sharp-linux-x64*.node' -print -quit | grep -q .; then
+            echo "Warning/Error: sharp-linux-x64*.node not found in .next/standalone/node_modules" >&2
+            echo "Standalone .node files:" >&2
+            find -L .next/standalone/node_modules -name '*.node' || true
+            echo "Root node_modules sharp files:" >&2
+            find -L node_modules -name 'sharp*.node' || true
+            exit 1
+          fi
+
+          PRISMA_VERSION="$(node -p "require('./node_modules/prisma/package.json').version")"
+          TSX_VERSION="$(node -p "require('./node_modules/tsx/package.json').version")"
+          BCRYPTJS_VERSION="$(node -p "require('./node_modules/bcryptjs/package.json').version")"
+          DB_TOOLS_DIR="$RUNNER_TEMP/ahanagrin-db-tools"
+          PACKAGE_DIR="$RUNNER_TEMP/ahanagrin-release"
+          mkdir -p "$DB_TOOLS_DIR" "$PACKAGE_DIR"
+
+          npm install --prefix "$DB_TOOLS_DIR" --no-save --package-lock=false \
+            "prisma@$PRISMA_VERSION" "tsx@$TSX_VERSION" "bcryptjs@$BCRYPTJS_VERSION" --no-audit --no-fund
+
+          if ! find "$DB_TOOLS_DIR/node_modules/@prisma/engines" -type f \
+            \( -name 'schema-engine-debian-openssl-3.0.x' -o -name 'schema-engine-debian-openssl-3.0.x.exe' \) \
+            -print -quit | grep -q .; then
+            echo "Missing Prisma schema engine for Linux OpenSSL 3.0 in db-tools" >&2
+            find "$DB_TOOLS_DIR/node_modules/@prisma/engines" -maxdepth 2 -type f -print || true
+            exit 1
+          fi
+
+          cp -a .next/standalone/. "$PACKAGE_DIR/"
+          mkdir -p "$PACKAGE_DIR/.next/static" "$PACKAGE_DIR/public" "$PACKAGE_DIR/prisma" "$PACKAGE_DIR/deploy" "$PACKAGE_DIR/db-tools"
+          cp -a .next/static/. "$PACKAGE_DIR/.next/static/"
+          cp -a public/. "$PACKAGE_DIR/public/"
+          cp -a prisma/. "$PACKAGE_DIR/prisma/"
+          cp -a deploy/. "$PACKAGE_DIR/deploy/"
+          cp package.json "$PACKAGE_DIR/package.json"
+          cp -a "$DB_TOOLS_DIR/node_modules" "$PACKAGE_DIR/db-tools/node_modules"
+
+          cat > "$PACKAGE_DIR/db-tools/migrate-deploy.sh" <<'SCRIPT'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+          APP_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+          cd "$APP_ROOT"
+          exec node "$SCRIPT_DIR/node_modules/prisma/build/index.js" migrate deploy --schema "$APP_ROOT/prisma/schema.prisma"
+          SCRIPT
+
+          cat > "$PACKAGE_DIR/db-tools/seed.sh" <<'SCRIPT'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+          APP_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+          cd "$APP_ROOT"
+          export PATH="$SCRIPT_DIR/node_modules/.bin:$PATH"
+          export NODE_PATH="$SCRIPT_DIR/node_modules${NODE_PATH:+:$NODE_PATH}"
+          exec node "$SCRIPT_DIR/node_modules/prisma/build/index.js" db seed --schema "$APP_ROOT/prisma/schema.prisma"
+          SCRIPT
+
+          chmod 0755 "$PACKAGE_DIR/db-tools/migrate-deploy.sh" "$PACKAGE_DIR/db-tools/seed.sh" "$PACKAGE_DIR/deploy/deploy-vps.sh" "$PACKAGE_DIR/deploy/deploy-staging.sh"
+
+          ARCHIVE="$RUNNER_TEMP/ahanagrin-release-${GITHUB_SHA}.tar.gz"
+          tar -czf "$ARCHIVE" -C "$PACKAGE_DIR" .
+          ls -lh "$ARCHIVE"
+
+      - name: Upload release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ahanagrin-release-${{ github.sha }}
+          path: ${{ runner.temp }}/ahanagrin-release-${{ github.sha }}.tar.gz
+          retention-days: 7

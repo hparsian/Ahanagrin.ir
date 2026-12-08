@@ -17,6 +17,11 @@ UPLOAD_DIR="${UPLOAD_DIR:-/var/lib/ahanagrin/uploads}"
 MEDIA_DIR="${MEDIA_DIR:-$SHARED_DIR/media}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/ahanagrin}"
 SERVICE_NAME="${SERVICE_NAME:-ahanagrin}"
+# فایل unit مخصوص هر محیط (production: deploy/ahanagrin.service، staging: deploy/ahanagrin-staging.service)
+SERVICE_FILE="${SERVICE_FILE:-deploy/ahanagrin.service}"
+APP_ENV="${APP_ENV:-production}"
+# کامیت در حال انتشار؛ در بستهٔ CI از بیرون تنظیم می‌شود و در release.json نوشته می‌شود
+DEPLOY_COMMIT="${DEPLOY_COMMIT:-}"
 SERVICE_USER="${SERVICE_USER:-ahanagrin}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
 SITE_URL="${SITE_URL:-https://ahanagrin.ir}"
@@ -69,6 +74,17 @@ detect_active_link() {
 }
 
 # یافتن فایل .env واقعی سرور بدون دستکاری نسخهٔ موجود
+# نوشتن اطلاعات نسخه برای /api/version و گیت استقرار (staging باید همان کامیت را نشان دهد)
+write_release_meta() {
+  local target_dir="$1"
+  local commit="${DEPLOY_COMMIT:-}"
+  if [[ -z "$commit" ]]; then
+    commit="$(git -C "$APP_DIR" rev-parse HEAD 2>/dev/null || true)"
+  fi
+  printf '{"commit":"%s","environment":"%s","deployedAt":"%s"}\n' \
+    "${commit:-unknown}" "$APP_ENV" "$(date -u +%FT%TZ)" > "$target_dir/release.json"
+}
+
 resolve_env_file() {
   if [[ -f "$APP_BASE/.env" ]]; then
     echo "$APP_BASE/.env"
@@ -196,9 +212,9 @@ ensure_systemd_and_nginx() {
   local src_root="$1"
   local service_path="/etc/systemd/system/${SERVICE_NAME}.service"
   # اگر سرویس از قبل روی سرور تنظیم شده باشد، آن را بازنویسی نمی‌کنیم تا مسیرهای سفارشی سرور خراب نشوند
-  if [[ ! -f "$service_path" ]] && [[ -f "$src_root/deploy/ahanagrin.service" ]] && command -v systemctl >/dev/null 2>&1; then
+  if [[ ! -f "$service_path" ]] && [[ -f "$src_root/$SERVICE_FILE" ]] && command -v systemctl >/dev/null 2>&1; then
     echo "▸ نصب فایل systemd ($service_path)..."
-    cp "$src_root/deploy/ahanagrin.service" "$service_path"
+    cp "$src_root/$SERVICE_FILE" "$service_path"
     systemctl daemon-reload
     systemctl enable "$SERVICE_NAME" >/dev/null 2>&1 || true
   fi
@@ -250,6 +266,7 @@ deploy_archive_release() {
   echo "▸ استخراج بسته در $release_dir ..."
   mkdir -p "$release_dir"
   tar -xzf "$archive" -C "$release_dir"
+  write_release_meta "$release_dir"
   ln -sfn "$env_file" "$release_dir/.env"
   link_shared_media_dir "$release_dir/public"
   if id "$SERVICE_USER" >/dev/null 2>&1; then
@@ -351,6 +368,7 @@ deploy_in_place() {
   "
 
   link_shared_media_dir "$APP_DIR/.next/standalone/public"
+  write_release_meta "$APP_DIR/.next/standalone"
   if id "$SERVICE_USER" >/dev/null 2>&1; then
     chown -R "$SERVICE_USER:$SERVICE_USER" "$MEDIA_DIR"
   fi

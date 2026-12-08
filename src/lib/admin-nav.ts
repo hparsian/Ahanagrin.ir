@@ -45,6 +45,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "تنظیمات کسب‌وکار", href: "/admin/settings", permission: "settings.manage", icon: "settings" },
       { label: "کاربران و نقش‌ها", href: "/admin/users", permission: "users.manage", icon: "shield" },
       { label: "گزارش رویدادها", href: "/admin/audit", permission: "audit.view", icon: "activity" },
+      { label: "خطاها و لاگ‌ها", href: "/admin/logs", permission: "system.view", icon: "alert" },
       { label: "سلامت سیستم", href: "/admin/system", permission: "system.view", icon: "server" },
     ],
   },

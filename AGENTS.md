@@ -82,3 +82,27 @@ sudo bash deploy/deploy-vps.sh --archive /tmp/ahanagrin-release-<sha>.tar.gz
 2. **هرگز** در استقرار عادی `npm run db:seed` را خودکار اجرا نکنید؛ فقط در نصب اولیه یا در صورت درخواست صریح با `--seed` / `RUN_SEED=1`.
 3. همیشه پیش از migration پشتیبان `pg_dump` گرفته می‌شود (در `deploy/deploy-vps.sh` به‌صورت خودکار فعال است).
 4. پس از هر استقرار، صحت پاسخ `GET /api/health` و صفحات `/`, `/prices`, `/products`, `/sitemap.xml` را تأیید کنید.
+
+---
+
+## ۵. محیط آزمایشی staging — الزامی برای هر تغییر
+
+هیچ تغییری نباید مستقیم روی سایت زنده برود. ترتیب اجباری:
+
+1. کار روی شاخهٔ feature و merge به شاخهٔ **`staging`** (نه `main`).
+2. گردش‌کار `.github/workflows/deploy-staging.yml` بسته را می‌سازد، روی `staging.ahanagrin.ir` مستقر می‌کند و با `scripts/smoke.mjs` بررسی می‌کند.
+3. اگر بررسی سبز بود و در `/admin/logs` خطای تازه‌ای نبود، merge به `main` انجام می‌شود.
+4. گردش‌کار `.github/workflows/deploy-vps.yml` پیش از هر استقرار، گیت staging دارد: `/api/version` روی staging باید همان کامیت `main` را نشان دهد؛ وگرنه استقرار متوقف می‌شود.
+
+- بستهٔ هر دو محیط از `.github/workflows/build-release.yml` می‌آید؛ آن را دو نسخه نکنید.
+- محیط staging: مسیر `/var/www/ahanagrin-staging`، سرویس `ahanagrin-staging.service`، پورت `3001`، دیتابیس جدا، هدر `noindex`.
+- برای رفع فوری خرابی، فقط با `workflow_dispatch` و `skip_staging_gate` می‌توان گیت را رد کرد و دلیل آن باید ثبت شود.
+- راهنمای راه‌اندازی کامل: `docs/staging-and-errors.md`.
+
+---
+
+## ۶. مرکز خطاها
+
+- خطاهای سرور با `src/instrumentation.ts` (`onRequestError`) و خطاهای مرورگر با مرزهای خطا به `POST /api/errors` در جدول `ErrorLog` ثبت می‌شوند.
+- پنل: **سیستم → خطاها و لاگ‌ها** (`/admin/logs`، دسترسی `system.view`). خطاهای باز باید پیش از merge به `main` بررسی شوند.
+- در هیچ لاگی توکن، کوکی، گذرواژه یا بدنهٔ فرم ذخیره نمی‌شود؛ فقط پیام، استک، مسیر و متادیتای کوتاه.

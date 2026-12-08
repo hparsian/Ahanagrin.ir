@@ -1,0 +1,109 @@
+name: Deploy staging (pre-production)
+
+# هر تغییری که باید روی سایت برود، اول روی شاخهٔ staging و محیط آزمایشی آزموده می‌شود.
+# جریان کار:  feature → PR به staging → استقرار خودکار staging + بررسی دودی → merge به main → production
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ahanagrin-staging-deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build release
+    uses: ./.github/workflows/build-release.yml
+    with:
+      site_url: ${{ vars.STAGING_URL || 'https://staging.ahanagrin.ir' }}
+      app_env: staging
+
+  deploy-staging:
+    name: Deploy to staging and verify
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Download release archive
+        uses: actions/download-artifact@v4
+        with:
+          name: ahanagrin-release-${{ github.sha }}
+          path: ${{ runner.temp }}/artifact
+
+      - name: Validate VPS deployment secrets
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$VPS_HOST" || -z "$VPS_USER" || -z "$VPS_SSH_KEY" ]]; then
+            echo "خطا: برای استقرار staging هم همان Secrets سرور لازم است: VPS_HOST، VPS_USER، VPS_SSH_KEY" >&2
+            exit 1
+          fi
+
+      - name: Upload and activate release on staging
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          STAGING_URL: ${{ vars.STAGING_URL || 'https://staging.ahanagrin.ir' }}
+        run: |
+          set -euo pipefail
+          KEY_FILE="$RUNNER_TEMP/vps_deploy_key"
+          printf '%s\n' "$VPS_SSH_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+
+          REMOTE_ARCHIVE="/tmp/ahanagrin-staging-${GITHUB_SHA}.tar.gz"
+          LOCAL_ARCHIVE="${{ runner.temp }}/artifact/ahanagrin-release-${GITHUB_SHA}.tar.gz"
+
+          SSH_OPTS=(-i "$KEY_FILE" -p "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
+          SCP_OPTS=(-i "$KEY_FILE" -P "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
+
+          scp "${SCP_OPTS[@]}" "$LOCAL_ARCHIVE" "${VPS_USER}@${VPS_HOST}:${REMOTE_ARCHIVE}"
+
+          ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "
+            set -euo pipefail
+            trap \"rm -rf '$REMOTE_ARCHIVE' /tmp/ahanagrin-staging-deploy\" EXIT
+            mkdir -p /tmp/ahanagrin-staging-deploy
+            tar -xzf '$REMOTE_ARCHIVE' -C /tmp/ahanagrin-staging-deploy ./deploy/deploy-staging.sh ./deploy/deploy-vps.sh ./deploy/ahanagrin-staging.service
+            chmod +x /tmp/ahanagrin-staging-deploy/deploy/deploy-staging.sh
+            COMMIT='$GITHUB_SHA' SITE_URL='$STAGING_URL' APP_ENV=staging DEPLOY_COMMIT='$GITHUB_SHA' \\
+              bash /tmp/ahanagrin-staging-deploy/deploy/deploy-staging.sh --archive '$REMOTE_ARCHIVE' --site-url '$STAGING_URL' --skip-backup
+          "
+
+          rm -f "$KEY_FILE"
+
+      - name: Smoke test staging (must pass before production)
+        shell: bash
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL || 'https://staging.ahanagrin.ir' }}
+        run: |
+          set -euo pipefail
+          # ممکن است Nginx/سرویس چند ثانیه دیرتر آماده شود
+          for attempt in 1 2 3 4 5 6; do
+            if node scripts/smoke.mjs --url "$STAGING_URL" --expect-commit "$GITHUB_SHA" --require-commit; then
+              exit 0
+            fi
+            echo "تلاش $attempt ناموفق بود؛ ۱۰ ثانیه بعد دوباره بررسی می‌شود..."
+            sleep 10
+          done
+          echo "✗ محیط staging سالم نیست یا کامیت جاری روی آن اجرا نمی‌شود؛ انتشار روی سایت زنده مجاز نیست." >&2
+          exit 1

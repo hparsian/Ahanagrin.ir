@@ -1,0 +1,154 @@
+# محیط آزمایشی (staging) و مرکز خطاها
+
+این سند دو چیز را پوشش می‌دهد:
+
+1. محیط staging روی همان VPS با آدرس `staging.ahanagrin.ir` که **هر تغییر، قبل از سایت زنده، اول آنجا اجرا می‌شود**.
+2. مرکز خطا در پنل (`/admin/logs`) که خطاهای سرور و مرورگر را ثبت می‌کند.
+
+---
+
+## ۱. جریان انتشار (برای همهٔ تغییرات، الان و بعد)
+
+```
+feature branch ──PR──► staging branch ──► Deploy staging (خودکار) ──► بررسی دودی + خطاها
+                                                                            │
+                                                              سبز شد؟ ──────┤
+                                                                            ▼
+                                                    merge به main ──► Deploy to VPS (production)
+```
+
+قاعده‌ها:
+
+- **هیچ تغییری مستقیم روی `main` کامیت نمی‌شود.** کار روی شاخهٔ feature و merge به `staging` انجام می‌شود.
+- استقرار staging خودکار است: هر push روی `staging` → بیلد مشترک، استقرار، سپس بررسی دودی. اگر بررسی شکست بخورد، همان اجرای Actions قرمز می‌شود.
+- استقرار production فقط از `main` انجام می‌شود و **قبل از هر دست‌زدن به سرور زنده** یک گیت دارد: `/api/version` روی staging باید همان کامیت `main` را نشان دهد و بررسی دودی staging سبز باشد. در غیر این صورت deploy متوقف می‌شود.
+- بستهٔ اجرایی production و staging از یک workflow مشترک (`.github/workflows/build-release.yml`) ساخته می‌شود؛ پس آنچه روی staging آزموده شد، همان چیزی است که منتشر می‌شود.
+- برای رفع فوری خرابی سایت زنده، `workflow_dispatch` با `skip_staging_gate` وجود دارد؛ استفاده از آن باید استثنا باشد و در متن کامیت/PR ذکر شود.
+
+قبل از merge به `main`:
+
+1. Actions → **Deploy staging** سبز باشد.
+2. در `staging.ahanagrin.ir/admin/logs` خطای تازه‌ای («باز») ثبت نشده باشد.
+3. سناریوی مربوط به تغییر روی staging امتحان شده باشد.
+
+---
+
+## ۲. راه‌اندازی یک‌بارهٔ staging روی سرور
+
+### ۲-۱. شاخهٔ گیت
+
+```bash
+git checkout -b staging
+git push -u origin staging
+```
+
+در GitHub → Settings → Branches، برای `main` قاعدهٔ محافظت فعال کنید (نیاز به PR و سبز بودن checks). این کار مانع پوش مستقیم به سایت زنده می‌شود.
+
+### ۲-۲. پایگاه دادهٔ جدا
+
+staging هرگز نباید به دیتابیس سایت زنده وصل شود:
+
+```bash
+sudo -u postgres psql -c "CREATE USER ahanagrin_staging WITH PASSWORD 'رمز-تصادفی-قوی';"
+sudo -u postgres createdb -O ahanagrin_staging ahanagrin_staging
+```
+
+### ۲-۳. دایرکتوری‌ها و فایل محیطی
+
+```bash
+sudo mkdir -p /var/www/ahanagrin-staging/shared /var/lib/ahanagrin-staging/uploads /var/lib/ahanagrin-staging/media /var/backups/ahanagrin-staging
+sudo chown -R ahanagrin:ahanagrin /var/www/ahanagrin-staging /var/lib/ahanagrin-staging /var/backups/ahanagrin-staging
+
+sudo tee /var/www/ahanagrin-staging/shared/.env >/dev/null <<'EOF'
+APP_ENV=staging
+DATABASE_URL=postgresql://ahanagrin_staging:رمز-تصادفی-قوی@127.0.0.1:5432/ahanagrin_staging
+NEXT_PUBLIC_SITE_URL=https://staging.ahanagrin.ir
+IP_HASH_SALT=یک-نمک-تصادفی-جدا
+UPLOAD_DIR=/var/lib/ahanagrin-staging/uploads
+ADMIN_EMAIL=admin@ahanagrin.ir
+ADMIN_NAME=مدیر
+ADMIN_PASSWORD=یک-رمز-جدا-برای-محیط-آزمایشی
+EOF
+sudo chown ahanagrin:ahanagrin /var/www/ahanagrin-staging/shared/.env
+sudo chmod 600 /var/www/ahanagrin-staging/shared/.env
+```
+
+> `ADMIN_PASSWORD` فقط در اولین seed استفاده می‌شود. برای ساختن دادهٔ نمونه یک‌بار
+> `RUN_SEED=1` را به استقرار staging بدهید یا `npm run db:seed` را روی سرور اجرا کنید.
+
+### ۲-۴. سرویس systemd و Nginx
+
+```bash
+sudo cp deploy/ahanagrin-staging.service /etc/systemd/system/ahanagrin-staging.service
+sudo systemctl daemon-reload
+sudo systemctl enable ahanagrin-staging
+
+sudo cp deploy/nginx-ahanagrin-staging.conf /etc/nginx/sites-available/ahanagrin-staging
+sudo ln -sf /etc/nginx/sites-available/ahanagrin-staging /etc/nginx/sites-enabled/ahanagrin-staging
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+DNS: یک رکورد `A` برای `staging.ahanagrin.ir` به IP سرور. برای HTTPS:
+
+```bash
+sudo certbot --nginx -d staging.ahanagrin.ir
+```
+
+این محیط با هدر `X-Robots-Tag: noindex` و `robots.txt` مسدود سرو می‌شود.
+
+### ۲-۵. تنظیمات GitHub
+
+Secrets (همان‌های production): `VPS_HOST`، `VPS_USER`، `VPS_SSH_KEY`، `VPS_PORT` (اختیاری).
+
+Variables:
+
+| نام | مقدار |
+| --- | --- |
+| `STAGING_URL` | `https://staging.ahanagrin.ir` |
+| `SITE_URL` | `https://ahanagrin.ir` |
+| `VPS_DEPLOY_ENABLED` | `true` (برای اجرای خودکار production) |
+
+---
+
+## ۳. بررسی دودی (smoke)
+
+```bash
+npm run smoke -- --url https://staging.ahanagrin.ir
+npm run smoke -- --url https://staging.ahanagrin.ir --expect-commit "$(git rev-parse HEAD)" --require-commit
+```
+
+چه چیزی بررسی می‌شود:
+
+- `/api/health` → `200` و `ok: true` (یعنی اتصال پایگاه داده هم سالم است)
+- `/api/version` → کامیت و محیط در حال اجرا؛ در گیت production باید با کامیت `main` یکی باشد
+- `/`، `/prices`، `/products`، `/sitemap.xml`، `/robots.txt`، `/admin/login` → `200` و نبود متن خطای Next
+- هدر `x-content-type-options: nosniff` و در staging هدر `noindex`
+
+خروجی غیرصفر یعنی شکست؛ همین اسکریپت در هر دو workflow استفاده می‌شود.
+
+---
+
+## ۴. مرکز خطاها در پنل
+
+مسیر: **پنل مدیریت → سیستم → خطاها و لاگ‌ها** (`/admin/logs`)، دسترسی: `system.view`.
+
+- **خطای سرور** با `instrumentation.onRequestError` ثبت می‌شود: خطای route handler، server action و رندر صفحه.
+- **خطای مرورگر** از `app/error.tsx` و `app/global-error.tsx` به `POST /api/errors` فرستاده می‌شود (فقط هم‌مبدأ، با محدودیت نرخ ۲۰ درخواست در دقیقه).
+- خطای تکراری ردیف تازه نمی‌سازد؛ `count` و «آخرین بار» به‌روز می‌شود.
+- خطای «حل‌شده» اگر دوباره رخ دهد خودکار به «باز» برمی‌گردد.
+- هر خطا: پیام، استک (قابل بازکردن)، مسیر، متد، محیط، مرورگر و متادیتای کوتاه. **هیچ توکن، کوکی یا بدنهٔ فرم ذخیره نمی‌شود.**
+- اقدام‌ها: «حل شد»، «بازگشایی»، و پاک‌سازی خطاهای حل‌شدهٔ قدیمی‌تر از ۳۰ روز (ثبت آن در گزارش رویدادها).
+
+محیط (staging یا production) از `APP_ENV` خوانده می‌شود و در ستون «محیط» و فیلتر بالای صفحه دیده می‌شود؛ بنابراین خطاهای هر محیط جدا بررسی می‌شوند.
+
+---
+
+## ۵. عیب‌یابی
+
+| نشانه | بررسی |
+| --- | --- |
+| Deploy staging قرمز با «محیط staging سالم نیست» | `sudo journalctl -u ahanagrin-staging -n 80` و `/var/www/ahanagrin-staging/shared/.env` |
+| production با پیام «این کامیت روی staging اجرا نشده» متوقف شد | ابتدا همان تغییر را به `staging` بفرستید؛ سپس `main` را ادغام کنید |
+| `/api/version` کامیت `unknown` می‌دهد | استقرار بدون `DEPLOY_COMMIT` اجرا شده؛ از مسیر Actions دوباره deploy کنید |
+| خطاها در پنل ثبت نمی‌شوند | `APP_ENV` و اتصال دیتابیس را بررسی کنید؛ `journalctl` پیام `[error-log]` می‌دهد |
+| staging در گوگل ایندکس شده | هدر `noindex` و `robots.txt` را در Nginx بررسی کنید |

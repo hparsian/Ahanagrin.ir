@@ -1,5 +1,6 @@
 import {
   Activity,
+  AlertTriangle,
   Bot,
   Box,
   FileText,
@@ -39,6 +40,7 @@ const ICONS: Record<string, LucideIcon> = {
   settings: Settings,
   shield: ShieldCheck,
   activity: Activity,
+  alert: AlertTriangle,
   server: Server,
   logout: LogOut,
 };

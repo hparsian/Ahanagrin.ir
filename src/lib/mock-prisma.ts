@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { PrismaClient } from "@prisma/client";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "../../prisma/seed-data/catalog";
@@ -6,6 +5,9 @@ import { demoArticles, demoLandings } from "../../prisma/seed-data/content";
 import { truncate } from "./format";
 
 type Row = Record<string, any>;
+
+// بدون node:crypto تا این ماژول در باندل edge/instrumentation هم قابل استفاده باشد
+const randomUUID = (): string => globalThis.crypto.randomUUID();
 
 type MockStore = {
   user: Row[];
