@@ -97,6 +97,7 @@ sudo bash deploy/deploy-vps.sh --archive /tmp/ahanagrin-release-<sha>.tar.gz
 - بستهٔ هر دو محیط از `.github/workflows/build-release.yml` می‌آید؛ آن را دو نسخه نکنید.
 - محیط staging: مسیر `/var/www/ahanagrin-staging`، سرویس `ahanagrin-staging.service`، پورت `3001`، دیتابیس جدا، هدر `noindex`.
 - برای رفع فوری خرابی، فقط با `workflow_dispatch` و `skip_staging_gate` می‌توان گیت را رد کرد و دلیل آن باید ثبت شود.
+- راه‌اندازی یک‌بارهٔ سرور staging: `sudo bash deploy/bootstrap-staging.sh --domain staging.ahanagrin.ir` (ایدمپوتنت؛ `.env` موجود را بازنویسی نمی‌کند).
 - راهنمای راه‌اندازی کامل: `docs/staging-and-errors.md`.
 
 ---

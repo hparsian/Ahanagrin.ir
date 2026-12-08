@@ -51,6 +51,24 @@
 
 ## ۲. راه‌اندازی یک‌بارهٔ staging روی سرور
 
+### ۲-۰. روش سریع (توصیه‌شده)
+
+اگر استقرار با پیامی مثل «فایل .env ... یافت نشد» متوقف شد، یعنی پیش‌نیازهای سرور هنوز ساخته نشده‌اند. روی خود VPS (با دسترسی root):
+
+```bash
+cd /var/www/ahanagrin/app        # نسخهٔ مخزن روی سرور (یا هر کلون تازه)
+git pull --ff-only
+sudo bash deploy/bootstrap-staging.sh --domain staging.ahanagrin.ir
+# با HTTPS:
+sudo bash deploy/bootstrap-staging.sh --domain staging.ahanagrin.ir --with-certbot
+```
+
+این اسکریپت ایدمپوتنت است و کاربر سیستمی، دایرکتوری‌ها، پایگاه دادهٔ جدا، `shared/.env` (با رمزهای تصادفی)، unit سرویس و کانفیگ Nginx را درست می‌کند؛ اجرای دوباره چیزی را بازنویسی نمی‌کند و به دیتابیس/مسیرهای سایت زنده دست نمی‌زند. سپس از Actions دکمهٔ «Deploy staging» را اجرا کنید.
+
+اختیاری: `--db-name`، `--db-user`، `--admin-email`، `--admin-name`، `--skip-nginx`.
+
+بخش‌های زیر همان کارها را دستی توضیح می‌دهند (برای وقتی که اسکریپت را نمی‌خواهید).
+
 ### ۲-۱. شاخهٔ گیت
 
 ```bash
@@ -166,6 +184,7 @@ npm run smoke -- --url https://staging.ahanagrin.ir \
 
 | نشانه | بررسی |
 | --- | --- |
+| Deploy staging قرمز با «فایل .env ... یافت نشد» | پیش‌نیازهای سرور ساخته نشده؛ `sudo bash deploy/bootstrap-staging.sh --domain staging.ahanagrin.ir` را روی VPS اجرا کنید |
 | Deploy staging قرمز با «محیط staging سالم نیست» | `sudo journalctl -u ahanagrin-staging -n 80` و `/var/www/ahanagrin-staging/shared/.env` |
 | production با پیام «این محتوا روی staging آزموده نشده» متوقف شد | ابتدا همان تغییر را به `staging` بفرستید و صبر کنید «Deploy staging» سبز شود؛ سپس در `main` ادغام کنید. اگر `main` کامیت دیگری هم دارد، آن را هم به `staging` بفرستید |
 | `/api/version` مقدار `sourceTree` خالی می‌دهد | استقرار با اسکریپت قدیمی انجام شده؛ یک‌بار از مسیر Actions دوباره deploy کنید |
