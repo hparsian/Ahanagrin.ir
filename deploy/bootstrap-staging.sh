@@ -145,6 +145,22 @@ EOF
   log "رمز ورود مدیر آزمایشی در $ENV_FILE (کلید ADMIN_PASSWORD) است؛ برای seed لازم می‌شود."
 fi
 
+# اطمینان از اینکه کاربر استقرار (VPS_USER) بتواند .env را بخواند.
+# deploy-vps.sh با کاربر SSH (نه root) اجرا می‌شود و load_env_file فایل را source می‌کند؛
+# اگر .env فقط برای ahanagrin قابل‌خواندن باشد، استقرار با «Permission denied» می‌افتد.
+DEPLOY_USER="${SUDO_USER:-}"
+if [[ -n "$DEPLOY_USER" && "$DEPLOY_USER" != "root" && "$DEPLOY_USER" != "$SERVICE_USER" ]]; then
+  if id "$DEPLOY_USER" >/dev/null 2>&1; then
+    usermod -aG "$SERVICE_USER" "$DEPLOY_USER" 2>/dev/null || true
+    chgrp "$SERVICE_USER" "$ENV_FILE" 2>/dev/null || true
+    chmod 640 "$ENV_FILE"
+    log "کاربر «$DEPLOY_USER» به گروه «$SERVICE_USER» اضافه شد تا بتواند $ENV_FILE را بخواند."
+    log "(برای اعمال گروه، نشست SSH جدید لازم است؛ workflow خودش نشست جدید باز می‌کند.)"
+  fi
+elif [[ -z "$DEPLOY_USER" ]]; then
+  log "هشدار: اسکریپت مستقیم با root اجرا شد؛ اگر VPS_USER غیر از root/ahanagrin است، .env را دستی قابل‌خواندن کنید: chmod 640 + chgrp."
+fi
+
 # -------------------------------------------------------------------- ۴) Nginx
 
 if [[ "$SKIP_NGINX" == "1" ]]; then
