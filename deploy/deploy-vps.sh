@@ -22,6 +22,9 @@ SERVICE_FILE="${SERVICE_FILE:-deploy/ahanagrin.service}"
 APP_ENV="${APP_ENV:-production}"
 # کامیت در حال انتشار؛ در بستهٔ CI از بیرون تنظیم می‌شود و در release.json نوشته می‌شود
 DEPLOY_COMMIT="${DEPLOY_COMMIT:-}"
+# درخت گیت همان کامیت (`git rev-parse HEAD^{tree}`)؛ گیت staging در production با همین مقدار
+# مقایسه می‌شود تا merge/squash/rebase که کامیت را عوض می‌کنند ولی محتوا را نه، انتشار را نشکنند.
+DEPLOY_TREE="${DEPLOY_TREE:-}"
 SERVICE_USER="${SERVICE_USER:-ahanagrin}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
 SITE_URL="${SITE_URL:-https://ahanagrin.ir}"
@@ -78,11 +81,15 @@ detect_active_link() {
 write_release_meta() {
   local target_dir="$1"
   local commit="${DEPLOY_COMMIT:-}"
+  local tree="${DEPLOY_TREE:-}"
   if [[ -z "$commit" ]]; then
     commit="$(git -C "$APP_DIR" rev-parse HEAD 2>/dev/null || true)"
   fi
-  printf '{"commit":"%s","environment":"%s","deployedAt":"%s"}\n' \
-    "${commit:-unknown}" "$APP_ENV" "$(date -u +%FT%TZ)" > "$target_dir/release.json"
+  if [[ -z "$tree" ]]; then
+    tree="$(git -C "$APP_DIR" rev-parse 'HEAD^{tree}' 2>/dev/null || true)"
+  fi
+  printf '{"commit":"%s","sourceTree":"%s","environment":"%s","deployedAt":"%s"}\n' \
+    "${commit:-unknown}" "${tree:-}" "$APP_ENV" "$(date -u +%FT%TZ)" > "$target_dir/release.json"
 }
 
 resolve_env_file() {

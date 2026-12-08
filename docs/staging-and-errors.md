@@ -11,9 +11,11 @@
 
 ```
 feature branch ──PR──► staging branch ──► Deploy staging (خودکار) ──► بررسی دودی + خطاها
-                                                                            │
-                                                              سبز شد؟ ──────┤
-                                                                            ▼
+         ▲                                                                  │
+         └──────────── main (اگر جلوتر است) ◄── merge ──────────────────┐   │
+                                                                         │   ▼
+                                                              سبز شد؟ ───┴───┤
+                                                                             ▼
                                                     merge به main ──► Deploy to VPS (production)
 ```
 
@@ -21,7 +23,13 @@ feature branch ──PR──► staging branch ──► Deploy staging (خود
 
 - **هیچ تغییری مستقیم روی `main` کامیت نمی‌شود.** کار روی شاخهٔ feature و merge به `staging` انجام می‌شود.
 - استقرار staging خودکار است: هر push روی `staging` → بیلد مشترک، استقرار، سپس بررسی دودی. اگر بررسی شکست بخورد، همان اجرای Actions قرمز می‌شود.
-- استقرار production فقط از `main` انجام می‌شود و **قبل از هر دست‌زدن به سرور زنده** یک گیت دارد: `/api/version` روی staging باید همان کامیت `main` را نشان دهد و بررسی دودی staging سبز باشد. در غیر این صورت deploy متوقف می‌شود.
+- استقرار production فقط از `main` انجام می‌شود و **قبل از هر دست‌زدن به سرور زنده** یک گیت دارد: staging باید همان **محتوا** را سالم اجرا کند. مقایسه بر پایهٔ درخت گیت است، نه کامیت:
+  - هر استقرار، `sourceTree` = `git rev-parse HEAD^{tree}` را در `release.json` می‌نویسد و `/api/version` آن را برمی‌گرداند.
+  - گیت وقتی سبز می‌شود که کامیت در حال اجرای staging با کامیت `main` یکی باشد **یا** درخت محتوای آن‌ها یکی باشد.
+  - پس merge commit، squash merge، rebase و حتی بخشی از تاریخ متفاوت مجازند، به شرط آنکه فایل‌های نهایی دقیقاً همان چیزی باشند که روی staging آزموده شد.
+  - ترتیب توصیه‌شده همین است: اول `main` را در `staging` ادغام (یا rebase) کنید، بگذارید «Deploy staging» سبز شود، سپس `staging` را در `main` ادغام کنید. درخت دومی دقیقاً همان درخت آزموده‌شده است، پس گیت سبز می‌شود.
+  - اگر `main` بعد از آزمودن staging کامیت تازه‌ای بگیرد، درخت عوض می‌شود و گیت قرمز می‌ماند؛ آن تغییر را دوباره به `staging` بفرستید و صبر کنید آزمون سبز شود.
+  - محیط در حال اجرا هم بررسی می‌شود (`--expect-env staging`) تا نشان‌دادن اشتباه `STAGING_URL` به سایت زنده نتواند گیت را سبز کند.
 - بستهٔ اجرایی production و staging از یک workflow مشترک (`.github/workflows/build-release.yml`) ساخته می‌شود؛ پس آنچه روی staging آزموده شد، همان چیزی است که منتشر می‌شود.
 - برای رفع فوری خرابی سایت زنده، `workflow_dispatch` با `skip_staging_gate` وجود دارد؛ استفاده از آن باید استثنا باشد و در متن کامیت/PR ذکر شود.
 
@@ -114,13 +122,16 @@ Variables:
 
 ```bash
 npm run smoke -- --url https://staging.ahanagrin.ir
-npm run smoke -- --url https://staging.ahanagrin.ir --expect-commit "$(git rev-parse HEAD)" --require-commit
+npm run smoke -- --url https://staging.ahanagrin.ir \
+  --expect-commit "$(git rev-parse HEAD)" \
+  --expect-tree "$(git rev-parse 'HEAD^{tree}')" \
+  --expect-env staging --require-commit
 ```
 
 چه چیزی بررسی می‌شود:
 
 - `/api/health` → `200` و `ok: true` (یعنی اتصال پایگاه داده هم سالم است)
-- `/api/version` → کامیت و محیط در حال اجرا؛ در گیت production باید با کامیت `main` یکی باشد
+- `/api/version` → کامیت، درخت محتوا (`sourceTree`) و محیط در حال اجرا؛ در گیت production باید کامیت یا درخت با نسخهٔ `main` یکی باشد
 - `/`، `/prices`، `/products`، `/sitemap.xml`، `/robots.txt`، `/admin/login` → `200` و نبود متن خطای Next
 - هدر `x-content-type-options: nosniff` و در staging هدر `noindex`
 
@@ -148,7 +159,8 @@ npm run smoke -- --url https://staging.ahanagrin.ir --expect-commit "$(git rev-p
 | نشانه | بررسی |
 | --- | --- |
 | Deploy staging قرمز با «محیط staging سالم نیست» | `sudo journalctl -u ahanagrin-staging -n 80` و `/var/www/ahanagrin-staging/shared/.env` |
-| production با پیام «این کامیت روی staging اجرا نشده» متوقف شد | ابتدا همان تغییر را به `staging` بفرستید؛ سپس `main` را ادغام کنید |
+| production با پیام «این محتوا روی staging آزموده نشده» متوقف شد | ابتدا همان تغییر را به `staging` بفرستید و صبر کنید «Deploy staging» سبز شود؛ سپس در `main` ادغام کنید. اگر `main` کامیت دیگری هم دارد، آن را هم به `staging` بفرستید |
+| `/api/version` مقدار `sourceTree` خالی می‌دهد | استقرار با اسکریپت قدیمی انجام شده؛ یک‌بار از مسیر Actions دوباره deploy کنید |
 | `/api/version` کامیت `unknown` می‌دهد | استقرار بدون `DEPLOY_COMMIT` اجرا شده؛ از مسیر Actions دوباره deploy کنید |
 | خطاها در پنل ثبت نمی‌شوند | `APP_ENV` و اتصال دیتابیس را بررسی کنید؛ `journalctl` پیام `[error-log]` می‌دهد |
 | staging در گوگل ایندکس شده | هدر `noindex` و `robots.txt` را در Nginx بررسی کنید |

@@ -9,6 +9,9 @@
  * وضعیت ۲۰۰ صفحه‌های عمومی و پنل، نبود متن خطای Next در HTML، و هدرهای امنیتی پایه.
  */
 
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
 const args = process.argv.slice(2);
 const readArg = (name) => {
   const index = args.indexOf(`--${name}`);
@@ -17,8 +20,37 @@ const readArg = (name) => {
 
 const baseUrl = String(readArg("url") || process.env.SMOKE_URL || "https://ahanagrin.ir").replace(/\/+$/, "");
 const expectCommit = readArg("expect-commit") || process.env.EXPECT_COMMIT || "";
+const expectTree = readArg("expect-tree") || process.env.EXPECT_TREE || "";
+const expectEnv = readArg("expect-env") || process.env.EXPECT_ENV || "";
 const requireCommit = args.includes("--require-commit");
 const timeoutMs = Number(readArg("timeout") || 20000);
+
+const MIN_SHA = 7;
+const sameSha = (a, b) => {
+  const left = String(a ?? "").toLowerCase();
+  const right = String(b ?? "").toLowerCase();
+  if (left.length < MIN_SHA || right.length < MIN_SHA) return false;
+  if (left === "unknown" || right === "unknown") return false;
+  return left === right || left.startsWith(right) || right.startsWith(left);
+};
+
+/**
+ * آیا نسخهٔ در حال اجرا همان محتوایی را دارد که می‌خواهیم منتشر کنیم؟
+ *
+ * مقایسهٔ کامیت تنها پس از merge کافی نیست: merge/squash/rebase یک کامیت تازه می‌سازد
+ * که کامیت staging نیست، در حالی که محتوای فایل‌ها دقیقاً همان است. پس درخت گیت
+ * (`git rev-parse HEAD^{tree}`) معیار اصلی است و تطابق کامیت هم پذیرفته می‌شود.
+ */
+export function matchesRelease(running, expected) {
+  const commit = String(running?.commit ?? "");
+  const tree = String(running?.sourceTree ?? "");
+  const expectedCommit = String(expected?.commit ?? "");
+  const expectedTree = String(expected?.tree ?? "");
+
+  if (expectedCommit && sameSha(commit, expectedCommit)) return { ok: true, basis: "commit" };
+  if (expectedTree && sameSha(tree, expectedTree)) return { ok: true, basis: "tree" };
+  return { ok: false, basis: null };
+}
 
 const pages = [
   { path: "/", name: "صفحهٔ اصلی" },
@@ -66,13 +98,44 @@ async function main() {
   // ۲) نسخهٔ در حال اجرا و تطابق کامیت
   try {
     const version = await getJson("/api/version");
-    const commit = version.json?.commit ?? "unknown";
-    record(version.status === 200, "GET /api/version", `HTTP ${version.status} — ${commit.slice(0, 7)} (${version.json?.environment ?? "?"})`);
-    if (expectCommit) {
-      const matches = commit !== "unknown" && commit.startsWith(expectCommit.slice(0, 7));
-      if (matches) record(true, "کامیت staging با کامیت در حال انتشار یکی است");
-      else if (requireCommit) record(false, "کامیت staging با کامیت در حال انتشار یکی نیست", `اجرا: ${commit.slice(0, 7)} — انتظار: ${expectCommit.slice(0, 7)}`);
-      else record(true, "کامیت توزیع‌شده با انتظار یکی نیست (فقط هشدار)", `${commit.slice(0, 7)} ≠ ${expectCommit.slice(0, 7)}`);
+    const commit = String(version.json?.commit ?? "unknown");
+    const runningTree = String(version.json?.sourceTree ?? "");
+    const environment = String(version.json?.environment ?? "?");
+    record(
+      version.status === 200,
+      "GET /api/version",
+      `HTTP ${version.status} — ${commit.slice(0, 7)} (${environment})${runningTree ? ` درخت ${runningTree.slice(0, 7)}` : ""}`,
+    );
+
+    if (expectEnv) {
+      const ok = environment.toLowerCase() === expectEnv.toLowerCase();
+      record(
+        ok,
+        `محیط در حال اجرا «${expectEnv}» است`,
+        ok ? undefined : `اجرا: ${environment} — انتظار: ${expectEnv}`,
+      );
+    }
+
+    if (expectCommit || expectTree) {
+      const match = matchesRelease({ commit, sourceTree: runningTree }, { commit: expectCommit, tree: expectTree });
+      const expectedLabel = [expectCommit && `کامیت ${expectCommit.slice(0, 7)}`, expectTree && `درخت ${expectTree.slice(0, 7)}`]
+        .filter(Boolean)
+        .join(" / ");
+      const runningLabel = `${commit.slice(0, 7)}${runningTree ? ` / ${runningTree.slice(0, 7)}` : ""}`;
+
+      if (match.ok) {
+        record(
+          true,
+          match.basis === "commit"
+            ? "کامیت در حال اجرا همان کامیت در حال انتشار است"
+            : "محتوای در حال اجرا همان محتوای در حال انتشار است (درخت گیت یکسان؛ merge/squash مجاز)",
+          runningLabel,
+        );
+      } else if (requireCommit) {
+        record(false, "نسخهٔ در حال اجرا با نسخهٔ در حال انتشار یکی نیست", `اجرا: ${runningLabel} — انتظار: ${expectedLabel}`);
+      } else {
+        record(true, "نسخهٔ توزیع‌شده با انتظار یکی نیست (فقط هشدار)", `${runningLabel} ≠ ${expectedLabel}`);
+      }
     }
   } catch (error) {
     record(false, "GET /api/version", error instanceof Error ? error.message : String(error));
@@ -108,7 +171,13 @@ async function main() {
   process.exit(failures === 0 ? 0 : 1);
 }
 
-main().catch((error) => {
-  console.error("خطای غیرمنتظره در بررسی دودی:", error);
-  process.exit(1);
-});
+const invokedDirectly = process.argv[1]
+  ? pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url
+  : false;
+
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.error("خطای غیرمنتظره در بررسی دودی:", error);
+    process.exit(1);
+  });
+}

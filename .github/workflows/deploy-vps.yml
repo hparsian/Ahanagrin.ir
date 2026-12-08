@@ -1,8 +1,9 @@
 name: Deploy Ahan Agrin to VPS
 
 # استقرار سایت زنده فقط از شاخهٔ main و فقط پس از تأیید محیط staging.
-# گیت staging: کامیت جاری main باید همین حالا روی staging اجرا شده و بررسی دودی سبز باشد؛
-# در غیر این صورت این workflow پیش از دست‌زدن به سرور زنده متوقف می‌شود.
+# گیت staging بر پایهٔ محتواست، نه فقط کامیت: درخت گیت همین commit
+# (`git rev-parse HEAD^{tree}`) باید همان درختی باشد که staging سالم اجرا می‌کند.
+# بنابراین merge commit، squash و rebase هم کار می‌کنند و فقط محتوای آزموده‌نشده رد می‌شود.
 
 on:
   push:
@@ -46,7 +47,7 @@ jobs:
       app_env: production
 
   staging-gate:
-    name: Staging gate (this commit must be green on staging)
+    name: Staging gate (this content must be green on staging)
     needs: build
     runs-on: ubuntu-22.04
     timeout-minutes: 15
@@ -60,11 +61,21 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Verify staging serves this exact commit
+      - name: Resolve content tree of this release
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          TREE="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree=$TREE" >> "$GITHUB_OUTPUT"
+          echo "درخت محتوای این انتشار: $TREE"
+
+      - name: Verify staging already served this exact content
         shell: bash
         env:
           STAGING_URL: ${{ vars.STAGING_URL || 'https://staging.ahanagrin.ir' }}
           SKIP_GATE: ${{ inputs.skip_staging_gate && '1' || '0' }}
+          EXPECT_TREE: ${{ steps.meta.outputs.tree }}
         run: |
           set -euo pipefail
           if [[ "$SKIP_GATE" == "1" ]]; then
@@ -73,17 +84,18 @@ jobs:
           fi
 
           for attempt in 1 2 3; do
-            if node scripts/smoke.mjs --url "$STAGING_URL" --expect-commit "$GITHUB_SHA" --require-commit; then
-              echo "✓ staging همان کامیت این انتشار را سالم اجرا می‌کند."
+            if node scripts/smoke.mjs --url "$STAGING_URL" --expect-commit "$GITHUB_SHA" --expect-tree "$EXPECT_TREE" --expect-env staging --require-commit; then
+              echo "✓ staging دقیقاً همین محتوا را سالم اجرا می‌کند (کامیت یا درخت گیت یکسان)."
               exit 0
             fi
             echo "تلاش $attempt ناموفق بود؛ ۱۵ ثانیه بعد دوباره بررسی می‌شود..."
             sleep 15
           done
 
-          echo "✗ این کامیت روی staging اجرا نشده یا بررسی دودی آن سبز نیست." >&2
+          echo "✗ این محتوا روی staging آزموده نشده یا بررسی دودی آن سبز نیست." >&2
           echo "  ۱) تغییرات را به شاخهٔ staging بفرستید و منتظر سبز شدن «Deploy staging» بمانید." >&2
-          echo "  ۲) سپس main را به‌روزرسانی کنید. برای رفع فوری خرابی می‌توانید workflow_dispatch با skip_staging_gate اجرا کنید." >&2
+          echo "  ۲) سپس staging را در main ادغام کنید (merge commit، squash یا rebase هر سه مجازند؛" >&2
+          echo "     چون درخت فایل‌ها یکی است). برای رفع فوری خرابی می‌توانید workflow_dispatch با skip_staging_gate اجرا کنید." >&2
           exit 1
 
   deploy-to-vps:
@@ -107,6 +119,15 @@ jobs:
         with:
           name: ahanagrin-release-${{ github.sha }}
           path: ${{ runner.temp }}/artifact
+
+      - name: Resolve content tree of this release
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          TREE="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree=$TREE" >> "$GITHUB_OUTPUT"
+          echo "درخت محتوای این انتشار: $TREE"
 
       - name: Validate VPS deployment secrets
         shell: bash
@@ -134,6 +155,7 @@ jobs:
           SITE_URL: ${{ inputs.site_url || vars.SITE_URL || 'https://ahanagrin.ir' }}
           RUN_SEED: ${{ inputs.run_seed && '1' || '0' }}
           SKIP_BACKUP: ${{ inputs.skip_backup && '1' || '0' }}
+          DEPLOY_TREE: ${{ steps.meta.outputs.tree }}
         run: |
           set -euo pipefail
           KEY_FILE="$RUNNER_TEMP/vps_deploy_key"
@@ -158,9 +180,9 @@ jobs:
             if [[ '$RUN_SEED' == '1' ]]; then EXTRA_ARGS+=(--seed); fi
             if [[ '$SKIP_BACKUP' == '1' ]]; then EXTRA_ARGS+=(--skip-backup); fi
             if [[ \$(id -u) -eq 0 ]]; then
-              APP_ENV=production DEPLOY_COMMIT='$GITHUB_SHA' /usr/bin/bash /tmp/ahanagrin-deploy-script/deploy/deploy-vps.sh --archive '$REMOTE_ARCHIVE' --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"
+              APP_ENV=production DEPLOY_COMMIT='$GITHUB_SHA' DEPLOY_TREE='$DEPLOY_TREE' /usr/bin/bash /tmp/ahanagrin-deploy-script/deploy/deploy-vps.sh --archive '$REMOTE_ARCHIVE' --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"
             else
-              sudo -n env APP_ENV=production DEPLOY_COMMIT='$GITHUB_SHA' /usr/bin/bash /tmp/ahanagrin-deploy-script/deploy/deploy-vps.sh --archive '$REMOTE_ARCHIVE' --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"
+              sudo -n env APP_ENV=production DEPLOY_COMMIT='$GITHUB_SHA' DEPLOY_TREE='$DEPLOY_TREE' /usr/bin/bash /tmp/ahanagrin-deploy-script/deploy/deploy-vps.sh --archive '$REMOTE_ARCHIVE' --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"
             fi
           "
 
@@ -179,10 +201,11 @@ jobs:
         shell: bash
         env:
           SITE_URL: ${{ inputs.site_url || vars.SITE_URL || 'https://ahanagrin.ir' }}
+          DEPLOY_TREE: ${{ steps.meta.outputs.tree }}
         run: |
           set -euo pipefail
           for attempt in 1 2 3 4 5; do
-            if node scripts/smoke.mjs --url "$SITE_URL"; then
+            if node scripts/smoke.mjs --url "$SITE_URL" --expect-commit "$GITHUB_SHA" --expect-tree "$DEPLOY_TREE" --expect-env production --require-commit; then
               exit 0
             fi
             echo "تلاش $attempt ناموفق بود؛ ۱۰ ثانیه بعد دوباره بررسی می‌شود..."

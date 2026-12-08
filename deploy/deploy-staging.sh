@@ -22,5 +22,8 @@ export APP_ENV="${APP_ENV:-staging}"
 export SITE_URL="${SITE_URL:-https://staging.ahanagrin.ir}"
 export HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3001/api/health}"
 export DEPLOY_COMMIT="${DEPLOY_COMMIT:-${GITHUB_SHA:-}}"
+# درخت گیت این کامیت؛ در release.json نوشته می‌شود تا production بتواند محتوای آزموده‌شده را
+# حتی پس از merge/squash بشناسد.
+export DEPLOY_TREE="${DEPLOY_TREE:-${GITHUB_TREE:-}}"
 
 exec bash "$SCRIPT_DIR/deploy-vps.sh" "$@"
