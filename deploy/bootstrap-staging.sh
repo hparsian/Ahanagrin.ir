@@ -152,8 +152,66 @@ if [[ "$SKIP_NGINX" == "1" ]]; then
 elif ! command -v nginx >/dev/null 2>&1; then
   log "Nginx نصب نیست؛ این مرحله رد شد. بعداً deploy/nginx-ahanagrin-staging.conf را نصب کنید."
 else
+  LOCAL_CONF="$REPO_ROOT/deploy/nginx-ahanagrin-staging.conf"
+  if [[ -f "$LOCAL_CONF" ]]; then
+    SRC_CONF="$LOCAL_CONF"
+  else
+    SRC_CONF="$(mktemp)"
+    cat > "$SRC_CONF" <<'NGINX_EOF'
+# Nginx — staging (embedded fallback for bootstrap-staging.sh)
+upstream ahanagrin_staging_app {
+    server 127.0.0.1:3001;
+    keepalive 16;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name staging.ahanagrin.ir;
+
+    client_max_body_size 8m;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+
+    add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+    add_header X-Environment "staging" always;
+
+    location = /robots.txt {
+        add_header Content-Type text/plain;
+        return 200 "User-agent: *\nDisallow: /\n";
+    }
+
+    location /_next/static/ {
+        proxy_pass http://ahanagrin_staging_app;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    location / {
+        proxy_pass http://ahanagrin_staging_app;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_buffering off;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}
+NGINX_EOF
+    log "کانفیگ Nginx محلی پیدا نشد؛ از نسخهٔ جاسازی‌شده استفاده می‌شود."
+  fi
   TMP_CONF="$(mktemp)"
-  sed "s/staging\.ahanagrin\.ir/$DOMAIN/g" "$REPO_ROOT/deploy/nginx-ahanagrin-staging.conf" > "$TMP_CONF"
+  sed "s/staging\.ahanagrin\.ir/$DOMAIN/g" "$SRC_CONF" > "$TMP_CONF"
   TARGET_CONF="/etc/nginx/sites-available/ahanagrin-staging"
 
   if [[ -f "$TARGET_CONF" ]] && cmp -s "$TMP_CONF" "$TARGET_CONF"; then
