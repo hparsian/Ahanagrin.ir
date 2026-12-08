@@ -1,5 +1,4 @@
 import type { Instrumentation } from "next";
-import { errorToReport, reportError } from "@/lib/error-log";
 
 /**
  * گرفتن خطاهای سمت سرور (route handler، server action و رندر) و ثبت آن‌ها در پایگاه داده.
@@ -13,6 +12,7 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   // فقط در ران‌تایم Node؛ لبه (edge) دسترسی پایدار به Prisma ندارد
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
+  const { errorToReport, reportError } = await import("@/lib/error-log");
   const { message, stack } = errorToReport(error);
   const headerEntries = Object.entries(request.headers ?? {});
   const headerValue = (name: string): string | null => {
