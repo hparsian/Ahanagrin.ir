@@ -95,8 +95,13 @@ jobs:
             mkdir -p /tmp/ahanagrin-staging-deploy
             tar -xzf '$REMOTE_ARCHIVE' -C /tmp/ahanagrin-staging-deploy ./deploy/deploy-staging.sh ./deploy/deploy-vps.sh ./deploy/ahanagrin-staging.service
             chmod +x /tmp/ahanagrin-staging-deploy/deploy/deploy-staging.sh
-            COMMIT='$GITHUB_SHA' SITE_URL='$STAGING_URL' APP_ENV=staging DEPLOY_COMMIT='$GITHUB_SHA' DEPLOY_TREE='$DEPLOY_TREE' \\
-              bash /tmp/ahanagrin-staging-deploy/deploy/deploy-staging.sh --archive '$REMOTE_ARCHIVE' --site-url '$STAGING_URL' --skip-backup
+            if [[ \$(id -u) -eq 0 ]]; then
+              APP_ENV=staging COMMIT='$GITHUB_SHA' SITE_URL='$STAGING_URL' DEPLOY_COMMIT='$GITHUB_SHA' DEPLOY_TREE='$DEPLOY_TREE' \\
+                bash /tmp/ahanagrin-staging-deploy/deploy/deploy-staging.sh --archive '$REMOTE_ARCHIVE' --site-url '$STAGING_URL' --skip-backup
+            else
+              sudo -n env APP_ENV=staging COMMIT='$GITHUB_SHA' SITE_URL='$STAGING_URL' DEPLOY_COMMIT='$GITHUB_SHA' DEPLOY_TREE='$DEPLOY_TREE' \\
+                bash /tmp/ahanagrin-staging-deploy/deploy/deploy-staging.sh --archive '$REMOTE_ARCHIVE' --site-url '$STAGING_URL' --skip-backup
+            fi
           "
 
           rm -f "$KEY_FILE"
