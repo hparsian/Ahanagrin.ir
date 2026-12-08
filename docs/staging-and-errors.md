@@ -9,14 +9,22 @@
 
 ## ۱. جریان انتشار (برای همهٔ تغییرات، الان و بعد)
 
-```
-feature branch ──PR──► staging branch ──► Deploy staging (خودکار) ──► بررسی دودی + خطاها
-         ▲                                                                  │
-         └──────────── main (اگر جلوتر است) ◄── merge ──────────────────┐   │
-                                                                         │   ▼
-                                                              سبز شد؟ ───┴───┤
-                                                                             ▼
-                                                    merge به main ──► Deploy to VPS (production)
+```text
+[۱] feature branch
+      │ PR
+      ▼
+[۲] staging  ──push──►  Deploy staging
+      │                 (بیلد مشترک + استقرار + smoke روی staging.ahanagrin.ir)
+      ├── قرمز یا خطای باز در /admin/logs ──► اصلاح روی feature ──► بازگشت به [۲]
+      ▼ سبز
+[۳] main از staging جلوتر است؟
+      ├── بله ──► merge main ➜ staging ──► بازگشت به [۲]
+      ▼ خیر
+[۴] merge staging ➜ main  ──push──►  Deploy to VPS
+      │                                (گیت: کامیت یا درخت گیت staging == main)
+      ├── گیت قرمز ──► توقف؛ محتوای آزموده‌نشده منتشر نمی‌شود
+      ▼ سبز
+[۵] انتشار اتمیک + بررسی دودی سایت زنده
 ```
 
 قاعده‌ها:
