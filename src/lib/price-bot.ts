@@ -25,7 +25,8 @@ export type BotRunResult = {
 /** منابع پیش‌فرض؛ فقط بار اول که جدول خالی است ساخته می‌شوند. */
 export const DEFAULT_PRICE_SOURCES = [
   { name: "آهن ملل", url: "https://ahanmelal.com" },
-  { name: "آهن آنلاین", url: "https://ahanonline.com" },
+  // صفحهٔ اصلی آهن آنلاین فقط لینک است؛ جدول‌های قیمت در صفحهٔ هر دسته‌اند.
+  { name: "آهن آنلاین", url: "https://ahanonline.com/product-category/میلگرد/قیمت-میلگرد/" },
 ];
 
 const KEYWORDS = [
@@ -144,7 +145,7 @@ function parseAmount(raw: string): number | null {
 }
 
 const KILO_BASIS_WORDS = ["کیلو", "کیلوگرم", "کیلویی", "kg"];
-const UNIT_BASIS_WORDS = ["شاخه", "برگ", "عدد", "متر", "تخته", "شیت", "حلقه", "بسته"];
+const UNIT_BASIS_WORDS = ["شاخه", "برگ", "عدد", "متر", "تخته", "شیت", "حلقه"];
 const BASIS_WORDS_PATTERN = [...KILO_BASIS_WORDS, ...UNIT_BASIS_WORDS].join("|");
 
 /** مبنای قیمت را از متن تشخیص می‌دهد؛ اگر هیچ یا هر دو پهلو باشد، نامشخص است. */
@@ -161,12 +162,18 @@ export function detectBasis(text: string): PriceBasis | null {
  * فقط برای ردیف‌هایی به‌کار می‌رود که خودشان مبنا ندارند.
  */
 export function detectPageBasis(html: string): PriceBasis | null {
-  const text = normalizeFa(stripTags(html).slice(0, 400_000));
+  const text = normalizeFa(stripTags(html));
+  // منوی سایت و عنوان‌های کوتاه هم «قیمت» و واژهٔ واحد را کنار هم دارند؛
+  // پس اولین جملهٔ روشن (نه اولین تطبیق) ملاک است.
   const nearPrice = new RegExp(
     `قیمت[^.]{0,160}(?:${BASIS_WORDS_PATTERN})|(?:${BASIS_WORDS_PATTERN})[^.]{0,160}قیمت`,
+    "g",
   );
-  const window = text.match(nearPrice);
-  return window ? detectBasis(window[0]) : null;
+  for (const match of text.matchAll(nearPrice)) {
+    const basis = detectBasis(match[0]);
+    if (basis) return basis;
+  }
+  return null;
 }
 
 function pushQuote(
@@ -272,6 +279,49 @@ export function extractQuotes(html: string): ExtractedQuote[] {
   }
 
   return out;
+}
+
+/**
+ * آهن آنلاین (ووکامرس): هر ردیف جدول یک نام کامل در data-name و یک مبلغ در data-price دارد.
+ * متن نمایشی تومان است و data-price ریال، پس همان متن خوانده می‌شود.
+ */
+function parseAhanOnline(html: string): ExtractedQuote[] {
+  const out: ExtractedQuote[] = [];
+  const seen = new Set<string>();
+  const names = [...html.matchAll(/data-name="([^"]{2,160})"/g)].map((match) => ({
+    index: match.index ?? 0,
+    name: match[1],
+  }));
+  let nameIndex = 0;
+
+  for (const price of html.matchAll(/data-price="\d+"[^>]*>\s*([\d۰-۹,٬.]{3,})\s*</g)) {
+    if (out.length >= MAX_QUOTES_PER_SOURCE) break;
+    const index = price.index ?? 0;
+    // نام هر ردیف کمی پیش از مبلغ همان ردیف می‌آید
+    while (nameIndex < names.length - 1 && names[nameIndex + 1].index < index) nameIndex += 1;
+    const name = names[nameIndex];
+    if (!name || name.index > index) continue;
+    pushQuote(out, seen, name.name, price[1], name.name);
+  }
+
+  return out;
+}
+
+type SourceParser = (html: string) => ExtractedQuote[];
+
+/** استخراج‌گر مخصوص هر منبع؛ کلید = دامنهٔ منبع (بدون www) */
+const SOURCE_PARSERS: Record<string, SourceParser> = {
+  "ahanonline.com": parseAhanOnline,
+};
+
+/** استخراج‌گر مناسب یک منبع؛ منابع ناشناس با استخراج عمومی خوانده می‌شوند */
+export function parserFor(url: string): SourceParser {
+  try {
+    const hostname = new URL(url).hostname.replace(/^www\./, "");
+    return SOURCE_PARSERS[hostname] ?? extractQuotes;
+  } catch {
+    return extractQuotes;
+  }
 }
 
 /** «۲٫۵» → «2.5» و «2.50» → «2.5»؛ عدد را یکدست می‌کند */
@@ -496,7 +546,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
   for (const source of sources) {
     try {
       const html = await fetchSourceHtml(source.url);
-      const items = extractQuotes(html);
+      const items = parserFor(source.url)(html);
       const pageBasis = detectPageBasis(html);
       for (const item of items) {
         const match = bestMatch(item.label, products);

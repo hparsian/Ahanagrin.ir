@@ -6,6 +6,7 @@ import {
   extractQuotes,
   normalizeFa,
   normalizeSourceUrl,
+  parserFor,
   scoreMatch,
   tokensOf,
 } from "@/lib/price-bot";
@@ -143,6 +144,52 @@ describe("مبنای قیمت منبع (کیلو یا شاخه)", () => {
       '<p>میلگرد ساده ۱۴ هر کیلو</p><span class="font-weight-bold">140000</span><span class="unit">تومان</span>',
     );
     expect(quotes[0]?.basis).toBe("KILO");
+  });
+});
+
+const AHANONLINE_FIXTURE = `
+<section>
+  <header><div><a href="/product-category/rebar/">میلگرد میانه</a></div></header>
+  <table>
+    <thead><tr><th>سایز</th><th>استاندارد</th><th>محل تحویل</th><th>قیمت (تومان)</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>12</td><td>A3</td><td>کارخانه</td>
+        <td>
+          <span data-id="1" data-name="میلگرد 12 میانه آجدار A3 کارخانه" data-code="0835"></span>
+          <div class="product-price" data-price="1090909"> 109,090 </div>
+        </td>
+      </tr>
+      <tr>
+        <td>16</td><td>A3</td><td>کارخانه</td>
+        <td>
+          <span data-id="2" data-name="میلگرد 16 میانه آجدار A3 کارخانه" data-code="0836"></span>
+          <div class="product-price" data-price="1101818"> 110,180 </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+`;
+
+describe("parserFor / استخراج‌گر آهن آنلاین", () => {
+  it("نام کامل کالا و مبلغ تومان را از ردیف‌های data-price می‌خواند", () => {
+    const quotes = parserFor("https://ahanonline.com/product-category/rebar/")(AHANONLINE_FIXTURE);
+    expect(quotes).toHaveLength(2);
+    expect(quotes[0]).toMatchObject({ label: "میلگرد 12 میانه آجدار A3 کارخانه", amount: 109090 });
+    expect(quotes[1]?.amount).toBe(110180);
+  });
+
+  it("برای منابع ناشناس استخراج عمومی به‌کار می‌رود", () => {
+    expect(parserFor("https://ahanmelal.com")).toBe(extractQuotes);
+    expect(parserFor("https://ahanmelal.com")(AHANONLINE_FIXTURE)).toHaveLength(0);
+  });
+
+  it("با www هم همان استخراج‌گر را انتخاب می‌کند و نشانی خراب را نمی‌شکند", () => {
+    expect(parserFor("https://www.ahanonline.com/x")).toBe(
+      parserFor("https://ahanonline.com/x"),
+    );
+    expect(parserFor("not a url")).toBe(extractQuotes);
   });
 });
 
