@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { bestMatch, extractQuotes, normalizeFa, normalizeSourceUrl, scoreMatch, tokensOf } from "@/lib/price-bot";
+import {
+  bestMatch,
+  detectBasis,
+  detectPageBasis,
+  extractQuotes,
+  normalizeFa,
+  normalizeSourceUrl,
+  scoreMatch,
+  tokensOf,
+} from "@/lib/price-bot";
 
 const SPAN_FIXTURE = `
 <div class="container">
@@ -105,6 +114,35 @@ describe("scoreMatch", () => {
 
   it("منبع دارای سایز با محصول بدون عدد تطبیق نمی‌شود", () => {
     expect(scoreMatch("پروفیل زد ۱۸ فولاد مبارکه", "پروفیل استیل دکوراتیو طلایی PVD و خش‌دار")).toBe(0);
+  });
+});
+
+describe("مبنای قیمت منبع (کیلو یا شاخه)", () => {
+  it("کیلوگرم را تشخیص می‌دهد", () => {
+    expect(detectBasis("میلگرد ۱۲ ذوب آهن - هر کیلو")).toBe("KILO");
+    expect(detectBasis("میلگرد ۱۲ (کیلوگرم)")).toBe("KILO");
+  });
+
+  it("واحد/شاخه را تشخیص می‌دهد", () => {
+    expect(detectBasis("تیرآهن ۱۴ ذوب آهن هر شاخه")).toBe("UNIT");
+    expect(detectBasis("ورق گالوانیزه ۰٫۵ هر برگ")).toBe("UNIT");
+  });
+
+  it("مبنای نامشخص یا متناقض را نامشخص می‌گذارد", () => {
+    expect(detectBasis("تیرآهن ۱۴ ذوب آهن")).toBeNull();
+    expect(detectBasis("قیمت هر کیلو و شاخه")).toBeNull();
+  });
+
+  it("مبنای اعلام‌شدهٔ صفحه را می‌خواند", () => {
+    expect(detectPageBasis("<p>قیمت ها بر پایه واحد کیلوگرم سنجیده می شوند.</p>")).toBe("KILO");
+    expect(detectPageBasis("<p>بهترین قیمت بازار آهن</p>")).toBeNull();
+  });
+
+  it("ردیف دارای «هر کیلو» مبنا می‌گیرد", () => {
+    const quotes = extractQuotes(
+      '<p>میلگرد ساده ۱۴ هر کیلو</p><span class="font-weight-bold">140000</span><span class="unit">تومان</span>',
+    );
+    expect(quotes[0]?.basis).toBe("KILO");
   });
 });
 

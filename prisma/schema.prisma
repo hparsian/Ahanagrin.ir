@@ -557,6 +557,8 @@ model PriceSource {
   lastRunAt DateTime?
   lastError String?
   lastCount Int          @default(0)
+  /// مبنای قیمت تشخیص‌داده‌شدهٔ صفحه: KILO یا UNIT
+  basis     String?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
   quotes    PriceQuote[]
@@ -576,6 +578,8 @@ model PriceQuote {
   rawLabel   String
   amount     Decimal         @db.Decimal(14, 0)
   unit       String          @default("تومان")
+  /// مبنای قیمت این ردیف: KILO یا UNIT یا null (نامشخص)
+  basis      String?
   matchScore Int             @default(0)
   status     QuoteStatus     @default(PENDING)
   batchId    String

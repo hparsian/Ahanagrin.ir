@@ -9,7 +9,10 @@ import { toEnglishDigits } from "@/lib/format";
  * هیچ قیمتی تا کلیک مدیر روی «انتشار همه» روی سایت نمی‌رود.
  */
 
-export type ExtractedQuote = { label: string; amount: number };
+/** مبنای قیمت منبع: هر کیلوگرم یا هر واحد/شاخه */
+export type PriceBasis = "KILO" | "UNIT";
+
+export type ExtractedQuote = { label: string; amount: number; basis: PriceBasis | null };
 export type BotProduct = { id: string; slug: string; name: string };
 export type BotSourceResult = { name: string; url: string; count: number; error: string | null };
 export type BotRunResult = {
@@ -140,7 +143,37 @@ export function parseAmount(raw: string): number | null {
   return value;
 }
 
-function pushQuote(out: ExtractedQuote[], seen: Set<string>, label: string, rawAmount: string, unitRaw: string) {
+/** مبنای قیمت را از متن ردیف یا متن صفحه تشخیص می‌دهد؛ اگر دو پهلو باشد، نامشخص است. */
+export function detectBasis(text: string): PriceBasis | null {
+  const normalized = normalizeFa(text);
+  if (!normalized) return null;
+  const kilo = /کیلو|(?:^| )kg(?: |$)/.test(normalized);
+  const unit = /(?:^| )(شاخه|برگ|عدد|متر|تخته|شیت|حلقه|بسته)(?: |$)/.test(normalized);
+  if (kilo && unit) return null;
+  if (kilo) return "KILO";
+  if (unit) return "UNIT";
+  return null;
+}
+
+/**
+ * مبنای قیمت در سطح صفحه (مثل «قیمت‌ها بر پایه واحد کیلوگرم سنجیده می‌شوند»).
+ * فقط برای ردیف‌هایی به‌کار می‌رود که خودشان مبنا ندارند.
+ */
+export function detectPageBasis(html: string): PriceBasis | null {
+  const text = normalizeFa(stripTags(html).slice(0, 400_000));
+  const window = text.match(/(?:قیمت[^.]{0,160}(?:کیلو|kg|شاخه|عدد|برگ))|(?:(?:کیلو|kg|شاخه|عدد|برگ)[^.]{0,160}قیمت)/);
+  if (!window) return null;
+  return detectBasis(window[0]);
+}
+
+function pushQuote(
+  out: ExtractedQuote[],
+  seen: Set<string>,
+  label: string,
+  rawAmount: string,
+  unitRaw: string,
+  basisHint: string = "",
+) {
   if (out.length >= MAX_QUOTES_PER_SOURCE) return;
   const cleaned = cleanLabel(label);
   if (!cleaned || !hasKeyword(cleaned)) return;
@@ -152,7 +185,7 @@ function pushQuote(out: ExtractedQuote[], seen: Set<string>, label: string, rawA
   const key = `${cleaned}|${amount}`;
   if (seen.has(key)) return;
   seen.add(key);
-  out.push({ label: cleaned, amount });
+  out.push({ label: cleaned, amount, basis: detectBasis(cleaned) ?? detectBasis(basisHint) });
 }
 
 /** نزدیک‌ترین برچسب کالا پیش از مبلغ در همان بلوک HTML */
@@ -434,6 +467,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
     rawLabel: string;
     amount: number;
     unit: string;
+    basis: PriceBasis | null;
     matchScore: number;
     batchId: string;
   }[] = [];
@@ -443,6 +477,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
     try {
       const html = await fetchSourceHtml(source.url);
       const items = extractQuotes(html);
+      const pageBasis = detectPageBasis(html);
       for (const item of items) {
         const match = bestMatch(item.label, products);
         if (match) matched += 1;
@@ -452,6 +487,8 @@ export async function runPriceBot(): Promise<BotRunResult> {
           rawLabel: item.label,
           amount: item.amount,
           unit: "تومان",
+          // مبنای ردیف اولویت دارد؛ وگرنه مبنای اعلام‌شدهٔ خود صفحه
+          basis: item.basis ?? pageBasis,
           matchScore: match?.score ?? 0,
           batchId: runId,
         });
@@ -459,7 +496,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
       const emptyNote = items.length === 0 ? "هیچ ردیف قیمتی پیدا نشد؛ ساختار صفحه تغییر کرده است؟" : null;
       await prisma.priceSource.update({
         where: { id: source.id },
-        data: { lastRunAt: new Date(), lastError: emptyNote, lastCount: items.length },
+        data: { lastRunAt: new Date(), lastError: emptyNote, lastCount: items.length, basis: pageBasis },
       });
       results.push({ name: source.name, url: source.url, count: items.length, error: emptyNote });
     } catch (error) {
@@ -485,7 +522,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
  */
 export async function publishPendingQuotes(
   userId: string | null,
-): Promise<{ applied: number; unmatched: number; slugs: string[] }> {
+): Promise<{ applied: number; unmatched: number; unclearBasis: number; unitMismatch: number; slugs: string[] }> {
   const [settingsRow, quotes] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { priceStaleHours: true } }).catch(() => null),
     prisma.priceQuote.findMany({
@@ -508,13 +545,15 @@ export async function publishPendingQuotes(
     grouped.set(productId, list);
   }
 
-  const productSlugs = await prisma.product.findMany({
+  const productRows = await prisma.product.findMany({
     where: { id: { in: [...grouped.keys()] } },
-    select: { id: true, slug: true },
+    select: { id: true, slug: true, unitOfSale: true },
   });
-  const slugById = new Map(productSlugs.map((product) => [product.id, product.slug]));
+  const productById = new Map(productRows.map((product) => [product.id, product]));
 
   let applied = 0;
+  let unclearBasis = 0;
+  let unitMismatch = 0;
   const slugs: string[] = [];
   for (const [productId, group] of grouped) {
     const best = group[0];
@@ -523,6 +562,20 @@ export async function publishPendingQuotes(
       (quote) => quote.matchScore === best.matchScore && Number(quote.amount) !== Number(best.amount),
     );
     if (conflicting) continue;
+
+    // مبنای قیمت منبع باید روشن باشد و با واحد فروش محصول بخواند
+    const basis = best.basis as PriceBasis | null;
+    if (!basis) {
+      unclearBasis += 1;
+      continue;
+    }
+    const unitOfSale = productById.get(productId)?.unitOfSale?.trim() || "شاخه";
+    const productIsKilo = /کیلو/.test(normalizeFa(unitOfSale));
+    if ((basis === "KILO") !== productIsKilo) {
+      unitMismatch += 1;
+      continue;
+    }
+
     const sourceName = `ربات قیمت — ${best.source.name}`;
     try {
       await prisma.$transaction(async (tx) => {
@@ -530,7 +583,7 @@ export async function publishPendingQuotes(
           data: {
             productId,
             amount: best.amount,
-            unit: "تومان",
+            unit: unitOfSale,
             source: sourceName,
             note: best.rawLabel.slice(0, 300),
             published: true,
@@ -543,7 +596,7 @@ export async function publishPendingQuotes(
           data: {
             priceMode: "FIXED",
             priceAmount: best.amount,
-            priceUnit: "تومان",
+            priceUnit: unitOfSale,
             priceSource: sourceName,
             pricePublished: true,
             priceUpdatedAt: now,
@@ -557,7 +610,7 @@ export async function publishPendingQuotes(
         }
       });
       applied += 1;
-      const slug = slugById.get(productId);
+      const slug = productById.get(productId)?.slug;
       if (slug) slugs.push(slug);
     } catch (error) {
       console.error("[price-bot] publish failed", productId, error);
@@ -575,5 +628,5 @@ export async function publishPendingQuotes(
   }
 
   const unmatched = await prisma.priceQuote.count({ where: { status: "PENDING" } });
-  return { applied, unmatched, slugs };
+  return { applied, unmatched, unclearBasis, unitMismatch, slugs };
 }

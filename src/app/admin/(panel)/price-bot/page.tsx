@@ -171,7 +171,14 @@ export default async function AdminPriceBotPage({
                 <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
                   {source.lastRunAt ? formatJalali(source.lastRunAt, true) : "—"}
                 </td>
-                <td className="px-3.5 py-2.5 text-2xs text-[#111412] tabular-nums">{formatNumber(source.lastCount)}</td>
+                <td className="px-3.5 py-2.5 text-2xs text-[#111412] tabular-nums">
+                  {formatNumber(source.lastCount)}
+                  {source.basis ? (
+                    <span className="ms-1 text-[0.62rem] text-[#545A56]">
+                      ({source.basis === "KILO" ? "کیلوگرم" : "شاخه/واحد"})
+                    </span>
+                  ) : null}
+                </td>
                 <td className="px-3.5 py-2.5 text-2xs text-red-700">
                   {source.lastError ? <span title={source.lastError}>{source.lastError.slice(0, 60)}</span> : "—"}
                 </td>
@@ -233,7 +240,7 @@ export default async function AdminPriceBotPage({
           description="ردیف‌های بدون تطبیق را می‌توانید دستی به یک محصول وصل کنید؛ سپس با دکمهٔ انتشار روی سایت می‌روند."
         >
           {pending.length ? (
-            <AdminTable head={["منبع", "ردیف منبع", "مبلغ پیشنهادی", "محصول سایت", "امتیاز", ""]}>
+            <AdminTable head={["منبع", "ردیف منبع", "مبلغ پیشنهادی", "مبنا", "محصول سایت", "امتیاز", ""]}>
               {pending.map((quote) => (
                 <tr key={quote.id} className="hover:bg-[#F0F0E9]/50">
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56]">
@@ -247,6 +254,17 @@ export default async function AdminPriceBotPage({
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-xs font-semibold text-[#111412] tabular-nums">
                     {formatNumber(Number(quote.amount))}{" "}
                     <span className="text-[0.65rem] font-normal text-[#545A56]">{quote.unit}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs">
+                    {quote.basis === "KILO" ? (
+                      <span className="text-[#343B36]">هر کیلوگرم</span>
+                    ) : quote.basis === "UNIT" ? (
+                      <span className="text-[#343B36]">هر شاخه/واحد</span>
+                    ) : (
+                      <span className="text-amber-700" title="مبنای قیمت منبع روشن نیست؛ منتشر نمی‌شود">
+                        نامشخص
+                      </span>
+                    )}
                   </td>
                   <td className="px-3.5 py-2.5 text-2xs">
                     {quote.productId ? (

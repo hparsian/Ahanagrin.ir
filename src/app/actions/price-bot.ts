@@ -93,26 +93,35 @@ export async function refreshPricesAction(): Promise<void> {
         matched: result.matched,
         applied: published.applied,
         unmatched: published.unmatched,
+        unclearBasis: published.unclearBasis,
+        unitMismatch: published.unitMismatch,
         sources: result.sources.map((source) => ({ name: source.name, count: source.count, error: source.error })),
       },
     });
 
     revalidatePrices(published.slugs);
 
+    const blocked = published.unclearBasis + published.unitMismatch;
+    const blockedNote = blocked
+      ? ` · ${published.unclearBasis} مورد مبنای قیمت نامشخص و ${published.unitMismatch} مورد ناسازگار با واحد فروش منتشر نشد`
+      : "";
+
     if (!published.applied) {
       flashTo(
         PRICES_PAGE,
         "error",
-        result.total
-          ? `${result.total} قیمت خوانده شد ولی هیچ‌کدام با محصولات سایت تطبیق نداشت؛ در «ربات قیمت روز» می‌توانید دستی وصل کنید.`
-          : "منابع قیمتی پیدا نشد؛ نشانی منابع را در «ربات قیمت روز» بررسی کنید.",
+        blocked
+          ? `${blocked} قیمت منتشر نشد: مبنای قیمت منبع (کیلو/شاخه) روشن نبود یا با واحد فروش محصول نمی‌خواند.`
+          : result.total
+            ? `${result.total} قیمت خوانده شد ولی هیچ‌کدام با محصولات سایت تطبیق نداشت؛ در «ربات قیمت روز» می‌توانید دستی وصل کنید.`
+            : "منابع قیمتی پیدا نشد؛ نشانی منابع را در «ربات قیمت روز» بررسی کنید.",
       );
     }
 
     flashTo(
       PRICES_PAGE,
       "success",
-      `${published.applied} قیمت روی سایت منتشر شد (${result.total} قیمت خوانده شد، ${published.unmatched} پیشنهاد بدون تطبیق).`,
+      `${published.applied} قیمت روی سایت منتشر شد (${result.total} قیمت خوانده شد، ${published.unmatched} پیشنهاد بدون تطبیق)${blockedNote}.`,
     );
   } catch (error) {
     console.error(error);
@@ -124,14 +133,14 @@ export async function refreshPricesAction(): Promise<void> {
 export async function publishAllQuotesAction(): Promise<void> {
   const user = await guard();
   try {
-    const { applied, unmatched, slugs } = await publishPendingQuotes(user.id);
+    const { applied, unmatched, unclearBasis, unitMismatch, slugs } = await publishPendingQuotes(user.id);
     await logAudit({
       userId: user.id,
       actorEmail: user.email,
       action: "price_bot.publish_all",
       entity: "PriceQuote",
       entityId: "batch",
-      meta: { applied, unmatched },
+      meta: { applied, unmatched, unclearBasis, unitMismatch },
     });
     revalidatePrices(slugs);
 
@@ -139,15 +148,18 @@ export async function publishAllQuotesAction(): Promise<void> {
       flashTo(
         BOT_PAGE,
         "error",
-        unmatched
-          ? "هیچ پیشنهادی به محصول متصل نبود؛ ابتدا «بررسی منابع» را اجرا کنید یا قیمت‌ها را دستی ثبت کنید."
-          : "قیمت پیشنهادی برای انتشار وجود ندارد.",
+        unclearBasis + unitMismatch > 0
+          ? "قیمت‌ها منتشر نشد: مبنای قیمت منبع (کیلو/شاخه) روشن نبود یا با واحد فروش محصول نمی‌خواند."
+          : unmatched
+            ? "هیچ پیشنهادی به محصول متصل نبود؛ ابتدا «بررسی منابع» را اجرا کنید یا قیمت‌ها را دستی ثبت کنید."
+            : "قیمت پیشنهادی برای انتشار وجود ندارد.",
       );
     }
+    const blocked = unclearBasis + unitMismatch;
     flashTo(
       BOT_PAGE,
       "success",
-      `${applied} قیمت روی سایت منتشر شد و «قیمت روز» فعال است${unmatched ? `؛ ${unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}.`,
+      `${applied} قیمت روی سایت منتشر شد و «قیمت روز» فعال است${unmatched ? `؛ ${unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}${blocked ? `؛ ${blocked} مورد به‌خاطر مبنای قیمت یا واحد فروش منتشر نشد` : ""}.`,
     );
   } catch (error) {
     console.error(error);
