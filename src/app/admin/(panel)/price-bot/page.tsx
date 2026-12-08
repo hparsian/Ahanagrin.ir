@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
 import { Flash, SubmitButton } from "@/components/admin/ui";
-import { MIN_MATCH_SCORE } from "@/lib/price-bot";
+import { latestRunAt, MIN_MATCH_SCORE } from "@/lib/price-bot";
 import {
   confirmQuoteAction,
   deletePriceSourceAction,
@@ -17,6 +17,9 @@ import {
 import { formatJalali, formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+/** برچسب کوتاه مبنای قیمت منبع */
+const BASIS_LABEL: Record<string, string> = { KILO: "کیلوگرم", UNIT: "شاخه/واحد" };
 
 export default async function AdminPriceBotPage({
   searchParams,
@@ -50,10 +53,7 @@ export default async function AdminPriceBotPage({
 
   const matched = pending.filter((quote) => quote.productId && quote.matchScore >= MIN_MATCH_SCORE);
   const unmatched = pending.length - matched.length;
-  const lastRunAt = sources.reduce<Date | null>((latest, source) => {
-    if (!source.lastRunAt) return latest;
-    return !latest || source.lastRunAt > latest ? source.lastRunAt : latest;
-  }, null);
+  const lastRunAt = latestRunAt(sources);
 
   return (
     <>
@@ -175,7 +175,7 @@ export default async function AdminPriceBotPage({
                   {formatNumber(source.lastCount)}
                   {source.basis ? (
                     <span className="ms-1 text-[0.62rem] text-[#545A56]">
-                      ({source.basis === "KILO" ? "کیلوگرم" : "شاخه/واحد"})
+                      ({BASIS_LABEL[source.basis] ?? "نامشخص"})
                     </span>
                   ) : null}
                 </td>
@@ -256,10 +256,8 @@ export default async function AdminPriceBotPage({
                     <span className="text-[0.65rem] font-normal text-[#545A56]">{quote.unit}</span>
                   </td>
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs">
-                    {quote.basis === "KILO" ? (
-                      <span className="text-[#343B36]">هر کیلوگرم</span>
-                    ) : quote.basis === "UNIT" ? (
-                      <span className="text-[#343B36]">هر شاخه/واحد</span>
+                    {quote.basis ? (
+                      <span className="text-[#343B36]">{BASIS_LABEL[quote.basis] ?? "نامشخص"}</span>
                     ) : (
                       <span className="text-amber-700" title="مبنای قیمت منبع روشن نیست؛ منتشر نمی‌شود">
                         نامشخص

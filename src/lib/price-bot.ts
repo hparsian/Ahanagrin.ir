@@ -106,10 +106,10 @@ const MAX_QUOTES_PER_SOURCE = 500;
 /** کمینهٔ مبلغ (تومان) برای رد کردن اعداد بی‌ربط مثل سال یا تعداد */
 const MIN_AMOUNT_TOMAN = 5_000;
 const MAX_AMOUNT_TOMAN = 500_000_000;
-/** حداقل امتیاز تطبیق برای اینکه یک قیمت به محصول وصل شود */
+/** حداقل امتیاز تطبیق برای انتشار خودکار (انتخاب دستی مدیر هم همان امتیاز را می‌گیرد) */
 export const MIN_MATCH_SCORE = 3;
-/** امتیازی که «تأیید دستی مدیر» را نشان می‌دهد و مجوز انتشار خودکار است */
-export const CONFIRMED_MATCH_SCORE = MIN_MATCH_SCORE;
+/** امتیاز «هم‌نوع بودن بدون تأیید سایز»؛ ذخیره می‌شود ولی هرگز خودکار منتشر نمی‌شود */
+export const WEAK_MATCH_SCORE = 1;
 
 function stripTags(input: string): string {
   return input
@@ -135,7 +135,7 @@ function hasKeyword(label: string): boolean {
 }
 
 /** «۱۴۰,۰۰۰» یا «140٬000» را به عدد تبدیل می‌کند */
-export function parseAmount(raw: string): number | null {
+function parseAmount(raw: string): number | null {
   const digits = toEnglishDigits(raw).replace(/[^\d]/g, "");
   if (!digits) return null;
   const value = Number(digits);
@@ -143,16 +143,17 @@ export function parseAmount(raw: string): number | null {
   return value;
 }
 
-/** مبنای قیمت را از متن ردیف یا متن صفحه تشخیص می‌دهد؛ اگر دو پهلو باشد، نامشخص است. */
+const KILO_BASIS_WORDS = ["کیلو", "کیلوگرم", "کیلویی", "kg"];
+const UNIT_BASIS_WORDS = ["شاخه", "برگ", "عدد", "متر", "تخته", "شیت", "حلقه", "بسته"];
+const BASIS_WORDS_PATTERN = [...KILO_BASIS_WORDS, ...UNIT_BASIS_WORDS].join("|");
+
+/** مبنای قیمت را از متن تشخیص می‌دهد؛ اگر هیچ یا هر دو پهلو باشد، نامشخص است. */
 export function detectBasis(text: string): PriceBasis | null {
-  const normalized = normalizeFa(text);
-  if (!normalized) return null;
-  const kilo = /کیلو|(?:^| )kg(?: |$)/.test(normalized);
-  const unit = /(?:^| )(شاخه|برگ|عدد|متر|تخته|شیت|حلقه|بسته)(?: |$)/.test(normalized);
-  if (kilo && unit) return null;
-  if (kilo) return "KILO";
-  if (unit) return "UNIT";
-  return null;
+  const tokens = new Set(normalizeFa(text).split(" ").filter(Boolean));
+  const isKilo = KILO_BASIS_WORDS.some((word) => tokens.has(word));
+  const isUnit = UNIT_BASIS_WORDS.some((word) => tokens.has(word));
+  if (isKilo === isUnit) return null;
+  return isKilo ? "KILO" : "UNIT";
 }
 
 /**
@@ -161,9 +162,11 @@ export function detectBasis(text: string): PriceBasis | null {
  */
 export function detectPageBasis(html: string): PriceBasis | null {
   const text = normalizeFa(stripTags(html).slice(0, 400_000));
-  const window = text.match(/(?:قیمت[^.]{0,160}(?:کیلو|kg|شاخه|عدد|برگ))|(?:(?:کیلو|kg|شاخه|عدد|برگ)[^.]{0,160}قیمت)/);
-  if (!window) return null;
-  return detectBasis(window[0]);
+  const nearPrice = new RegExp(
+    `قیمت[^.]{0,160}(?:${BASIS_WORDS_PATTERN})|(?:${BASIS_WORDS_PATTERN})[^.]{0,160}قیمت`,
+  );
+  const window = text.match(nearPrice);
+  return window ? detectBasis(window[0]) : null;
 }
 
 function pushQuote(
@@ -171,8 +174,7 @@ function pushQuote(
   seen: Set<string>,
   label: string,
   rawAmount: string,
-  unitRaw: string,
-  basisHint: string = "",
+  rowText: string,
 ) {
   if (out.length >= MAX_QUOTES_PER_SOURCE) return;
   const cleaned = cleanLabel(label);
@@ -180,12 +182,12 @@ function pushQuote(
   const parsed = parseAmount(rawAmount);
   if (parsed == null) return;
   // واحد منبع «ریال» باشد، تومان می‌شود؛ سایت همیشه تومان نمایش می‌دهد.
-  const amount = /ریال/.test(unitRaw) ? Math.round(parsed / 10) : parsed;
+  const amount = /ریال/.test(rowText) ? Math.round(parsed / 10) : parsed;
   if (amount < MIN_AMOUNT_TOMAN || amount > MAX_AMOUNT_TOMAN) return;
   const key = `${cleaned}|${amount}`;
   if (seen.has(key)) return;
   seen.add(key);
-  out.push({ label: cleaned, amount, basis: detectBasis(cleaned) ?? detectBasis(basisHint) });
+  out.push({ label: cleaned, amount, basis: detectBasis(cleaned) });
 }
 
 /** نزدیک‌ترین برچسب کالا پیش از مبلغ در همان بلوک HTML */
@@ -359,7 +361,7 @@ export function scoreMatch(label: string, productName: string): number {
     // منبع سایز/ضخامت دارد ولی محصول یا عدد ندارد یا عددش نمی‌خواند → قابل تأیید نیست
     if (labelHasNumbers) return 0;
     // منبع هیچ سایزی ندارد؛ فقط بر پایهٔ نوع کالا (تطبیق ضعیف)
-    return 1;
+    return WEAK_MATCH_SCORE;
   }
 
   let score = 0;
@@ -379,7 +381,7 @@ export function bestMatch(label: string, products: BotProduct[]): { product: Bot
 
   for (const product of products) {
     const score = scoreMatch(label, product.name);
-    if (score === 1) {
+    if (score === WEAK_MATCH_SCORE) {
       weak.push(product);
       continue;
     }
@@ -398,8 +400,26 @@ export function bestMatch(label: string, products: BotProduct[]): { product: Bot
   }
 
   // تطبیق ضعیف فقط وقتی که در کل کاتالوگ تنها یک محصول از آن نوع باشد
-  if (weak.length === 1) return { product: weak[0], score: 1 };
+  if (weak.length === 1) return { product: weak[0], score: WEAK_MATCH_SCORE };
   return null;
+}
+
+/** واحد فروش کیلوگرمی است؟ (کیلو، کیلوگرم، ...) */
+export function isKiloUnit(unit: string): boolean {
+  return /کیلو/.test(normalizeFa(unit));
+}
+
+/** مقدار رشته‌ای دیتابیس را به مبنای معتبر تبدیل می‌کند (بدون cast) */
+export function asBasis(value: string | null | undefined): PriceBasis | null {
+  return value === "KILO" || value === "UNIT" ? value : null;
+}
+
+/** آخرین زمان اجرا در میان منابع */
+export function latestRunAt(sources: { lastRunAt: Date | null }[]): Date | null {
+  return sources.reduce<Date | null>((latest, source) => {
+    if (!source.lastRunAt) return latest;
+    return !latest || source.lastRunAt > latest ? source.lastRunAt : latest;
+  }, null);
 }
 
 /** نشانی منبع را معتبارسنجی می‌کند و شکل یکدست برمی‌گرداند (http/https فقط) */
@@ -564,14 +584,13 @@ export async function publishPendingQuotes(
     if (conflicting) continue;
 
     // مبنای قیمت منبع باید روشن باشد و با واحد فروش محصول بخواند
-    const basis = best.basis as PriceBasis | null;
+    const basis = asBasis(best.basis);
     if (!basis) {
       unclearBasis += 1;
       continue;
     }
     const unitOfSale = productById.get(productId)?.unitOfSale?.trim() || "شاخه";
-    const productIsKilo = /کیلو/.test(normalizeFa(unitOfSale));
-    if ((basis === "KILO") !== productIsKilo) {
+    if ((basis === "KILO") !== isKiloUnit(unitOfSale)) {
       unitMismatch += 1;
       continue;
     }

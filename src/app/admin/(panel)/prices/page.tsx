@@ -6,7 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
 import { SubmitButton } from "@/components/admin/ui";
 import { refreshPricesAction } from "@/app/actions/price-bot";
-import { MIN_MATCH_SCORE } from "@/lib/price-bot";
+import { latestRunAt, MIN_MATCH_SCORE } from "@/lib/price-bot";
 import { RefreshCw } from "lucide-react";
 import { AdminPriceForm } from "@/components/admin/AdminPriceForm";
 import { BulkPriceUpdater } from "@/components/admin/BulkPriceUpdater";
@@ -71,10 +71,7 @@ export default async function AdminPricesPage({
     }),
   ]);
 
-  const lastBotRun = botSources.reduce<Date | null>((latest, source) => {
-    if (!source.lastRunAt) return latest;
-    return !latest || source.lastRunAt > latest ? source.lastRunAt : latest;
-  }, null);
+  const lastBotRun = latestRunAt(botSources);
   const activeSources = botSources.filter((source) => source.isActive).length;
   const failingSources = botSources.filter((source) => source.isActive && source.lastError).length;
 

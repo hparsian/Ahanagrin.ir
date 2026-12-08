@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { assertSameOrigin, sanitizeText } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
-import { CONFIRMED_MATCH_SCORE, normalizeSourceUrl, publishPendingQuotes, runPriceBot } from "@/lib/price-bot";
+import { MIN_MATCH_SCORE, normalizeSourceUrl, publishPendingQuotes, runPriceBot } from "@/lib/price-bot";
 
 const BOT_PAGE = "/admin/price-bot";
 const PRICES_PAGE = "/admin/prices";
@@ -27,6 +27,25 @@ async function guard(backPath: string = BOT_PAGE) {
 
 function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
+}
+
+type PublishResult = Awaited<ReturnType<typeof publishPendingQuotes>>;
+
+function blockedNote(result: PublishResult): string {
+  const blocked = result.unclearBasis + result.unitMismatch;
+  return blocked ? `؛ ${blocked} مورد به‌خاطر مبنای نامشخص یا ناسازگاری واحد فروش منتشر نشد` : "";
+}
+
+function noPublishReason(result: PublishResult, readTotal = 0): string {
+  if (result.unclearBasis + result.unitMismatch > 0) {
+    return "قیمتی منتشر نشد: مبنای قیمت منبع (کیلو/شاخه) روشن نبود یا با واحد فروش محصول نمی‌خواند.";
+  }
+  if (result.unmatched > 0) {
+    return "هیچ پیشنهادی به محصول متصل نبود؛ «بررسی منابع» را اجرا کنید یا قیمت‌ها را دستی ثبت کنید.";
+  }
+  return readTotal
+    ? `${readTotal} قیمت خوانده شد ولی هیچ‌کدام با محصولات سایت تطبیق نداشت؛ در «ربات قیمت روز» می‌توانید دستی وصل کنید.`
+    : "قیمت پیشنهادی برای انتشار وجود ندارد.";
 }
 
 /** تازه‌سازی صفحاتی که قیمت را نشان می‌دهند */
@@ -101,27 +120,14 @@ export async function refreshPricesAction(): Promise<void> {
 
     revalidatePrices(published.slugs);
 
-    const blocked = published.unclearBasis + published.unitMismatch;
-    const blockedNote = blocked
-      ? ` · ${published.unclearBasis} مورد مبنای قیمت نامشخص و ${published.unitMismatch} مورد ناسازگار با واحد فروش منتشر نشد`
-      : "";
-
     if (!published.applied) {
-      flashTo(
-        PRICES_PAGE,
-        "error",
-        blocked
-          ? `${blocked} قیمت منتشر نشد: مبنای قیمت منبع (کیلو/شاخه) روشن نبود یا با واحد فروش محصول نمی‌خواند.`
-          : result.total
-            ? `${result.total} قیمت خوانده شد ولی هیچ‌کدام با محصولات سایت تطبیق نداشت؛ در «ربات قیمت روز» می‌توانید دستی وصل کنید.`
-            : "منابع قیمتی پیدا نشد؛ نشانی منابع را در «ربات قیمت روز» بررسی کنید.",
-      );
+      flashTo(PRICES_PAGE, "error", noPublishReason(published, result.total));
     }
 
     flashTo(
       PRICES_PAGE,
       "success",
-      `${published.applied} قیمت روی سایت منتشر شد (${result.total} قیمت خوانده شد، ${published.unmatched} پیشنهاد بدون تطبیق)${blockedNote}.`,
+      `${published.applied} قیمت روی سایت منتشر شد (${result.total} قیمت خوانده شد، ${published.unmatched} پیشنهاد بدون تطبیق)${blockedNote(published)}.`,
     );
   } catch (error) {
     console.error(error);
@@ -133,33 +139,30 @@ export async function refreshPricesAction(): Promise<void> {
 export async function publishAllQuotesAction(): Promise<void> {
   const user = await guard();
   try {
-    const { applied, unmatched, unclearBasis, unitMismatch, slugs } = await publishPendingQuotes(user.id);
+        const published = await publishPendingQuotes(user.id);
     await logAudit({
       userId: user.id,
       actorEmail: user.email,
       action: "price_bot.publish_all",
       entity: "PriceQuote",
       entityId: "batch",
-      meta: { applied, unmatched, unclearBasis, unitMismatch },
+      meta: {
+        applied: published.applied,
+        unmatched: published.unmatched,
+        unclearBasis: published.unclearBasis,
+        unitMismatch: published.unitMismatch,
+      },
     });
-    revalidatePrices(slugs);
+    revalidatePrices(published.slugs);
 
-    if (!applied) {
-      flashTo(
-        BOT_PAGE,
-        "error",
-        unclearBasis + unitMismatch > 0
-          ? "قیمت‌ها منتشر نشد: مبنای قیمت منبع (کیلو/شاخه) روشن نبود یا با واحد فروش محصول نمی‌خواند."
-          : unmatched
-            ? "هیچ پیشنهادی به محصول متصل نبود؛ ابتدا «بررسی منابع» را اجرا کنید یا قیمت‌ها را دستی ثبت کنید."
-            : "قیمت پیشنهادی برای انتشار وجود ندارد.",
-      );
+    if (!published.applied) {
+      flashTo(BOT_PAGE, "error", noPublishReason(published));
     }
-    const blocked = unclearBasis + unitMismatch;
+
     flashTo(
       BOT_PAGE,
       "success",
-      `${applied} قیمت روی سایت منتشر شد و «قیمت روز» فعال است${unmatched ? `؛ ${unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}${blocked ? `؛ ${blocked} مورد به‌خاطر مبنای قیمت یا واحد فروش منتشر نشد` : ""}.`,
+      `${published.applied} قیمت روی سایت منتشر شد و «قیمت روز» فعال است${published.unmatched ? `؛ ${published.unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}${blockedNote(published)}.`,
     );
   } catch (error) {
     console.error(error);
@@ -187,7 +190,7 @@ export async function linkQuoteAction(formData: FormData): Promise<void> {
   if (!product) flashTo(BOT_PAGE, "error", "محصول یافت نشد.");
   // انتخاب دستی مدیر یعنی تأیید تطبیق، پس امتیاز حد آستانهٔ انتشار را می‌گیرد
   await prisma.priceQuote
-    .update({ where: { id }, data: { productId: product.id, matchScore: CONFIRMED_MATCH_SCORE } })
+    .update({ where: { id }, data: { productId: product.id, matchScore: MIN_MATCH_SCORE } })
     .catch(() => null);
   await logAudit({
     userId: user.id,
@@ -208,7 +211,7 @@ export async function confirmQuoteAction(formData: FormData): Promise<void> {
   if (!id) flashTo(BOT_PAGE, "error", "شناسهٔ پیشنهاد نامعتبر است.");
   const quote = await prisma.priceQuote.findUnique({ where: { id }, select: { productId: true } });
   if (!quote?.productId) flashTo(BOT_PAGE, "error", "این پیشنهاد به محصولی متصل نیست.");
-  await prisma.priceQuote.update({ where: { id }, data: { matchScore: CONFIRMED_MATCH_SCORE } });
+  await prisma.priceQuote.update({ where: { id }, data: { matchScore: MIN_MATCH_SCORE } });
   await logAudit({
     userId: user.id,
     actorEmail: user.email,
