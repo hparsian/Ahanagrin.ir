@@ -24,6 +24,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "محصولات", href: "/admin/products", permission: "products.manage", icon: "box" },
       { label: "گروه‌ها و مشخصات", href: "/admin/categories", permission: "categories.manage", icon: "layers" },
       { label: "قیمت‌ها", href: "/admin/prices", permission: "prices.manage", icon: "tag" },
+      { label: "ربات قیمت روز", href: "/admin/price-bot", permission: "prices.manage", icon: "bot" },
       { label: "رسانه", href: "/admin/media", permission: "media.manage", icon: "image" },
     ],
   },

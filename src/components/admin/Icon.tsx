@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bot,
   Box,
   FileText,
   GitBranch,
@@ -27,6 +28,7 @@ const ICONS: Record<string, LucideIcon> = {
   box: Box,
   layers: Layers,
   tag: Tag,
+  bot: Bot,
   image: ImageIcon,
   file: FileText,
   target: Target,

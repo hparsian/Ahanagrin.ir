@@ -29,6 +29,8 @@ type MockStore = {
   mediaAsset: Row[];
   auditLog: Row[];
   notificationChannel: Row[];
+  priceSource: Row[];
+  priceQuote: Row[];
   rateLimit: Row[];
 };
 
@@ -423,6 +425,8 @@ function createInitialStore(): MockStore {
     mediaAsset: [],
     auditLog: [],
     notificationChannel: [],
+    priceSource: [],
+    priceQuote: [],
     rateLimit: [],
   };
 }
@@ -862,6 +866,8 @@ export function createMockPrisma(): PrismaClient {
     mediaAsset: makeDelegate("mediaAsset"),
     auditLog: makeDelegate("auditLog"),
     notificationChannel: makeDelegate("notificationChannel"),
+    priceSource: makeDelegate("priceSource"),
+    priceQuote: makeDelegate("priceQuote"),
     rateLimit: makeDelegate("rateLimit"),
     async $transaction(arg: any) {
       if (typeof arg === "function") {

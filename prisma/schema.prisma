@@ -31,6 +31,13 @@ enum PriceMode {
   FIXED
 }
 
+/// وضعیت قیمت‌های پیشنهادی ربات قیمت روز
+enum QuoteStatus {
+  PENDING
+  APPLIED
+  IGNORED
+}
+
 enum InquiryType {
   QUOTE
   PRE_INVOICE
@@ -244,6 +251,7 @@ model Product {
   variants       ProductVariant[]
   prices         PriceEntry[]
   inquiries      Inquiry[]
+  quotes         PriceQuote[]
   related        Product[]          @relation("RelatedProducts")
   relatedBy      Product[]          @relation("RelatedProducts")
 
@@ -282,6 +290,7 @@ model ProductVariant {
   updatedAt      DateTime           @updatedAt
   specValues     VariantSpecValue[]
   prices         PriceEntry[]
+  quotes         PriceQuote[]
   inquiries      Inquiry[]
 
   @@index([productId, isActive, sortOrder])
@@ -537,6 +546,45 @@ model NotificationChannel {
   isActive    Boolean          @default(false)
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
+}
+
+/// منبع قیمت روز که ربات روزانه آن را بررسی می‌کند
+model PriceSource {
+  id        String       @id @default(cuid())
+  name      String
+  url       String       @unique
+  isActive  Boolean      @default(true)
+  lastRunAt DateTime?
+  lastError String?
+  lastCount Int          @default(0)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  quotes    PriceQuote[]
+
+  @@index([isActive])
+}
+
+/// قیمت پیشنهادی ربات؛ تا کلیک مدیر روی «انتشار همه» روی سایت نمایش داده نمی‌شود
+model PriceQuote {
+  id         String          @id @default(cuid())
+  sourceId   String
+  source     PriceSource     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  productId  String?
+  product    Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId  String?
+  variant    ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  rawLabel   String
+  amount     Decimal         @db.Decimal(14, 0)
+  unit       String          @default("تومان")
+  matchScore Int             @default(0)
+  status     QuoteStatus     @default(PENDING)
+  batchId    String
+  fetchedAt  DateTime        @default(now())
+  appliedAt  DateTime?
+
+  @@index([status, fetchedAt])
+  @@index([productId])
+  @@index([sourceId])
 }
 
 /// محدودسازی نرخ درخواست‌ها (ضد اسپم) — مبتنی بر پایگاه داده

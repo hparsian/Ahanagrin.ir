@@ -1,0 +1,35 @@
+name: Daily price bot
+
+on:
+  schedule:
+    # هر روز ۰۲:۳۰ UTC = ۰۶:۰۰ به وقت تهران
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: Check price sources
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger price bot
+        env:
+          PRICE_BOT_SECRET: ${{ secrets.PRICE_BOT_SECRET }}
+        run: |
+          if [ -z "$PRICE_BOT_SECRET" ]; then
+            echo "PRICE_BOT_SECRET در Secrets مخزن تنظیم نشده است." >&2
+            exit 1
+          fi
+          status=$(curl -sS -o /tmp/price-bot.json -w '%{http_code}' \
+            -X POST "https://ahanagrin.ir/api/cron/price-bot" \
+            -H "x-price-bot-secret: $PRICE_BOT_SECRET" \
+            -H "content-type: application/json" \
+            --max-time 180)
+          echo "HTTP $status"
+          cat /tmp/price-bot.json
+          echo
+          if [ "$status" != "200" ]; then
+            exit 1
+          fi
