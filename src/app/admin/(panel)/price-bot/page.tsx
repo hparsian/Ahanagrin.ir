@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
 import { Flash, SubmitButton } from "@/components/admin/ui";
-import { latestRunAt, MIN_MATCH_SCORE } from "@/lib/price-bot";
+import { latestRunAt, MANUAL_MATCH_SCORE, MIN_MATCH_SCORE } from "@/lib/price-bot";
 import {
   confirmQuoteAction,
   deletePriceSourceAction,
@@ -309,7 +309,11 @@ export default async function AdminPriceBotPage({
                     )}
                   </td>
                   <td className="px-3.5 py-2.5 text-2xs tabular-nums">
-                    {quote.matchScore >= MIN_MATCH_SCORE ? (
+                    {quote.matchScore >= MANUAL_MATCH_SCORE ? (
+                      <span className="text-emerald-700" title="انتخاب دستی مدیر؛ فقط همین پیشنهاد منتشر می‌شود">
+                        دستی
+                      </span>
+                    ) : quote.matchScore >= MIN_MATCH_SCORE ? (
                       <span className="text-emerald-700">{quote.matchScore}</span>
                     ) : quote.matchScore > 0 ? (
                       <span className="text-amber-700" title="هم‌نوعی بدون تطبیق سایز؛ نیاز به تأیید دستی">

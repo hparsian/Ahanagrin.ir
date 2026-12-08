@@ -6,7 +6,13 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { assertSameOrigin, sanitizeText } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
-import { MIN_MATCH_SCORE, normalizeSourceUrl, publishPendingQuotes, runPriceBot } from "@/lib/price-bot";
+import {
+  MANUAL_MATCH_SCORE,
+  MIN_MATCH_SCORE,
+  normalizeSourceUrl,
+  publishPendingQuotes,
+  runPriceBot,
+} from "@/lib/price-bot";
 
 const BOT_PAGE = "/admin/price-bot";
 const PRICES_PAGE = "/admin/prices";
@@ -32,11 +38,18 @@ function str(formData: FormData, key: string): string {
 type PublishResult = Awaited<ReturnType<typeof publishPendingQuotes>>;
 
 function blockedNote(result: PublishResult): string {
-  const blocked = result.unclearBasis + result.unitMismatch;
-  return blocked ? `؛ ${blocked} مورد به‌خاطر مبنای نامشخص یا ناسازگاری واحد فروش منتشر نشد` : "";
+  const parts = [
+    result.ambiguous ? `${result.ambiguous} محصول چند پیشنهاد متناقض داشت` : "",
+    result.unclearBasis ? `${result.unclearBasis} مورد مبنای قیمت نامشخص` : "",
+    result.unitMismatch ? `${result.unitMismatch} مورد ناسازگار با واحد فروش` : "",
+  ].filter(Boolean);
+  return parts.length ? `؛ ${parts.join("، ")} منتشر نشد` : "";
 }
 
 function noPublishReason(result: PublishResult, readTotal = 0): string {
+  if (result.ambiguous > 0) {
+    return "برای یک محصول چند پیشنهاد هم‌امتیاز با مبلغ متفاوت بود؛ در «ربات قیمت روز» یکی را تأیید کنید یا قیمت را دستی ثبت کنید.";
+  }
   if (result.unclearBasis + result.unitMismatch > 0) {
     return "قیمتی منتشر نشد: مبنای قیمت منبع (کیلو/شاخه) روشن نبود یا با واحد فروش محصول نمی‌خواند.";
   }
@@ -149,6 +162,7 @@ export async function publishAllQuotesAction(): Promise<void> {
       meta: {
         applied: published.applied,
         unmatched: published.unmatched,
+        ambiguous: published.ambiguous,
         unclearBasis: published.unclearBasis,
         unitMismatch: published.unitMismatch,
       },
@@ -190,7 +204,7 @@ export async function linkQuoteAction(formData: FormData): Promise<void> {
   if (!product) flashTo(BOT_PAGE, "error", "محصول یافت نشد.");
   // انتخاب دستی مدیر یعنی تأیید تطبیق، پس امتیاز حد آستانهٔ انتشار را می‌گیرد
   await prisma.priceQuote
-    .update({ where: { id }, data: { productId: product.id, matchScore: MIN_MATCH_SCORE } })
+    .update({ where: { id }, data: { productId: product.id, matchScore: MANUAL_MATCH_SCORE } })
     .catch(() => null);
   await logAudit({
     userId: user.id,
@@ -211,7 +225,7 @@ export async function confirmQuoteAction(formData: FormData): Promise<void> {
   if (!id) flashTo(BOT_PAGE, "error", "شناسهٔ پیشنهاد نامعتبر است.");
   const quote = await prisma.priceQuote.findUnique({ where: { id }, select: { productId: true } });
   if (!quote?.productId) flashTo(BOT_PAGE, "error", "این پیشنهاد به محصولی متصل نیست.");
-  await prisma.priceQuote.update({ where: { id }, data: { matchScore: MIN_MATCH_SCORE } });
+  await prisma.priceQuote.update({ where: { id }, data: { matchScore: MANUAL_MATCH_SCORE } });
   await logAudit({
     userId: user.id,
     actorEmail: user.email,

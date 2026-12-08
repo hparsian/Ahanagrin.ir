@@ -107,8 +107,10 @@ const MAX_QUOTES_PER_SOURCE = 500;
 /** کمینهٔ مبلغ (تومان) برای رد کردن اعداد بی‌ربط مثل سال یا تعداد */
 const MIN_AMOUNT_TOMAN = 5_000;
 const MAX_AMOUNT_TOMAN = 500_000_000;
-/** حداقل امتیاز تطبیق برای انتشار خودکار (انتخاب دستی مدیر هم همان امتیاز را می‌گیرد) */
+/** حداقل امتیاز تطبیق برای انتشار خودکار */
 export const MIN_MATCH_SCORE = 3;
+/** امتیاز انتخاب دستی مدیر؛ از هر تطبیق خودکاری بالاتر است تا همان پیشنهاد منتشر شود */
+export const MANUAL_MATCH_SCORE = 99;
 /** امتیاز «هم‌نوع بودن بدون تأیید سایز»؛ ذخیره می‌شود ولی هرگز خودکار منتشر نمی‌شود */
 export const WEAK_MATCH_SCORE = 1;
 
@@ -592,7 +594,14 @@ export async function runPriceBot(): Promise<BotRunResult> {
  */
 export async function publishPendingQuotes(
   userId: string | null,
-): Promise<{ applied: number; unmatched: number; unclearBasis: number; unitMismatch: number; slugs: string[] }> {
+): Promise<{
+  applied: number;
+  unmatched: number;
+  ambiguous: number;
+  unclearBasis: number;
+  unitMismatch: number;
+  slugs: string[];
+}> {
   const [settingsRow, quotes] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { priceStaleHours: true } }).catch(() => null),
     prisma.priceQuote.findMany({
@@ -622,16 +631,21 @@ export async function publishPendingQuotes(
   const productById = new Map(productRows.map((product) => [product.id, product]));
 
   let applied = 0;
+  let ambiguous = 0;
   let unclearBasis = 0;
   let unitMismatch = 0;
   const slugs: string[] = [];
   for (const [productId, group] of grouped) {
     const best = group[0];
-    // اگر برای یک محصول چند مبلغ متفاوت با بالاترین امتیاز آمده باشد، انتشار امن نیست.
+    // اگر برای یک محصول چند مبلغ متفاوت با بالاترین امتیاز آمده باشد، انتشار امن نیست؛
+    // مدیر می‌تواند با انتخاب دستی یکی را به امتیاز MANUAL_MATCH_SCORE برساند.
     const conflicting = group.some(
       (quote) => quote.matchScore === best.matchScore && Number(quote.amount) !== Number(best.amount),
     );
-    if (conflicting) continue;
+    if (conflicting) {
+      ambiguous += 1;
+      continue;
+    }
 
     // مبنای قیمت منبع باید روشن باشد و با واحد فروش محصول بخواند
     const basis = asBasis(best.basis);
@@ -697,5 +711,5 @@ export async function publishPendingQuotes(
   }
 
   const unmatched = await prisma.priceQuote.count({ where: { status: "PENDING" } });
-  return { applied, unmatched, unclearBasis, unitMismatch, slugs };
+  return { applied, unmatched, ambiguous, unclearBasis, unitMismatch, slugs };
 }
