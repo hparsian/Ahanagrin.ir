@@ -12,6 +12,7 @@ import {
   normalizeSourceUrl,
   publishPendingQuotes,
   runPriceBot,
+  type PublishBlock,
 } from "@/lib/price-bot";
 
 const BOT_PAGE = "/admin/price-bot";
@@ -37,21 +38,29 @@ function str(formData: FormData, key: string): string {
 
 type PublishResult = Awaited<ReturnType<typeof publishPendingQuotes>>;
 
+const BLOCK_LABEL: Record<PublishBlock, string> = {
+  ambiguous: "چند پیشنهاد هم‌امتیاز با مبلغ متفاوت",
+  unclearBasis: "مبنای قیمت نامشخص",
+  unitMismatch: "ناسازگار با واحد فروش",
+};
+
+/** دلایل مسدود شدن انتشار، به تفکیک تعداد (خالی = چیزی مسدود نشده) */
+function blockedParts(result: PublishResult): string[] {
+  return (Object.keys(BLOCK_LABEL) as PublishBlock[])
+    .filter((kind) => result[kind] > 0)
+    .map((kind) => `${result[kind]} مورد ${BLOCK_LABEL[kind]}`);
+}
+
 function blockedNote(result: PublishResult): string {
-  const parts = [
-    result.ambiguous ? `${result.ambiguous} محصول چند پیشنهاد متناقض داشت` : "",
-    result.unclearBasis ? `${result.unclearBasis} مورد مبنای قیمت نامشخص` : "",
-    result.unitMismatch ? `${result.unitMismatch} مورد ناسازگار با واحد فروش` : "",
-  ].filter(Boolean);
+  const parts = blockedParts(result);
   return parts.length ? `؛ ${parts.join("، ")} منتشر نشد` : "";
 }
 
 function noPublishReason(result: PublishResult, readTotal = 0): string {
-  if (result.ambiguous > 0) {
-    return "برای یک محصول چند پیشنهاد هم‌امتیاز با مبلغ متفاوت بود؛ در «ربات قیمت روز» یکی را تأیید کنید یا قیمت را دستی ثبت کنید.";
-  }
-  if (result.unclearBasis + result.unitMismatch > 0) {
-    return "قیمتی منتشر نشد: مبنای قیمت منبع (کیلو/شاخه) روشن نبود یا با واحد فروش محصول نمی‌خواند.";
+  const parts = blockedParts(result);
+  if (parts.length) {
+    const hint = result.ambiguous ? " پیشنهاد متناقض را در «ربات قیمت روز» تأیید کنید تا همان منتشر شود." : "";
+    return `قیمتی منتشر نشد: ${parts.join("، ")}.${hint}`;
   }
   if (result.unmatched > 0) {
     return "هیچ پیشنهادی به محصول متصل نبود؛ «بررسی منابع» را اجرا کنید یا قیمت‌ها را دستی ثبت کنید.";
@@ -125,6 +134,7 @@ export async function refreshPricesAction(): Promise<void> {
         matched: result.matched,
         applied: published.applied,
         unmatched: published.unmatched,
+        ambiguous: published.ambiguous,
         unclearBasis: published.unclearBasis,
         unitMismatch: published.unitMismatch,
         sources: result.sources.map((source) => ({ name: source.name, count: source.count, error: source.error })),
@@ -152,7 +162,7 @@ export async function refreshPricesAction(): Promise<void> {
 export async function publishAllQuotesAction(): Promise<void> {
   const user = await guard();
   try {
-        const published = await publishPendingQuotes(user.id);
+    const published = await publishPendingQuotes(user.id);
     await logAudit({
       userId: user.id,
       actorEmail: user.email,
@@ -202,7 +212,7 @@ export async function linkQuoteAction(formData: FormData): Promise<void> {
   if (!id || !productId) flashTo(BOT_PAGE, "error", "پیشنهاد یا محصول انتخاب نشده است.");
   const product = await prisma.product.findUnique({ where: { id: productId }, select: { id: true, name: true } });
   if (!product) flashTo(BOT_PAGE, "error", "محصول یافت نشد.");
-  // انتخاب دستی مدیر یعنی تأیید تطبیق، پس امتیاز حد آستانهٔ انتشار را می‌گیرد
+  // انتخاب دستی مدیر یعنی تأیید تطبیق؛ امتیاز دستی بر همهٔ تطبیق‌های خودکار اولویت دارد
   await prisma.priceQuote
     .update({ where: { id }, data: { productId: product.id, matchScore: MANUAL_MATCH_SCORE } })
     .catch(() => null);

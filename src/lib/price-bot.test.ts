@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bestMatch,
+  chooseQuote,
   detectBasis,
   detectPageBasis,
   extractQuotes,
@@ -190,6 +191,43 @@ describe("parserFor / استخراج‌گر آهن آنلاین", () => {
       parserFor("https://ahanonline.com/x"),
     );
     expect(parserFor("not a url")).toBe(extractQuotes);
+  });
+});
+
+describe("chooseQuote / قاعدهٔ انتخاب پیشنهاد", () => {
+  // پیشنهادها همیشه بر اساس امتیاز نزولی مرتب‌اند
+  const offer = (matchScore: number, amount: number, basis: string | null = "KILO") =>
+    ({ matchScore, amount, basis });
+
+  it("پیشنهاد بالاترین امتیاز را انتخاب می‌کند، حتی اگر مبلغش بیشتر باشد", () => {
+    expect(chooseQuote([offer(99, 120), offer(8, 100)], "کیلوگرم")).toMatchObject({ quote: { amount: 120 } });
+  });
+
+  it("مبلغ متفاوت با امتیاز کمتر مانع انتشار نیست", () => {
+    expect(chooseQuote([offer(9, 100), offer(8, 130)], "کیلوگرم")).toMatchObject({ quote: { amount: 100 } });
+  });
+
+  it("هم‌امتیاز با مبلغ متفاوت را متناقض می‌داند و منتشر نمی‌کند", () => {
+    expect(chooseQuote([offer(8, 100), offer(8, 120)], "کیلوگرم")).toEqual({ blocked: "ambiguous" });
+  });
+
+  it("هم‌امتیاز با مبلغ یکسان را منتشر می‌کند", () => {
+    expect(chooseQuote([offer(8, 100), offer(8, 100)], "کیلوگرم")).toMatchObject({ quote: { amount: 100 } });
+  });
+
+  it("مبنای نامشخص یا ناشناخته را مسدود می‌کند", () => {
+    expect(chooseQuote([offer(8, 100, null)], "کیلوگرم")).toEqual({ blocked: "unclearBasis" });
+    expect(chooseQuote([offer(8, 100, "?")], "کیلوگرم")).toEqual({ blocked: "unclearBasis" });
+  });
+
+  it("ناسازگاری مبنا با واحد فروش را در هر دو جهت مسدود می‌کند", () => {
+    expect(chooseQuote([offer(8, 100, "KILO")], "شاخه")).toEqual({ blocked: "unitMismatch" });
+    expect(chooseQuote([offer(8, 100, "UNIT")], "کیلوگرم")).toEqual({ blocked: "unitMismatch" });
+  });
+
+  it("واحد فروش خالی کیلوگرم حساب نمی‌شود", () => {
+    expect(chooseQuote([offer(8, 100, "UNIT")], "")).toMatchObject({ quote: { amount: 100 } });
+    expect(chooseQuote([offer(8, 100, "KILO")], "")).toEqual({ blocked: "unitMismatch" });
   });
 });
 

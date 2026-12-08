@@ -288,22 +288,17 @@ export function extractQuotes(html: string): ExtractedQuote[] {
  * متن نمایشی تومان است و data-price ریال، پس همان متن خوانده می‌شود.
  */
 function parseAhanOnline(html: string): ExtractedQuote[] {
+  const names = [...html.matchAll(/data-name="([^"]{2,160})"/g)];
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
-  const names = [...html.matchAll(/data-name="([^"]{2,160})"/g)].map((match) => ({
-    index: match.index ?? 0,
-    name: match[1],
-  }));
-  let nameIndex = 0;
+  let nameIndex = -1;
 
   for (const price of html.matchAll(/data-price="\d+"[^>]*>\s*([\d۰-۹,٬.]{3,})\s*</g)) {
-    if (out.length >= MAX_QUOTES_PER_SOURCE) break;
     const index = price.index ?? 0;
-    // نام هر ردیف کمی پیش از مبلغ همان ردیف می‌آید
-    while (nameIndex < names.length - 1 && names[nameIndex + 1].index < index) nameIndex += 1;
-    const name = names[nameIndex];
-    if (!name || name.index > index) continue;
-    pushQuote(out, seen, name.name, price[1], name.name);
+    // نزدیک‌ترین نام پیش از مبلغ، نام همان ردیف است
+    while (nameIndex + 1 < names.length && (names[nameIndex + 1].index ?? 0) < index) nameIndex += 1;
+    if (nameIndex < 0) continue;
+    pushQuote(out, seen, names[nameIndex][1], price[1], names[nameIndex][1]);
   }
 
   return out;
@@ -588,9 +583,37 @@ export async function runPriceBot(): Promise<BotRunResult> {
   return { runId, total: rows.length, matched, sources: results };
 }
 
+/** دلیل منتشر نشدن یک محصول */
+export type PublishBlock = "ambiguous" | "unclearBasis" | "unitMismatch";
+
+/**
+ * قاعدهٔ انتخاب پیشنهاد برای یک محصول (پیشنهادها از قبل بر اساس امتیاز نزولی مرتب‌اند):
+ * ۱) پیشنهادهای هم‌امتیاز مجموعاً یک مبلغ ندارند → متناقض، منتشر نکن.
+ * ۲) مبنای منبع روشن نیست → منتشر نکن.
+ * ۳) مبنا با واحد فروش محصول نمی‌خواند → منتشر نکن.
+ * وگرنه تنها پیشنهاد بالاترین امتیاز منتشر می‌شود. انتخاب دستی مدیر امتیاز
+ * MANUAL_MATCH_SCORE را دارد، پس همیشه تنها برندهٔ سطح بالا و قابل انتشار است.
+ */
+export function chooseQuote<Q extends { matchScore: number; amount: unknown; basis: string | null }>(
+  group: Q[],
+  unitOfSale: string,
+): { quote: Q } | { blocked: PublishBlock } {
+  const best = group[0];
+  const conflicting = group.some(
+    (quote) => quote.matchScore === best.matchScore && Number(quote.amount) !== Number(best.amount),
+  );
+  if (conflicting) return { blocked: "ambiguous" };
+
+  const basis = asBasis(best.basis);
+  if (!basis) return { blocked: "unclearBasis" };
+  if ((basis === "KILO") !== isKiloUnit(unitOfSale)) return { blocked: "unitMismatch" };
+
+  return { quote: best };
+}
+
 /**
  * انتشار همهٔ قیمت‌های پیشنهادیِ متصل به محصول.
- * برای هر محصول فقط بهترین پیشنهاد اعمال می‌شود و بقیه نادیده گرفته می‌شوند.
+ * برای هر محصول فقط پیشنهاد برنده اعمال می‌شود و بقیه نادیده گرفته می‌شوند.
  */
 export async function publishPendingQuotes(
   userId: string | null,
@@ -631,34 +654,16 @@ export async function publishPendingQuotes(
   const productById = new Map(productRows.map((product) => [product.id, product]));
 
   let applied = 0;
-  let ambiguous = 0;
-  let unclearBasis = 0;
-  let unitMismatch = 0;
+  const blocked: Record<PublishBlock, number> = { ambiguous: 0, unclearBasis: 0, unitMismatch: 0 };
   const slugs: string[] = [];
   for (const [productId, group] of grouped) {
-    const best = group[0];
-    // اگر برای یک محصول چند مبلغ متفاوت با بالاترین امتیاز آمده باشد، انتشار امن نیست؛
-    // مدیر می‌تواند با انتخاب دستی یکی را به امتیاز MANUAL_MATCH_SCORE برساند.
-    const conflicting = group.some(
-      (quote) => quote.matchScore === best.matchScore && Number(quote.amount) !== Number(best.amount),
-    );
-    if (conflicting) {
-      ambiguous += 1;
-      continue;
-    }
-
-    // مبنای قیمت منبع باید روشن باشد و با واحد فروش محصول بخواند
-    const basis = asBasis(best.basis);
-    if (!basis) {
-      unclearBasis += 1;
-      continue;
-    }
     const unitOfSale = productById.get(productId)?.unitOfSale?.trim() || "شاخه";
-    if ((basis === "KILO") !== isKiloUnit(unitOfSale)) {
-      unitMismatch += 1;
+    const decision = chooseQuote(group, unitOfSale);
+    if ("blocked" in decision) {
+      blocked[decision.blocked] += 1;
       continue;
     }
-
+    const best = decision.quote;
     const sourceName = `ربات قیمت — ${best.source.name}`;
     try {
       await prisma.$transaction(async (tx) => {
@@ -711,5 +716,5 @@ export async function publishPendingQuotes(
   }
 
   const unmatched = await prisma.priceQuote.count({ where: { status: "PENDING" } });
-  return { applied, unmatched, ambiguous, unclearBasis, unitMismatch, slugs };
+  return { applied, unmatched, ...blocked, slugs };
 }
