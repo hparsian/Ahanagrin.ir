@@ -4,12 +4,14 @@ import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
 import { Flash, SubmitButton } from "@/components/admin/ui";
 import { latestRunAt, MANUAL_MATCH_SCORE, MIN_MATCH_SCORE } from "@/lib/price-bot";
+import { CONSENSUS_BLOCK_LABEL, consensusFor, isFocusProduct, type ConsensusQuote } from "@/lib/price-consensus";
 import {
   confirmQuoteAction,
   deletePriceSourceAction,
   ignoreQuoteAction,
   linkQuoteAction,
   publishAllQuotesAction,
+  publishProductPriceAction,
   runPriceBotAction,
   savePriceSourceAction,
   togglePriceSourceAction,
@@ -34,7 +36,8 @@ export default async function AdminPriceBotPage({
     prisma.priceQuote.findMany({
       where: { status: "PENDING" },
       orderBy: [{ matchScore: "desc" }, { fetchedAt: "desc" }],
-      take: 200,
+      take: 400,
+      include: { source: { select: { name: true, url: true } } },
     }),
     prisma.priceQuote.findMany({ where: { status: "APPLIED" }, orderBy: { appliedAt: "desc" }, take: 10 }),
     prisma.siteSetting
@@ -44,7 +47,7 @@ export default async function AdminPriceBotPage({
       where: { isActive: true },
       orderBy: { name: "asc" },
       take: 300,
-      select: { id: true, name: true },
+      select: { id: true, name: true, unitOfSale: true },
     }),
   ]);
 
@@ -54,6 +57,38 @@ export default async function AdminPriceBotPage({
   const matched = pending.filter((quote) => quote.productId && quote.matchScore >= MIN_MATCH_SCORE);
   const unmatched = pending.length - matched.length;
   const lastRunAt = latestRunAt(sources);
+
+  // میانگین قیمت هر محصول از مراجع مختلف؛ ورق و پروفیل اول فهرست می‌آیند
+  const productInfoById = new Map(products.map((product) => [product.id, product]));
+  const quoteGroups = new Map<string, typeof pending>();
+  for (const quote of matched) {
+    const productId = quote.productId as string;
+    const list = quoteGroups.get(productId) ?? [];
+    list.push(quote);
+    quoteGroups.set(productId, list);
+  }
+  const consensusRows = [...quoteGroups.entries()]
+    .map(([productId, group]) => {
+      const product = productInfoById.get(productId);
+      const decision = consensusFor(
+        group.map<ConsensusQuote>((quote) => ({
+          id: quote.id,
+          sourceName: quote.source.name,
+          sourceUrl: quote.source.url,
+          amount: Number(quote.amount),
+          matchScore: quote.matchScore,
+          basis: quote.basis,
+        })),
+        product?.unitOfSale?.trim() || "شاخه",
+      );
+      return { productId, name: product?.name ?? "محصول", decision };
+    })
+    .sort(
+      (left, right) =>
+        Number(isFocusProduct(right.name)) - Number(isFocusProduct(left.name)) ||
+        left.name.localeCompare(right.name, "fa"),
+    );
+  const focusCount = consensusRows.filter((row) => isFocusProduct(row.name)).length;
 
   return (
     <>
@@ -133,6 +168,91 @@ export default async function AdminPriceBotPage({
       </div>
 
       <div className="space-y-4">
+        <Card
+          title="میانگین قیمت چند مرجع (اولویت: ورق و پروفیل)"
+          description="قیمت هر محصول از چند سایت معتبر خوانده می‌شود. مبلغ پرت کنار می‌رود و میانگین مراجع هم‌خوان منتشر می‌شود. مبلغ اشتباه را می‌توانید همین‌جا اصلاح کنید."
+        >
+          {consensusRows.length ? (
+            <AdminTable head={["محصول", "قیمت مراجع", "نتیجه", "انتشار"]}>
+              {consensusRows.map((row) => (
+                <tr key={row.productId} className="hover:bg-[#F0F0E9]/50">
+                  <td className="px-3.5 py-2.5 text-2xs font-medium text-[#111412]">
+                    <a href={`/admin/products/${row.productId}`} className="hover:underline">
+                      {row.name}
+                    </a>
+                    {isFocusProduct(row.name) ? (
+                      <span className="ms-1.5 rounded bg-[#24382F]/10 px-1.5 py-0.5 text-[0.6rem] text-[#24382F]">
+                        اولویت
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-[0.65rem] leading-5 text-[#343B36] tabular-nums">
+                    {row.decision.ok ? (
+                      <ul className="space-y-0.5">
+                        {row.decision.used.map((item) => (
+                          <li key={item.sourceName}>
+                            {item.sourceName}: {formatNumber(item.amount)}
+                          </li>
+                        ))}
+                        {row.decision.dropped.map((item) => (
+                          <li key={`dropped-${item.sourceName}`} className="text-amber-700 line-through">
+                            {item.sourceName}: {formatNumber(item.amount)} (پرت)
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className="text-[#545A56]">{CONSENSUS_BLOCK_LABEL[row.decision.reason]}</span>
+                    )}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-2xs">
+                    {row.decision.ok ? (
+                      <>
+                        <span className="text-xs font-semibold text-[#111412] tabular-nums">
+                          {formatNumber(row.decision.amount)} تومان
+                        </span>
+                        <span className="block text-[0.62rem] text-[#545A56] tabular-nums">
+                          {row.decision.manual
+                            ? "انتخاب دستی شما"
+                            : `${formatNumber(row.decision.used.length)} منبع · بازه ${formatNumber(row.decision.low)} تا ${formatNumber(row.decision.high)}`}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-[0.62rem] text-amber-700">منتشر نمی‌شود</span>
+                    )}
+                  </td>
+                  <td className="px-3.5 py-2.5">
+                    <form action={publishProductPriceAction} className="flex items-end gap-1.5">
+                      <input type="hidden" name="productId" value={row.productId} />
+                      <label className="text-[0.6rem] text-[#545A56]">
+                        مبلغ دلخواه
+                        <input
+                          name="amount"
+                          inputMode="numeric"
+                          dir="ltr"
+                          placeholder={row.decision.ok ? String(row.decision.amount) : "مثلاً 160000"}
+                          className="mt-0.5 block w-24 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] tabular-nums focus:border-[#24382F] focus:outline-none"
+                        />
+                      </label>
+                      <SubmitButton variant="outline" size="sm">
+                        انتشار
+                      </SubmitButton>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </AdminTable>
+          ) : (
+            <p className="text-2xs text-[#545A56]">
+              هنوز قیمتی برای میانگین‌گیری آماده نیست؛ «بررسی منابع الان» را بزنید.
+            </p>
+          )}
+          <p className="mt-2 text-[0.65rem] leading-5 text-[#545A56]">
+            {focusCount > 0
+              ? `${formatNumber(focusCount)} محصول ورق/پروفیل در اولویت است و پیش از بقیه بررسی می‌شود.`
+              : "با اولین بررسی، صفحه‌های ورق و پروفیل اول خوانده می‌شوند."}
+          </p>
+        </Card>
+
         <Card
           title="منابع بررسی‌شده"
           description="نام و نشانی هر منبع را همین‌جا ویرایش کنید؛ ربات در اجرای بعدی از همین فهرست می‌خواند."

@@ -13,6 +13,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 export APP_BASE="${APP_BASE:-/var/www/ahanagrin-staging}"
+export APP_DIR="${APP_DIR:-$APP_BASE/current}"
 export SERVICE_NAME="${SERVICE_NAME:-ahanagrin-staging}"
 export SERVICE_FILE="${SERVICE_FILE:-deploy/ahanagrin-staging.service}"
 export UPLOAD_DIR="${UPLOAD_DIR:-/var/lib/ahanagrin-staging/uploads}"

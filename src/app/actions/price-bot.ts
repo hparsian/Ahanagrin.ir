@@ -8,12 +8,13 @@ import { assertSameOrigin, sanitizeText } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
 import {
   MANUAL_MATCH_SCORE,
-  MIN_MATCH_SCORE,
   normalizeSourceUrl,
   publishPendingQuotes,
   runPriceBot,
-  type PublishBlock,
 } from "@/lib/price-bot";
+import { CONSENSUS_BLOCK_LABEL, type ConsensusBlock } from "@/lib/price-consensus";
+import { toEnglishDigits } from "@/lib/format";
+import { rethrowNextControlError } from "@/lib/error-log";
 
 const BOT_PAGE = "/admin/price-bot";
 const PRICES_PAGE = "/admin/prices";
@@ -38,17 +39,13 @@ function str(formData: FormData, key: string): string {
 
 type PublishResult = Awaited<ReturnType<typeof publishPendingQuotes>>;
 
-const BLOCK_LABEL: Record<PublishBlock, string> = {
-  ambiguous: "چند پیشنهاد هم‌امتیاز با مبلغ متفاوت",
-  unclearBasis: "مبنای قیمت نامشخص",
-  unitMismatch: "ناسازگار با واحد فروش",
-};
+const BLOCK_LABEL = CONSENSUS_BLOCK_LABEL;
 
 /** دلایل مسدود شدن انتشار، به تفکیک تعداد (خالی = چیزی مسدود نشده) */
 function blockedParts(result: PublishResult): string[] {
-  return (Object.keys(BLOCK_LABEL) as PublishBlock[])
-    .filter((kind) => result[kind] > 0)
-    .map((kind) => `${result[kind]} مورد ${BLOCK_LABEL[kind]}`);
+  return (Object.keys(BLOCK_LABEL) as ConsensusBlock[])
+    .filter((kind) => result.blocked[kind] > 0)
+    .map((kind) => `${result.blocked[kind]} مورد ${BLOCK_LABEL[kind]}`);
 }
 
 function blockedNote(result: PublishResult): string {
@@ -59,7 +56,10 @@ function blockedNote(result: PublishResult): string {
 function noPublishReason(result: PublishResult, readTotal = 0): string {
   const parts = blockedParts(result);
   if (parts.length) {
-    const hint = result.ambiguous ? " پیشنهاد متناقض را در «ربات قیمت روز» تأیید کنید تا همان منتشر شود." : "";
+    const hint =
+      result.blocked.singleSource || result.blocked.noAgreement
+        ? " با «بررسی منابع الان» منابع بیشتری بخوانید یا مبلغ درست را در همین صفحه دستی ثبت کنید."
+        : "";
     return `قیمتی منتشر نشد: ${parts.join("، ")}.${hint}`;
   }
   if (result.unmatched > 0) {
@@ -108,6 +108,8 @@ export async function runPriceBotAction(): Promise<void> {
       `بررسی انجام شد: ${result.total} قیمت از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد به محصول وصل شد.`,
     );
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(BOT_PAGE, "error", "اجرای ربات ناموفق بود؛ لاگ سرور را ببینید.");
   }
@@ -134,9 +136,7 @@ export async function refreshPricesAction(): Promise<void> {
         matched: result.matched,
         applied: published.applied,
         unmatched: published.unmatched,
-        ambiguous: published.ambiguous,
-        unclearBasis: published.unclearBasis,
-        unitMismatch: published.unitMismatch,
+        blocked: published.blocked,
         sources: result.sources.map((source) => ({ name: source.name, count: source.count, error: source.error })),
       },
     });
@@ -153,6 +153,8 @@ export async function refreshPricesAction(): Promise<void> {
       `${published.applied} قیمت روی سایت منتشر شد (${result.total} قیمت خوانده شد، ${published.unmatched} پیشنهاد بدون تطبیق)${blockedNote(published)}.`,
     );
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(PRICES_PAGE, "error", "به‌روزرسانی قیمت‌ها ناموفق بود؛ لاگ سرور را ببینید.");
   }
@@ -172,9 +174,7 @@ export async function publishAllQuotesAction(): Promise<void> {
       meta: {
         applied: published.applied,
         unmatched: published.unmatched,
-        ambiguous: published.ambiguous,
-        unclearBasis: published.unclearBasis,
-        unitMismatch: published.unitMismatch,
+        blocked: published.blocked,
       },
     });
     revalidatePrices(published.slugs);
@@ -189,8 +189,59 @@ export async function publishAllQuotesAction(): Promise<void> {
       `${published.applied} قیمت روی سایت منتشر شد و «قیمت روز» فعال است${published.unmatched ? `؛ ${published.unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}${blockedNote(published)}.`,
     );
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(BOT_PAGE, "error", "انتشار قیمت‌ها ناموفق بود.");
+  }
+}
+
+/**
+ * انتشار قیمت یک محصول با مبلغ میانگین منابع، یا با مبلغی که مدیر خودش تعیین کرده است.
+ * مدیر می‌تواند مبلغ اشتباه را همین‌جا اصلاح کند.
+ */
+export async function publishProductPriceAction(formData: FormData): Promise<void> {
+  const user = await guard();
+  const productId = str(formData, "productId");
+  if (!productId) flashTo(BOT_PAGE, "error", "محصول انتخاب نشده است.");
+
+  const rawAmount = toEnglishDigits(str(formData, "amount")).replace(/[^\d]/g, "");
+  let overrideAmount: number | undefined;
+  if (rawAmount) {
+    const parsed = Number(rawAmount);
+    if (!Number.isFinite(parsed) || parsed < 1_000 || parsed > 100_000_000_000) {
+      flashTo(BOT_PAGE, "error", "مبلغ واردشده معتبر نیست.");
+    }
+    overrideAmount = parsed;
+  }
+
+  try {
+    const published = await publishPendingQuotes(user.id, { productId, overrideAmount });
+    await logAudit({
+      userId: user.id,
+      actorEmail: user.email,
+      action: overrideAmount ? "price_bot.publish_edited" : "price_bot.publish_one",
+      entity: "PriceQuote",
+      entityId: productId,
+      meta: { applied: published.applied, overrideAmount: overrideAmount ?? null, blocked: published.blocked },
+    });
+    revalidatePrices(published.slugs);
+
+    if (!published.applied) {
+      flashTo(BOT_PAGE, "error", noPublishReason(published));
+    }
+    flashTo(
+      BOT_PAGE,
+      "success",
+      overrideAmount
+        ? `${published.applied} قیمت با مبلغ ویرایش‌شدهٔ شما روی سایت منتشر شد.`
+        : `${published.applied} قیمت میانگین چند منبع روی سایت منتشر شد.`,
+    );
+  } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
+    console.error(error);
+    flashTo(BOT_PAGE, "error", "انتشار قیمت ناموفق بود؛ لاگ سرور را ببینید.");
   }
 }
 
@@ -275,6 +326,8 @@ export async function savePriceSourceAction(formData: FormData): Promise<void> {
     revalidatePath(BOT_PAGE);
     flashTo(BOT_PAGE, "success", `منبع «${name}» ذخیره شد.`);
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(BOT_PAGE, "error", "ذخیرهٔ منبع ناموفق بود.");
   }

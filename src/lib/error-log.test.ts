@@ -5,6 +5,8 @@ import {
   currentEnvironment,
   errorFingerprint,
   errorToReport,
+  isNextControlError,
+  rethrowNextControlError,
 } from "@/lib/error-log";
 
 describe("errorToReport", () => {
@@ -81,5 +83,25 @@ describe("currentEnvironment", () => {
   it("APP_ENV را کوچک‌شده برمی‌گرداند", () => {
     process.env.APP_ENV = "STAGING";
     expect(currentEnvironment()).toBe("staging");
+  });
+});
+
+describe("isNextControlError / خطای redirect", () => {
+  it("redirect و notFound را خطای کنترلی می‌داند", () => {
+    expect(isNextControlError({ digest: "NEXT_REDIRECT;push;/admin/price-bot;307;" })).toBe(true);
+    expect(isNextControlError({ digest: "NEXT_NOT_FOUND" })).toBe(true);
+    expect(isNextControlError({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" })).toBe(true);
+  });
+
+  it("خطای واقعی را خطای کنترلی نمی‌داند", () => {
+    expect(isNextControlError(new Error("اتصال قطع شد"))).toBe(false);
+    expect(isNextControlError({ digest: "other" })).toBe(false);
+    expect(isNextControlError(null)).toBe(false);
+  });
+
+  it("خطای کنترلی را دوباره پرتاب می‌کند", () => {
+    const redirect = { digest: "NEXT_REDIRECT;push;/x;307;" };
+    expect(() => rethrowNextControlError(redirect)).toThrow();
+    expect(() => rethrowNextControlError(new Error("x"))).not.toThrow();
   });
 });

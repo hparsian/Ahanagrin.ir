@@ -21,7 +21,8 @@ Environment=PORT=3001
 Environment=HOSTNAME=127.0.0.1
 # متغیرهای محرمانه از فایل env جدا staging خوانده می‌شوند (مالک: ahanagrin، دسترسی 600)
 EnvironmentFile=/var/www/ahanagrin-staging/current/.env
-ExecStart=/usr/bin/node server.js
+# Node روی این سرور در /usr/local/bin/node نصب است (همان مسیری که سرویس production استفاده می‌کند).
+ExecStart=/usr/local/bin/node server.js
 Restart=always
 RestartSec=5
 TimeoutStopSec=20
@@ -32,7 +33,8 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=true
-ReadWritePaths=/var/lib/ahanagrin-staging/uploads /var/lib/ahanagrin-staging/media
+# پیشوند «-» یعنی اگر مسیر نبود، سرویس باز هم بالا بیاید (رسانه در shared/media نگه‌داری می‌شود).
+ReadWritePaths=-/var/lib/ahanagrin-staging/uploads -/var/lib/ahanagrin-staging/media
 LimitNOFILE=65535
 
 StandardOutput=journal

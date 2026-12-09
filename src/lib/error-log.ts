@@ -2,6 +2,29 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 /**
+ * خطاهای کنترلی Next.js (redirect و notFound) خطای واقعی نیستند.
+ * `redirect()` یک استثنا پرتاب می‌کند؛ اگر داخل try/catch گرفته شود، کار موفق
+ * «شکست» نشان داده می‌شود. این تابع آن‌ها را دوباره پرتاب می‌کند.
+ */
+export function isNextControlError(error: unknown): boolean {
+  const digest =
+    typeof error === "object" && error !== null && "digest" in error
+      ? (error as { digest?: unknown }).digest
+      : null;
+  return (
+    typeof digest === "string" &&
+    (digest.startsWith("NEXT_REDIRECT") ||
+      digest.startsWith("NEXT_HTTP_ERROR_FALLBACK") ||
+      digest === "NEXT_NOT_FOUND")
+  );
+}
+
+/** خطای کنترلی را دوباره پرتاب می‌کند؛ در ابتدای هر catch در server action */
+export function rethrowNextControlError(error: unknown): void {
+  if (isNextControlError(error)) throw error;
+}
+
+/**
  * ثبت خطاهای سرور و مرورگر در پایگاه داده تا از پنل مدیریت دیده شوند.
  *
  * قاعده‌ها:
