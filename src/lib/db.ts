@@ -7,7 +7,14 @@ const globalForPrisma = globalThis as unknown as {
   useMockPrisma?: boolean;
 };
 
+export function isMockModeAllowed(): boolean {
+  return process.env.NODE_ENV !== "production" && process.env.DISABLE_MOCK_DB !== "true";
+}
+
 function getMockPrisma(): PrismaClient {
+  if (!isMockModeAllowed()) {
+    throw new Error("MOCK_PRISMA_FORBIDDEN_IN_PRODUCTION");
+  }
   if (!globalForPrisma.mockPrisma) {
     globalForPrisma.mockPrisma = createMockPrisma();
   }
@@ -19,21 +26,25 @@ function getRealPrisma(): PrismaClient | null {
     return globalForPrisma.realPrisma;
   }
   if (!process.env.DATABASE_URL) {
-    globalForPrisma.realPrisma = null;
-    globalForPrisma.useMockPrisma = true;
+    if (isMockModeAllowed()) {
+      globalForPrisma.realPrisma = null;
+      globalForPrisma.useMockPrisma = true;
+    }
     return null;
   }
   try {
     const client = new PrismaClient({
-      log: process.env.NODE_ENV === "development" ? ["error"] : ["error"],
+      log: ["error"],
     });
     if (process.env.NODE_ENV !== "production") {
       globalForPrisma.realPrisma = client;
     }
     return client;
   } catch {
-    globalForPrisma.realPrisma = null;
-    globalForPrisma.useMockPrisma = true;
+    if (isMockModeAllowed()) {
+      globalForPrisma.realPrisma = null;
+      globalForPrisma.useMockPrisma = true;
+    }
     return null;
   }
 }
@@ -53,35 +64,73 @@ function isDbConnectionError(err: unknown): boolean {
 }
 
 function switchToMock(err: unknown): PrismaClient {
+  if (!isMockModeAllowed()) {
+    throw err instanceof Error ? err : new Error("DATABASE_UNAVAILABLE_IN_PRODUCTION");
+  }
   if (!globalForPrisma.useMockPrisma) {
     globalForPrisma.useMockPrisma = true;
     console.warn(
-      "[AI Studio] Database unreachable — using seeded in-memory Prisma store",
+      "[Dev/Test] Database unreachable — using seeded in-memory Prisma store",
       err instanceof Error ? err.message.split("\n")[0] : "",
     );
   }
   return getMockPrisma();
 }
 
-function createResilientPrisma(): PrismaClient {
+function requireDatabaseClient(): PrismaClient {
   const real = getRealPrisma();
   if (!real) {
-    globalForPrisma.useMockPrisma = true;
+    if (isMockModeAllowed()) {
+      globalForPrisma.useMockPrisma = true;
+      return getMockPrisma();
+    }
+    throw new Error("DATABASE_UNAVAILABLE_IN_PRODUCTION");
+  }
+  return real;
+}
+
+/**
+ * بررسی سلامت واقعی پایگاه داده (در Production هرگز به حافظهٔ ماک سقوط نمی‌کند).
+ */
+export async function pingDatabase(): Promise<void> {
+  if (process.env.NODE_ENV === "production" || process.env.HEALTHCHECK_STRICT_DB === "true") {
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL_MISSING");
+    }
+    const client = new PrismaClient({ log: ["error"] });
+    try {
+      await client.$queryRaw`SELECT 1`;
+    } finally {
+      await client.$disconnect().catch(() => undefined);
+    }
+    return;
   }
 
+  const real = getRealPrisma();
+  if (real) {
+    await real.$queryRaw`SELECT 1`;
+    return;
+  }
+  if (!isMockModeAllowed()) {
+    throw new Error("DATABASE_UNAVAILABLE");
+  }
+}
+
+function createResilientPrisma(): PrismaClient {
   return new Proxy({} as PrismaClient, {
     get(_target, prop: string | symbol) {
       if (typeof prop === "symbol") return undefined;
 
       if (prop === "$transaction") {
         return async (arg: any) => {
-          if (globalForPrisma.useMockPrisma || !real) {
+          if (isMockModeAllowed() && globalForPrisma.useMockPrisma) {
             return getMockPrisma().$transaction(arg);
           }
+          const client = requireDatabaseClient();
           try {
-            return await real.$transaction(arg);
+            return await client.$transaction(arg);
           } catch (err) {
-            if (isDbConnectionError(err)) {
+            if (isMockModeAllowed() && isDbConnectionError(err)) {
               return switchToMock(err).$transaction(arg);
             }
             throw err;
@@ -91,13 +140,14 @@ function createResilientPrisma(): PrismaClient {
 
       if (prop === "$queryRaw" || prop === "$executeRaw" || prop === "$connect" || prop === "$disconnect") {
         return async (...args: any[]) => {
-          if (globalForPrisma.useMockPrisma || !real) {
+          if (isMockModeAllowed() && globalForPrisma.useMockPrisma) {
             return (getMockPrisma() as any)[prop](...args);
           }
+          const client = requireDatabaseClient();
           try {
-            return await (real as any)[prop](...args);
+            return await (client as any)[prop](...args);
           } catch (err) {
-            if (isDbConnectionError(err)) {
+            if (isMockModeAllowed() && isDbConnectionError(err)) {
               return (switchToMock(err) as any)[prop](...args);
             }
             throw err;
@@ -111,13 +161,14 @@ function createResilientPrisma(): PrismaClient {
           get(_mTarget, method: string | symbol) {
             if (typeof method === "symbol") return undefined;
             return async (...args: any[]) => {
-              if (globalForPrisma.useMockPrisma || !real) {
+              if (isMockModeAllowed() && globalForPrisma.useMockPrisma) {
                 return (getMockPrisma() as any)[prop][method](...args);
               }
+              const client = requireDatabaseClient();
               try {
-                return await (real as any)[prop][method](...args);
+                return await (client as any)[prop][method](...args);
               } catch (err) {
-                if (isDbConnectionError(err)) {
+                if (isMockModeAllowed() && isDbConnectionError(err)) {
                   return (switchToMock(err) as any)[prop][method](...args);
                 }
                 throw err;

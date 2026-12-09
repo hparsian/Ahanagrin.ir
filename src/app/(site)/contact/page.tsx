@@ -48,10 +48,7 @@ export default async function ContactPage() {
         eyebrow="ارتباط با ما"
         title="تماس با واحد فروش آهن آگرین"
         description="برای استعلام قیمت، شرایط تحویل یا مشاورهٔ انتخاب مقطع، از راه‌های زیر با ما در ارتباط باشید. پاسخ‌گویی در ساعات کاری دفتر مرکزی انجام می‌شود."
-        breadcrumbs={[
-          { name: "صفحهٔ اصلی", href: "/" },
-          { name: "تماس با ما", href: "/contact" },
-        ]}
+        breadcrumbs={breadcrumbs}
       />
 
       <div className="container-page grid gap-8 py-12 lg:grid-cols-12">

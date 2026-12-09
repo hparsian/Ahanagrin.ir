@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertSafePublicUrl,
   basisForSource,
   bestMatch,
   detectBasis,
   detectPageBasis,
   extractQuotes,
+  fetchSourceHtml,
+  isPrivateOrReservedIp,
   normalizeFa,
   normalizeSourceUrl,
   parserFor,
   scoreMatch,
+  scoreTargetMatch,
   tokensOf,
+  type BotProduct,
 } from "@/lib/price-bot";
 
 const SPAN_FIXTURE = `
@@ -43,7 +48,7 @@ describe("extractQuotes", () => {
   it("بلوک‌های span را با برچسب کالا و مبلغ می‌خواند", () => {
     const quotes = extractQuotes(SPAN_FIXTURE);
     expect(quotes).toHaveLength(2);
-    expect(quotes[0]).toMatchObject({ amount: 140000 });
+    expect(quotes[0]).toMatchObject({ amount: 140000, parserVersion: "generic-v2" });
     expect(quotes[0].label).toContain("میلگرد ساده 14");
     expect(quotes[1]).toMatchObject({ amount: 135000 });
     expect(quotes[1].label).toContain("میلگرد 18");
@@ -90,44 +95,72 @@ describe("normalizeFa / tokensOf", () => {
   });
 });
 
-describe("scoreMatch", () => {
+describe("scoreMatch & scoreTargetMatch / تطبیق چندشاخصه سخت‌گیرانه (PB-08)", () => {
   const product = "قوطی-پروفیل 40x40 ضخامت 2";
 
   it("نام کامل کالا را به محصول وصل می‌کند", () => {
-    expect(scoreMatch("قوطی پروفیل 40x40 ضخامت 2 گالوانیزه", product)).toBeGreaterThanOrEqual(3);
+    expect(scoreMatch("قوطی پروفیل 40x40 ضخامت 2", product)).toBeGreaterThanOrEqual(3);
   });
 
-  it("سایز متفاوت را تطبیق نمی‌دهد", () => {
+  it("سایز و ضخامت متفاوت را رد می‌کند", () => {
     expect(scoreMatch("قوطی پروفیل 80x40 ضخامت 3", product)).toBe(0);
+    expect(scoreMatch("ورق سیاه ۳ میل فولاد مبارکه", "ورق سیاه ۲ میل فولاد مبارکه")).toBe(0);
+  });
+
+  it("پوشش متفاوت (گالوانیزه vs سیاه، ساده vs آجدار) را رد می‌کند", () => {
+    expect(scoreMatch("ورق گالوانیزه ۲ میل", "ورق سیاه ۲ میل")).toBe(0);
+    expect(scoreMatch("میلگرد ساده ۱۴ کویر کاشان", "میلگرد آجدار ۱۴ گرید A2")).toBe(0);
+  });
+
+  it("استاندارد متفاوت (ST37 vs ST52، A2 vs A3) را رد می‌کند", () => {
+    expect(scoreMatch("ورق سیاه ۲ میل ST52", "ورق سیاه ۲ میل ST37")).toBe(0);
+    expect(scoreMatch("میلگرد آجدار ۱۴ گرید A3", "میلگرد آجدار ۱۴ گرید A2")).toBe(0);
+  });
+
+  it("کارخانه متفاوت را در صورت صراحت کاتالوگ رد می‌کند", () => {
+    expect(scoreMatch("ورق سیاه ۲ میل فولاد کاویان", "ورق سیاه ۲ میل فولاد مبارکه")).toBe(0);
+    expect(scoreMatch("میلگرد ۱۲ ذوب آهن اصفهان", "میلگرد آجدار ۱۲ گرید A2")).toBeGreaterThanOrEqual(3);
   });
 
   it("بدون سایز در ردیف منبع، فقط تطبیق ضعیف (امتیاز ۱) برمی‌گردد", () => {
     expect(scoreMatch("قوطی پروفیل امروز", product)).toBe(1);
   });
 
-  it("نام کارخانه مانع تطبیق نیست", () => {
-    expect(scoreMatch("میلگرد ۱۲ ذوب آهن اصفهان", "میلگرد آجدار ۱۲ گرید A2")).toBeGreaterThanOrEqual(3);
-    expect(scoreMatch("میلگرد ساده ۱۴ کویر کاشان", "میلگرد آجدار 14 گرید A2")).toBeGreaterThanOrEqual(3);
-  });
-
-  it("سایز متفاوت با وجود نام کارخانه یکسان رد می‌شود", () => {
-    expect(scoreMatch("میلگرد ۱۸ سیادن ابهر", "میلگرد آجدار ۱۶ گرید A3")).toBe(0);
-  });
-
   it("منبع دارای سایز با محصول بدون عدد تطبیق نمی‌شود", () => {
     expect(scoreMatch("پروفیل زد ۱۸ فولاد مبارکه", "پروفیل استیل دکوراتیو طلایی PVD و خش‌دار")).toBe(0);
   });
+
+  it("scoreTargetMatch ویژگی‌های ساختاری کاتالوگ (ابعاد، ضخامت، استاندارد) را کنترل می‌کند", () => {
+    expect(
+      scoreTargetMatch("ورق سیاه 2 میل 1000x2000 ST37", {
+        id: "t1",
+        slug: "sheet-2",
+        name: "ورق سیاه",
+        dimensions: "1000x2000",
+        thicknessMm: 2,
+        standard: "ST37",
+      }),
+    ).toBeGreaterThanOrEqual(5);
+    expect(
+      scoreTargetMatch("ورق سیاه 3 میل 1000x2000 ST52", {
+        id: "t1",
+        slug: "sheet-2",
+        name: "ورق سیاه",
+        dimensions: "1000x2000",
+        thicknessMm: 2,
+        standard: "ST37",
+      }),
+    ).toBe(0);
+  });
 });
 
-describe("مبنای قیمت منبع (کیلو یا شاخه)", () => {
-  it("کیلوگرم را تشخیص می‌دهد", () => {
+describe("مبنای قیمت منبع (KILO / SHEET / BRANCH / UNIT)", () => {
+  it("کیلوگرم، برگ، شاخه و عدد را به‌دقت تفکیک می‌کند", () => {
     expect(detectBasis("میلگرد ۱۲ ذوب آهن - هر کیلو")).toBe("KILO");
     expect(detectBasis("میلگرد ۱۲ (کیلوگرم)")).toBe("KILO");
-  });
-
-  it("واحد/شاخه را تشخیص می‌دهد", () => {
-    expect(detectBasis("تیرآهن ۱۴ ذوب آهن هر شاخه")).toBe("UNIT");
-    expect(detectBasis("ورق گالوانیزه ۰٫۵ هر برگ")).toBe("UNIT");
+    expect(detectBasis("تیرآهن ۱۴ ذوب آهن هر شاخه")).toBe("BRANCH");
+    expect(detectBasis("ورق گالوانیزه ۰٫۵ هر برگ")).toBe("SHEET");
+    expect(detectBasis("صفحه ستون هر عدد")).toBe("UNIT");
   });
 
   it("مبنای نامشخص یا متناقض را نامشخص می‌گذارد", () => {
@@ -265,34 +298,118 @@ describe("parserFor / استخراج‌گر پیوان", () => {
   it("مبلغ بدون مالیات و برچسب با نام کالا را می‌خواند و ردیف تماس را رد می‌کند", () => {
     const quotes = parserFor("https://pivan.co/product-category/sheet/st37-sheet")(PIVAN_FIXTURE);
     expect(quotes).toHaveLength(2);
-    expect(quotes[0]).toMatchObject({ amount: 178600 });
+    expect(quotes[0]).toMatchObject({ amount: 178600, deliveryLocation: "TEHRAN_WAREHOUSE" });
     expect(quotes[0].label).toContain("ورق");
     expect(quotes[1]?.amount).toBe(175900);
   });
 });
 
-describe("normalizeSourceUrl", () => {
-  it("نشانی معتبر را یکدست می‌کند", () => {
+describe("SSRF Protection / normalizeSourceUrl & fetchSourceHtml (PB-10)", () => {
+  it("نشانی عمومی معتبر را یکدست می‌کند", () => {
     expect(normalizeSourceUrl("https://ahanmelal.com")).toBe("https://ahanmelal.com/");
     expect(normalizeSourceUrl("  ahanmelal.com/prices#top ")).toBe("https://ahanmelal.com/prices");
   });
 
-  it("نشانی نامعتبر یا غیر http را رد می‌کند", () => {
+  it("نشانی‌های محلی، IP خصوصی و متادیتای ابری را رد می‌کند", () => {
     expect(normalizeSourceUrl("")).toBeNull();
     expect(normalizeSourceUrl("javascript:alert(1)")).toBeNull();
     expect(normalizeSourceUrl("ftp://example.com")).toBeNull();
     expect(normalizeSourceUrl("localhost")).toBeNull();
+    expect(normalizeSourceUrl("http://127.0.0.1/prices")).toBeNull();
+    expect(normalizeSourceUrl("http://169.254.169.254/latest/meta-data/")).toBeNull();
+    expect(normalizeSourceUrl("http://10.0.0.5/internal")).toBeNull();
+    expect(normalizeSourceUrl("http://192.168.1.10/admin")).toBeNull();
+    expect(normalizeSourceUrl("http://[::1]/test")).toBeNull();
+    expect(normalizeSourceUrl("https://ahanonline.com:8080/test")).toBeNull();
+  });
+
+  it("رنج IPهای خصوصی/رزروشده را تشخیص می‌دهد", () => {
+    expect(isPrivateOrReservedIp("127.0.0.1")).toBe(true);
+    expect(isPrivateOrReservedIp("10.12.3.4")).toBe(true);
+    expect(isPrivateOrReservedIp("172.16.0.1")).toBe(true);
+    expect(isPrivateOrReservedIp("192.168.1.1")).toBe(true);
+    expect(isPrivateOrReservedIp("169.254.169.254")).toBe(true);
+    expect(isPrivateOrReservedIp("::ffff:127.0.0.1")).toBe(true);
+    expect(isPrivateOrReservedIp("185.143.233.1")).toBe(false);
+  });
+
+  it("DNS Rebinding به IP خصوصی را مسدود می‌کند", async () => {
+    await expect(
+      assertSafePublicUrl("https://evil.example.com/prices", async () => [{ address: "127.0.0.1" }]),
+    ).rejects.toThrow("SSRF_BLOCKED_DNS_PRIVATE_IP");
+  });
+
+  it("تغییرمسیر (Redirect) به IP خصوصی و محتوای غیر HTML را مسدود می‌کند", async () => {
+    const publicDns = async () => [{ address: "185.143.233.1" }];
+
+    await expect(
+      fetchSourceHtml("https://ahanmelal.com/redirect-ssrf", {
+        dnsResolver: publicDns,
+        fetchImpl: async () =>
+          new Response(null, {
+            status: 302,
+            headers: { location: "http://169.254.169.254/latest/meta-data/" },
+          }),
+      }),
+    ).rejects.toThrow("SSRF_BLOCKED_INVALID_URL");
+
+    await expect(
+      fetchSourceHtml("https://ahanmelal.com/binary", {
+        dnsResolver: publicDns,
+        fetchImpl: async () =>
+          new Response(new Uint8Array([1, 2, 3]), {
+            status: 200,
+            headers: { "content-type": "application/octet-stream" },
+          }),
+      }),
+    ).rejects.toThrow("نوع محتوای غیرمجاز");
   });
 });
 
-describe("bestMatch", () => {
-  const products = [
-    { id: "p1", slug: "milgard-16", name: "میلگرد آجدار 16" },
-    { id: "p2", slug: "milgard-18", name: "میلگرد آجدار 18" },
+describe("bestMatch & ProductVariant / تطبیق تنوع و عدم حدس در ابهام (PB-09)", () => {
+  const products: BotProduct[] = [
+    { id: "p1", productId: "p1", variantId: null, slug: "milgard-16", name: "میلگرد آجدار 16" },
+    { id: "p2", productId: "p2", variantId: null, slug: "milgard-18", name: "میلگرد آجدار 18" },
   ];
 
   it("نزدیک‌ترین محصول را انتخاب می‌کند", () => {
     expect(bestMatch("میلگرد آجدار 18 بناب", products)?.product.id).toBe("p2");
+  });
+
+  it("تنوع (ProductVariant) منطبق را با variantId دقیق برمی‌گرداند", () => {
+    const targets: BotProduct[] = [
+      {
+        id: "prod-sheet",
+        productId: "prod-sheet",
+        variantId: null,
+        slug: "black-sheet",
+        name: "ورق سیاه",
+      },
+      {
+        id: "prod-sheet",
+        productId: "prod-sheet",
+        variantId: "var-2mm-100x200",
+        slug: "black-sheet",
+        name: "ورق سیاه ۲ میل ۱۰۰۰×۲۰۰۰ فولاد مبارکه",
+        dimensions: "1000x2000",
+        thicknessMm: 2,
+        manufacturer: "فولاد مبارکه",
+      },
+      {
+        id: "prod-sheet",
+        productId: "prod-sheet",
+        variantId: "var-3mm-125x250",
+        slug: "black-sheet",
+        name: "ورق سیاه ۳ میل ۱۲۵۰×۲۵۰۰ فولاد مبارکه",
+        dimensions: "1250x2500",
+        thicknessMm: 3,
+        manufacturer: "فولاد مبارکه",
+      },
+    ];
+
+    const matched = bestMatch("ورق سیاه 2 میل 1000x2000 فولاد مبارکه", targets);
+    expect(matched?.product.variantId).toBe("var-2mm-100x200");
+    expect(matched?.score).toBeGreaterThanOrEqual(5);
   });
 
   it("در حالت ابهام (بدون سایز) هیچ محصولی انتخاب نمی‌شود", () => {
@@ -300,12 +417,12 @@ describe("bestMatch", () => {
   });
 
   it("اگر تنها یک محصول از آن نوع باشد، تطبیق ضعیف برمی‌گردد", () => {
-    const onlyAngle = [{ id: "n1", slug: "nabshi", name: "نبشی ۵۰×۵۰ ضخامت ۵" }];
+    const onlyAngle: BotProduct[] = [{ id: "n1", slug: "nabshi", name: "نبشی ۵۰×۵۰ ضخامت ۵" }];
     expect(bestMatch("نبشی ناب تبریز", onlyAngle)).toMatchObject({ product: { id: "n1" }, score: 1 });
   });
 
   it("اگر چند محصول از آن نوع باشد، حدس نمی‌زند", () => {
-    const pipes = [
+    const pipes: BotProduct[] = [
       { id: "l1", slug: "pipe-2", name: "لوله درزدار ۲ اینچ" },
       { id: "l2", slug: "pipe-4", name: "لوله بدون درز ۴ اینچ" },
     ];

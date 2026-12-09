@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test and package Linux x64 (Node.js 24)
+    name: Test and package Linux x64 (Node.js 22)
     runs-on: ubuntu-22.04
     timeout-minutes: 45
 
@@ -48,10 +48,10 @@ jobs:
         with:
           ref: ${{ github.ref }}
 
-      - name: Set up Node.js 24
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "22"
 
       - name: Install project dependencies
         shell: bash
@@ -72,6 +72,9 @@ jobs:
 
       - name: TypeScript check
         run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
 
       - name: Unit tests
         run: npm test

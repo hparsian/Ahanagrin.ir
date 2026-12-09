@@ -16,11 +16,12 @@ export async function POST(request: Request) {
   }
 
   const { ip, userAgent } = await getClientContext();
-  const limit = await consumeRateLimit(`client-error:${ip === "unknown" ? "unknown" : hashIp(ip)}`, 20, 60).catch(
-    () => null,
-  );
-  if (limit && !limit.allowed) {
-    return new Response(null, { status: 429, headers: { "retry-after": String(limit.retryAfterSeconds) } });
+  const limit = await consumeRateLimit(`client-error:${ip === "unknown" ? "unknown" : hashIp(ip)}`, 20, 60);
+  if (!limit.allowed) {
+    return new Response(null, {
+      status: limit.backendUnavailable ? 503 : 429,
+      headers: { "retry-after": String(limit.retryAfterSeconds), "Cache-Control": "no-store" },
+    });
   }
 
   let body: unknown;

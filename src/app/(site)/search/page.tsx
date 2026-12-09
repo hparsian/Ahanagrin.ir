@@ -29,7 +29,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       const limit = await consumeRateLimit(`search:${hashIp(ip)}`, 40, 60);
       limited = !limit.allowed;
     } catch {
-      limited = false;
+      limited = true;
     }
   }
   const results = limited

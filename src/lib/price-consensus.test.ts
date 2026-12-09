@@ -3,16 +3,27 @@ import {
   consensusFor,
   consensusSourceLabel,
   isFocusProduct,
+  MIN_SOURCES,
   roundPrice,
   siteKeyOf,
   type ConsensusQuote,
+  type DeliveryLocation,
+  type TaxStatus,
 } from "@/lib/price-consensus";
 
 const quote = (
   sourceName: string,
   sourceUrl: string,
   amount: number,
-  options: { basis?: string | null; matchScore?: number } = {},
+  options: {
+    basis?: string | null;
+    matchScore?: number;
+    weight?: number;
+    taxStatus?: TaxStatus;
+    deliveryLocation?: DeliveryLocation;
+    fetchedAt?: Date | string;
+    declaredAt?: Date | string | null;
+  } = {},
 ): ConsensusQuote => ({
   id: `${sourceName}-${amount}`,
   sourceName,
@@ -20,6 +31,11 @@ const quote = (
   amount,
   matchScore: options.matchScore ?? 8,
   basis: options.basis === undefined ? "KILO" : options.basis,
+  weight: options.weight,
+  taxStatus: options.taxStatus,
+  deliveryLocation: options.deliveryLocation,
+  fetchedAt: options.fetchedAt,
+  declaredAt: options.declaredAt,
 });
 
 describe("isFocusProduct / دستهٔ اولویت‌دار", () => {
@@ -46,58 +62,109 @@ describe("siteKeyOf / چند صفحه از یک سایت یک مرجع است", 
   });
 });
 
-describe("consensusFor / میانگین چند مرجع", () => {
-  it("میانگین دو سایت نزدیک را با بازه برمی‌گرداند", () => {
-    const result = consensusFor(
-      [
-        quote("آهن ملل", "https://ahanmelal.com/steel-sheet", 150000),
-        quote("آهن آنلاین", "https://ahanonline.com/x", 156000),
-      ],
-      "کیلوگرم",
-    );
-    expect(result).toMatchObject({ ok: true, amount: 153000, low: 150000, high: 156000, manual: false });
+describe("consensusFor / اجماع وزن‌دار حداقل ۳ مرجع مستقل", () => {
+  it("حداقل تعداد منبع باید ۳ باشد", () => {
+    expect(MIN_SOURCES).toBe(3);
   });
 
-  it("تک‌منبعی منتشر نمی‌شود", () => {
-    const result = consensusFor([quote("آهن ملل", "https://ahanmelal.com/steel-sheet", 150000)], "کیلوگرم");
-    expect(result).toEqual({ ok: false, reason: "singleSource" });
+  it("تک‌منبعی و دومنبعی منتشر نمی‌شود (PB-01)", () => {
+    expect(
+      consensusFor([quote("آهن ملل", "https://ahanmelal.com/steel-sheet", 150000)], "کیلوگرم"),
+    ).toMatchObject({ ok: false, reason: "insufficientSources", sourceCount: 1 });
+
+    expect(
+      consensusFor(
+        [
+          quote("آهن ملل", "https://ahanmelal.com/steel-sheet", 150000),
+          quote("آهن آنلاین", "https://ahanonline.com/x", 154000),
+        ],
+        "کیلوگرم",
+      ),
+    ).toMatchObject({ ok: false, reason: "insufficientSources", sourceCount: 2 });
   });
 
-  it("دو صفحهٔ یک سایت یک مرجع حساب می‌شود", () => {
+  it("چند صفحه از یک دامنه یک مرجع مستقل محسوب می‌شود (PB-02)", () => {
     const result = consensusFor(
       [
         quote("آهن ملل ورق", "https://ahanmelal.com/steel-sheet", 150000),
         quote("آهن ملل پروفیل", "https://ahanmelal.com/profile", 151000),
+        quote("آهن آنلاین", "https://ahanonline.com/x", 152000),
       ],
       "کیلوگرم",
     );
-    expect(result).toEqual({ ok: false, reason: "singleSource" });
+    expect(result).toMatchObject({ ok: false, reason: "insufficientSources", sourceCount: 2 });
   });
 
-  it("قیمت پرت را کنار می‌گذارد و میانگین بقیه را می‌سازد", () => {
+  it("میانگین وزن‌دار ۳ مرجع مستقل را محاسبه و گرد می‌کند (PB-03)", () => {
     const result = consensusFor(
       [
-        quote("آهن ملل", "https://ahanmelal.com/a", 150000),
-        quote("آهن آنلاین", "https://ahanonline.com/b", 154000),
-        quote("سایت پرت", "https://outlier.example", 220000),
+        quote("آهن آنلاین", "https://ahanonline.com/sheet", 150000),
+        quote("پیوان", "https://pivan.co/sheet", 154000),
+        quote("آهن ملل", "https://ahanmelal.com/sheet", 160000),
       ],
       "کیلوگرم",
+      { productName: "ورق سیاه ۲ میل" },
     );
-    expect(result).toMatchObject({ ok: true, amount: 152000, low: 150000, high: 154000 });
+    // وزن‌های ورق: 0.30، 0.20، 0.15 => مجموع 0.65 => (45000+30800+24000)/0.65 = 153538 -> 153500
+    expect(result).toMatchObject({
+      ok: true,
+      amount: 153500,
+      low: 150000,
+      high: 160000,
+      manual: false,
+    });
     if (result.ok) {
-      expect(result.dropped).toEqual([{ sourceName: "سایت پرت", amount: 220000 }]);
+      expect(result.used).toHaveLength(3);
+      const weightSum = result.used.reduce((sum, item) => sum + item.weight, 0);
+      expect(weightSum).toBeCloseTo(1, 2);
     }
   });
 
-  it("اختلاف زیاد بین مراجع را رد می‌کند", () => {
+  it("قیمت پرت را کنار می‌گذارد و اگر ۳ مرجع هم‌خوان باقی بماند اجماع می‌سازد (PB-04)", () => {
     const result = consensusFor(
       [
-        quote("آهن ملل", "https://ahanmelal.com/a", 100000),
-        quote("آهن آنلاین", "https://ahanonline.com/b", 150000),
+        quote("آهن ملل", "https://ahanmelal.com/a", 150000),
+        quote("آهن آنلاین", "https://ahanonline.com/b", 152000),
+        quote("پیوان", "https://pivan.co/c", 154000),
+        quote("سایت پرت", "https://outlier.example/d", 240000),
+      ],
+      "کیلوگرم",
+      { productName: "ورق سیاه ۲ میل" },
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.used).toHaveLength(3);
+      expect(result.dropped).toEqual([
+        {
+          sourceName: "سایت پرت",
+          domain: "outlier.example",
+          amount: 240000,
+          reason: "outlier",
+        },
+      ]);
+    }
+  });
+
+  it("اگر با حذف پرت کمتر از ۳ منبع هم‌خوان بماند یا پراکندگی زیاد باشد رد می‌کند (PB-05)", () => {
+    const afterOutlier = consensusFor(
+      [
+        quote("آهن ملل", "https://ahanmelal.com/a", 150000),
+        quote("آهن آنلاین", "https://ahanonline.com/b", 154000),
+        quote("سایت پرت", "https://outlier.example/c", 230000),
       ],
       "کیلوگرم",
     );
-    expect(result).toEqual({ ok: false, reason: "noAgreement" });
+    expect(afterOutlier).toMatchObject({ ok: false, reason: "noAgreement", sourceCount: 2 });
+
+    const wideSpread = consensusFor(
+      [
+        quote("آهن ملل", "https://ahanmelal.com/a", 125000),
+        quote("آهن آنلاین", "https://ahanonline.com/b", 150000),
+        quote("پیوان", "https://pivan.co/c", 170000),
+      ],
+      "کیلوگرم",
+    );
+    expect(wideSpread).toMatchObject({ ok: false, reason: "noAgreement" });
   });
 
   it("مبنای نامشخص را رد می‌کند", () => {
@@ -105,21 +172,73 @@ describe("consensusFor / میانگین چند مرجع", () => {
       [
         quote("آهن ملل", "https://ahanmelal.com/a", 150000, { basis: null }),
         quote("آهن آنلاین", "https://ahanonline.com/b", 151000),
+        quote("پیوان", "https://pivan.co/c", 152000),
       ],
       "کیلوگرم",
     );
     expect(result).toEqual({ ok: false, reason: "unclearBasis" });
   });
 
-  it("مبنای ناسازگار با واحد فروش را رد می‌کند", () => {
-    const result = consensusFor(
+  it("واحدهای قیمت را بدون اختلاط از هم جدا نگه می‌دارد (PB-06)", () => {
+    expect(
+      consensusFor(
+        [
+          quote("آهن ملل", "https://ahanmelal.com/a", 150000, { basis: "KILO" }),
+          quote("آهن آنلاین", "https://ahanonline.com/b", 151000, { basis: "KILO" }),
+          quote("پیوان", "https://pivan.co/c", 152000, { basis: "KILO" }),
+        ],
+        "شاخه",
+      ),
+    ).toEqual({ ok: false, reason: "unitMismatch" });
+
+    const sheetMatch = consensusFor(
       [
-        quote("آهن ملل", "https://ahanmelal.com/a", 12500000, { basis: "UNIT" }),
-        quote("آهن آنلاین", "https://ahanonline.com/b", 12600000, { basis: "UNIT" }),
+        quote("آهن ملل", "https://ahanmelal.com/a", 1250000, { basis: "SHEET" }),
+        quote("آهن آنلاین", "https://ahanonline.com/b", 1260000, { basis: "SHEET" }),
+        quote("پیوان", "https://pivan.co/c", 1255000, { basis: "SHEET" }),
       ],
-      "کیلوگرم",
+      "برگ",
     );
-    expect(result).toEqual({ ok: false, reason: "unitMismatch" });
+    expect(sheetMatch).toMatchObject({ ok: true });
+  });
+
+  it("داده‌های قدیمی، مالیات ناهمخوان و محل تحویل ناهمسان را مسدود می‌کند (PB-07)", () => {
+    const now = new Date("2026-12-09T12:00:00Z");
+    const staleDate = new Date("2026-12-01T12:00:00Z");
+
+    expect(
+      consensusFor(
+        [
+          quote("آهن ملل", "https://ahanmelal.com/a", 150000, { fetchedAt: staleDate }),
+          quote("آهن آنلاین", "https://ahanonline.com/b", 151000, { fetchedAt: staleDate }),
+          quote("پیوان", "https://pivan.co/c", 152000, { fetchedAt: staleDate }),
+        ],
+        "کیلوگرم",
+        { now, maxAgeHours: 48 },
+      ),
+    ).toMatchObject({ ok: false, reason: "staleQuote", sourceCount: 0 });
+
+    expect(
+      consensusFor(
+        [
+          quote("آهن ملل", "https://ahanmelal.com/a", 150000, { taxStatus: "EXCLUDED" }),
+          quote("آهن آنلاین", "https://ahanonline.com/b", 165000, { taxStatus: "INCLUDED" }),
+          quote("پیوان", "https://pivan.co/c", 152000, { taxStatus: "EXCLUDED" }),
+        ],
+        "کیلوگرم",
+      ),
+    ).toMatchObject({ ok: false, reason: "unclearTax" });
+
+    expect(
+      consensusFor(
+        [
+          quote("آهن ملل", "https://ahanmelal.com/a", 150000, { deliveryLocation: "FACTORY" }),
+          quote("آهن آنلاین", "https://ahanonline.com/b", 153000, { deliveryLocation: "TEHRAN_WAREHOUSE" }),
+          quote("پیوان", "https://pivan.co/c", 152000, { deliveryLocation: "FACTORY" }),
+        ],
+        "کیلوگرم",
+      ),
+    ).toMatchObject({ ok: false, reason: "deliveryMismatch" });
   });
 
   it("انتخاب دستی مدیر بر همه مراجع اولویت دارد", () => {
@@ -138,6 +257,7 @@ describe("consensusFor / میانگین چند مرجع", () => {
       [
         quote("آهن ملل", "https://ahanmelal.com/a", 150000, { matchScore: 1 }),
         quote("آهن آنلاین", "https://ahanonline.com/b", 151000, { matchScore: 1 }),
+        quote("پیوان", "https://pivan.co/c", 152000, { matchScore: 1 }),
       ],
       "کیلوگرم",
     );
@@ -155,15 +275,18 @@ describe("roundPrice / برچسب منبع", () => {
     expect(roundPrice(152_380)).toBe(152_400);
   });
 
-  it("نام مراجع را در برچسب می‌آورد", () => {
+  it("نام مراجع و وزن‌دار بودن را در برچسب می‌آورد", () => {
     const result = consensusFor(
       [
         quote("آهن ملل", "https://ahanmelal.com/a", 150000),
         quote("آهن آنلاین", "https://ahanonline.com/b", 151000),
+        quote("پیوان", "https://pivan.co/c", 152000),
       ],
       "کیلوگرم",
     );
     expect(result.ok).toBe(true);
-    if (result.ok) expect(consensusSourceLabel(result)).toBe("میانگین 2 منبع: آهن ملل، آهن آنلاین");
+    if (result.ok) {
+      expect(consensusSourceLabel(result)).toBe("میانگین وزن‌دار 3 منبع: آهن ملل، آهن آنلاین، پیوان");
+    }
   });
 });

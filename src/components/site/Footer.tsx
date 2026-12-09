@@ -26,8 +26,8 @@ const legalFallback = [
 export async function Footer() {
   const [settings, categories, nav] = await Promise.all([
     getSettings(),
-    getCategories(),
-    getNavigation("FOOTER"),
+    getCategories().catch(() => []),
+    getNavigation("FOOTER").catch(() => []),
   ]);
   const wa = whatsappLink(settings);
   const tg = telegramLink(settings);

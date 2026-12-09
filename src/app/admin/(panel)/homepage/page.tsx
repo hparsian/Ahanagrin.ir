@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
-import { AdminPageHeader, Card, Checkbox, Field, Textarea } from "@/components/admin/form";
+import { AdminPageHeader, Checkbox, Field, Textarea } from "@/components/admin/form";
 import { Flash, SubmitButton } from "@/components/admin/ui";
 import { saveHomeSectionAction } from "@/app/actions/admin";
 import { DEFAULT_HOME } from "@/lib/home";

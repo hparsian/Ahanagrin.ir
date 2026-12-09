@@ -1,10 +1,24 @@
+import Link from "next/link";
 import { Bot, CircleAlert, CircleCheck, Play, Upload } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
 import { Flash, SubmitButton } from "@/components/admin/ui";
-import { latestRunAt, MANUAL_MATCH_SCORE, MIN_MATCH_SCORE } from "@/lib/price-bot";
-import { CONSENSUS_BLOCK_LABEL, consensusFor, isFocusProduct, type ConsensusQuote } from "@/lib/price-consensus";
+import {
+  detectDeliveryLocation,
+  detectTaxStatus,
+  latestRunAt,
+  MANUAL_MATCH_SCORE,
+  MIN_MATCH_SCORE,
+  sourceDefaultsFor,
+} from "@/lib/price-bot";
+import {
+  CONSENSUS_BLOCK_LABEL,
+  consensusFor,
+  isFocusProduct,
+  MIN_SOURCES,
+  type ConsensusQuote,
+} from "@/lib/price-consensus";
 import {
   confirmQuoteAction,
   deletePriceSourceAction,
@@ -20,8 +34,14 @@ import { formatJalali, formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-/** برچسب کوتاه مبنای قیمت منبع */
-const BASIS_LABEL: Record<string, string> = { KILO: "کیلوگرم", UNIT: "شاخه/واحد" };
+const BASIS_LABEL: Record<string, string> = {
+  KILO: "کیلوگرم",
+  TON: "تن",
+  SHEET: "برگ/شیت",
+  BRANCH: "شاخه",
+  METER: "متر",
+  UNIT: "شاخه/واحد",
+};
 
 export default async function AdminPriceBotPage({
   searchParams,
@@ -47,41 +67,72 @@ export default async function AdminPriceBotPage({
       where: { isActive: true },
       orderBy: { name: "asc" },
       take: 300,
-      select: { id: true, name: true, unitOfSale: true },
+      select: {
+        id: true,
+        name: true,
+        unitOfSale: true,
+        variants: {
+          where: { isActive: true },
+          orderBy: [{ isDefault: "desc" }, { sortOrder: "asc" }],
+          select: { id: true, sku: true, displayTitle: true, unitOfSale: true },
+        },
+      },
     }),
   ]);
 
   const sourceNameById = new Map(sources.map((source) => [source.id, source.name]));
   const productNameById = new Map(products.map((product) => [product.id, product.name]));
+  const variantMap = new Map<string, { displayTitle: string; unitOfSale: string }>();
+  for (const product of products) {
+    for (const v of product.variants) {
+      variantMap.set(v.id, { displayTitle: v.displayTitle, unitOfSale: v.unitOfSale });
+    }
+  }
 
   const matched = pending.filter((quote) => quote.productId && quote.matchScore >= MIN_MATCH_SCORE);
   const unmatched = pending.length - matched.length;
   const lastRunAt = latestRunAt(sources);
+  const staleHours = settings?.priceStaleHours ?? 48;
 
-  // میانگین قیمت هر محصول از مراجع مختلف؛ ورق و پروفیل اول فهرست می‌آیند
   const productInfoById = new Map(products.map((product) => [product.id, product]));
   const quoteGroups = new Map<string, typeof pending>();
   for (const quote of matched) {
-    const productId = quote.productId as string;
-    const list = quoteGroups.get(productId) ?? [];
+    const key = `${quote.productId}::${quote.variantId ?? ""}`;
+    const list = quoteGroups.get(key) ?? [];
     list.push(quote);
-    quoteGroups.set(productId, list);
+    quoteGroups.set(key, list);
   }
+
   const consensusRows = [...quoteGroups.entries()]
-    .map(([productId, group]) => {
+    .map(([key, group]) => {
+      const [productId, rawVariantId] = key.split("::");
+      const variantId = rawVariantId || null;
       const product = productInfoById.get(productId);
+      const variant = variantId ? variantMap.get(variantId) : null;
+      const targetName = variant ? `${product?.name ?? ""} — ${variant.displayTitle}` : (product?.name ?? "محصول");
+      const unitOfSale = (variant?.unitOfSale ?? product?.unitOfSale)?.trim() || "شاخه";
       const decision = consensusFor(
-        group.map<ConsensusQuote>((quote) => ({
-          id: quote.id,
-          sourceName: quote.source.name,
-          sourceUrl: quote.source.url,
-          amount: Number(quote.amount),
-          matchScore: quote.matchScore,
-          basis: quote.basis,
-        })),
-        product?.unitOfSale?.trim() || "شاخه",
+        group.map<ConsensusQuote>((quote) => {
+          const defaults = sourceDefaultsFor(quote.source.url);
+          const rowTax = detectTaxStatus(quote.rawLabel);
+          const rowDelivery = detectDeliveryLocation(quote.rawLabel);
+          return {
+            id: quote.id,
+            sourceName: quote.source.name,
+            sourceUrl: quote.source.url,
+            amount: Number(quote.amount),
+            matchScore: quote.matchScore,
+            basis: quote.basis,
+            taxStatus: rowTax !== "UNKNOWN" ? rowTax : (defaults?.defaultTaxStatus ?? "UNKNOWN"),
+            deliveryLocation:
+              rowDelivery !== "UNKNOWN" ? rowDelivery : (defaults?.defaultDeliveryLocation ?? "UNKNOWN"),
+            fetchedAt: quote.fetchedAt,
+          };
+        }),
+        unitOfSale,
+        { maxAgeHours: staleHours, productName: targetName },
       );
-      return { productId, name: product?.name ?? "محصول", decision };
+      return { key, productId, variantId, name: targetName, decision };
     })
     .sort(
       (left, right) =>
@@ -94,7 +145,7 @@ export default async function AdminPriceBotPage({
     <>
       <AdminPageHeader
         title="ربات قیمت روز"
-        description="ربات منابع معتبر را می‌خواند و قیمت‌ها را فقط به‌صورت «پیشنهاد» ثبت می‌کند. هیچ تغییری روی سایت زنده اعمال نمی‌شود تا خودتان دکمهٔ انتشار را بزنید."
+        description={`ربات منابع را با حداقل ${formatNumber(MIN_SOURCES)} دامنهٔ مستقل و میانگین وزن‌دار بررسی می‌کند و در صف انتظار می‌گذارد. هیچ قیمتی خودکار منتشر نمی‌شود.`}
       />
       <Flash success={flash.success} error={flash.error} />
 
@@ -117,8 +168,8 @@ export default async function AdminPriceBotPage({
                 <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
               )}
               <span>
-                قیمت روز سایت {settings?.pricesEnabled ? "فعال است" : "غیرفعال است"}; اعتبار هر قیمت{" "}
-                {formatNumber(settings?.priceStaleHours ?? 24)} ساعت.
+                نمایش عمومی قیمت روز {settings?.pricesEnabled ? "فعال است" : "غیرفعال است"}؛ اعتبار هر قیمت{" "}
+                {formatNumber(staleHours)} ساعت.
               </span>
             </p>
             <form action={runPriceBotAction}>
@@ -130,10 +181,10 @@ export default async function AdminPriceBotPage({
           </div>
         </Card>
 
-        <Card title="انتشار روی سایت">
+        <Card title="انتشار گروهی اجماع">
           <div className="space-y-3">
             <p className="text-2xs leading-6 text-[#343B36]">
-              <strong className="tabular-nums">{formatNumber(matched.length)}</strong> قیمت آمادهٔ انتشار
+              <strong className="tabular-nums">{formatNumber(matched.length)}</strong> قیمت متصل
               {unmatched > 0 ? (
                 <span className="text-[#545A56]">
                   {" "}
@@ -143,39 +194,36 @@ export default async function AdminPriceBotPage({
             </p>
             <form action={publishAllQuotesAction}>
               <SubmitButton
-                confirm={`${matched.length} قیمت روی سایت منتشر شود؟ قیمت‌های فعلی همین محصولات جایگزین می‌شوند.`}
+                confirm={`فقط اقلامی که حداقل ${MIN_SOURCES} منبع مستقل هم‌خوان دارند ثبت می‌شوند. ادامه می‌دهید؟`}
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                انتشار همهٔ قیمت‌ها
+                انتشار قیمت‌های دارای اجماع
               </SubmitButton>
             </form>
             <p className="text-[0.65rem] leading-5 text-[#545A56]">
-              با این دکمه «قیمت روز» سایت هم فعال می‌شود و برای هر قیمت سابقه در تاریخچه ثبت می‌شود.
+              وضعیت نمایش عمومی در <Link href="/admin/settings" className="underline">تنظیمات سایت</Link> کنترل می‌شود و خودکار تغییر نمی‌کند.
             </p>
           </div>
         </Card>
 
-        <Card title="اجرای روزانه">
+        <Card title="اجرای روزانه (Cron امن)">
           <p className="text-2xs leading-6 text-[#343B36]">
-            گردش‌کار{" "}
-            <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">Daily price bot</code> در گیت‌هاب هر
-            روز ساعت ۶ صبح منابع را بررسی می‌کند. برای فعال شدن، مقدار{" "}
-            <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">PRICE_BOT_SECRET</code> را در Settings
-            → Secrets مخزن و همین مقدار را در فایل{" "}
-            <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">.env</code> سرور بگذارید.
+            گردش‌کار <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">Daily price bot</code> فقط با متد{" "}
+            <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">POST</code> و هدر{" "}
+            <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">x-price-bot-secret</code> فراخوانی می‌شود.
           </p>
         </Card>
       </div>
 
       <div className="space-y-4">
         <Card
-          title="میانگین قیمت چند مرجع (اولویت: ورق و پروفیل)"
-          description="قیمت هر محصول از چند سایت معتبر خوانده می‌شود. مبلغ پرت کنار می‌رود و میانگین مراجع هم‌خوان منتشر می‌شود. مبلغ اشتباه را می‌توانید همین‌جا اصلاح کنید."
+          title="اجماع وزن‌دار چند مرجع مستقل (حداقل ۳ دامنه)"
+          description="هر محصول یا تنوع تنها در صورت توافق حداقل ۳ دامنهٔ مستقل با واحد، مالیات و محل تحویل سازگار منتشر می‌شود. برای اصلاح دستی مبلغ، ذکر علت الزامی است."
         >
           {consensusRows.length ? (
-            <AdminTable head={["محصول", "قیمت مراجع", "نتیجه", "انتشار"]}>
+            <AdminTable head={["محصول / تنوع", "منابع و وزن‌ها", "نتیجه اجماع", "ثبت / ویرایش دستی"]}>
               {consensusRows.map((row) => (
-                <tr key={row.productId} className="hover:bg-[#F0F0E9]/50">
+                <tr key={row.key} className="hover:bg-[#F0F0E9]/50">
                   <td className="px-3.5 py-2.5 text-2xs font-medium text-[#111412]">
                     <a href={`/admin/products/${row.productId}`} className="hover:underline">
                       {row.name}
@@ -190,13 +238,13 @@ export default async function AdminPriceBotPage({
                     {row.decision.ok ? (
                       <ul className="space-y-0.5">
                         {row.decision.used.map((item) => (
-                          <li key={item.sourceName}>
-                            {item.sourceName}: {formatNumber(item.amount)}
+                          <li key={`${item.domain}-${item.sourceName}`}>
+                            {item.sourceName} ({Math.round(item.weight * 100)}٪): {formatNumber(item.amount)}
                           </li>
                         ))}
                         {row.decision.dropped.map((item) => (
                           <li key={`dropped-${item.sourceName}`} className="text-amber-700 line-through">
-                            {item.sourceName}: {formatNumber(item.amount)} (پرت)
+                            {item.sourceName}: {formatNumber(item.amount)} ({item.reason === "stale" ? "منقضی" : "پرت"})
                           </li>
                         ))}
                       </ul>
@@ -212,17 +260,18 @@ export default async function AdminPriceBotPage({
                         </span>
                         <span className="block text-[0.62rem] text-[#545A56] tabular-nums">
                           {row.decision.manual
-                            ? "انتخاب دستی شما"
-                            : `${formatNumber(row.decision.used.length)} منبع · بازه ${formatNumber(row.decision.low)} تا ${formatNumber(row.decision.high)}`}
+                            ? "انتخاب دستی تأییدشده"
+                            : `${formatNumber(row.decision.used.length)} دامنه · بازه ${formatNumber(row.decision.low)} تا ${formatNumber(row.decision.high)}`}
                         </span>
                       </>
                     ) : (
-                      <span className="text-[0.62rem] text-amber-700">منتشر نمی‌شود</span>
+                      <span className="text-[0.62rem] text-amber-700">مسدود برای انتشار خودکار</span>
                     )}
                   </td>
                   <td className="px-3.5 py-2.5">
-                    <form action={publishProductPriceAction} className="flex items-end gap-1.5">
+                    <form action={publishProductPriceAction} className="flex flex-wrap items-end gap-1.5">
                       <input type="hidden" name="productId" value={row.productId} />
+                      {row.variantId ? <input type="hidden" name="variantId" value={row.variantId} /> : null}
                       <label className="text-[0.6rem] text-[#545A56]">
                         مبلغ دلخواه
                         <input
@@ -231,6 +280,14 @@ export default async function AdminPriceBotPage({
                           dir="ltr"
                           placeholder={row.decision.ok ? String(row.decision.amount) : "مثلاً 160000"}
                           className="mt-0.5 block w-24 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] tabular-nums focus:border-[#24382F] focus:outline-none"
+                        />
+                      </label>
+                      <label className="text-[0.6rem] text-[#545A56]">
+                        علت تغییر دستی
+                        <input
+                          name="overrideReason"
+                          placeholder="مثلاً استعلام تلفنی انبار"
+                          className="mt-0.5 block w-36 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
                         />
                       </label>
                       <SubmitButton variant="outline" size="sm">
@@ -243,19 +300,19 @@ export default async function AdminPriceBotPage({
             </AdminTable>
           ) : (
             <p className="text-2xs text-[#545A56]">
-              هنوز قیمتی برای میانگین‌گیری آماده نیست؛ «بررسی منابع الان» را بزنید.
+              هنوز قیمتی برای اجماع آماده نیست؛ «بررسی منابع الان» را بزنید.
             </p>
           )}
           <p className="mt-2 text-[0.65rem] leading-5 text-[#545A56]">
             {focusCount > 0
-              ? `${formatNumber(focusCount)} محصول ورق/پروفیل در اولویت است و پیش از بقیه بررسی می‌شود.`
-              : "با اولین بررسی، صفحه‌های ورق و پروفیل اول خوانده می‌شوند."}
+              ? `${formatNumber(focusCount)} قلم ورق/پروفیل در اولویت قرار دارد.`
+              : "صفحه‌های ورق و پروفیل در اولویت بررسی هستند."}
           </p>
         </Card>
 
         <Card
           title="منابع بررسی‌شده"
-          description="نام و نشانی هر منبع را همین‌جا ویرایش کنید؛ ربات در اجرای بعدی از همین فهرست می‌خواند."
+          description="فقط نشانی‌های عمومی HTTP/HTTPS مجاز هستند (آدرس‌های شبکهٔ داخلی مسدود می‌شوند)."
         >
           <AdminTable head={["نام و نشانی (قابل ویرایش)", "وضعیت", "آخرین اجرا", "تعداد قیمت", "خطا", ""]}>
             {sources.map((source) => (
@@ -323,7 +380,7 @@ export default async function AdminPriceBotPage({
             {!sources.length ? (
               <tr>
                 <td colSpan={6} className="px-3.5 py-4 text-2xs text-[#545A56]">
-                  هنوز منبعی ثبت نشده است؛ از فرم پایین اضافه کنید یا «بررسی منابع الان» را بزنید تا منابع پیش‌فرض ساخته شوند.
+                  هنوز منبعی ثبت نشده است؛ از فرم پایین اضافه کنید یا «بررسی منابع الان» را بزنید.
                 </td>
               </tr>
             ) : null}
@@ -335,7 +392,7 @@ export default async function AdminPriceBotPage({
               <input
                 name="name"
                 required
-                placeholder="مثلاً آهن پرتو"
+                placeholder="مثلاً آهن آسا"
                 className="mt-1 block w-40 rounded-md border border-[#CFD2C8] px-2 py-1.5 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
               />
             </label>
@@ -357,10 +414,10 @@ export default async function AdminPriceBotPage({
 
         <Card
           title="قیمت‌های پیشنهادی در انتظار تأیید"
-          description="ردیف‌های بدون تطبیق را می‌توانید دستی به یک محصول وصل کنید؛ سپس با دکمهٔ انتشار روی سایت می‌روند."
+          description="ردیف‌های بدون تطبیق را می‌توانید دستی به محصول یا تنوع مشخص وصل کنید."
         >
           {pending.length ? (
-            <AdminTable head={["منبع", "ردیف منبع", "مبلغ پیشنهادی", "مبنا", "محصول سایت", "امتیاز", ""]}>
+            <AdminTable head={["منبع", "ردیف منبع", "مبلغ پیشنهادی", "مبنا", "محصول / تنوع سایت", "امتیاز", ""]}>
               {pending.map((quote) => (
                 <tr key={quote.id} className="hover:bg-[#F0F0E9]/50">
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56]">
@@ -393,6 +450,9 @@ export default async function AdminPriceBotPage({
                           title="ویرایش محصول در پنل"
                         >
                           {productNameById.get(quote.productId) ?? "محصول"}
+                          {quote.variantId && variantMap.get(quote.variantId)
+                            ? ` (${variantMap.get(quote.variantId)?.displayTitle})`
+                            : ""}
                         </a>
                         {quote.matchScore < MIN_MATCH_SCORE ? (
                           <form action={confirmQuoteAction}>
@@ -410,16 +470,21 @@ export default async function AdminPriceBotPage({
                           name="productId"
                           defaultValue=""
                           required
-                          aria-label="انتخاب محصول برای اتصال"
-                          className="max-w-[12rem] rounded-md border border-[#CFD2C8] bg-white px-1.5 py-1 text-[0.65rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
+                          aria-label="انتخاب محصول یا تنوع برای اتصال"
+                          className="max-w-[13rem] rounded-md border border-[#CFD2C8] bg-white px-1.5 py-1 text-[0.65rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
                         >
                           <option value="" disabled>
-                            اتصال به محصول…
+                            اتصال به محصول/تنوع…
                           </option>
                           {products.map((product) => (
-                            <option key={product.id} value={product.id}>
-                              {product.name}
-                            </option>
+                            <optgroup key={product.id} label={product.name}>
+                              <option value={product.id}>{product.name} (کلی)</option>
+                              {product.variants.map((v) => (
+                                <option key={v.id} value={`${product.id}::${v.id}`}>
+                                  {v.displayTitle} ({v.sku})
+                                </option>
+                              ))}
+                            </optgroup>
                           ))}
                         </select>
                         <SubmitButton variant="outline" size="sm">
@@ -430,13 +495,13 @@ export default async function AdminPriceBotPage({
                   </td>
                   <td className="px-3.5 py-2.5 text-2xs tabular-nums">
                     {quote.matchScore >= MANUAL_MATCH_SCORE ? (
-                      <span className="text-emerald-700" title="انتخاب دستی مدیر؛ فقط همین پیشنهاد منتشر می‌شود">
+                      <span className="text-emerald-700" title="انتخاب دستی مدیر">
                         دستی
                       </span>
                     ) : quote.matchScore >= MIN_MATCH_SCORE ? (
                       <span className="text-emerald-700">{quote.matchScore}</span>
                     ) : quote.matchScore > 0 ? (
-                      <span className="text-amber-700" title="هم‌نوعی بدون تطبیق سایز؛ نیاز به تأیید دستی">
+                      <span className="text-amber-700" title="هم‌نوعی بدون تطبیق سایز">
                         ضعیف
                       </span>
                     ) : (
@@ -463,11 +528,14 @@ export default async function AdminPriceBotPage({
 
         <Card title="آخرین قیمت‌های منتشرشده با ربات">
           {recent.length ? (
-            <AdminTable head={["محصول", "مبلغ", "منبع", "زمان انتشار"]}>
+            <AdminTable head={["محصول / تنوع", "مبلغ", "منبع", "زمان انتشار"]}>
               {recent.map((quote) => (
                 <tr key={quote.id} className="hover:bg-[#F0F0E9]/50">
                   <td className="px-3.5 py-2.5 text-2xs font-medium text-[#111412]">
                     {quote.productId ? (productNameById.get(quote.productId) ?? "—") : "—"}
+                    {quote.variantId && variantMap.get(quote.variantId)
+                      ? ` — ${variantMap.get(quote.variantId)?.displayTitle}`
+                      : ""}
                   </td>
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-xs font-semibold text-[#111412] tabular-nums">
                     {formatNumber(Number(quote.amount))} {quote.unit}

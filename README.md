@@ -25,7 +25,7 @@
 | احراز هویت | نشست اختصاصی در پایگاه داده + کوکی httpOnly (بدون سرویس بیرونی) |
 | رمزنگاری گذرواژه | bcryptjs (هزینه ۱۲) |
 | تصاویر | sharp + آپلود محلی با اعتبارسنجی نوع و اندازه |
-| تست | Vitest (تست‌های محاسبه‌گر وزن) |
+| تست و کیفیت کد | Vitest (۱۷۲ تست: وزن، ربات قیمت، اجماع، سئو، امنیت) + ESLint 9 |
 
 هیچ وابستگی اجباری به Firebase، Supabase، Vercel یا GitHub وجود ندارد؛ کل برنامه روی یک VPS
 مستقل با Node.js و PostgreSQL اجرا می‌شود.
@@ -73,8 +73,9 @@ node scripts/dev-db.mjs      # پورت 55432
 
 ```bash
 npm run dev        # http://localhost:3000
-npm test           # تست‌های محاسبه‌گر وزن
-npm run typecheck  # بررسی نوع‌ها
+npm run lint       # بررسی کیفیت کد با ESLint
+npm test           # ۱۷۲ تست واحد و یکپارچه با Vitest
+npm run typecheck  # بررسی نوع‌ها با TypeScript
 npm run build      # ساخت نسخهٔ تولید
 ```
 
@@ -190,13 +191,15 @@ docs/                         چک‌لیست‌ها و راهنمای مدیر
 می‌شود که وزن واقعی با تلورانس کارخانه ممکن است متفاوت باشد.
 
 ```bash
-npm test    # ۱۳ تست مرجع با مقادیر شناخته‌شده
+npm test    # اجرای کل مجموعه تست (۱۵ فایل، ۱۷۲ تست شامل ۲۱ تست محاسبه‌گر وزن)
 ```
 
 ---
 
 ## ۸. مستندات بیشتر
 
+- [سیاست امنیت و سخت‌سازی](SECURITY.md) — مدل تهدید، محدودیت نرخ، SSRF و Cron
+- [گزارش پیاده‌سازی و اثبات امنیتی](walkthrough.md) — خلاصهٔ ممیزی و PoCهای تأییدشده
 - [راهنمای استقرار روی VPS](DEPLOYMENT.md) — Nginx، HTTPS، systemd، backup و rollback
 - [راهنمای مدیر](docs/admin-guide.md) — کارهای روزمرهٔ پنل
 - [چک‌لیست سئو](docs/seo-checklist.md)

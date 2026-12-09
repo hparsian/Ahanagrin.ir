@@ -3,6 +3,7 @@ import path from "node:path";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { can } from "@/lib/permissions";
+import { resolvePathInsideRoot } from "@/lib/security";
 
 /** دانلود پیوست فقط برای کاربران دارای دسترسی مشاهدهٔ استعلام‌ها */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +21,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const root = process.env.UPLOAD_DIR || path.join(process.cwd(), "storage", "uploads");
   const safeName = path.basename(inquiry.attachmentPath);
   try {
-    const buffer = await readFile(path.join(root, safeName));
+    const safePath = resolvePathInsideRoot(root, safeName);
+    const buffer = await readFile(safePath);
     const extension = path.extname(safeName).toLowerCase();
     const contentType =
       extension === ".pdf"

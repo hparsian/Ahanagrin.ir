@@ -3,42 +3,64 @@ import { safeCompare } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
+function extractBearerToken(authHeader: string | null): string {
+  if (!authHeader) return "";
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : "";
+}
+
 /**
- * اجرای روزانهٔ ربات قیمت از بیرون (cron گیت‌هاب یا هر زمان‌بند دیگر).
- * محافظت با هدر `x-price-bot-secret` یا پارامتر `?token=` و متغیر محیطی PRICE_BOT_SECRET.
+ * اجرای زمان‌بندی‌شدهٔ ربات قیمت روز.
+ * فقط متد POST و ارسال کلید در هدر (`x-price-bot-secret` یا `Authorization: Bearer`) مجاز است؛
+ * ارسال توکن در Query String (`?token=`) به دلیل نشت در لاگ سرور و تاریخچه رد می‌شود.
  */
-async function handle(request: Request): Promise<Response> {
-  const headers = { "Cache-Control": "no-store" } as const;
+export async function POST(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.searchParams.has("token")) {
+    return Response.json(
+      { ok: false, error: "query_token_forbidden" },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
   const secret = process.env.PRICE_BOT_SECRET;
   if (!secret) {
     return Response.json(
       { ok: false, error: "PRICE_BOT_SECRET روی سرور تنظیم نشده است." },
-      { status: 503, headers },
+      { status: 503, headers: NO_STORE_HEADERS },
     );
   }
 
   const headerToken = request.headers.get("x-price-bot-secret") ?? "";
-  const queryToken = new URL(request.url).searchParams.get("token") ?? "";
-  const authorized =
-    (headerToken.length > 0 && safeCompare(headerToken, secret)) ||
-    (queryToken.length > 0 && safeCompare(queryToken, secret));
-  if (!authorized) {
-    return Response.json({ ok: false, error: "unauthorized" }, { status: 401, headers });
+  const bearerToken = extractBearerToken(request.headers.get("authorization"));
+  const supplied = headerToken || bearerToken;
+  if (!supplied || !safeCompare(supplied, secret)) {
+    return Response.json({ ok: false, error: "unauthorized" }, { status: 401, headers: NO_STORE_HEADERS });
   }
 
   try {
     const result = await runPriceBot();
-    return Response.json({ ok: true, ...result }, { status: 200, headers });
+    return Response.json({ ok: true, ...result }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
+    if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {
+      return Response.json(
+        { ok: false, error: "ربات قیمت هم‌اکنون در حال اجرا است." },
+        { status: 409, headers: NO_STORE_HEADERS },
+      );
+    }
     console.error("[price-bot] cron run failed:", error);
-    return Response.json({ ok: false, error: "اجرای ربات ناموفق بود." }, { status: 500, headers });
+    return Response.json(
+      { ok: false, error: "اجرای ربات ناموفق بود." },
+      { status: 500, headers: NO_STORE_HEADERS },
+    );
   }
 }
 
-export async function GET(request: Request): Promise<Response> {
-  return handle(request);
-}
-
-export async function POST(request: Request): Promise<Response> {
-  return handle(request);
+export async function GET(): Promise<Response> {
+  return Response.json(
+    { ok: false, error: "method_not_allowed" },
+    { status: 405, headers: { ...NO_STORE_HEADERS, Allow: "POST" } },
+  );
 }

@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { inquirySchema, trackingLookupSchema, fieldErrors } from "@/lib/validation/schemas";
 import { createInquiry, lookupInquiryStatus, type InquiryLookupResult } from "@/lib/inquiries";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { assertSameOrigin, hashIp, hasValidFileSignature } from "@/lib/security";
+import { assertSameOrigin, hashIp, hasValidFileSignature, resolvePathInsideRoot } from "@/lib/security";
 import { getClientContext } from "@/lib/auth/session";
 import { ALLOWED_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from "@/lib/constants";
 import { getSettings } from "@/lib/settings";
@@ -113,20 +113,22 @@ export async function submitInquiry(
 
   const { ip } = await getClientContext();
   const ipKey = `inquiry-ip:${hashIp(ip)}`;
-  const ipLimit = await consumeRateLimit(ipKey, 6, 3600).catch(() => ({ allowed: true }));
+  const ipLimit = await consumeRateLimit(ipKey, 6, 3600);
   if (!ipLimit.allowed) {
     return {
       status: "error",
-      message: "تعداد درخواست‌ها از این شبکه بیش از حد مجاز است. لطفاً بعداً تلاش کنید یا تلفنی تماس بگیرید.",
+      message: ipLimit.backendUnavailable
+        ? "در این لحظه امکان بررسی امنیتی فرم وجود ندارد. لطفاً کمی بعد تلاش کنید یا تلفنی تماس بگیرید."
+        : "تعداد درخواست‌ها از این شبکه بیش از حد مجاز است. لطفاً بعداً تلاش کنید یا تلفنی تماس بگیرید.",
     };
   }
-  const phoneLimit = await consumeRateLimit(`inquiry-phone:${hashIp(data.phone)}`, 5, 86400).catch(() => ({
-    allowed: true,
-  }));
+  const phoneLimit = await consumeRateLimit(`inquiry-phone:${hashIp(data.phone)}`, 5, 86400);
   if (!phoneLimit.allowed) {
     return {
       status: "error",
-      message: "برای این شماره امروز چند درخواست ثبت شده است. برای پیگیری با واحد فروش تماس بگیرید.",
+      message: phoneLimit.backendUnavailable
+        ? "در این لحظه امکان ثبت درخواست وجود ندارد. لطفاً کمی بعد تلاش کنید یا تلفنی تماس بگیرید."
+        : "برای این شماره امروز چند درخواست ثبت شده است. برای پیگیری با واحد فروش تماس بگیرید.",
     };
   }
 
@@ -178,7 +180,12 @@ export async function submitInquiry(
     };
   } catch (error) {
     if (attachment) {
-      await unlink(path.join(getUploadRoot(), path.basename(attachment.relativePath))).catch(() => null);
+      try {
+        const safePath = resolvePathInsideRoot(getUploadRoot(), attachment.relativePath);
+        await unlink(safePath).catch(() => null);
+      } catch {
+        // مسیر نامعتبر نادیده گرفته می‌شود
+      }
     }
     console.error("[inquiry] ثبت درخواست ناموفق بود", error);
     return {
@@ -212,13 +219,16 @@ export async function lookupInquiryAction(
 
   const { ip } = await getClientContext();
   const [ipLimit, codeLimit] = await Promise.all([
-    consumeRateLimit(`lookup-ip:${hashIp(ip)}`, 15, 3600).catch(() => ({ allowed: true })),
-    consumeRateLimit(`lookup-code:${hashIp(parsed.data.trackingCode)}`, 10, 900).catch(() => ({ allowed: true })),
+    consumeRateLimit(`lookup-ip:${hashIp(ip)}`, 15, 3600),
+    consumeRateLimit(`lookup-code:${hashIp(parsed.data.trackingCode)}`, 10, 900),
   ]);
   if (!ipLimit.allowed || !codeLimit.allowed) {
+    const unavailable = ipLimit.backendUnavailable || codeLimit.backendUnavailable;
     return {
       status: "error",
-      message: "تعداد استعلام‌های پیگیری بیش از حد مجاز است. لطفاً دقایقی دیگر تلاش کنید یا تلفنی تماس بگیرید.",
+      message: unavailable
+        ? "در این لحظه امکان بررسی وضعیت وجود ندارد. لطفاً کمی بعد تلاش کنید."
+        : "تعداد استعلام‌های پیگیری بیش از حد مجاز است. لطفاً دقایقی دیگر تلاش کنید یا تلفنی تماس بگیرید.",
     };
   }
 

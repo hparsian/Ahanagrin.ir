@@ -7,6 +7,7 @@
  *
  * اجرا: npm run db:seed
  */
+import crypto from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "./seed-data/catalog";
@@ -15,7 +16,10 @@ import { demoLandings, demoArticles } from "./seed-data/content";
 const prisma = new PrismaClient();
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@ahanagrin.local";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "ChangeMe1404!";
+const GENERATED_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD
+  ? null
+  : crypto.randomBytes(12).toString("base64url");
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || GENERATED_ADMIN_PASSWORD || "";
 const ADMIN_NAME = process.env.ADMIN_NAME || "مدیر ارشد آهن آگرین";
 
 const OFFICE_ADDRESS =
@@ -74,6 +78,9 @@ async function seedSettings() {
 }
 
 async function seedUsers() {
+  if (process.env.NODE_ENV === "production" && !process.env.ADMIN_PASSWORD) {
+    throw new Error("ADMIN_PASSWORD در محیط production برای اجرای seed الزامی است.");
+  }
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   await prisma.user.upsert({
     where: { email: ADMIN_EMAIL },
@@ -511,7 +518,7 @@ async function main() {
   console.log(
     process.env.ADMIN_PASSWORD
       ? "  گذرواژه: مقدار متغیر محیطی ADMIN_PASSWORD"
-      : "  گذرواژه: ChangeMe1404!  ⚠️ این گذرواژهٔ پیش‌فرض نمونه است؛ فوراً تغییر دهید.",
+      : `  گذرواژه یک‌بارمصرف تولیدشده: ${GENERATED_ADMIN_PASSWORD}  ⚠️ فوراً تغییر دهید یا در محیط بعدی ADMIN_PASSWORD تنظیم کنید.`,
   );
   console.log("\n⚠️ همهٔ محتوا «نمونه» است. شمارهٔ تماس، دستهٔ قیمت و موجودی را از پنل تنظیم کنید.\n");
 }

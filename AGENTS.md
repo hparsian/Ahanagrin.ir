@@ -25,6 +25,7 @@
 پیش از پوش به سرور زنده، هوش مصنوعی باید این دستورات را بدون خطا اجرا کند:
 
 ```bash
+npm run lint
 npm run typecheck
 npm test
 npm run build
@@ -48,15 +49,18 @@ npm run build
 ### مسیر B: پوش مستقیم از ترمینال هوش مصنوعی یا سیستم محلی (`npm run deploy:vps`)
 اسکریپت: `scripts/push-to-vps.sh` (الگوی متغیرها: `deploy/vps.env.example`)
 
+> **هشدار ایمنی:** پوش مستقیم از سیستم محلی به تولید به‌صورت پیش‌فرض **غیرفعال** است و تنها با
+> تنظیم صریح `ENABLE_DIRECT_VPS_DEPLOY=1` (یا `--dry-run`) اجرا می‌شود. مسیر رسمی و ایمن، استقرار از طریق شاخهٔ `staging` و CI است.
+
 ```bash
 # پیش‌نمایش بدون تغییر سرور:
 VPS_HOST="SERVER_IP" VPS_USER="root" bash scripts/push-to-vps.sh --dry-run
 
-# همگام‌سازی کامل فایل‌های مخزن با rsync + بیلد و راه‌اندازی روی VPS:
-VPS_HOST="SERVER_IP" VPS_USER="root" VPS_SSH_KEY="~/.ssh/id_ed25519" npm run deploy:vps
+# همگام‌سازی کامل با تأیید صریح استقرار مستقیم:
+ENABLE_DIRECT_VPS_DEPLOY=1 VPS_HOST="SERVER_IP" VPS_USER="root" VPS_SSH_KEY="~/.ssh/id_ed25519" npm run deploy:vps
 
 # یا در حالت گیت (push به origin + pull و deploy روی VPS):
-VPS_HOST="SERVER_IP" DEPLOY_MODE="git" npm run deploy:vps
+ENABLE_DIRECT_VPS_DEPLOY=1 VPS_HOST="SERVER_IP" DEPLOY_MODE="git" npm run deploy:vps
 ```
 
 ### مسیر C: اجرا مستقیماً روی خود VPS
@@ -81,7 +85,9 @@ sudo bash deploy/deploy-vps.sh --archive /tmp/ahanagrin-release-<sha>.tar.gz
 1. **هرگز** فایل `.env` واقعی سرور، کلید SSH یا گذرواژه‌ها را وارد Git نکنید.
 2. **هرگز** در استقرار عادی `npm run db:seed` را خودکار اجرا نکنید؛ فقط در نصب اولیه یا در صورت درخواست صریح با `--seed` / `RUN_SEED=1`.
 3. همیشه پیش از migration پشتیبان `pg_dump` گرفته می‌شود (در `deploy/deploy-vps.sh` به‌صورت خودکار فعال است).
-4. پس از هر استقرار، صحت پاسخ `GET /api/health` و صفحات `/`, `/prices`, `/products`, `/sitemap.xml` را تأیید کنید.
+4. تغییرات اسکیمای Prisma باید با الگوی **افزایشی (Expand/Contract)** طراحی شوند تا حذف یا تغییر مخرب ستون‌ها بدون قطعی و بازگشت‌پذیر انجام شود.
+5. پس از هر استقرار، صحت پاسخ `GET /api/health` (کد `200` بدون خطای دیتابیس، کد `503` در اختلال دیتابیس) و صفحات `/`, `/prices`, `/products`, `/sitemap.xml` را تأیید کنید.
+6. اندپوینت زمان‌بندی ربات قیمت (`POST /api/cron/price-bot`) فقط متد `POST` و کلید هدر (`x-price-bot-secret` یا `Authorization: Bearer`) را می‌پذیرد و هیچ‌گاه نباید `SiteSetting.pricesEnabled` را خودکار تغییر دهد.
 
 ---
 
