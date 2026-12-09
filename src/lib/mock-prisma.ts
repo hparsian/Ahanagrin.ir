@@ -34,6 +34,7 @@ type MockStore = {
   priceSource: Row[];
   priceQuote: Row[];
   rateLimit: Row[];
+  errorLog: Row[];
 };
 
 const globalForMock = globalThis as unknown as { __ahanagrinMockStore?: MockStore };
@@ -430,6 +431,7 @@ function createInitialStore(): MockStore {
     priceSource: [],
     priceQuote: [],
     rateLimit: [],
+    errorLog: [],
   };
 }
 
@@ -460,10 +462,10 @@ function matchesCondition(value: any, cond: any): boolean {
     }
     if ("in" in cond && Array.isArray(cond.in) && !cond.in.includes(value)) return false;
     if ("notIn" in cond && Array.isArray(cond.notIn) && cond.notIn.includes(value)) return false;
-    if ("lt" in cond && !(value < cond.lt)) return false;
-    if ("lte" in cond && !(value <= cond.lte)) return false;
-    if ("gt" in cond && !(value > cond.gt)) return false;
-    if ("gte" in cond && !(value >= cond.gte)) return false;
+    if ("lt" in cond && (value === null || value === undefined || !(value < cond.lt))) return false;
+    if ("lte" in cond && (value === null || value === undefined || !(value <= cond.lte))) return false;
+    if ("gt" in cond && (value === null || value === undefined || !(value > cond.gt))) return false;
+    if ("gte" in cond && (value === null || value === undefined || !(value >= cond.gte))) return false;
     if ("contains" in cond) {
       const str = String(value ?? "");
       const needle = String(cond.contains ?? "");
@@ -648,6 +650,14 @@ function resolveRelation(
   if (modelName === "mediaAsset" && relName === "uploadedBy") {
     return shape("user", store.user.find((u) => u.id === row.uploadedById) ?? null);
   }
+  if (modelName === "priceSource" && relName === "quotes") {
+    return shapeMany("priceQuote", store.priceQuote.filter((q) => q.sourceId === row.id));
+  }
+  if (modelName === "priceQuote") {
+    if (relName === "source") return shape("priceSource", store.priceSource.find((s) => s.id === row.sourceId) ?? null);
+    if (relName === "product") return shape("product", store.product.find((p) => p.id === row.productId) ?? null);
+    if (relName === "variant") return shape("productVariant", store.productVariant.find((v) => v.id === row.variantId) ?? null);
+  }
   return null;
 }
 
@@ -793,8 +803,44 @@ function makeDelegate(modelName: keyof MockStore) {
       if (modelName === "inquiry" && !created.status) created.status = "NEW";
       if (modelName === "inquiry" && !created.preferredContact) created.preferredContact = "PHONE";
       if (modelName === "priceEntry" && !created.effectiveAt) created.effectiveAt = now;
+      if (modelName === "priceSource") {
+        if (created.isActive === undefined) created.isActive = true;
+        if (created.lastCount === undefined) created.lastCount = 0;
+        if (created.lastRunAt === undefined) created.lastRunAt = null;
+        if (created.lastError === undefined) created.lastError = null;
+        if (created.basis === undefined) created.basis = null;
+      }
+      if (modelName === "priceQuote") {
+        if (!created.unit) created.unit = "تومان";
+        if (created.matchScore === undefined) created.matchScore = 0;
+        if (!created.status) created.status = "PENDING";
+        if (!created.fetchedAt) created.fetchedAt = now;
+        if (created.appliedAt === undefined) created.appliedAt = null;
+      }
+      if (modelName === "errorLog") {
+        if (!created.level) created.level = "error";
+        if (created.count === undefined || created.count === null) created.count = 1;
+        if (!created.firstSeenAt) created.firstSeenAt = now;
+        if (!created.lastSeenAt) created.lastSeenAt = now;
+        if (created.resolvedAt === undefined) created.resolvedAt = null;
+        if (created.resolvedBy === undefined) created.resolvedBy = null;
+      }
       store[modelName].push(created);
       return applySelectAndInclude(modelName, created, args.select, args.include, store);
+    },
+
+    async createMany(args: any = {}) {
+      const store = getStore();
+      const items: Row[] = Array.isArray(args.data) ? args.data : args.data ? [args.data] : [];
+      let count = 0;
+      for (const item of items) {
+        if (args.skipDuplicates && modelName === "priceSource" && item?.url) {
+          if (store.priceSource.some((s) => s.url === item.url)) continue;
+        }
+        await this.create({ data: item });
+        count += 1;
+      }
+      return { count };
     },
 
     async update(args: any) {
@@ -871,6 +917,7 @@ export function createMockPrisma(): PrismaClient {
     priceSource: makeDelegate("priceSource"),
     priceQuote: makeDelegate("priceQuote"),
     rateLimit: makeDelegate("rateLimit"),
+    errorLog: makeDelegate("errorLog"),
     async $transaction(arg: any) {
       if (typeof arg === "function") {
         return arg(client);

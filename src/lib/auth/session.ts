@@ -22,6 +22,21 @@ export async function getClientContext(): Promise<{ ip: string; userAgent: strin
   return { ip: ip.trim(), userAgent: (h.get("user-agent") ?? "").slice(0, 255) };
 }
 
+async function sessionCookieOptions(expires?: Date) {
+  const h = await headers();
+  const proto = h.get("x-forwarded-proto");
+  const host = (h.get("x-forwarded-host") || h.get("host") || "").toLowerCase();
+  const isHttps = proto === "https" || process.env.NODE_ENV === "production";
+  const isPreviewIframe = host.endsWith(".run.app") && proto === "https";
+  return {
+    httpOnly: true,
+    secure: isPreviewIframe ? true : isHttps,
+    sameSite: (isPreviewIframe ? "none" : "lax") as "none" | "lax",
+    path: "/",
+    ...(expires ? { expires } : {}),
+  };
+}
+
 export async function createSession(userId: string): Promise<void> {
   const token = crypto.randomBytes(32).toString("base64url");
   const { ip, userAgent } = await getClientContext();
@@ -34,13 +49,7 @@ export async function createSession(userId: string): Promise<void> {
   await prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => undefined);
 
   const store = await cookies();
-  store.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-  });
+  store.set(SESSION_COOKIE, token, await sessionCookieOptions(expiresAt));
 }
 
 export async function destroySession(): Promise<void> {
@@ -49,7 +58,7 @@ export async function destroySession(): Promise<void> {
   if (token) {
     await prisma.session.deleteMany({ where: { tokenHash: sha256(token) } }).catch(() => undefined);
   }
-  store.set(SESSION_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+  store.set(SESSION_COOKIE, "", { ...(await sessionCookieOptions()), maxAge: 0 });
 }
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
