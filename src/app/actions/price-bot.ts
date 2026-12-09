@@ -14,6 +14,7 @@ import {
 } from "@/lib/price-bot";
 import { CONSENSUS_BLOCK_LABEL, type ConsensusBlock } from "@/lib/price-consensus";
 import { toEnglishDigits } from "@/lib/format";
+import { rethrowNextControlError } from "@/lib/error-log";
 
 const BOT_PAGE = "/admin/price-bot";
 const PRICES_PAGE = "/admin/prices";
@@ -107,6 +108,8 @@ export async function runPriceBotAction(): Promise<void> {
       `بررسی انجام شد: ${result.total} قیمت از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد به محصول وصل شد.`,
     );
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(BOT_PAGE, "error", "اجرای ربات ناموفق بود؛ لاگ سرور را ببینید.");
   }
@@ -150,6 +153,8 @@ export async function refreshPricesAction(): Promise<void> {
       `${published.applied} قیمت روی سایت منتشر شد (${result.total} قیمت خوانده شد، ${published.unmatched} پیشنهاد بدون تطبیق)${blockedNote(published)}.`,
     );
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(PRICES_PAGE, "error", "به‌روزرسانی قیمت‌ها ناموفق بود؛ لاگ سرور را ببینید.");
   }
@@ -184,6 +189,8 @@ export async function publishAllQuotesAction(): Promise<void> {
       `${published.applied} قیمت روی سایت منتشر شد و «قیمت روز» فعال است${published.unmatched ? `؛ ${published.unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}${blockedNote(published)}.`,
     );
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(BOT_PAGE, "error", "انتشار قیمت‌ها ناموفق بود.");
   }
@@ -231,6 +238,8 @@ export async function publishProductPriceAction(formData: FormData): Promise<voi
         : `${published.applied} قیمت میانگین چند منبع روی سایت منتشر شد.`,
     );
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(BOT_PAGE, "error", "انتشار قیمت ناموفق بود؛ لاگ سرور را ببینید.");
   }
@@ -317,6 +326,8 @@ export async function savePriceSourceAction(formData: FormData): Promise<void> {
     revalidatePath(BOT_PAGE);
     flashTo(BOT_PAGE, "success", `منبع «${name}» ذخیره شد.`);
   } catch (error) {
+    // redirect پس از کار موفق استثنا پرتاب می‌کند؛ نباید «شکست» حساب شود
+    rethrowNextControlError(error);
     console.error(error);
     flashTo(BOT_PAGE, "error", "ذخیرهٔ منبع ناموفق بود.");
   }
