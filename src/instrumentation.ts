@@ -1,5 +1,4 @@
 import type { Instrumentation } from "next";
-import { errorToReport, isNextControlError, reportError } from "@/lib/error-log";
 
 /**
  * گرفتن خطاهای سمت سرور (route handler، server action و رندر) و ثبت آن‌ها در پایگاه داده.
@@ -12,7 +11,9 @@ export async function register(): Promise<void> {
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
   // فقط در ران‌تایم Node؛ لبه (edge) دسترسی پایدار به Prisma ندارد
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+
   // redirect و notFound خطای واقعی نیستند و نباید مرکز خطاها را پر کنند
+  const { isNextControlError, errorToReport, reportError } = await import("@/lib/error-log");
   if (isNextControlError(error)) return;
 
   const { message, stack } = errorToReport(error);

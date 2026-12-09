@@ -43,6 +43,11 @@ export const DEFAULT_PRICE_SOURCES = [
   // سایر مقاطع
   { name: "آهن ملل — میلگرد", url: "https://ahanmelal.com" },
   { name: "آهن آنلاین — میلگرد", url: "https://ahanonline.com/product-category/میلگرد/قیمت-میلگرد/" },
+  // پیوان (فروشندهٔ معتبر؛ قیمت‌ها بر پایهٔ کیلوگرم)
+  { name: "پیوان — ورق سیاه", url: "https://pivan.co/product-category/sheet/st37-sheet" },
+  { name: "پیوان — ورق گالوانیزه", url: "https://pivan.co/product-category/sheet/galvanize-sheet" },
+  { name: "پیوان — ورق رنگی", url: "https://pivan.co/product-category/sheet/color-sheet" },
+  { name: "پیوان — پروفیل", url: "https://pivan.co/product-category/profile" },
 ];
 
 /**
@@ -52,6 +57,7 @@ export const DEFAULT_PRICE_SOURCES = [
 export const SOURCE_BASIS: Record<string, PriceBasis> = {
   "ahanmelal.com": "KILO",
   "ahanonline.com": "KILO",
+  "pivan.co": "KILO",
 };
 
 /** مبنای یک ردیف: قاعدهٔ شناخته‌شدهٔ سایت بر تشخیص خودکار اولویت دارد */
@@ -371,12 +377,47 @@ function parseAhanMelal(html: string): ExtractedQuote[] {
   return out.length >= 3 ? out : extractQuotes(html);
 }
 
+/**
+ * پیوان: ردیف‌های جدول قیمت (ابعاد، برند، حالت، محل تحویل، واحد، مبلغ).
+ * برچسب ردیف واژهٔ نوع کالا را ندارد، پس نام کالا از عنوان صفحه گرفته می‌شود.
+ * مبلغ دوم (بدون مالیات) منتشر می‌شود چون آخرین عدد در ردیف است.
+ */
+function parsePivan(html: string): ExtractedQuote[] {
+  const out: ExtractedQuote[] = [];
+  const seen = new Set<string>();
+
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  const contextText = stripTags((titleMatch?.[1] ?? "") + " " + (h1Match?.[1] ?? ""));
+  const contextKeyword = KEYWORDS.find((keyword) => contextText.includes(keyword)) ?? "";
+
+  for (const row of html.matchAll(/<tr[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)) {
+    if (out.length >= MAX_QUOTES_PER_SOURCE) break;
+    const cells = [...row[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)]
+      .map((cell) => stripTags(cell[1]))
+      .filter(Boolean);
+    if (cells.length < 4) continue;
+    if (cells.some((cell) => cell === "واحد" || cell === "قیمت (تومان)" || cell === "قیمت(تومان)")) continue;
+
+    const line = cells.join(" | ");
+    const amounts = [...toEnglishDigits(line).matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
+    if (amounts.length === 0) continue;
+    const rawAmount = amounts[amounts.length - 1][0];
+
+    const label = contextKeyword ? `${contextKeyword} ${line}` : line;
+    pushQuote(out, seen, label, rawAmount, line);
+  }
+
+  return out.length > 0 ? out : extractQuotes(html);
+}
+
 type SourceParser = (html: string) => ExtractedQuote[];
 
 /** استخراج‌گر مخصوص هر منبع؛ کلید = دامنهٔ منبع (بدون www) */
 const SOURCE_PARSERS: Record<string, SourceParser> = {
   "ahanonline.com": parseAhanOnline,
   "ahanmelal.com": parseAhanMelal,
+  "pivan.co": parsePivan,
 };
 
 /** استخراج‌گر مناسب یک منبع؛ منابع ناشناس با استخراج عمومی خوانده می‌شوند */
