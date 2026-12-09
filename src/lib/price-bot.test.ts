@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  basisForSource,
   bestMatch,
-  chooseQuote,
   detectBasis,
   detectPageBasis,
   extractQuotes,
@@ -182,8 +182,8 @@ describe("parserFor / استخراج‌گر آهن آنلاین", () => {
   });
 
   it("برای منابع ناشناس استخراج عمومی به‌کار می‌رود", () => {
-    expect(parserFor("https://ahanmelal.com")).toBe(extractQuotes);
-    expect(parserFor("https://ahanmelal.com")(AHANONLINE_FIXTURE)).toHaveLength(0);
+    expect(parserFor("https://example.com")).toBe(extractQuotes);
+    expect(parserFor("https://example.com")(AHANONLINE_FIXTURE)).toHaveLength(0);
   });
 
   it("با www هم همان استخراج‌گر را انتخاب می‌کند و نشانی خراب را نمی‌شکند", () => {
@@ -194,40 +194,48 @@ describe("parserFor / استخراج‌گر آهن آنلاین", () => {
   });
 });
 
-describe("chooseQuote / قاعدهٔ انتخاب پیشنهاد", () => {
-  // پیشنهادها همیشه بر اساس امتیاز نزولی مرتب‌اند
-  const offer = (matchScore: number, amount: number, basis: string | null = "KILO") =>
-    ({ matchScore, amount, basis });
+const AHANMELAL_FIXTURE = `
+<section class="box-table-price">
+  <div class="tr trbody tr-row">
+    <div class=td> ورق 2 میل فولاد مبارکه </div>
+    <div class=td> عرض 2.5*1.25 </div>
+    <div class=td> شیت </div>
+    <div data-price=190000 data-price2=172727 class="td price priceText"> 172,727 </div>
+  </div>
+  <div class="tr trbody tr-row">
+    <div class=td> ورق 3 میل فولاد مبارکه </div>
+    <div class=td> عرض 1.25 </div>
+    <div class=td> رول </div>
+    <div data-price=175000 data-price2=159090 class="td price priceText"> 159,090 </div>
+  </div>
+  <div class="tr trbody tr-row">
+    <div class=td> ورق گالوانیزه ۰٫۵ </div>
+    <div class=td> عرض 1 </div>
+    <div class=td> شیت </div>
+    <div data-price=300000 data-price2=272727 class="td price priceText"> 272,727 </div>
+  </div>
+</section>`;
 
-  it("پیشنهاد بالاترین امتیاز را انتخاب می‌کند، حتی اگر مبلغش بیشتر باشد", () => {
-    expect(chooseQuote([offer(99, 120), offer(8, 100)], "کیلوگرم")).toMatchObject({ quote: { amount: 120 } });
+describe("parserFor / استخراج‌گر آهن ملل", () => {
+  it("نام کالا و مبلغ تومان هر ردیف را می‌خواند", () => {
+    const quotes = parserFor("https://ahanmelal.com/steel-sheet")(AHANMELAL_FIXTURE);
+    expect(quotes).toHaveLength(3);
+    expect(quotes[0]).toMatchObject({ amount: 172727 });
+    expect(quotes[0].label).toContain("ورق 2 میل فولاد مبارکه");
+    expect(quotes[2]?.amount).toBe(272727);
+  });
+});
+
+describe("basisForSource / مبنای جاافتادهٔ منبع", () => {
+  it("قاعدهٔ سایت بر تشخیص خودکار اولویت دارد", () => {
+    expect(basisForSource("https://ahanonline.com/x", "UNIT", "UNIT")).toBe("KILO");
+    expect(basisForSource("https://www.ahanmelal.com/steel-sheet", null, null)).toBe("KILO");
   });
 
-  it("مبلغ متفاوت با امتیاز کمتر مانع انتشار نیست", () => {
-    expect(chooseQuote([offer(9, 100), offer(8, 130)], "کیلوگرم")).toMatchObject({ quote: { amount: 100 } });
-  });
-
-  it("هم‌امتیاز با مبلغ متفاوت را متناقض می‌داند و منتشر نمی‌کند", () => {
-    expect(chooseQuote([offer(8, 100), offer(8, 120)], "کیلوگرم")).toEqual({ blocked: "ambiguous" });
-  });
-
-  it("هم‌امتیاز با مبلغ یکسان را منتشر می‌کند", () => {
-    expect(chooseQuote([offer(8, 100), offer(8, 100)], "کیلوگرم")).toMatchObject({ quote: { amount: 100 } });
-  });
-
-  it("مبنای نامشخص یا ناشناخته را مسدود می‌کند", () => {
-    expect(chooseQuote([offer(8, 100, null)], "کیلوگرم")).toEqual({ blocked: "unclearBasis" });
-    expect(chooseQuote([offer(8, 100, "?")], "کیلوگرم")).toEqual({ blocked: "unclearBasis" });
-  });
-
-  it("ناسازگاری مبنا با واحد فروش را در هر دو جهت مسدود می‌کند", () => {
-    expect(chooseQuote([offer(8, 100, "KILO")], "شاخه")).toEqual({ blocked: "unitMismatch" });
-    expect(chooseQuote([offer(8, 100, "UNIT")], "کیلوگرم")).toEqual({ blocked: "unitMismatch" });
-  });
-
-  it("واحد فروش خالی کیلوگرم حساب نمی‌شود", () => {
-    expect(chooseQuote([offer(8, 100, "UNIT")], "")).toMatchObject({ quote: { amount: 100 } });
-    expect(chooseQuote([offer(8, 100, "KILO")], "")).toEqual({ blocked: "unitMismatch" });
+  it("برای منبع ناشناس تشخیص ردیف و صفحه به‌کار می‌رود", () => {
+    expect(basisForSource("https://example.com", "UNIT", "KILO")).toBe("UNIT");
+    expect(basisForSource("https://example.com", null, "KILO")).toBe("KILO");
+    expect(basisForSource("not a url", null, null)).toBeNull();
   });
 });
 

@@ -1,5 +1,12 @@
 import { prisma } from "@/lib/db";
 import { toEnglishDigits } from "@/lib/format";
+import {
+  consensusFor,
+  consensusSourceLabel,
+  isFocusProduct,
+  type ConsensusBlock,
+  type ConsensusQuote,
+} from "@/lib/price-consensus";
 
 /**
  * ربات سادهٔ قیمت روز.
@@ -22,12 +29,45 @@ export type BotRunResult = {
   sources: BotSourceResult[];
 };
 
-/** منابع پیش‌فرض؛ فقط بار اول که جدول خالی است ساخته می‌شوند. */
+/**
+ * منابع پیش‌فرض: چند مرجع ایرانی. تمرکز اصلی روی ورق و پروفیل است،
+ * پس صفحهٔ همان دسته‌ها از هر سایت خوانده می‌شود. منابع جاافتاده دوباره اضافه می‌شوند.
+ */
 export const DEFAULT_PRICE_SOURCES = [
-  { name: "آهن ملل", url: "https://ahanmelal.com" },
-  // صفحهٔ اصلی آهن آنلاین فقط لینک است؛ جدول‌های قیمت در صفحهٔ هر دسته‌اند.
-  { name: "آهن آنلاین", url: "https://ahanonline.com/product-category/میلگرد/قیمت-میلگرد/" },
+  // ورق
+  { name: "آهن ملل — ورق", url: "https://ahanmelal.com/steel-sheet" },
+  { name: "آهن آنلاین — ورق سیاه", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-سیاه/" },
+  // پروفیل
+  { name: "آهن ملل — پروفیل", url: "https://ahanmelal.com/steel-profile-square-tube" },
+  { name: "آهن آنلاین — پروفیل", url: "https://ahanonline.com/product-category/انواع-پروفیل/پروفیل/" },
+  // سایر مقاطع
+  { name: "آهن ملل — میلگرد", url: "https://ahanmelal.com" },
+  { name: "آهن آنلاین — میلگرد", url: "https://ahanonline.com/product-category/میلگرد/قیمت-میلگرد/" },
 ];
+
+/**
+ * مبنای جاافتادهٔ هر منبع. این دو سایت قیمت را به تومان برای هر کیلوگرم می‌دهند،
+ * حتی وقتی در متن ردیف واژهٔ «شاخه» یا «شیت» آمده باشد.
+ */
+export const SOURCE_BASIS: Record<string, PriceBasis> = {
+  "ahanmelal.com": "KILO",
+  "ahanonline.com": "KILO",
+};
+
+/** مبنای یک ردیف: قاعدهٔ شناخته‌شدهٔ سایت بر تشخیص خودکار اولویت دارد */
+export function basisForSource(
+  url: string,
+  rowBasis: PriceBasis | null,
+  pageBasis: PriceBasis | null,
+): PriceBasis | null {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    if (SOURCE_BASIS[host]) return SOURCE_BASIS[host];
+  } catch {
+    // نشانی خراب؛ تشخیص خودکار پایین انجام می‌شود
+  }
+  return rowBasis ?? pageBasis;
+}
 
 const KEYWORDS = [
   "میلگرد",
@@ -304,11 +344,39 @@ function parseAhanOnline(html: string): ExtractedQuote[] {
   return out;
 }
 
+/**
+ * آهن ملل: هر ردیف `<div class="tr trbody tr-row">` است؛ نام کالا در اولین td
+ * و مبلغ در سلول `div.priceText` قرار دارد. اگر ساختار عوض شده باشد،
+ * استخراج‌گر عمومی جای آن را می‌گیرد.
+ */
+function parseAhanMelal(html: string): ExtractedQuote[] {
+  const out: ExtractedQuote[] = [];
+  const seen = new Set<string>();
+  // کلاس ردیف در نسخه‌های مختلف صفحه متفاوت است: «tr trbody» یا «tr trbody tr-row»
+  const chunks = html.split(/class="tr trbody[^"]*"/).slice(1);
+
+  for (const chunk of chunks) {
+    if (out.length >= MAX_QUOTES_PER_SOURCE) break;
+    const price = chunk.match(/priceText"?[^>]*>\s*([\d۰-۹,٬.]+)\s*</);
+    if (!price) continue;
+    // سلول اول ممکن است شمارهٔ ردیف باشد؛ اولین سلولی که نام کالا دارد برچسب است
+    const cells = [...chunk.matchAll(/class="?td"?[^>]*>([\s\S]{1,200}?)<\/div>/g)].map((cell) =>
+      stripTags(cell[1]),
+    );
+    const label = cells.find((text) => text && hasKeyword(text));
+    if (!label) continue;
+    pushQuote(out, seen, label, price[1], chunk);
+  }
+
+  return out.length >= 3 ? out : extractQuotes(html);
+}
+
 type SourceParser = (html: string) => ExtractedQuote[];
 
 /** استخراج‌گر مخصوص هر منبع؛ کلید = دامنهٔ منبع (بدون www) */
 const SOURCE_PARSERS: Record<string, SourceParser> = {
   "ahanonline.com": parseAhanOnline,
+  "ahanmelal.com": parseAhanMelal,
 };
 
 /** استخراج‌گر مناسب یک منبع؛ منابع ناشناس با استخراج عمومی خوانده می‌شوند */
@@ -503,9 +571,13 @@ export async function fetchSourceHtml(url: string): Promise<string> {
 }
 
 async function ensureDefaultSources(): Promise<void> {
-  const count = await prisma.priceSource.count();
-  if (count > 0) return;
+  // نشانی تکراری نادیده گرفته می‌شود، پس منابع تازه با اجرای بعدی اضافه می‌شوند.
   await prisma.priceSource.createMany({ data: DEFAULT_PRICE_SOURCES, skipDuplicates: true });
+}
+
+/** صفحه‌های ورق و پروفیل اول خوانده می‌شوند */
+function isFocusSource(name: string): boolean {
+  return isFocusProduct(name);
 }
 
 /**
@@ -520,6 +592,8 @@ export async function runPriceBot(): Promise<BotRunResult> {
     where: { isActive: true },
     orderBy: { createdAt: "asc" },
   });
+  // اولویت سایت: صفحه‌های ورق و پروفیل پیش از بقیه خوانده می‌شوند
+  sources.sort((left, right) => Number(isFocusSource(right.name)) - Number(isFocusSource(left.name)));
   const products = await prisma.product.findMany({
     where: { isActive: true },
     select: { id: true, slug: true, name: true },
@@ -527,8 +601,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
 
   await prisma.priceQuote.deleteMany({ where: { status: "PENDING" } });
 
-  const results: BotSourceResult[] = [];
-  const rows: {
+  type QuoteRow = {
     sourceId: string;
     productId: string | null;
     rawLabel: string;
@@ -537,25 +610,30 @@ export async function runPriceBot(): Promise<BotRunResult> {
     basis: PriceBasis | null;
     matchScore: number;
     batchId: string;
-  }[] = [];
+  };
+  const results: BotSourceResult[] = [];
+  const rows: QuoteRow[] = [];
   let matched = 0;
 
-  for (const source of sources) {
+  const readSource = async (
+    source: (typeof sources)[number],
+  ): Promise<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> => {
+    const localRows: QuoteRow[] = [];
+    let localMatched = 0;
     try {
       const html = await fetchSourceHtml(source.url);
       const items = parserFor(source.url)(html);
       const pageBasis = detectPageBasis(html);
       for (const item of items) {
         const match = bestMatch(item.label, products);
-        if (match) matched += 1;
-        rows.push({
+        if (match) localMatched += 1;
+        localRows.push({
           sourceId: source.id,
           productId: match?.product.id ?? null,
           rawLabel: item.label,
           amount: item.amount,
           unit: "تومان",
-          // مبنای ردیف اولویت دارد؛ وگرنه مبنای اعلام‌شدهٔ خود صفحه
-          basis: item.basis ?? pageBasis,
+          basis: basisForSource(source.url, item.basis, pageBasis),
           matchScore: match?.score ?? 0,
           batchId: runId,
         });
@@ -565,14 +643,33 @@ export async function runPriceBot(): Promise<BotRunResult> {
         where: { id: source.id },
         data: { lastRunAt: new Date(), lastError: emptyNote, lastCount: items.length, basis: pageBasis },
       });
-      results.push({ name: source.name, url: source.url, count: items.length, error: emptyNote });
+      return {
+        rows: localRows,
+        result: { name: source.name, url: source.url, count: items.length, error: emptyNote },
+        matched: localMatched,
+      };
     } catch (error) {
       const message = error instanceof Error ? error.message : "خطای نامشخص";
       await prisma.priceSource.update({
         where: { id: source.id },
         data: { lastRunAt: new Date(), lastError: message.slice(0, 300), lastCount: 0 },
       });
-      results.push({ name: source.name, url: source.url, count: 0, error: message });
+      return {
+        rows: [],
+        result: { name: source.name, url: source.url, count: 0, error: message },
+        matched: 0,
+      };
+    }
+  };
+
+  // چند منبع هم‌زمان خوانده می‌شوند تا اجرای روزانه بیش از حد طول نکشد.
+  const FETCH_CONCURRENCY = 3;
+  for (let index = 0; index < sources.length; index += FETCH_CONCURRENCY) {
+    const chunk = await Promise.all(sources.slice(index, index + FETCH_CONCURRENCY).map(readSource));
+    for (const item of chunk) {
+      rows.push(...item.rows);
+      results.push(item.result);
+      matched += item.matched;
     }
   }
 
@@ -584,54 +681,34 @@ export async function runPriceBot(): Promise<BotRunResult> {
 }
 
 /** دلیل منتشر نشدن یک محصول */
-export type PublishBlock = "ambiguous" | "unclearBasis" | "unitMismatch";
+export type PublishBlock = ConsensusBlock;
 
 /**
- * قاعدهٔ انتخاب پیشنهاد برای یک محصول (پیشنهادها از قبل بر اساس امتیاز نزولی مرتب‌اند):
- * ۱) پیشنهادهای هم‌امتیاز مجموعاً یک مبلغ ندارند → متناقض، منتشر نکن.
- * ۲) مبنای منبع روشن نیست → منتشر نکن.
- * ۳) مبنا با واحد فروش محصول نمی‌خواند → منتشر نکن.
- * وگرنه تنها پیشنهاد بالاترین امتیاز منتشر می‌شود. انتخاب دستی مدیر امتیاز
- * MANUAL_MATCH_SCORE را دارد، پس همیشه تنها برندهٔ سطح بالا و قابل انتشار است.
- */
-export function chooseQuote<Q extends { matchScore: number; amount: unknown; basis: string | null }>(
-  group: Q[],
-  unitOfSale: string,
-): { quote: Q } | { blocked: PublishBlock } {
-  const best = group[0];
-  const conflicting = group.some(
-    (quote) => quote.matchScore === best.matchScore && Number(quote.amount) !== Number(best.amount),
-  );
-  if (conflicting) return { blocked: "ambiguous" };
-
-  const basis = asBasis(best.basis);
-  if (!basis) return { blocked: "unclearBasis" };
-  if ((basis === "KILO") !== isKiloUnit(unitOfSale)) return { blocked: "unitMismatch" };
-
-  return { quote: best };
-}
-
-/**
- * انتشار همهٔ قیمت‌های پیشنهادیِ متصل به محصول.
- * برای هر محصول فقط پیشنهاد برنده اعمال می‌شود و بقیه نادیده گرفته می‌شوند.
+ * انتشار قیمت برای محصولات متصل‌شده.
+ *
+ * قاعده: برای هر محصول قیمت‌های مراجع مختلف جمع می‌شود؛ قیمت پرت کنار می‌رود و
+ * میانگین مراجع هم‌خوان منتشر می‌شود. تک‌منبعی منتشر نمی‌شود و دلیلش به مدیر نشان داده می‌شود.
+ * اگر مدیر برای یک محصول مبلغی تعیین کند (overrideAmount)، همان مبلغ منتشر می‌شود.
  */
 export async function publishPendingQuotes(
   userId: string | null,
+  options: { productId?: string; overrideAmount?: number } = {},
 ): Promise<{
   applied: number;
   unmatched: number;
-  ambiguous: number;
-  unclearBasis: number;
-  unitMismatch: number;
+  blocked: Record<ConsensusBlock, number>;
   slugs: string[];
 }> {
   const [settingsRow, quotes] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { priceStaleHours: true } }).catch(() => null),
     prisma.priceQuote.findMany({
-      // فقط تطبیق‌های تأییدشده (سایز/ضخامت هم‌خوان یا انتخاب دستی مدیر) منتشر می‌شوند
-      where: { status: "PENDING", productId: { not: null }, matchScore: { gte: MIN_MATCH_SCORE } },
+      where: {
+        status: "PENDING",
+        productId: options.productId ? options.productId : { not: null },
+        matchScore: { gte: MIN_MATCH_SCORE },
+      },
       orderBy: [{ matchScore: "desc" }, { fetchedAt: "desc" }],
-      include: { source: { select: { name: true } } },
+      include: { source: { select: { name: true, url: true } } },
     }),
   ]);
 
@@ -649,31 +726,77 @@ export async function publishPendingQuotes(
 
   const productRows = await prisma.product.findMany({
     where: { id: { in: [...grouped.keys()] } },
-    select: { id: true, slug: true, unitOfSale: true },
+    select: { id: true, slug: true, name: true, unitOfSale: true },
   });
   const productById = new Map(productRows.map((product) => [product.id, product]));
 
+  // اولویت سایت: ورق و پروفیل زودتر منتشر می‌شوند
+  const order = [...grouped.keys()].sort(
+    (left, right) =>
+      Number(isFocusProduct(productById.get(right)?.name ?? "")) -
+      Number(isFocusProduct(productById.get(left)?.name ?? "")),
+  );
+
   let applied = 0;
-  const blocked: Record<PublishBlock, number> = { ambiguous: 0, unclearBasis: 0, unitMismatch: 0 };
+  const blocked: Record<ConsensusBlock, number> = {
+    noSources: 0,
+    unclearBasis: 0,
+    unitMismatch: 0,
+    singleSource: 0,
+    noAgreement: 0,
+  };
   const slugs: string[] = [];
-  for (const [productId, group] of grouped) {
-    const unitOfSale = productById.get(productId)?.unitOfSale?.trim() || "شاخه";
-    const decision = chooseQuote(group, unitOfSale);
-    if ("blocked" in decision) {
-      blocked[decision.blocked] += 1;
+
+  for (const productId of order) {
+    const group = grouped.get(productId) ?? [];
+    const product = productById.get(productId);
+    const unitOfSale = product?.unitOfSale?.trim() || "شاخه";
+    const decision = consensusFor(
+      group.map<ConsensusQuote>((quote) => ({
+        id: quote.id,
+        sourceName: quote.source.name,
+        sourceUrl: quote.source.url,
+        amount: Number(quote.amount),
+        matchScore: quote.matchScore,
+        basis: quote.basis,
+      })),
+      unitOfSale,
+    );
+    if (!decision.ok) {
+      blocked[decision.reason] += 1;
       continue;
     }
-    const best = decision.quote;
-    const sourceName = `ربات قیمت — ${best.source.name}`;
+
+    const override = options.productId === productId ? options.overrideAmount : undefined;
+    const amount = override && override > 0 ? override : decision.amount;
+    const edited = amount !== decision.amount;
+    const label = edited
+      ? `ویرایش مدیر — میانگین ${decision.used.length} منبع`
+      : consensusSourceLabel(decision);
+    const note = edited
+      ? `میانگین ${decision.amount} تومان بود؛ مدیر آن را به ${amount} تغییر داد`
+      : decision.used
+          .map((item) => `${item.sourceName}: ${item.amount}`)
+          .join(" | ")
+          .slice(0, 280);
+
+    const usedIds = new Set<string>();
+    for (const item of decision.used) {
+      const found = group.find(
+        (quote) => quote.source.name === item.sourceName && Number(quote.amount) === item.amount,
+      );
+      if (found) usedIds.add(found.id);
+    }
+
     try {
       await prisma.$transaction(async (tx) => {
         await tx.priceEntry.create({
           data: {
             productId,
-            amount: best.amount,
+            amount,
             unit: unitOfSale,
-            source: sourceName,
-            note: best.rawLabel.slice(0, 300),
+            source: label,
+            note: note || null,
             published: true,
             expiresAt,
             createdById: userId,
@@ -683,23 +806,27 @@ export async function publishPendingQuotes(
           where: { id: productId },
           data: {
             priceMode: "FIXED",
-            priceAmount: best.amount,
+            priceAmount: amount,
             priceUnit: unitOfSale,
-            priceSource: sourceName,
+            priceSource: label,
             pricePublished: true,
             priceUpdatedAt: now,
             priceExpiresAt: expiresAt,
           },
         });
-        await tx.priceQuote.update({ where: { id: best.id }, data: { status: "APPLIED", appliedAt: now } });
-        const rest = group.slice(1).map((quote) => quote.id);
+        if (usedIds.size) {
+          await tx.priceQuote.updateMany({
+            where: { id: { in: [...usedIds] } },
+            data: { status: "APPLIED", appliedAt: now },
+          });
+        }
+        const rest = group.filter((quote) => !usedIds.has(quote.id)).map((quote) => quote.id);
         if (rest.length) {
           await tx.priceQuote.updateMany({ where: { id: { in: rest } }, data: { status: "IGNORED" } });
         }
       });
       applied += 1;
-      const slug = productById.get(productId)?.slug;
-      if (slug) slugs.push(slug);
+      if (product?.slug) slugs.push(product.slug);
     } catch (error) {
       console.error("[price-bot] publish failed", productId, error);
     }
@@ -716,5 +843,5 @@ export async function publishPendingQuotes(
   }
 
   const unmatched = await prisma.priceQuote.count({ where: { status: "PENDING" } });
-  return { applied, unmatched, ...blocked, slugs };
+  return { applied, unmatched, blocked, slugs };
 }
