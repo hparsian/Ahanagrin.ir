@@ -239,6 +239,38 @@ describe("basisForSource / مبنای جاافتادهٔ منبع", () => {
   });
 });
 
+const PIVAN_FIXTURE = `
+<html><head><title>قیمت ورق سیاه امروز | خرید ورق ST37</title></head><body>
+<table class="tablePrice"><tbody>
+  <tr><th>سایز (cm)</th><th>برند</th><th>حالت</th><th>محل تحویل</th><th>واحد</th><th>قیمت (تومان)</th><th>نوسان</th></tr>
+  <tr>
+    <td>100x200</td><td>فولاد مبارکه اصفهان</td><td>برش خورده</td><td>انبار تهران</td><td>کیلوگرم</td>
+    <td><span style="display:none">196,440</span><span>178,600</span></td>
+    <td>0.0 %</td>
+  </tr>
+  <tr>
+    <td>100</td><td>فولاد مبارکه اصفهان</td><td>رول</td><td>اصفهان</td><td>کیلوگرم</td>
+    <td><span style="display:none">193,440</span><span>175,900</span></td>
+    <td>0.0 %</td>
+  </tr>
+  <tr>
+    <td>125x250</td><td>فولاد مبارکه اصفهان</td><td>برش خورده</td><td>انبار تهران</td><td>کیلوگرم</td>
+    <td>تماس بگیرید</td>
+    <td>0.0 %</td>
+  </tr>
+</tbody></table>
+</body></html>`;
+
+describe("parserFor / استخراج‌گر پیوان", () => {
+  it("مبلغ بدون مالیات و برچسب با نام کالا را می‌خواند و ردیف تماس را رد می‌کند", () => {
+    const quotes = parserFor("https://pivan.co/product-category/sheet/st37-sheet")(PIVAN_FIXTURE);
+    expect(quotes).toHaveLength(2);
+    expect(quotes[0]).toMatchObject({ amount: 178600 });
+    expect(quotes[0].label).toContain("ورق");
+    expect(quotes[1]?.amount).toBe(175900);
+  });
+});
+
 describe("normalizeSourceUrl", () => {
   it("نشانی معتبر را یکدست می‌کند", () => {
     expect(normalizeSourceUrl("https://ahanmelal.com")).toBe("https://ahanmelal.com/");

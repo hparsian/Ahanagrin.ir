@@ -72,15 +72,18 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
   const settings = await getSettings();
   const price = displayPrice(product, settings);
   const href = `/products/${product.slug}`;
-  const metaParts = [
-    product.dimensions,
-    product.standard ? `استاندارد ${product.standard}` : null,
-    product.brand,
-    product.variantCount > 1 ? `${formatNumber(product.variantCount)} سایز` : null,
-  ].filter(Boolean);
+  const specChips = [
+    product.dimensions ? { label: "ابعاد", value: product.dimensions } : null,
+    product.standard ? { label: "استاندارد", value: product.standard } : null,
+    product.brand ? { label: "برند", value: product.brand } : null,
+    product.variantCount > 1 ? { label: "سایزها", value: `${formatNumber(product.variantCount)} سایز` } : null,
+    product.unitOfSale ? { label: "واحد", value: product.unitOfSale } : null,
+  ].filter(Boolean) as { label: string; value: string }[];
 
   const fallbackMedia = getCategoryImage(product.category.iconKey);
   const displayImage = product.image ?? { url: fallbackMedia.src, alt: `${product.name} — ${fallbackMedia.alt}` };
+
+  const isQuote = price.kind !== "price";
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] transition-all duration-200 hover:border-[#24382F] hover:shadow-lift">
@@ -94,6 +97,11 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
           categoryIconKey={product.category.iconKey}
           image={displayImage}
         />
+        {isQuote ? (
+          <span className="absolute right-2 top-2 rounded-md bg-[#24382F] px-2 py-1 text-2xs font-semibold text-[#F0F0E9] shadow-sm">
+            تماس بگیرید
+          </span>
+        ) : null}
       </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex flex-wrap items-center gap-1.5 text-2xs text-[#545A56]">
@@ -112,8 +120,18 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
             {product.name}
           </Link>
         </h3>
-        {metaParts.length ? (
-          <p className="mt-2 text-2xs leading-5 text-[#424744] tabular-nums">{metaParts.join(" · ")}</p>
+        {specChips.length ? (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {specChips.map((chip) => (
+              <span
+                key={chip.label}
+                className="inline-flex items-center gap-1 rounded-md border border-[#CFD2C8] bg-white px-2 py-0.5 text-2xs tabular-nums text-[#424744]"
+              >
+                <span className="text-[#858B87]">{chip.label}:</span>
+                <span className="font-medium text-[#111412]">{chip.value}</span>
+              </span>
+            ))}
+          </div>
         ) : null}
 
         <div className="mt-auto border-t border-[#CFD2C8] pt-3">
@@ -135,7 +153,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
               href={`/quote?product=${product.slug}`}
               className="flex-1 rounded-md bg-[#24382F] px-3 py-2 text-center text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
             >
-              استعلام قیمت
+              {isQuote ? "تماس بگیرید" : "استعلام قیمت"}
             </Link>
             <Link
               href={href}
