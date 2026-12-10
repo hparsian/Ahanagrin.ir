@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * بررسی دودی (smoke) یک محیط — staging یا سایت زنده.
+ * بررسی دودی (smoke) سایت زنده یا نمونهٔ محلی CI.
  *
- *   node scripts/smoke.mjs --url https://staging.ahanagrin.ir
- *   node scripts/smoke.mjs --url https://staging.ahanagrin.ir --expect-commit "$GITHUB_SHA" --require-commit
+ *   node scripts/smoke.mjs --url https://ahanagrin.ir
+ *   node scripts/smoke.mjs --url https://ahanagrin.ir --expect-commit "$GITHUB_SHA" --require-commit
  *
  * چه چیزی بررسی می‌شود: پاسخ سالم /api/health، کامیت در حال اجرا (/api/version)،
  * وضعیت ۲۰۰ صفحه‌های عمومی و پنل، نبود متن خطای Next در HTML، و هدرهای امنیتی پایه.

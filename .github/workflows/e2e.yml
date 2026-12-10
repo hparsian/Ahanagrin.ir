@@ -1,14 +1,19 @@
-name: E2E
+name: E2E & CI Verification
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging, "fix/**", "feature/**", "maintenance/**"]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   playwright:
-    runs-on: ubuntu-latest
+    name: CI & Playwright E2E (PostgreSQL 16, Node 22)
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
 
     services:

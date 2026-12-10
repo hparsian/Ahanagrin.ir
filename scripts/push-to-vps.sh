@@ -62,8 +62,8 @@ if [[ "$DRY_RUN" != "1" && "$ENABLE_DIRECT_VPS_DEPLOY" != "1" ]]; then
   cat >&2 <<'EOF'
 خطا: استقرار مستقیم از محیط محلی به سرور زنده (Production) به‌صورت پیش‌فرض غیرفعال شده است.
 مسیر استاندارد و ایمن:
-  ۱) انتشار روی شاخهٔ staging و بررسی موفقیت تست دودی (deploy-staging.yml)
-  ۲) ادغام staging به main تا گردش‌کار deploy-vps.yml با گیت staging اجرا شود.
+  ۱) کار روی شاخهٔ مجزا / PR و بررسی کامل خطاها و تست‌های E2E در GitHub Actions (`e2e.yml`)
+  ۲) ادغام در شاخهٔ main تا گردش‌کار `deploy-vps.yml` پس از عبور build و e2e استقرار اتمیک را انجام دهد.
 
 فقط در شرایط اضطراری و با تأیید صریح، متغیر زیر را تنظیم کنید:
   ENABLE_DIRECT_VPS_DEPLOY=1 VPS_HOST=... bash scripts/push-to-vps.sh

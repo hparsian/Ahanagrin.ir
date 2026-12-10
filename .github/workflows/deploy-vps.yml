@@ -1,9 +1,8 @@
 name: Deploy Ahan Agrin to VPS
 
-# استقرار سایت زنده فقط از شاخهٔ main و فقط پس از تأیید محیط staging.
-# گیت staging بر پایهٔ محتواست، نه فقط کامیت: درخت گیت همین commit
-# (`git rev-parse HEAD^{tree}`) باید همان درختی باشد که staging سالم اجرا می‌کند.
-# بنابراین merge commit، squash و rebase هم کار می‌کنند و فقط محتوای آزموده‌نشده رد می‌شود.
+# استقرار سایت زنده فقط از شاخهٔ main و فقط پس از عبور کامل بیلد و تست‌های E2E روی GitHub Actions.
+# بررسی خطاها، دیتابیس آزمایشی (PostgreSQL 16)، Playwright و تست‌های واحد همگی روی GitHub اجرا می‌شوند
+# و هیچ محیط آزمایشی روی VPS وجود ندارد.
 
 on:
   push:
@@ -25,11 +24,6 @@ on:
         required: false
         type: boolean
         default: false
-      skip_staging_gate:
-        description: "هشدار: رد کردن گیت staging (فقط برای رفع فوری خرابی سایت زنده)"
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -46,61 +40,13 @@ jobs:
       site_url: ${{ inputs.site_url || vars.SITE_URL || 'https://ahanagrin.ir' }}
       app_env: production
 
-  staging-gate:
-    name: Staging gate (this content must be green on staging)
-    needs: build
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Resolve content tree of this release
-        id: meta
-        shell: bash
-        run: |
-          set -euo pipefail
-          TREE="$(git rev-parse 'HEAD^{tree}')"
-          echo "tree=$TREE" >> "$GITHUB_OUTPUT"
-          echo "درخت محتوای این انتشار: $TREE"
-
-      - name: Verify staging already served this exact content
-        shell: bash
-        env:
-          STAGING_URL: ${{ vars.STAGING_URL || 'https://staging.ahanagrin.ir' }}
-          SKIP_GATE: ${{ inputs.skip_staging_gate && '1' || '0' }}
-          EXPECT_TREE: ${{ steps.meta.outputs.tree }}
-        run: |
-          set -euo pipefail
-          if [[ "$SKIP_GATE" == "1" ]]; then
-            echo "::warning::گیت staging به‌درخواست دستی رد شد؛ استقرار بدون تأیید محیط آزمایشی انجام می‌شود."
-            exit 0
-          fi
-
-          for attempt in 1 2 3; do
-            if node scripts/smoke.mjs --url "$STAGING_URL" --expect-commit "$GITHUB_SHA" --expect-tree "$EXPECT_TREE" --expect-env staging --require-commit; then
-              echo "✓ staging دقیقاً همین محتوا را سالم اجرا می‌کند (کامیت یا درخت گیت یکسان)."
-              exit 0
-            fi
-            echo "تلاش $attempt ناموفق بود؛ ۱۵ ثانیه بعد دوباره بررسی می‌شود..."
-            sleep 15
-          done
-
-          echo "✗ این محتوا روی staging آزموده نشده یا بررسی دودی آن سبز نیست." >&2
-          echo "  ۱) تغییرات را به شاخهٔ staging بفرستید و منتظر سبز شدن «Deploy staging» بمانید." >&2
-          echo "  ۲) سپس staging را در main ادغام کنید (merge commit، squash یا rebase هر سه مجازند؛" >&2
-          echo "     چون درخت فایل‌ها یکی است). برای رفع فوری خرابی می‌توانید workflow_dispatch با skip_staging_gate اجرا کنید." >&2
-          exit 1
+  e2e:
+    name: E2E & PostgreSQL CI Gate
+    uses: ./.github/workflows/e2e.yml
 
   deploy-to-vps:
     name: Push release to VPS and verify live site
-    needs: [build, staging-gate]
+    needs: [build, e2e]
     if: github.event_name == 'workflow_dispatch' || vars.VPS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 20

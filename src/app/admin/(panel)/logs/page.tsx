@@ -256,9 +256,9 @@ export default async function AdminLogsPage({
               <code className="font-mono text-[0.68rem]" dir="ltr">POST /api/errors</code> می‌فرستند (محدودیت نرخ دارد).
             </li>
             <li>
-              <strong className="font-semibold text-[#111412]">پایش محیط آزمایشی:</strong> هر استقرار روی staging با اسکریپت{" "}
-              <code className="font-mono text-[0.68rem]" dir="ltr">scripts/smoke.mjs</code> بررسی می‌شود و production فقط با همان
-              کامیتِ سبزشده منتشر می‌شود.
+              <strong className="font-semibold text-[#111412]">تضمین کیفیت در GitHub Actions:</strong> پیش از استقرار روی سرور، تمام بررسی‌های{" "}
+              <code className="font-mono text-[0.68rem]" dir="ltr">lint / typecheck / test / Playwright E2E</code> روی دیتابیس آزمایشی گیت‌هاب و پس از انتشار اسکریپت{" "}
+              <code className="font-mono text-[0.68rem]" dir="ltr">scripts/smoke.mjs</code> روی سایت زنده اجرا می‌شوند.
             </li>
           </ul>
         </Card>

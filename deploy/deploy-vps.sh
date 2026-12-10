@@ -17,13 +17,12 @@ UPLOAD_DIR="${UPLOAD_DIR:-/var/lib/ahanagrin/uploads}"
 MEDIA_DIR="${MEDIA_DIR:-$SHARED_DIR/media}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/ahanagrin}"
 SERVICE_NAME="${SERVICE_NAME:-ahanagrin}"
-# فایل unit مخصوص هر محیط (production: deploy/ahanagrin.service، staging: deploy/ahanagrin-staging.service)
+# فایل unit سرویس (deploy/ahanagrin.service)
 SERVICE_FILE="${SERVICE_FILE:-deploy/ahanagrin.service}"
 APP_ENV="${APP_ENV:-production}"
-# کامیت در حال انتشار؛ در بستهٔ CI از بیرون تنظیم می‌شود و در release.json نوشته می‌شود
+# کامیت در حال انتشار؛ در بستهٔ CI تنظیم می‌شود و در release.json نوشته می‌شود
 DEPLOY_COMMIT="${DEPLOY_COMMIT:-}"
-# درخت گیت همان کامیت (`git rev-parse HEAD^{tree}`)؛ گیت staging در production با همین مقدار
-# مقایسه می‌شود تا merge/squash/rebase که کامیت را عوض می‌کنند ولی محتوا را نه، انتشار را نشکنند.
+# درخت گیت همان کامیت (`git rev-parse HEAD^{tree}`) برای ثبت و راستی‌آزمایی در /api/version
 DEPLOY_TREE="${DEPLOY_TREE:-}"
 SERVICE_USER="${SERVICE_USER:-ahanagrin}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"

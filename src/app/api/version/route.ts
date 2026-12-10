@@ -3,8 +3,7 @@ import { readReleaseInfo } from "@/lib/release-info";
 export const dynamic = "force-dynamic";
 
 /**
- * نسخهٔ در حال اجرا — برای گیت استقرار: production فقط وقتی منتشر می‌شود که
- * همین کامیت روی staging سبز شده باشد.
+ * نسخهٔ در حال اجرا — برای بررسی تطابق انتشار پس از استقرار روی سرور زنده.
  */
 export async function GET() {
   const info = await readReleaseInfo();

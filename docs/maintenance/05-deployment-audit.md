@@ -32,8 +32,8 @@
 | فایل | وضعیت و نکات فنی |
 |---|---|
 | `deploy/deploy-vps.sh` | پشتیبانی از استقرار اتمیک با symlink (`releases/` -> `current`)، پشتیبان‌گیری خودکار `pg_dump -Fc` از دیتابیس و `tar.gz` از `uploads/` و `media/` پیش از migration، بررسی سلامت `/api/health` (کد ۲۰۰ با فیلد `"ok":true`) و **rollback خودکار** symlink در صورت شکست healthcheck. |
-| `deploy/deploy-staging.sh` | ایزوله‌سازی کامل staging در `/var/www/ahanagrin-staging`، پورت `3001` و دیتابیس مستقل. |
-| `.github/workflows/deploy-vps.yml` | گیت محتوایی `HEAD^{tree}` روی `staging.ahanagrin.ir` پیش از انتشار به `main` (تضمین آزمون‌پذیری پیش از تولید). |
+| `.github/workflows/e2e.yml` | راه‌اندازی PostgreSQL 16 روی GitHub، اجرای `migrate deploy`، `db:seed`، `typecheck`، `lint`، Vitest و تست‌های مرورگر Chromium با Playwright روی خروجی `standalone` (به‌عنوان گیت الزامی پیش از استقرار VPS و قابل فراخوانی روی PR و شاخه‌ها). |
+| `.github/workflows/deploy-vps.yml` | گیت دوگانهٔ `build-release.yml` و `e2e.yml` روی GitHub Actions پیش از هرگونه اتصال یا انتشار به VPS زنده. |
 | `.github/workflows/daily-price-bot.yml` | ارسال `POST` با هدر `x-price-bot-secret` (بدون توکن در URL)؛ هم‌خوان با سخت‌سازی `/api/cron/price-bot`. |
 | `deploy/ahanagrin.service` | سخت‌سازی Systemd (`NoNewPrivileges=true`، `PrivateTmp=true`، `ProtectSystem=full`، `ProtectHome=true`، `ReadWritePaths=/var/lib/ahanagrin/uploads`). نکته: مسیر `WorkingDirectory` پیش‌فرض در فایل نمونه `/var/www/ahanagrin/app/.next/standalone` است که در سرورهای دارای symlink `current` نباید فایل unit فعلی را بازنویسی کند (اسکریپت `deploy-vps.sh` از همین اصل پیروی کرده و فقط هنگام نبود unit آن را کپی می‌کند). |
 | `deploy/nginx-ahanagrin.conf` | ارسال `X-Real-IP $remote_addr` و `X-Forwarded-For $proxy_add_x_forwarded_for` هم‌خوان با `resolveClientIpFromHeaders()`؛ مسدودسازی مسیرهای نقطه-شروع (`location ~ /\.(?!well-known)`). |
@@ -51,4 +51,4 @@
 
 ## ۴. محدودیت‌ها و Blockerهای محیطی
 
-- دسترسی به فایل‌های واقعی `/etc/systemd/system/`، `/etc/nginx/` و `.env` روی VPS و وضعیت زنده‌بودن `staging.ahanagrin.ir` و `ahanagrin.ir` در این محیط وجود ندارد؛ ممیزی بالا بر اساس فایل‌های مخزن انجام شده است.
+- دسترسی به فایل‌های واقعی `/etc/systemd/system/`، `/etc/nginx/` و `.env` روی VPS و وضعیت زنده‌بودن `ahanagrin.ir` در این محیط وجود ندارد؛ ممیزی بالا بر اساس فایل‌های مخزن انجام شده است.

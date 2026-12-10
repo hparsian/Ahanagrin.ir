@@ -50,7 +50,7 @@ npm run build
 اسکریپت: `scripts/push-to-vps.sh` (الگوی متغیرها: `deploy/vps.env.example`)
 
 > **هشدار ایمنی:** پوش مستقیم از سیستم محلی به تولید به‌صورت پیش‌فرض **غیرفعال** است و تنها با
-> تنظیم صریح `ENABLE_DIRECT_VPS_DEPLOY=1` (یا `--dry-run`) اجرا می‌شود. مسیر رسمی و ایمن، استقرار از طریق شاخهٔ `staging` و CI است.
+> تنظیم صریح `ENABLE_DIRECT_VPS_DEPLOY=1` (یا `--dry-run`) اجرا می‌شود. مسیر رسمی و ایمن، بررسی کامل خطاها و تست‌ها در GitHub Actions و استقرار از شاخهٔ `main` است.
 
 ```bash
 # پیش‌نمایش بدون تغییر سرور:
@@ -91,20 +91,14 @@ sudo bash deploy/deploy-vps.sh --archive /tmp/ahanagrin-release-<sha>.tar.gz
 
 ---
 
-## ۵. محیط آزمایشی staging — الزامی برای هر تغییر
+## ۵. بررسی خطاها و آزمون پیش از انتشار در GitHub Actions
 
-هیچ تغییری نباید مستقیم روی سایت زنده برود. ترتیب اجباری:
+هیچ محیط آزمایشی (`staging`) روی VPS نگهداری نمی‌شود؛ تمامی آزمون‌ها روی زیرساخت GitHub Actions اجرا می‌شوند:
 
-1. کار روی شاخهٔ feature و merge به شاخهٔ **`staging`** (نه `main`).
-2. گردش‌کار `.github/workflows/deploy-staging.yml` بسته را می‌سازد، روی `staging.ahanagrin.ir` مستقر می‌کند و با `scripts/smoke.mjs` بررسی می‌کند.
-3. اگر بررسی سبز بود و در `/admin/logs` خطای تازه‌ای نبود، merge به `main` انجام می‌شود.
-4. گردش‌کار `.github/workflows/deploy-vps.yml` پیش از هر استقرار، گیت staging دارد: staging باید همان **محتوا** را سالم اجرا کند. هر استقرار `sourceTree` (درخت گیت، `git rev-parse HEAD^{tree}`) را در `release.json` می‌نویسد و `/api/version` آن را برمی‌گرداند؛ گیت با تطابق کامیت **یا** درخت سبز می‌شود. بنابراین merge commit، squash و rebase هم درست کار می‌کنند و فقط محتوای آزموده‌نشده متوقف می‌شود.
-
-- بستهٔ هر دو محیط از `.github/workflows/build-release.yml` می‌آید؛ آن را دو نسخه نکنید.
-- محیط staging: مسیر `/var/www/ahanagrin-staging`، سرویس `ahanagrin-staging.service`، پورت `3001`، دیتابیس جدا، هدر `noindex`.
-- برای رفع فوری خرابی، فقط با `workflow_dispatch` و `skip_staging_gate` می‌توان گیت را رد کرد و دلیل آن باید ثبت شود.
-- راه‌اندازی یک‌بارهٔ سرور staging: `sudo bash deploy/bootstrap-staging.sh --domain staging.ahanagrin.ir` (ایدمپوتنت؛ `.env` موجود را بازنویسی نمی‌کند).
-- راهنمای راه‌اندازی کامل: `docs/staging-and-errors.md`.
+1. کار روی شاخهٔ مجزا (feature / fix / maintenance) و باز کردن PR یا پوش روی شاخه‌های توسعه.
+2. گردش‌کار `.github/workflows/e2e.yml` روی GitHub Actions یک PostgreSQL 16 موقت راه‌اندازی می‌کند و به ترتیب `npm ci`، `prisma migrate deploy`، `db:seed`، `typecheck`، `lint`، ۱۷۲ تست واحد Vitest و کل سناریوهای Chromium Playwright E2E را اجرا می‌کند (و در صورت خطا گزارش Playwright را به‌عنوان Artifact آپلود می‌کند).
+3. گردش‌کار `.github/workflows/deploy-vps.yml` روی `main` فقط زمانی اجازهٔ استقرار به VPS را می‌دهد که **هر دو** job `build` (`build-release.yml`) و `e2e` (`e2e.yml`) روی GitHub Actions سبز شده باشند.
+4. پس از استقرار، سلامت سایت زنده با `/api/health` و `scripts/smoke.mjs` تأیید می‌شود. راهنمای کامل: `docs/staging-and-errors.md`.
 
 ---
 

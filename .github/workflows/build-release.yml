@@ -1,19 +1,17 @@
 name: Build release (reusable)
 
-# ساخت بستهٔ استقرار لینوکسی مشترک برای production و staging.
-# هر دو محیط از همین یک بسته استفاده می‌کنند تا آنچه روی staging آزموده می‌شود،
-# دقیقاً همان چیزی باشد که به سایت زنده می‌رود.
+# ساخت بستهٔ استقرار لینوکسی تولید (standalone + Prisma engines + db-tools).
 
 on:
   workflow_call:
     inputs:
       site_url:
-        description: "نشانی عمومی همان محیط (canonical و NEXT_PUBLIC_SITE_URL)"
+        description: "نشانی عمومی سایت (canonical و NEXT_PUBLIC_SITE_URL)"
         required: false
         type: string
         default: "https://ahanagrin.ir"
       app_env:
-        description: "نام محیط: production یا staging"
+        description: "نام محیط (production)"
         required: false
         type: string
         default: "production"
@@ -149,7 +147,7 @@ jobs:
           exec node "$SCRIPT_DIR/node_modules/prisma/build/index.js" db seed --schema "$APP_ROOT/prisma/schema.prisma"
           SCRIPT
 
-          chmod 0755 "$PACKAGE_DIR/db-tools/migrate-deploy.sh" "$PACKAGE_DIR/db-tools/seed.sh" "$PACKAGE_DIR/deploy/deploy-vps.sh" "$PACKAGE_DIR/deploy/deploy-staging.sh"
+          chmod 0755 "$PACKAGE_DIR/db-tools/migrate-deploy.sh" "$PACKAGE_DIR/db-tools/seed.sh" "$PACKAGE_DIR/deploy/deploy-vps.sh"
 
           ARCHIVE="$RUNNER_TEMP/ahanagrin-release-${GITHUB_SHA}.tar.gz"
           tar -czf "$ARCHIVE" -C "$PACKAGE_DIR" .
