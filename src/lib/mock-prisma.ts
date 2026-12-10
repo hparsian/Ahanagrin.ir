@@ -40,9 +40,12 @@ type MockStore = {
 const globalForMock = globalThis as unknown as { __ahanagrinMockStore?: MockStore };
 
 function createInitialStore(): MockStore {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("MOCK_PRISMA_FORBIDDEN_IN_PRODUCTION");
+  }
   const now = new Date();
   const adminEmail = process.env.ADMIN_EMAIL || "admin@ahanagrin.local";
-  const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe1404!";
+  const adminPassword = process.env.ADMIN_PASSWORD || globalThis.crypto.randomUUID();
   const adminName = process.env.ADMIN_NAME || "مدیر ارشد آهن آگرین";
 
   const adminUser: Row = {
@@ -892,6 +895,9 @@ function makeDelegate(modelName: keyof MockStore) {
 }
 
 export function createMockPrisma(): PrismaClient {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("MOCK_PRISMA_FORBIDDEN_IN_PRODUCTION");
+  }
   const client: Record<string, any> = {
     user: makeDelegate("user"),
     session: makeDelegate("session"),

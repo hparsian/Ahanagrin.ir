@@ -261,20 +261,23 @@ sudo systemctl restart ahanagrin
 
 ## ۱۱. استقرار خودکار توسط هوش مصنوعی و CI/CD
 
-برای اینکه هوش مصنوعی یا خط لولهٔ CI/CD بتواند کل مخزن را با یک دستور یا هر `git push` به VPS و سایت زنده (`https://ahanagrin.ir`) منتقل کند، سه مسیر آماده در مخزن تعبیه شده است (جزئیات کامل در `AGENTS.md`):
+برای اینکه هوش مصنوعی یا خط لولهٔ CI/CD بتواند کل مخزن را با یک دستور یا هر `git push` به VPS و سایت زنده (`https://ahanagrin.ir`) منتقل کند، مسیرهای آماده و محافظت‌شده در مخزن تعبیه شده است (جزئیات کامل در `AGENTS.md`):
 
-1. **اندپوینت سلامت:** `GET /api/health` وضعیت اجرای برنامه و اتصال پایگاه داده را با کد `200` گزارش می‌دهد.
+1. **اندپوینت سلامت Fail-Closed:** `GET /api/health` وضعیت اجرای برنامه و اتصال واقعی PostgreSQL را می‌سنجد (`200` در سلامت، `503` در خطای دیتابیس، بدون افشای `dbMode`).
 2. **استقرار خودکار روی سرور (`deploy/deploy-vps.sh`):**
    - به‌روزرسانی کد (از Git یا `rsync` یا بستهٔ آفلاین `.tar.gz`)
    - پشتیبان‌گیری خودکار `pg_dump` از پایگاه داده و فایل‌های آپلودشده
-   - اجرای `npx prisma migrate deploy`، `npm run build` و همگام‌سازی `.next/static` و `public`
+   - اجرای `npx prisma migrate deploy` (با الگوی افزایشی Expand/Contract)، `npm run build` و همگام‌سازی `.next/static` و `public`
    - ری‌استارت `systemd`، بررسی `/api/health` و **بازگشت خودکار (rollback)** در صورت خطا
 3. **پوش یک‌دستوری از محیط محلی یا هوش مصنوعی (`scripts/push-to-vps.sh`):**
+   - به‌صورت پیش‌فرض برای جلوگیری از خطای انسانی روی تولید **قفل** است؛ تنها با `--dry-run` یا تنظیم صریح `ENABLE_DIRECT_VPS_DEPLOY=1` (پس از عبور از `lint`، `typecheck` و `test`) اجرا می‌شود:
    ```bash
-   VPS_HOST="SERVER_IP" VPS_USER="root" npm run deploy:vps
+   ENABLE_DIRECT_VPS_DEPLOY=1 VPS_HOST="SERVER_IP" VPS_USER="root" npm run deploy:vps
    ```
-4. **استقرار خودکار با GitHub Actions (`.github/workflows/deploy-vps.yml`):**
+4. **استقرار خودکار با GitHub Actions (`.github/workflows/deploy-vps.yml`، Node 22 LTS):**
    - با تنظیم Secrets مخزن (`VPS_HOST`، `VPS_USER`، `VPS_SSH_KEY`) و Variable با نام `VPS_DEPLOY_ENABLED=true`، با هر push روی شاخهٔ `main` نسخهٔ standalone ساخته شده و به‌صورت اتمیک روی VPS فعال می‌شود.
 
 5. **محیط آزمایشی staging (اجباری پیش از سایت زنده):** `.github/workflows/deploy-staging.yml` با هر push روی شاخهٔ `staging` همان بستهٔ production را روی `staging.ahanagrin.ir` (سرویس `ahanagrin-staging`، پورت ۳۰۰۱، دیتابیس جدا) مستقر می‌کند و با `scripts/smoke.mjs` بررسی می‌کند. استقرار `main` تا زمانی که همان **محتوا** روی staging سبز نباشد انجام نمی‌شود: هر استقرار درخت گیت (`sourceTree`) را در `release.json` می‌نویسد و `/api/version` آن را برمی‌گرداند؛ گیت در `.github/workflows/deploy-vps.yml` با تطابق کامیت **یا** درخت سبز می‌شود، پس merge commit، squash و rebase هم کار می‌کنند. راه‌اندازی یک‌باره و عیب‌یابی: `docs/staging-and-errors.md`.
-6. **مرکز خطاها و لاگ‌ها در پنل:** `/admin/logs` خطاهای سرور (`instrumentation`) و مرورگر (`app/error.tsx`، `app/global-error.tsx` → `POST /api/errors`) را با شمارندهٔ تکرار، محیط (`APP_ENV`)، استک و وضعیت «باز/حل‌شده» نشان می‌دهد؛ همان‌جا می‌توان حل/بازگشایی کرد و خطاهای حل‌شدهٔ قدیمی را پاک کرد.
+6. **مرکز خطاها و لاگ‌ها در پنل:** `/admin/logs` خطاهای سرور (`instrumentation`) و مرورگر (`app/error.tsx`، `app/global-error.tsx` → `POST /api/errors` با محافظت Fail-Closed محدودیت نرخ) را با شمارندهٔ تکرار، محیط (`APP_ENV`)، استک و وضعیت «باز/حل‌شده» نشان می‌دهد؛ همان‌جا می‌توان حل/بازگشایی کرد و خطاهای حل‌شدهٔ قدیمی را پاک کرد.
+
+

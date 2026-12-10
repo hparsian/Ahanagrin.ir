@@ -1,8 +1,11 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
+const isProd = process.env.NODE_ENV === "production";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
+  ...(isProd ? [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] : []),
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-DNS-Prefetch-Control", value: "on" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
@@ -15,12 +18,13 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       // googletagmanager/analytics فقط زمانی بارگذاری میشود که شناسه در پنل تنظیم شود
-      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"} https://www.googletagmanager.com https://www.google-analytics.com`,
+      `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"} https://www.googletagmanager.com https://www.google-analytics.com`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com",
       "font-src 'self'",
       "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com",
       "frame-src 'self' https://www.googletagmanager.com",
+      ...(isProd ? ["frame-ancestors 'self'"] : []),
       "base-uri 'self'",
       "form-action 'self'",
       "object-src 'none'",

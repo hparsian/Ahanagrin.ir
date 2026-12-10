@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import path from "node:path";
 import { headers } from "next/headers";
 
 function normalizeHostHeader(value: string | null): string | null {
@@ -7,13 +8,7 @@ function normalizeHostHeader(value: string | null): string | null {
   return first || null;
 }
 
-/**
- * جلوگیری از درخواست‌های بین‌سایتی روی اکشن‌های تغییردهنده.
- * اگر مرورگر Origin بفرستد، میزبان آن باید با میزبان درخواست یکی باشد؛ اگر Origin نباشد،
- * هدر Sec-Fetch-Site مرجع تصمیم است. درخواستی که هیچ‌کدام را ندارد رد می‌شود.
- */
-export async function assertSameOrigin(): Promise<void> {
-  const h = await headers();
+export function verifySameOriginHeaders(h: Pick<Headers, "get">): void {
   const forwardedHost = normalizeHostHeader(h.get("x-forwarded-host"));
   const directHost = normalizeHostHeader(h.get("host"));
   const origin = h.get("origin");
@@ -33,10 +28,38 @@ export async function assertSameOrigin(): Promise<void> {
     return;
   }
 
-  // بدون Origin: فقط درخواست‌های هم‌مبدأ یا غیرمرورگری (same-origin / none) پذیرفته می‌شوند
+  // بدون Origin: فقط درخواست‌های هم‌مبدأ (same-origin) پذیرفته می‌شوند؛
+  // مقدار sec-fetch-site: none روی اکشن‌های تغییردهنده پذیرفته نمی‌شود.
   const site = h.get("sec-fetch-site");
-  if (site === "same-origin" || site === "none") return;
+  if (site === "same-origin") return;
   throw new Error("ORIGIN_MISMATCH");
+}
+
+/**
+ * جلوگیری از درخواست‌های بین‌سایتی روی اکشن‌های تغییردهنده.
+ */
+export async function assertSameOrigin(): Promise<void> {
+  const h = await headers();
+  verifySameOriginHeaders(h);
+}
+
+/**
+ * حل امن مسیر فایل داخل دایرکتوری ریشه با جلوگیری از Path Traversal.
+ */
+export function resolvePathInsideRoot(rootDir: string, untrustedPath: string): string {
+  if (!untrustedPath || untrustedPath.includes("..") || untrustedPath.includes("\0")) {
+    throw new Error("PATH_TRAVERSAL_BLOCKED");
+  }
+  const base = path.resolve(rootDir);
+  const safeName = path.basename(untrustedPath);
+  if (!safeName || safeName === "." || safeName === "..") {
+    throw new Error("INVALID_FILE_PATH");
+  }
+  const target = path.resolve(base, safeName);
+  if (!target.startsWith(base + path.sep)) {
+    throw new Error("PATH_TRAVERSAL_BLOCKED");
+  }
+  return target;
 }
 
 export { isSafeRedirectTarget } from "@/lib/redirect-safety";

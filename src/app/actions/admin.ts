@@ -1,14 +1,14 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { requirePermission, requireUser } from "@/lib/auth/session";
-import { assertSameOrigin, hasValidFileSignature, sanitizeText } from "@/lib/security";
+import { requirePermission } from "@/lib/auth/session";
+import { assertSameOrigin, hasValidFileSignature, resolvePathInsideRoot, sanitizeText } from "@/lib/security";
 import { hashPassword, passwordIssues } from "@/lib/auth/password";
 import { logAudit } from "@/lib/audit";
 import type { Permission } from "@/lib/permissions";
@@ -28,7 +28,7 @@ import {
   variantFormSchema,
 } from "@/lib/validation/schemas";
 import { buildVariantDisplayTitle, evaluateProductPublishReadiness } from "@/lib/quality";
-import { ALLOWED_UPLOAD_BYTES, ALLOWED_UPLOAD_TYPES } from "@/lib/constants";
+import { ALLOWED_UPLOAD_BYTES } from "@/lib/constants";
 import { normalizeSearchConsoleToken } from "@/lib/settings";
 
 function flash(path: string, key: "success" | "error", message: string): never {
@@ -105,6 +105,7 @@ export async function saveCategoryAction(formData: FormData): Promise<void> {
     revalidatePath("/admin/categories");
     flash("/admin/categories", "success", "گروه محصول ذخیره شد.");
   } catch (error) {
+    unstable_rethrow(error);
     console.error(error);
     flash(id ? `/admin/categories/${id}` : "/admin/categories", "error", "ذخیره ناموفق بود؛ نامک تکراری است؟");
   }
@@ -148,7 +149,8 @@ export async function saveSpecFieldAction(formData: FormData): Promise<void> {
     });
     revalidatePath(`/admin/categories/${categoryId}`);
     flash(`/admin/categories/${categoryId}`, "success", "مشخصه ذخیره شد.");
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     flash(`/admin/categories/${categoryId}`, "error", "ذخیرهٔ مشخصه ناموفق بود؛ کلید تکراری است؟");
   }
 }
@@ -342,6 +344,7 @@ export async function saveProductAction(formData: FormData): Promise<void> {
       : "محصول ذخیره شد.";
     flash(`/admin/products/${saved.id}`, "success", successMsg);
   } catch (error) {
+    unstable_rethrow(error);
     console.error(error);
     flash(id ? `/admin/products/${id}` : "/admin/products/new", "error", "ذخیرهٔ محصول ناموفق بود؛ نامک تکراری است؟");
   }
@@ -518,6 +521,7 @@ export async function saveVariantAction(formData: FormData): Promise<void> {
     revalidatePath("/admin/prices");
     flash(backPath, "success", `تنوع «${displayTitle}» ذخیره شد.`);
   } catch (error) {
+    unstable_rethrow(error);
     console.error(error);
     flash(backPath, "error", "ذخیرهٔ تنوع ناموفق بود؛ کد SKU تکراری است؟");
   }
@@ -642,6 +646,7 @@ export async function savePriceAction(formData: FormData): Promise<void> {
       data.published ? "قیمت با تاریخ انقضا ثبت و منتشر شد." : "قیمت به‌صورت پیش‌نویس ثبت شد.",
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error(error);
     flash("/admin/prices", "error", "ثبت قیمت ناموفق بود.");
   }
@@ -731,7 +736,7 @@ export async function bulkUpdatePricesAction(formData: FormData): Promise<void> 
   }
   const uniqueTargets = Array.from(deduped.values());
 
-  let updatedProducts = new Set<string>();
+  const updatedProducts = new Set<string>();
   let updatedCount = 0;
 
   try {
@@ -968,6 +973,7 @@ export async function saveArticleAction(formData: FormData): Promise<void> {
     revalidatePath(`/blog/${saved.slug}`);
     flash("/admin/articles", "success", "مقاله ذخیره شد.");
   } catch (error) {
+    unstable_rethrow(error);
     console.error(error);
     flash(id ? `/admin/articles/${id}` : "/admin/articles/new", "error", "ذخیره ناموفق بود؛ نامک تکراری است؟");
   }
@@ -1038,7 +1044,8 @@ export async function saveLandingAction(formData: FormData): Promise<void> {
     });
     revalidatePath(`/${saved.slug}`);
     flash("/admin/landing", "success", "صفحهٔ فرود ذخیره شد.");
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     flash(id ? `/admin/landing/${id}` : "/admin/landing/new", "error", "ذخیره ناموفق بود؛ نامک تکراری است؟");
   }
 }
@@ -1155,7 +1162,8 @@ export async function saveRedirectAction(formData: FormData): Promise<void> {
     revalidatePath("/api/redirects-map");
     revalidatePath(data.fromPath);
     flash("/admin/redirects", "success", "ریدایرکت ذخیره شد.");
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     flash("/admin/redirects", "error", "ذخیره ناموفق بود؛ مسیر مبدأ تکراری است؟");
   }
 }
@@ -1288,7 +1296,8 @@ export async function saveUserAction(formData: FormData): Promise<void> {
       meta: { role: data.role, isActive: data.isActive },
     });
     flash("/admin/users", "success", "کاربر ذخیره شد.");
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     flash("/admin/users", "error", "ذخیره ناموفق بود؛ ایمیل تکراری است؟");
   }
 }
@@ -1352,9 +1361,13 @@ export async function deleteMediaAction(formData: FormData): Promise<void> {
   if (!asset) flash("/admin/media", "error", "فایل یافت نشد.");
   await prisma.mediaAsset.delete({ where: { id } }).catch(() => null);
   if (asset.url.startsWith("/media/")) {
-    // فقط نام فایل داخل پوشهٔ رسانه حذف می‌شود (بدون امکان خروج از مسیر)
-    const safeName = path.basename(asset.url);
-    await unlink(path.join(process.cwd(), "public", "media", safeName)).catch(() => null);
+    try {
+      const mediaRoot = path.join(process.cwd(), "public", "media");
+      const safePath = resolvePathInsideRoot(mediaRoot, asset.url);
+      await unlink(safePath).catch(() => null);
+    } catch {
+      // مسیر نامعتبر نادیده گرفته می‌شود
+    }
   }
   await logAudit({ userId: user.id, actorEmail: user.email, action: "media.delete", entity: "MediaAsset", entityId: asset.url });
   flash("/admin/media", "success", "فایل حذف شد.");

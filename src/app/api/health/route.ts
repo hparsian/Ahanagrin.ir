@@ -1,16 +1,15 @@
-import { prisma } from "@/lib/db";
+import { pingDatabase } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await pingDatabase();
     return Response.json(
       {
         ok: true,
         status: "healthy",
         service: "ahanagrin",
-        dbMode: process.env.DATABASE_URL ? "postgresql" : "fallback",
         timestamp: new Date().toISOString(),
       },
       {
@@ -19,7 +18,7 @@ export async function GET() {
       },
     );
   } catch (error) {
-    console.error("[health] Healthcheck failed:", error);
+    console.error("[health] Healthcheck failed:", error instanceof Error ? error.message : error);
     return Response.json(
       {
         ok: false,

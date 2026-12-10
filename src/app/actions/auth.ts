@@ -31,9 +31,13 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   }
 
   const { ip } = await getClientContext();
-  const limit = await consumeRateLimit(`login:${hashIp(ip)}`, 10, 900).catch(() => ({ allowed: true }));
+  const limit = await consumeRateLimit(`login:${hashIp(ip)}`, 10, 900);
   if (!limit.allowed) {
-    return { error: "تلاش‌های ناموفق بیش از حد مجاز. پانزده دقیقهٔ دیگر تلاش کنید." };
+    return {
+      error: limit.backendUnavailable
+        ? "در این لحظه امکان بررسی امنیتی ورود وجود ندارد. لطفاً کمی بعد تلاش کنید."
+        : "تلاش‌های ناموفق بیش از حد مجاز. پانزده دقیقهٔ دیگر تلاش کنید.",
+    };
   }
 
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });

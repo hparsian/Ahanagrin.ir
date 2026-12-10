@@ -1,5 +1,6 @@
 import { cache } from "react";
 import crypto from "node:crypto";
+import { isIP } from "node:net";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Role, User } from "@prisma/client";
@@ -15,11 +16,48 @@ function sha256(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 
+function normalizeIpCandidate(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let candidate = raw.trim();
+  if (!candidate) return null;
+  // IPv4:port شکل‌هایی مثل 1.2.3.4:1234
+  if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(candidate)) {
+    candidate = candidate.slice(0, candidate.lastIndexOf(":"));
+  }
+  // [IPv6]:port
+  if (candidate.startsWith("[") && candidate.includes("]")) {
+    candidate = candidate.slice(1, candidate.indexOf("]"));
+  }
+  return isIP(candidate) > 0 ? candidate : null;
+}
+
+/**
+ * استخراج امن IP کلاینت در پشت Nginx.
+ * - اولویت با `x-real-ip` است که مستقیماً توسط Nginx از `$remote_addr` ست می‌شود.
+ * - در غیاب آن، از انتهای سمت راست `x-forwarded-for` (نزدیک‌ترین hop قابل اعتماد به پروکسی) خوانده می‌شود
+ *   تا هدرهای جعلی سمت کلاینت در ابتدای رشته نادیده گرفته شوند.
+ */
+export function resolveClientIpFromHeaders(h: Pick<Headers, "get">): string {
+  const realIp = normalizeIpCandidate(h.get("x-real-ip"));
+  if (realIp) return realIp;
+
+  const forwarded = h.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean);
+    for (let i = parts.length - 1; i >= 0; i -= 1) {
+      const valid = normalizeIpCandidate(parts[i]);
+      if (valid) return valid;
+    }
+  }
+  return "unknown";
+}
+
 export async function getClientContext(): Promise<{ ip: string; userAgent: string }> {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  const ip = (forwarded ? forwarded.split(",")[0] : h.get("x-real-ip")) ?? "unknown";
-  return { ip: ip.trim(), userAgent: (h.get("user-agent") ?? "").slice(0, 255) };
+  return {
+    ip: resolveClientIpFromHeaders(h),
+    userAgent: (h.get("user-agent") ?? "").slice(0, 255),
+  };
 }
 
 async function sessionCookieOptions(expires?: Date) {
@@ -27,7 +65,7 @@ async function sessionCookieOptions(expires?: Date) {
   const proto = h.get("x-forwarded-proto");
   const host = (h.get("x-forwarded-host") || h.get("host") || "").toLowerCase();
   const isHttps = proto === "https" || process.env.NODE_ENV === "production";
-  const isPreviewIframe = host.endsWith(".run.app") && proto === "https";
+  const isPreviewIframe = process.env.NODE_ENV !== "production" && host.endsWith(".run.app") && proto === "https";
   return {
     httpOnly: true,
     secure: isPreviewIframe ? true : isHttps,

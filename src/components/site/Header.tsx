@@ -18,7 +18,10 @@ const fallbackNav = [
 ];
 
 export async function Header() {
-  const [settings, nav] = await Promise.all([getSettings(), getNavigation("HEADER")]);
+  const [settings, nav] = await Promise.all([
+    getSettings(),
+    getNavigation("HEADER").catch(() => []),
+  ]);
   const allItems = nav.length
     ? nav.map((item) => ({ label: item.label, href: item.href, children: item.children }))
     : fallbackNav.map((item) => ({ ...item, children: [] }));

@@ -17,6 +17,17 @@ storage/
 *.log
 *.pid
 
+# test and build artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+coverage/
+*.tsbuildinfo
+.eslintcache
+tmp/
+.tmp/
+
 .DS_Store
 Thumbs.db
 .idea/

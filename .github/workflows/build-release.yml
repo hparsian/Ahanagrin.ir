@@ -44,20 +44,17 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 24
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "22"
 
       - name: Install dependencies
         shell: bash
         run: |
           set -euo pipefail
           if [[ -f package-lock.json ]]; then
-            npm ci --no-audit --no-fund || {
-              echo "npm ci failed (likely lockfile out of sync); falling back to npm install"
-              npm install --no-audit --no-fund --include=optional
-            }
+            npm ci --no-audit --no-fund
           else
             npm install --no-audit --no-fund --include=optional
           fi
@@ -67,6 +64,9 @@ jobs:
 
       - name: TypeScript check
         run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
 
       - name: Unit tests
         run: npm test

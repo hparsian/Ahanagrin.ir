@@ -111,7 +111,11 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       .catch(() => null);
     if (rule && isSafeRedirectTarget(rule.toPath, { allowHttpUrls: true })) {
       // مسیر فارسی باید درصد-کدگذاری شود؛ هدر Location کاراکتر غیر ASCII را نمی‌پذیرد.
-      redirect(encodePath(rule.toPath));
+      const encodedTarget = encodePath(rule.toPath);
+      if (rule.statusCode === 301 || rule.statusCode === 308) {
+        permanentRedirect(encodedTarget);
+      }
+      redirect(encodedTarget);
     }
     // نامک قدیمی با پسوند ترتیبی (`-1`/`-2`/`-3`) → تغییر مسیر دائم به مسیر پایه
     const baseSlug = legacySlugBase(slug);

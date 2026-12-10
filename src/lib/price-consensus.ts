@@ -1,13 +1,17 @@
 /**
- * قاعدهٔ «میانگین چند مرجع» برای قیمت روز.
+ * موتور اجماع وزن‌دار چند مرجع مستقل برای قیمت روز.
  *
- * هدف: هیچ قیمت تک‌منبعی روی سایت نرود. برای هر محصول:
- * ۱) از هر سایت معتبر فقط بهترین ردیف نگه داشته می‌شود،
- * ۲) قیمت‌های پرت (دور از میانه بیش از حد مجاز) کنار گذاشته می‌شوند،
- * ۳) اگر حداقل دو سایت هم‌خوان بمانند، میانگین آن‌ها منتشر می‌شود.
- *
- * انتخاب دستی مدیر (امتیاز ۹۹) همیشه برنده است؛ چون خود مدیر آن را دیده و تأیید کرده.
+ * اصول:
+ * ۱) حداقل ۳ دامنهٔ مستقل و معتبر برای انتشار خودکار لازم است (MIN_SOURCES = 3).
+ * ۲) وزن مراجع بر پایهٔ دسته‌بندی (ورق / پروفیل / عمومی) و اعتبار منبع تعریف و در لحظه نرمال می‌شود.
+ * ۳) واحد فروش، وضعیت مالیات (ارزش افزوده)، تازگی داده و محل تحویل نباید با هم مخلوط شوند.
+ * ۴) مقادیر پرت بر پایهٔ میانه (Median) حذف و علت آن ثبت می‌شود.
+ * ۵) انتخاب دستی مدیر (امتیاز ۹۹) با ثبت دلیل معتبر در AuditLog اعمال می‌شود.
  */
+
+export type TaxStatus = "INCLUDED" | "EXCLUDED" | "UNKNOWN";
+export type DeliveryLocation = "FACTORY" | "TEHRAN_WAREHOUSE" | "DESTINATION" | "UNKNOWN";
+export type PriceUnitBasis = "KILO" | "TON" | "SHEET" | "BRANCH" | "METER" | "UNIT";
 
 export type ConsensusQuote = {
   id: string;
@@ -16,15 +20,35 @@ export type ConsensusQuote = {
   amount: number;
   matchScore: number;
   basis: string | null;
+  weight?: number;
+  taxStatus?: TaxStatus;
+  deliveryLocation?: DeliveryLocation;
+  fetchedAt?: Date | string;
+  declaredAt?: Date | string | null;
 };
 
-export type ConsensusUse = { sourceName: string; amount: number };
+export type ConsensusUse = {
+  sourceName: string;
+  domain: string;
+  amount: number;
+  weight: number;
+};
+
+export type ConsensusDropped = {
+  sourceName: string;
+  domain?: string;
+  amount: number;
+  reason: "outlier" | "stale" | "tax" | "delivery";
+};
 
 export type ConsensusBlock =
   | "noSources"
   | "unclearBasis"
   | "unitMismatch"
-  | "singleSource"
+  | "insufficientSources"
+  | "unclearTax"
+  | "deliveryMismatch"
+  | "staleQuote"
   | "noAgreement";
 
 export type ConsensusResult =
@@ -33,23 +57,72 @@ export type ConsensusResult =
       amount: number;
       low: number;
       high: number;
+      median: number;
       used: ConsensusUse[];
-      dropped: ConsensusUse[];
-      /** انتخاب دستی مدیر؛ میانگین نیست */
+      dropped: ConsensusDropped[];
+      /** انتخاب دستی مدیر؛ میانگین چند منبع نیست */
       manual: boolean;
+      taxStatus: TaxStatus;
+      deliveryLocation: DeliveryLocation;
     }
-  | { ok: false; reason: ConsensusBlock };
+  | {
+      ok: false;
+      reason: ConsensusBlock;
+      sourceCount?: number;
+      dropped?: ConsensusDropped[];
+    };
 
 /** امتیاز تطبیق دستی مدیر (از صفحهٔ ربات) */
 export const MANUAL_SCORE = 99;
-/** حداقل امتیاز تطبیق خودکار برای ورود به میانگین */
+/** حداقل امتیاز تطبیق خودکار برای ورود به اجماع */
 export const MIN_MATCH_SCORE = 3;
-/** کمینهٔ تعداد سایت‌های هم‌خوان برای ساختن میانگین */
-export const MIN_SOURCES = 2;
+/** کمینهٔ تعداد سایت‌های مستقل هم‌خوان برای ساختن میانگین وزن‌دار */
+export const MIN_SOURCES = 3;
 /** بیشترین فاصلهٔ مجاز هر قیمت از میانه (۲۰٪) */
 export const MAX_DEVIATION = 0.2;
 /** بیشترین پراکندگی مجاز میان قیمت‌های پذیرفته‌شده (۲۵٪) */
 export const MAX_SPREAD = 0.25;
+/** حداکثر سن مجاز قیمت منبع (ساعت) */
+export const DEFAULT_MAX_AGE_HOURS = 48;
+
+/** وزن‌های پایهٔ مراجع مستقل (در صورت نبود منبع در دسته‌بندی، بین منابع فعال نرمال می‌شود) */
+export const DEFAULT_DOMAIN_WEIGHTS: Record<string, number> = {
+  "ahanonline.com": 0.3,
+  "ahanassa.com": 0.25,
+  "sabaprofile.com": 0.2,
+  "pivan.co": 0.2,
+  "asroon.com": 0.15,
+  "ahanmelal.com": 0.15,
+  "ahanbazar.com": 0.1,
+};
+
+export const CATEGORY_DOMAIN_WEIGHTS: Record<"sheet" | "profile" | "general", Record<string, number>> = {
+  sheet: {
+    "ahanonline.com": 0.3,
+    "ahanassa.com": 0.25,
+    "sabaprofile.com": 0.2,
+    "pivan.co": 0.2,
+    "asroon.com": 0.15,
+    "ahanmelal.com": 0.15,
+    "ahanbazar.com": 0.1,
+  },
+  profile: {
+    "sabaprofile.com": 0.35,
+    "ahanonline.com": 0.3,
+    "asroon.com": 0.2,
+    "pivan.co": 0.2,
+    "ahanmelal.com": 0.15,
+    "ahanbazar.com": 0.1,
+  },
+  general: {
+    "ahanonline.com": 0.4,
+    "asroon.com": 0.35,
+    "ahanbazar.com": 0.15,
+    "ahanmelal.com": 0.15,
+    "pivan.co": 0.15,
+    "ahanprice.com": 0.1,
+  },
+};
 
 /** دسته‌های اولویت‌دار سایت: ورق و پروفیل */
 const FOCUS_PATTERN = /(ورق|پروفیل|قوطی)/;
@@ -68,7 +141,14 @@ export function isFocusProduct(name: string): boolean {
   return FOCUS_PATTERN.test(plain(name));
 }
 
-/** کلید سایت منبع؛ صفحه‌های مختلف یک سایت یک مرجع حساب می‌شوند */
+export function detectProductGroup(name: string): "sheet" | "profile" | "general" {
+  const clean = plain(name);
+  if (/ورق/.test(clean)) return "sheet";
+  if (/(پروفیل|قوطی|لوله)/.test(clean)) return "profile";
+  return "general";
+}
+
+/** کلید سایت منبع؛ صفحه‌های مختلف یک دامنه یک مرجع مستقل حساب می‌شوند */
 export function siteKeyOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
@@ -77,12 +157,33 @@ export function siteKeyOf(url: string): string {
   }
 }
 
-function isKiloUnit(unitOfSale: string): boolean {
-  return /کیلو/.test(plain(unitOfSale));
+export function expectedBasisForUnitOfSale(unitOfSale: string): PriceUnitBasis {
+  const normalized = plain(unitOfSale);
+  if (/کیلو/.test(normalized)) return "KILO";
+  if (/تن/.test(normalized)) return "TON";
+  if (/برگ|شیت/.test(normalized)) return "SHEET";
+  if (/شاخه/.test(normalized)) return "BRANCH";
+  if (/متر/.test(normalized)) return "METER";
+  return "UNIT";
 }
 
-function basisMatches(basis: string, unitOfSale: string): boolean {
-  return (basis === "KILO") === isKiloUnit(unitOfSale);
+const VALID_BASIS = new Set<PriceUnitBasis>(["KILO", "TON", "SHEET", "BRANCH", "METER", "UNIT"]);
+
+export function asUnitBasis(value: string | null | undefined): PriceUnitBasis | null {
+  if (!value) return null;
+  const upper = value.trim().toUpperCase() as PriceUnitBasis;
+  return VALID_BASIS.has(upper) ? upper : null;
+}
+
+/**
+ * جداسازی سخت‌گیرانهٔ واحدهای قیمت:
+ * کیلوگرم، تن، شاخه، برگ، متر و واحد عمومی بدون تبدیل وزن صریح با هم مخلوط نمی‌شوند.
+ */
+export function basisMatches(basis: string, unitOfSale: string): boolean {
+  const sourceBasis = asUnitBasis(basis);
+  if (!sourceBasis) return false;
+  const targetBasis = expectedBasisForUnitOfSale(unitOfSale);
+  return sourceBasis === targetBasis;
 }
 
 /** قیمت را به نزدیک‌ترین ۱۰۰ تومان گرد می‌کند تا ارقام ساختگی دیده نشود */
@@ -96,10 +197,21 @@ function median(values: number[]): number {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-/** بهترین ردیف هر سایت؛ سایت تکراری یک بار شمرده می‌شود */
+export function resolveSourceWeight(
+  quote: Pick<ConsensusQuote, "sourceUrl" | "weight">,
+  group: "sheet" | "profile" | "general" = "general",
+): number {
+  if (typeof quote.weight === "number" && Number.isFinite(quote.weight) && quote.weight > 0) {
+    return quote.weight;
+  }
+  const domain = siteKeyOf(quote.sourceUrl);
+  return CATEGORY_DOMAIN_WEIGHTS[group][domain] ?? DEFAULT_DOMAIN_WEIGHTS[domain] ?? 0.1;
+}
+
+/** بهترین ردیف هر سایت؛ دامنهٔ تکراری فقط یک بار (مستقل) شمرده می‌شود */
 function bestPerSite(quotes: ConsensusQuote[]): ConsensusQuote[] {
   const sorted = [...quotes]
-    .filter((quote) => quote.matchScore >= MIN_MATCH_SCORE && quote.amount > 0)
+    .filter((quote) => quote.matchScore >= MIN_MATCH_SCORE && Number.isFinite(quote.amount) && quote.amount > 0)
     .sort((left, right) => right.matchScore - left.matchScore || left.amount - right.amount);
   const seen = new Set<string>();
   const best: ConsensusQuote[] = [];
@@ -112,87 +224,187 @@ function bestPerSite(quotes: ConsensusQuote[]): ConsensusQuote[] {
   return best;
 }
 
+export type ConsensusOptions = {
+  minSources?: number;
+  maxAgeHours?: number;
+  now?: Date;
+  productName?: string;
+  requireKnownTax?: boolean;
+};
+
 /**
- * میانگین قیمت معتبر چند مرجع برای یک محصول.
- * خروجی `ok: false` یعنی قیمت منتشر نمی‌شود؛ دلیلش برای مدیر نمایش داده می‌شود.
+ * اجماع وزن‌دار قیمت چند مرجع مستقل برای یک محصول یا تنوع.
  */
-export function consensusFor(quotes: ConsensusQuote[], unitOfSale: string): ConsensusResult {
+export function consensusFor(
+  quotes: ConsensusQuote[],
+  unitOfSale: string,
+  options: ConsensusOptions = {},
+): ConsensusResult {
   if (!quotes.length) return { ok: false, reason: "noSources" };
 
-  // انتخاب دستی مدیر بر همه چیز اولویت دارد
+  const minSources = Math.max(1, options.minSources ?? MIN_SOURCES);
+  const maxAgeHours = options.maxAgeHours ?? DEFAULT_MAX_AGE_HOURS;
+  const nowMs = (options.now ?? new Date()).getTime();
+  const group = options.productName ? detectProductGroup(options.productName) : "general";
+
+  // انتخاب دستی مدیر بر اجماع خودکار اولویت دارد (مشروط به هم‌خوانی واحد)
   const manual = quotes.find((quote) => quote.matchScore >= MANUAL_SCORE);
   if (manual && manual.amount > 0) {
-    const basis = manual.basis === "KILO" || manual.basis === "UNIT" ? manual.basis : null;
-    if (basis && !basisMatches(basis, unitOfSale)) return { ok: false, reason: "unitMismatch" };
+    const basis = asUnitBasis(manual.basis);
+    if (basis && !basisMatches(basis, unitOfSale)) {
+      return { ok: false, reason: "unitMismatch" };
+    }
     const amount = roundPrice(manual.amount);
+    const domain = siteKeyOf(manual.sourceUrl);
     return {
       ok: true,
       amount,
       low: amount,
       high: amount,
-      used: [{ sourceName: manual.sourceName, amount }],
+      median: amount,
+      used: [{ sourceName: manual.sourceName, domain, amount, weight: 1 }],
       dropped: [],
       manual: true,
+      taxStatus: manual.taxStatus ?? "UNKNOWN",
+      deliveryLocation: manual.deliveryLocation ?? "UNKNOWN",
     };
   }
 
   const strong = bestPerSite(quotes);
   if (!strong.length) {
-    const hasBasis = quotes.some((quote) => !quote.basis);
-    return { ok: false, reason: hasBasis ? "unclearBasis" : "noSources" };
+    const hasUnclearBasis = quotes.some((quote) => !quote.basis);
+    return { ok: false, reason: hasUnclearBasis ? "unclearBasis" : "noSources" };
   }
 
-  const usable: ConsensusQuote[] = [];
+  const unitMatched: ConsensusQuote[] = [];
   for (const quote of strong) {
     if (!quote.basis) return { ok: false, reason: "unclearBasis" };
     if (!basisMatches(quote.basis, unitOfSale)) return { ok: false, reason: "unitMismatch" };
-    usable.push(quote);
+    unitMatched.push(quote);
   }
 
-  if (usable.length < MIN_SOURCES) return { ok: false, reason: "singleSource" };
+  // فیلتر تازگی (Freshness) بر اساس تاریخ اعلام منبع یا تاریخ دریافت ربات
+  const fresh: ConsensusQuote[] = [];
+  const dropped: ConsensusDropped[] = [];
+  for (const quote of unitMatched) {
+    const refTime = quote.declaredAt ?? quote.fetchedAt;
+    if (refTime) {
+      const ts = new Date(refTime).getTime();
+      if (Number.isFinite(ts) && nowMs - ts > maxAgeHours * 3600_000) {
+        dropped.push({
+          sourceName: quote.sourceName,
+          domain: siteKeyOf(quote.sourceUrl),
+          amount: quote.amount,
+          reason: "stale",
+        });
+        continue;
+      }
+    }
+    fresh.push(quote);
+  }
 
-  const center = median(usable.map((quote) => quote.amount));
+  if (!fresh.length && dropped.some((d) => d.reason === "stale")) {
+    return { ok: false, reason: "staleQuote", sourceCount: 0, dropped };
+  }
+
+  // کنترل سازگاری وضعیت مالیات (ارزش افزوده)
+  const explicitTaxes = new Set(
+    fresh.map((q) => q.taxStatus).filter((t): t is TaxStatus => Boolean(t && t !== "UNKNOWN")),
+  );
+  if (explicitTaxes.size > 1) {
+    return { ok: false, reason: "unclearTax", sourceCount: fresh.length, dropped };
+  }
+  if (options.requireKnownTax && fresh.some((q) => !q.taxStatus || q.taxStatus === "UNKNOWN")) {
+    return { ok: false, reason: "unclearTax", sourceCount: fresh.length, dropped };
+  }
+  const resolvedTax: TaxStatus = explicitTaxes.size === 1 ? [...explicitTaxes][0] : "UNKNOWN";
+
+  // کنترل سازگاری محل تحویل (کارخانه / انبار تهران / مقصد)
+  const explicitDeliveries = new Set(
+    fresh
+      .map((q) => q.deliveryLocation)
+      .filter((d): d is DeliveryLocation => Boolean(d && d !== "UNKNOWN")),
+  );
+  if (explicitDeliveries.size > 1) {
+    return { ok: false, reason: "deliveryMismatch", sourceCount: fresh.length, dropped };
+  }
+  const resolvedDelivery: DeliveryLocation =
+    explicitDeliveries.size === 1 ? [...explicitDeliveries][0] : "UNKNOWN";
+
+  if (fresh.length < minSources) {
+    return { ok: false, reason: "insufficientSources", sourceCount: fresh.length, dropped };
+  }
+
+  const center = median(fresh.map((quote) => quote.amount));
   const kept: ConsensusQuote[] = [];
-  const dropped: ConsensusUse[] = [];
-  for (const quote of usable) {
+  for (const quote of fresh) {
     if (Math.abs(quote.amount - center) / center > MAX_DEVIATION) {
-      dropped.push({ sourceName: quote.sourceName, amount: quote.amount });
+      dropped.push({
+        sourceName: quote.sourceName,
+        domain: siteKeyOf(quote.sourceUrl),
+        amount: quote.amount,
+        reason: "outlier",
+      });
       continue;
     }
     kept.push(quote);
   }
 
-  if (kept.length < MIN_SOURCES) return { ok: false, reason: "noAgreement" };
+  if (kept.length < minSources) {
+    return { ok: false, reason: "noAgreement", sourceCount: kept.length, dropped };
+  }
 
   const amounts = kept.map((quote) => quote.amount);
   const low = Math.min(...amounts);
   const high = Math.max(...amounts);
-  const mean = amounts.reduce((sum, value) => sum + value, 0) / amounts.length;
-  if ((high - low) / median(amounts) > MAX_SPREAD) return { ok: false, reason: "noAgreement" };
+  const keptMedian = median(amounts);
+  if ((high - low) / keptMedian > MAX_SPREAD) {
+    return { ok: false, reason: "noAgreement", sourceCount: kept.length, dropped };
+  }
+
+  const rawWeights = kept.map((quote) => resolveSourceWeight(quote, group));
+  const weightSum = rawWeights.reduce((sum, w) => sum + w, 0) || 1;
+  const normalizedWeights = rawWeights.map((w) => w / weightSum);
+
+  const weightedMean = kept.reduce(
+    (sum, quote, idx) => sum + quote.amount * normalizedWeights[idx],
+    0,
+  );
 
   return {
     ok: true,
-    amount: roundPrice(mean),
+    amount: roundPrice(weightedMean),
     low: roundPrice(low),
     high: roundPrice(high),
-    used: kept.map((quote) => ({ sourceName: quote.sourceName, amount: quote.amount })),
+    median: roundPrice(keptMedian),
+    used: kept.map((quote, idx) => ({
+      sourceName: quote.sourceName,
+      domain: siteKeyOf(quote.sourceUrl),
+      amount: quote.amount,
+      weight: Number(normalizedWeights[idx].toFixed(4)),
+    })),
     dropped,
     manual: false,
+    taxStatus: resolvedTax,
+    deliveryLocation: resolvedDelivery,
   };
 }
 
 /** توضیح کوتاه دلیل منتشرنشدن، برای پیام پنل */
 export const CONSENSUS_BLOCK_LABEL: Record<ConsensusBlock, string> = {
   noSources: "هیچ ردیف معتبری از منابع پیدا نشد",
-  unclearBasis: "مبنای قیمت (کیلو یا واحد) روشن نیست",
-  unitMismatch: "مبنای قیمت با واحد فروش نمی‌خواند",
-  singleSource: "فقط یک مرجع قیمت داده است",
-  noAgreement: "قیمت مراجع با هم اختلاف زیاد دارد",
+  unclearBasis: "مبنای قیمت (کیلو، تن، شاخه، برگ یا واحد) روشن نیست",
+  unitMismatch: "مبنای قیمت با واحد فروش محصول/تنوع نمی‌خواند",
+  insufficientSources: "حداقل ۳ منبع مستقل معتبر یافت نشد",
+  unclearTax: "وضعیت مالیات ارزش افزوده بین منابع نامشخص یا ناهمخوان است",
+  deliveryMismatch: "محل تحویل (کارخانه / انبار تهران) بین منابع یکسان نیست",
+  staleQuote: "داده‌های استخراج‌شده منقضی یا قدیمی هستند",
+  noAgreement: "قیمت مراجع با هم اختلاف بیش از حد مجاز دارد",
 };
 
 /** متن منبع برای ثبت در تاریخچهٔ قیمت */
 export function consensusSourceLabel(result: Extract<ConsensusResult, { ok: true }>): string {
   if (result.manual) return `ویرایش مدیر — ${result.used[0]?.sourceName ?? "بدون منبع"}`;
   const names = result.used.map((item) => item.sourceName).join("، ");
-  return `میانگین ${result.used.length} منبع: ${names}`;
+  return `میانگین وزن‌دار ${result.used.length} منبع: ${names}`;
 }

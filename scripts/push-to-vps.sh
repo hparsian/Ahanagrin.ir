@@ -56,13 +56,26 @@ for arg in "$@"; do
   esac
 done
 
+ENABLE_DIRECT_VPS_DEPLOY="${ENABLE_DIRECT_VPS_DEPLOY:-0}"
+
+if [[ "$DRY_RUN" != "1" && "$ENABLE_DIRECT_VPS_DEPLOY" != "1" ]]; then
+  cat >&2 <<'EOF'
+خطا: استقرار مستقیم از محیط محلی به سرور زنده (Production) به‌صورت پیش‌فرض غیرفعال شده است.
+مسیر استاندارد و ایمن:
+  ۱) انتشار روی شاخهٔ staging و بررسی موفقیت تست دودی (deploy-staging.yml)
+  ۲) ادغام staging به main تا گردش‌کار deploy-vps.yml با گیت staging اجرا شود.
+
+فقط در شرایط اضطراری و با تأیید صریح، متغیر زیر را تنظیم کنید:
+  ENABLE_DIRECT_VPS_DEPLOY=1 VPS_HOST=... bash scripts/push-to-vps.sh
+EOF
+  exit 1
+fi
+
 if [[ -z "$VPS_HOST" ]]; then
   cat >&2 <<'EOF'
 خطا: متغیر محیطی VPS_HOST تنظیم نشده است.
-نمونه اجرا:
-  VPS_HOST="203.0.113.10" VPS_USER="root" npm run deploy:vps
-یا با کلید SSH:
-  VPS_HOST="203.0.113.10" VPS_SSH_KEY="~/.ssh/id_ed25519" npm run deploy:vps
+نمونه اجرای آزمایشی (dry-run):
+  VPS_HOST="203.0.113.10" VPS_USER="root" bash scripts/push-to-vps.sh --dry-run
 EOF
   exit 1
 fi
@@ -75,11 +88,12 @@ fi
 REMOTE="$VPS_USER@$VPS_HOST"
 
 if [[ "$SKIP_CHECKS" != "1" ]]; then
-  echo "▸ اجرای بررسی‌های پیش از پوش (typecheck + test)..."
+  echo "▸ اجرای بررسی‌های پیش از پوش (typecheck + lint + test)..."
   if [[ "$DRY_RUN" == "1" ]]; then
-    echo "[dry-run] npm run typecheck && npm test"
+    echo "[dry-run] npm run typecheck && npm run lint && npm test"
   else
     npm run typecheck
+    npm run lint
     npm test
   fi
 fi
