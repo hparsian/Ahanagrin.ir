@@ -465,7 +465,7 @@ export default async function HomePage() {
                   <span dir="ltr" className="tabular-nums">{phone}</span>
                 </a>
               ) : null}
-              {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+              {SECONDARY_MOBILE !== phone ? (
                 <a href={telHref(SECONDARY_MOBILE)} className="flex items-center gap-2.5 text-[#F0F0E9] hover:text-[#9BBE72]">
                   <span className="flex h-9 w-9 items-center justify-center rounded-md border border-[#343B36] bg-[#24382F] text-[#9BBE72]">
                     <PhoneIcon className="h-4 w-4" />
@@ -483,15 +483,21 @@ export default async function HomePage() {
                     tone="dark"
                     size="md"
                   />
-                  {settings.mobile ? (
-                    <a
-                      href={telHref(settings.mobile)}
-                      dir="ltr"
-                      className="text-xs text-[#CFD2C8] tabular-nums transition-colors hover:text-[#9BBE72]"
-                    >
-                      {settings.whatsapp ?? settings.mobile}
-                    </a>
-                  ) : null}
+                  {(() => {
+                    const messengerDisplay = settings.whatsapp ?? settings.mobile;
+                    if (!messengerDisplay || messengerDisplay === phone || messengerDisplay === SECONDARY_MOBILE) {
+                      return null;
+                    }
+                    return (
+                      <a
+                        href={telHref(messengerDisplay)}
+                        dir="ltr"
+                        className="text-xs text-[#CFD2C8] tabular-nums transition-colors hover:text-[#9BBE72]"
+                      >
+                        {messengerDisplay}
+                      </a>
+                    );
+                  })()}
                 </div>
               ) : null}
               {settings.officeAddress ? (

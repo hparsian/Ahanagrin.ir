@@ -392,7 +392,7 @@ export function ImageLightboxModal({
             </>
           ) : (
             <span className="text-2xs text-steel-300">
-              {hasImages ? "نمای تمام‌صفحهٔ محصول" : "ترسیم فنی تمام‌صفحه — پس از ثبت عکس محصول، تصویر واقعی نمایش داده می‌شود."}
+              {hasImages ? "نمای تمام‌صفحهٔ محصول" : "ترسیم هندسی مقطع در نمای تمام‌صفحه"}
             </span>
           )}
         </div>

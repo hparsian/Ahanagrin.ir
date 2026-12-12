@@ -56,7 +56,7 @@ export async function Header() {
                     {phone}
                   </a>
                 ) : null}
-                {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+                {SECONDARY_MOBILE !== phone ? (
                   <>
                     {phone ? <span className="text-[#545A56]" aria-hidden="true">·</span> : null}
                     <a

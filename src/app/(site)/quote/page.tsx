@@ -134,16 +134,7 @@ export default async function QuotePage({
                   شمارهٔ تماس در پنل مدیریت ثبت نشده است؛ از فرم استعلام استفاده کنید.
                 </p>
               )}
-              {settings.mobile && settings.mobile !== phone ? (
-                <a
-                  href={telHref(settings.mobile)}
-                  dir="ltr"
-                  className="mt-1 inline-block text-xs text-steel-200 tabular-nums hover:text-white"
-                >
-                  {settings.whatsapp ?? settings.mobile}
-                </a>
-              ) : null}
-              {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+              {SECONDARY_MOBILE !== phone ? (
                 <a
                   href={telHref(SECONDARY_MOBILE)}
                   dir="ltr"
@@ -152,6 +143,21 @@ export default async function QuotePage({
                   {SECONDARY_MOBILE}
                 </a>
               ) : null}
+              {(() => {
+                const messengerDisplay = settings.whatsapp ?? settings.mobile;
+                if (!messengerDisplay || messengerDisplay === phone || messengerDisplay === SECONDARY_MOBILE) {
+                  return null;
+                }
+                return (
+                  <a
+                    href={telHref(messengerDisplay)}
+                    dir="ltr"
+                    className="mt-1 inline-block text-xs text-steel-200 tabular-nums hover:text-white"
+                  >
+                    {messengerDisplay}
+                  </a>
+                );
+              })()}
               <div className="mt-3">
                 <SocialLinks
                   whatsappHref={wa}

@@ -32,6 +32,7 @@ type MetaInput = {
   description: string;
   path: string;
   image?: string | null;
+  imageAlt?: string | null;
   noindex?: boolean;
   absoluteTitle?: boolean;
   type?: "website" | "article";
@@ -42,7 +43,9 @@ type MetaInput = {
 
 export function buildMetadata(input: MetaInput): Metadata {
   const canonical = absoluteUrl(input.path);
+  const hasCustomImage = Boolean(input.image);
   const image = input.image ? absoluteUrl(input.image) : absoluteUrl("/opengraph-image");
+  const imageAlt = input.imageAlt?.trim() || input.title;
   const desc = truncate(input.description, 300);
   return {
     title: input.absoluteTitle ? { absolute: input.title } : input.title,
@@ -51,7 +54,17 @@ export function buildMetadata(input: MetaInput): Metadata {
     alternates: { canonical },
     robots: input.noindex
       ? { index: false, follow: false, nocache: true }
-      : { index: true, follow: true },
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+            "max-video-preview": -1,
+          },
+        },
     openGraph: {
       title: input.title,
       description: desc,
@@ -59,7 +72,14 @@ export function buildMetadata(input: MetaInput): Metadata {
       siteName: SITE_NAME,
       locale: SITE_LOCALE,
       type: input.type ?? "website",
-      images: [{ url: image, width: 1200, height: 630, alt: input.title }],
+      images: [
+        {
+          url: image,
+          width: hasCustomImage ? 1344 : 1200,
+          height: hasCustomImage ? 768 : 630,
+          alt: imageAlt,
+        },
+      ],
       ...(input.type === "article"
         ? {
             publishedTime: input.publishedTime ?? undefined,
@@ -108,7 +128,9 @@ export function organizationJsonLd(settings: PublicSettings) {
     alternateName: settings.brandLatin,
     url: SITE_URL,
     logo: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/icon.png"),
-    image: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/opengraph-image"),
+    image: settings.logoUrl
+      ? absoluteUrl(settings.logoUrl)
+      : [absoluteUrl("/images/warehouse-loading.jpg"), absoluteUrl("/images/hero-steel.jpg")],
     description:
       settings.aboutShort ??
       "تأمین‌کنندهٔ پروفیل، قوطی، ورق فولادی، تیرآهن، میلگرد و لوله در تهران و سراسر ایران",
@@ -182,10 +204,22 @@ export function breadcrumbJsonLd(items: { name: string; href: string }[]) {
   };
 }
 
+function imageObject(url: string, caption?: string | null) {
+  return {
+    "@type": "ImageObject",
+    url: absoluteUrl(url),
+    width: 1344,
+    height: 768,
+    ...(caption ? { caption } : {}),
+  };
+}
+
 export function collectionPageJsonLd(input: {
   name: string;
   description: string;
   path: string;
+  image?: string | null;
+  imageAlt?: string | null;
   items: { name: string; href: string }[];
 }) {
   return {
@@ -196,6 +230,7 @@ export function collectionPageJsonLd(input: {
     url: absoluteUrl(input.path),
     inLanguage: "fa-IR",
     isPartOf: { "@id": `${SITE_URL}/#website` },
+    ...(input.image ? { primaryImageOfPage: imageObject(input.image, input.imageAlt ?? input.name) } : {}),
     ...(input.items.length
       ? {
           mainEntity: {
@@ -217,6 +252,7 @@ export function webApplicationJsonLd(input: {
   name: string;
   description: string;
   path: string;
+  image?: string | null;
 }) {
   return {
     "@context": "https://schema.org",
@@ -228,11 +264,12 @@ export function webApplicationJsonLd(input: {
     operatingSystem: "Any",
     isAccessibleForFree: true,
     inLanguage: "fa-IR",
+    ...(input.image ? { image: absoluteUrl(input.image) } : {}),
     provider: { "@id": `${SITE_URL}/#organization` },
   };
 }
 
-export function aboutPageJsonLd(description: string) {
+export function aboutPageJsonLd(description: string, image?: string | null, imageAlt?: string | null) {
   return {
     "@context": "https://schema.org",
     "@type": "AboutPage",
@@ -240,11 +277,12 @@ export function aboutPageJsonLd(description: string) {
     description: truncate(description, 300),
     url: absoluteUrl("/about"),
     inLanguage: "fa-IR",
+    ...(image ? { primaryImageOfPage: imageObject(image, imageAlt ?? `دربارهٔ ${SITE_NAME}`) } : {}),
     mainEntity: { "@id": `${SITE_URL}/#organization` },
   };
 }
 
-export function contactPageJsonLd(description: string) {
+export function contactPageJsonLd(description: string, image?: string | null, imageAlt?: string | null) {
   return {
     "@context": "https://schema.org",
     "@type": "ContactPage",
@@ -252,7 +290,29 @@ export function contactPageJsonLd(description: string) {
     description: truncate(description, 300),
     url: absoluteUrl("/contact"),
     inLanguage: "fa-IR",
+    ...(image ? { primaryImageOfPage: imageObject(image, imageAlt ?? `تماس با ${SITE_NAME}`) } : {}),
     mainEntity: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export function webPageJsonLd(input: {
+  name: string;
+  description: string;
+  path: string;
+  image?: string | null;
+  imageAlt?: string | null;
+  type?: "WebPage" | "ItemPage";
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": input.type ?? "WebPage",
+    name: input.name,
+    description: truncate(input.description, 300),
+    url: absoluteUrl(input.path),
+    inLanguage: "fa-IR",
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    ...(input.image ? { primaryImageOfPage: imageObject(input.image, input.imageAlt ?? input.name) } : {}),
   };
 }
 
@@ -261,6 +321,9 @@ export function guideArticleJsonLd(input: {
   description: string;
   path: string;
   updatedAt: Date;
+  image?: string | null;
+  imageAlt?: string | null;
+  cluster?: string | null;
 }) {
   return {
     "@context": "https://schema.org",
@@ -271,6 +334,8 @@ export function guideArticleJsonLd(input: {
     // Article بدون datePublished در نتایج غنی گوگل واجد شرایط نیست؛ آخرین به‌روزرسانی نزدیک‌ترین تاریخ قابل اتکاست.
     datePublished: input.updatedAt.toISOString(),
     dateModified: input.updatedAt.toISOString(),
+    ...(input.image ? { image: [imageObject(input.image, input.imageAlt ?? input.title)] } : {}),
+    ...(input.cluster ? { articleSection: input.cluster } : {}),
     author: { "@id": `${SITE_URL}/#organization` },
     publisher: { "@id": `${SITE_URL}/#organization` },
     inLanguage: "fa-IR",

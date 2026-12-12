@@ -118,19 +118,29 @@ export async function Footer() {
                 </a>
               </li>
             ) : null}
-            {settings.mobile && settings.mobile !== phone ? (
-              <li>
-                <span className="mb-1 flex items-center gap-1.5" aria-label="پیام‌رسان‌ها">
-                  <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
-                  <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
-                  <BaleIcon className="h-3.5 w-3.5 text-[#00BFA5]" />
-                </span>
-                <a href={telHref(settings.mobile)} dir="ltr" className="inline-block text-[#F0F0E9] tabular-nums hover:text-[#9BBE72]">
-                  {settings.whatsapp ?? settings.mobile}
-                </a>
-              </li>
-            ) : null}
-            {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+            {(() => {
+              const messengerDisplay = settings.whatsapp ?? settings.mobile;
+              if (!messengerDisplay || messengerDisplay === phone || messengerDisplay === SECONDARY_MOBILE) {
+                return null;
+              }
+              return (
+                <li>
+                  <span className="mb-1 flex items-center gap-1.5" aria-label="پیام‌رسان‌ها">
+                    <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                    <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
+                    <BaleIcon className="h-3.5 w-3.5 text-[#00BFA5]" />
+                  </span>
+                  <a
+                    href={telHref(messengerDisplay)}
+                    dir="ltr"
+                    className="inline-block text-[#F0F0E9] tabular-nums hover:text-[#9BBE72]"
+                  >
+                    {messengerDisplay}
+                  </a>
+                </li>
+              );
+            })()}
+            {SECONDARY_MOBILE !== phone ? (
               <li>
                 <span className="block text-[0.68rem] text-[#858B87]/70">تلفن همراه فروش</span>
                 <a href={telHref(SECONDARY_MOBILE)} dir="ltr" className="inline-block text-[#F0F0E9] tabular-nums hover:text-[#9BBE72]">

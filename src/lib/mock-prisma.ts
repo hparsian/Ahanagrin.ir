@@ -3,6 +3,7 @@ import type { PrismaClient } from "@prisma/client";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "../../prisma/seed-data/catalog";
 import { demoArticles, demoLandings } from "../../prisma/seed-data/content";
 import { truncate } from "./format";
+import { getArticleMedia, getCategoryImage } from "./category-media";
 
 type Row = Record<string, any>;
 
@@ -66,16 +67,16 @@ function createInitialStore(): MockStore {
     brandName: "آهن آگرین",
     brandLatin: "Ahan Agrin",
     slogan: null,
-    managerName: null,
-    phone: "021-44069168",
-    mobile: "09375958151",
-    whatsapp: "00989375958151",
+    managerName: "هادی پارساییان",
+    phone: "02144069168",
+    mobile: "09126541978",
+    whatsapp: "09375958151",
     landline: "021-44069168",
     email: "agrin.sazan@gmail.com",
-    officeAddress: "تهران، صادقیه، بلوار فردوس شرق، ساختمان شماره ۶۸، طبقه ۵، واحد ۲۱",
+    officeAddress: "تهران - آریاشهر ابتدای بلوار فردوس شرق ساختمان شماره 68 طبقه 5 واحد 21",
     officePostalCode: null,
     officeHours: null,
-    officeMapUrl: null,
+    officeMapUrl: "https://maps.app.goo.gl/6TPrKH6W1gYbB4K76",
     warehouseAddress: "بازار آهن شادآباد، اخوان یارلو",
     warehouseMapUrl: null,
     warehouseNote: null,
@@ -84,9 +85,9 @@ function createInitialStore(): MockStore {
     currency: "TOMAN",
     logoUrl: null,
     aboutShort:
-      "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی برای پروژه‌های ساختمانی و صنعتی در تهران و سراسر ایران است.",
+      "آهن آگرین، تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی برای پروژه‌های ساختمانی و صنعتی در تهران و سراسر ایران.",
     priceDisclaimer:
-      "قیمت محصولات فولادی به تاریخ استعلام، مقدار سفارش، کارخانهٔ تولید و مقصد تحویل وابسته است. اعداد این سایت مبنای قطعی فروش نیستند و پس از استعلام تأیید می‌شوند.",
+      "قیمت‌های این صفحه، قیمت فروش قطعی نیستند. قیمت نهایی پس از تأیید مقدار، کارخانه، استاندارد و مقصد تحویل اعلام می‌شود. قیمت‌های منقضی‌شده به‌صورت خودکار به وضعیت «جهت استعلام قیمت تماس بگیرید» بازمی‌گردند.",
     pricesEnabled: false,
     priceStaleHours: 48,
     emailNotificationsEnabled: false,
@@ -108,6 +109,7 @@ function createInitialStore(): MockStore {
 
   demoCategories.forEach((cat, idx) => {
     const id = `cat_${idx + 1}`;
+    const media = getCategoryImage(cat.iconKey);
     categoryIdBySlug.set(cat.slug, id);
     categories.push({
       id,
@@ -116,8 +118,8 @@ function createInitialStore(): MockStore {
       shortName: cat.shortName ?? null,
       tagline: cat.tagline ?? null,
       description: cat.description ?? null,
-      imageUrl: null,
-      imageAlt: null,
+      imageUrl: media.src,
+      imageAlt: media.alt,
       iconKey: cat.iconKey ?? null,
       specTemplateKey: null,
       parentId: null,
@@ -254,15 +256,17 @@ function createInitialStore(): MockStore {
     });
   });
 
-  const articles: Row[] = demoArticles.map((art, idx) => ({
-    id: `art_${idx + 1}`,
-    slug: art.slug,
-    title: art.title,
-    excerpt: art.excerpt,
-    contentMd: art.contentMd,
-    coverImageUrl: null,
-    coverAlt: null,
-    cluster: art.cluster ?? null,
+  const articles: Row[] = demoArticles.map((art, idx) => {
+    const artMedia = getArticleMedia(art);
+    return {
+      id: `art_${idx + 1}`,
+      slug: art.slug,
+      title: art.title,
+      excerpt: art.excerpt,
+      contentMd: art.contentMd,
+      coverImageUrl: artMedia.src,
+      coverAlt: artMedia.alt,
+      cluster: art.cluster ?? null,
     readMinutes: art.readMinutes ?? 5,
     status: "PUBLISHED",
     publishedAt: new Date(now.getTime() - (idx + 3) * 24 * 3600 * 1000),
@@ -274,7 +278,8 @@ function createInitialStore(): MockStore {
     relatedProductSlugs: art.relatedProductSlugs ?? [],
     createdAt: now,
     updatedAt: now,
-  }));
+    };
+  });
 
   const landingPages: Row[] = demoLandings.map((lp, idx) => ({
     id: `lp_${idx + 1}`,
@@ -300,7 +305,7 @@ function createInitialStore(): MockStore {
       key: "hero",
       title: "پروفیل و ورق فولادی،",
       subtitle: "تأمین فولاد صنعتی و ساختمانی",
-      body: "با مشخصات دقیق و تأمین مطمئن",
+      body: "تأمین مطمئن با مشخصات دقیق",
       data: {
         subtitle:
           "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی برای پیمانکاران، تولیدکنندگان و خریداران خرد و عمده است. برای دریافت قیمت روز و شرایط تحویل، استعلام ثبت کنید.",

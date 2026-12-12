@@ -155,7 +155,7 @@ export function MobileNavDrawer({
                     {phone}
                   </a>
                 ) : null}
-                {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== balePhone ? (
+                {SECONDARY_MOBILE !== phone ? (
                   <a
                     href={telHref(SECONDARY_MOBILE)}
                     dir="ltr"

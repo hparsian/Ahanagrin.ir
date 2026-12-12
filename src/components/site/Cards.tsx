@@ -3,7 +3,7 @@ import Image from "next/image";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { AVAILABILITY_LABEL } from "@/lib/constants";
 import { displayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
-import { getCategoryImage } from "@/lib/category-media";
+import { getArticleMedia, getCategoryImage } from "@/lib/category-media";
 import { getSettings } from "@/lib/settings";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { ProductCardImage } from "./ProductCardImage";
@@ -18,6 +18,7 @@ export function CategoryCard({
 }) {
   const fallbackMedia = getCategoryImage(category.iconKey);
   const imageSrc = category.imageUrl ?? fallbackMedia.src;
+  const imageAlt = category.imageAlt?.trim() || `${category.name} — ${fallbackMedia.alt}`;
 
   return (
     <Link
@@ -33,9 +34,10 @@ export function CategoryCard({
       >
         <Image
           src={imageSrc}
-          alt={category.name}
+          alt={imageAlt}
           fill
           sizes={featuredLarge ? "(max-width: 768px) 100vw, 35vw" : "(max-width: 768px) 50vw, 25vw"}
+          referrerPolicy="no-referrer"
           className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         <div
@@ -180,27 +182,29 @@ export function ArticleCard({
     title: string;
     excerpt: string;
     coverImageUrl?: string | null;
+    coverAlt?: string | null;
     readMinutes: number;
     publishedAt?: Date | null;
     cluster?: string | null;
   };
 }) {
+  const media = getArticleMedia(article);
+
   return (
     <article className="group flex flex-col overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] transition-all hover:border-[#24382F] hover:shadow-card">
-      <Link href={`/blog/${article.slug}`} className="relative block h-36 overflow-hidden bg-[#181E1B]" tabIndex={-1}>
-        {article.coverImageUrl ? (
-          <Image
-            src={article.coverImageUrl}
-            alt={article.title}
-            fill
-            sizes="(max-width: 768px) 100vw, 33vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="blueprint absolute inset-0 flex items-center justify-center bg-[#181E1B]">
-            <span className="font-mono text-2xs tracking-widest text-[#9BBE72]">AHAN AGRIN · TECHNICAL NOTE</span>
-          </div>
-        )}
+      <Link href={`/blog/${article.slug}`} className="relative block h-40 overflow-hidden bg-[#181E1B]" tabIndex={-1}>
+        <Image
+          src={media.src}
+          alt={media.alt}
+          fill
+          sizes="(max-width: 768px) 100vw, 33vw"
+          referrerPolicy="no-referrer"
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111412]/50 via-transparent to-transparent"
+          aria-hidden="true"
+        />
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex flex-wrap items-center gap-1.5 text-2xs text-[#545A56]">

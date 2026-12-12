@@ -69,7 +69,7 @@ export function ProductMediaViewer({
             <span>
               {activeImage
                 ? activeImage.alt || `تصویر ${productName}`
-                : `ترسیم هندسی مقطع (${categoryName}) — تصویر واقعی پس از بارگذاری جایگزین می‌شود.`}
+                : `ترسیم هندسی و مشخصات فنی مقطع ${productName} (${categoryName})`}
             </span>
             <button
               type="button"

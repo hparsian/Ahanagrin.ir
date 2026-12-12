@@ -59,6 +59,10 @@ export default function createNextConfig(phase: string): NextConfig {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
+        source: "/images/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
+      },
+      {
         source: "/media/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
       },

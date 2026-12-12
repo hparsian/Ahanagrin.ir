@@ -12,6 +12,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "./seed-data/catalog";
 import { demoLandings, demoArticles } from "./seed-data/content";
+import { getArticleMedia, getCategoryImage } from "../src/lib/category-media";
 
 const prisma = new PrismaClient();
 
@@ -98,6 +99,11 @@ async function seedUsers() {
 
 async function seedCatalog() {
   for (const category of demoCategories) {
+    const catMedia = getCategoryImage(category.iconKey);
+    const existingCat = await prisma.category.findUnique({
+      where: { slug: category.slug },
+      select: { imageUrl: true, imageAlt: true },
+    });
     const saved = await prisma.category.upsert({
       where: { slug: category.slug },
       create: {
@@ -106,6 +112,8 @@ async function seedCatalog() {
         shortName: category.shortName,
         tagline: category.tagline,
         description: category.description,
+        imageUrl: catMedia.src,
+        imageAlt: catMedia.alt,
         iconKey: category.iconKey,
         featured: category.featured,
         sortOrder: category.sortOrder,
@@ -118,6 +126,8 @@ async function seedCatalog() {
         shortName: category.shortName,
         tagline: category.tagline,
         description: category.description,
+        imageUrl: existingCat?.imageUrl ?? catMedia.src,
+        imageAlt: existingCat?.imageAlt ?? catMedia.alt,
         iconKey: category.iconKey,
         featured: category.featured,
         sortOrder: category.sortOrder,
@@ -269,10 +279,17 @@ async function seedContent() {
   for (let index = 0; index < demoArticles.length; index += 1) {
     const article = demoArticles[index];
     const publishedAt = new Date(now - (index + 3) * 24 * 3600 * 1000);
+    const artMedia = getArticleMedia(article);
+    const existingArticle = await prisma.article.findUnique({
+      where: { slug: article.slug },
+      select: { coverImageUrl: true, coverAlt: true },
+    });
     const data = {
       title: article.title,
       excerpt: article.excerpt,
       contentMd: article.contentMd,
+      coverImageUrl: existingArticle?.coverImageUrl ?? artMedia.src,
+      coverAlt: existingArticle?.coverAlt ?? artMedia.alt,
       cluster: article.cluster,
       readMinutes: article.readMinutes,
       status: "PUBLISHED" as const,

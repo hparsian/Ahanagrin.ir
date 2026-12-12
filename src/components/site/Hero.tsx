@@ -144,6 +144,7 @@ export function Hero({
                 alt="انبار و مقاطع فولادی آهن آگرین — پروفیل قوطی و تیرآهن"
                 fill
                 priority
+                referrerPolicy="no-referrer"
                 sizes="(max-width: 1024px) 100vw, 42vw"
                 className="object-cover"
               />
