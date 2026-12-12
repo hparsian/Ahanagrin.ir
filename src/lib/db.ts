@@ -3,6 +3,7 @@ import { createMockPrisma } from "@/lib/mock-prisma";
 
 const globalForPrisma = globalThis as unknown as {
   realPrisma?: PrismaClient | null;
+  realPrismaUrl?: string;
   mockPrisma?: PrismaClient;
   useMockPrisma?: boolean;
 };
@@ -22,12 +23,14 @@ function getMockPrisma(): PrismaClient {
 }
 
 function getRealPrisma(): PrismaClient | null {
-  if (globalForPrisma.realPrisma !== undefined) {
+  const databaseUrl = process.env.DATABASE_URL ?? "";
+  if (globalForPrisma.realPrisma !== undefined && globalForPrisma.realPrismaUrl === databaseUrl) {
     return globalForPrisma.realPrisma;
   }
-  if (!process.env.DATABASE_URL) {
+  if (!databaseUrl) {
     if (isMockModeAllowed()) {
       globalForPrisma.realPrisma = null;
+      globalForPrisma.realPrismaUrl = "";
       globalForPrisma.useMockPrisma = true;
     }
     return null;
@@ -36,13 +39,13 @@ function getRealPrisma(): PrismaClient | null {
     const client = new PrismaClient({
       log: ["error"],
     });
-    if (process.env.NODE_ENV !== "production") {
-      globalForPrisma.realPrisma = client;
-    }
+    globalForPrisma.realPrisma = client;
+    globalForPrisma.realPrismaUrl = databaseUrl;
     return client;
   } catch {
     if (isMockModeAllowed()) {
       globalForPrisma.realPrisma = null;
+      globalForPrisma.realPrismaUrl = databaseUrl;
       globalForPrisma.useMockPrisma = true;
     }
     return null;
