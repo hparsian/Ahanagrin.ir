@@ -3,8 +3,10 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getProductBySlug } from "@/lib/catalog";
-import { buildMetadata, hasInquiryPrefill } from "@/lib/seo";
+import { PAGE_MEDIA } from "@/lib/category-media";
+import { buildMetadata, hasInquiryPrefill, webPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
+import { JsonLd } from "@/components/ui/JsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,8 @@ export async function generateMetadata({
     description:
       "برای دریافت پیش‌فاکتور رسمی محصولات فولادی، مشخصات کامل سفارش و اطلاعات خریدار را ثبت کنید. پیش‌فاکتور پس از بررسی موجودی و قیمت صادر می‌شود.",
     path: "/pre-invoice",
+    image: PAGE_MEDIA.preInvoice.src,
+    imageAlt: PAGE_MEDIA.preInvoice.alt,
   });
   // نسخهٔ پیش‌پر‌شده با پارامتر (؟product=، ؟variant= و …) محتوای یکتایی ندارد؛
   // canonical به /pre-invoice اشاره می‌کند و noindex صریح از ثبت شدنش به‌عنوان صفحهٔ
@@ -129,6 +133,17 @@ export default async function PreInvoicePage({
         </aside>
       </div>
 
+      <JsonLd
+        id="preinvoice-webpage-schema"
+        data={webPageJsonLd({
+          name: "درخواست پیش‌فاکتور آهن آلات",
+          description:
+            "برای دریافت پیش‌فاکتور رسمی محصولات فولادی، مشخصات کامل سفارش و اطلاعات خریدار را ثبت کنید. پیش‌فاکتور پس از بررسی موجودی و قیمت صادر می‌شود.",
+          path: "/pre-invoice",
+          image: PAGE_MEDIA.preInvoice.src,
+          imageAlt: PAGE_MEDIA.preInvoice.alt,
+        })}
+      />
     </>
   );
 }

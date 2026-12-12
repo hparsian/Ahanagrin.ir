@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { ArticleCard } from "@/components/site/Cards";
 import { getPublishedArticles } from "@/lib/content";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { formatNumber } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -21,6 +22,8 @@ export async function generateMetadata({
     description:
       "مقالات تخصصی دربارهٔ انواع پروفیل، ورق فولادی، تیرآهن و میلگرد، استانداردهای DIN/EN/ASTM، محاسبهٔ وزن نظری و راهنمای کنترل کیفی خرید.",
     path: "/blog",
+    image: PAGE_MEDIA.blog.src,
+    imageAlt: PAGE_MEDIA.blog.alt,
     noindex: Boolean(params.cluster || q),
   });
 }
@@ -152,6 +155,8 @@ export default async function BlogPage({
           name: "مقالات و راهنمای خرید آهن آلات",
           description: "دانشنامه فنی آهن آگرین دربارهٔ پروفیل، ورق فولادی، استانداردها و محاسبه وزن.",
           path: "/blog",
+          image: PAGE_MEDIA.blog.src,
+          imageAlt: PAGE_MEDIA.blog.alt,
           items: articles.map((a) => ({ name: a.title, href: `/blog/${a.slug}` })),
         })}
       />

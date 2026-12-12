@@ -12,7 +12,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "./seed-data/catalog";
 import { demoLandings, demoArticles } from "./seed-data/content";
-import { getArticleMedia, getCategoryImage } from "../src/lib/category-media";
+import { getArticleMedia, getCategoryImage, getProductMedia, isLegacySharedImage, resolveStoredMediaUrl } from "../src/lib/category-media";
 
 const prisma = new PrismaClient();
 
@@ -99,11 +99,14 @@ async function seedUsers() {
 
 async function seedCatalog() {
   for (const category of demoCategories) {
-    const catMedia = getCategoryImage(category.iconKey);
+    const catMedia = getCategoryImage(category.iconKey, category.slug);
     const existingCat = await prisma.category.findUnique({
       where: { slug: category.slug },
       select: { imageUrl: true, imageAlt: true },
     });
+    const resolvedCatUrl = resolveStoredMediaUrl(existingCat?.imageUrl, catMedia.src);
+    const resolvedCatAlt =
+      existingCat?.imageAlt && resolvedCatUrl === existingCat?.imageUrl ? existingCat.imageAlt : catMedia.alt;
     const saved = await prisma.category.upsert({
       where: { slug: category.slug },
       create: {
@@ -126,8 +129,8 @@ async function seedCatalog() {
         shortName: category.shortName,
         tagline: category.tagline,
         description: category.description,
-        imageUrl: existingCat?.imageUrl ?? catMedia.src,
-        imageAlt: existingCat?.imageAlt ?? catMedia.alt,
+        imageUrl: resolvedCatUrl,
+        imageAlt: resolvedCatAlt,
         iconKey: category.iconKey,
         featured: category.featured,
         sortOrder: category.sortOrder,
@@ -207,6 +210,31 @@ async function seedCatalog() {
     });
     productCount += 1;
 
+    const prodMedia = getProductMedia({
+      slug: product.slug,
+      name: product.name,
+      category: { slug: category.slug, iconKey: category.iconKey, name: category.name },
+    });
+    const existingImages = await prisma.productImage.findMany({
+      where: { productId: savedProduct.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    if (existingImages.length === 0) {
+      await prisma.productImage.create({
+        data: {
+          productId: savedProduct.id,
+          url: prodMedia.src,
+          alt: prodMedia.alt,
+          sortOrder: 1,
+        },
+      });
+    } else if (existingImages.length === 1 && isLegacySharedImage(existingImages[0].url)) {
+      await prisma.productImage.update({
+        where: { id: existingImages[0].id },
+        data: { url: prodMedia.src, alt: prodMedia.alt },
+      });
+    }
+
     const variants = getDemoVariantsForProduct(product, idx);
     for (let vIdx = 0; vIdx < variants.length; vIdx += 1) {
       const v = variants[vIdx];
@@ -284,12 +312,17 @@ async function seedContent() {
       where: { slug: article.slug },
       select: { coverImageUrl: true, coverAlt: true },
     });
+    const resolvedCoverUrl = resolveStoredMediaUrl(existingArticle?.coverImageUrl, artMedia.src);
+    const resolvedCoverAlt =
+      existingArticle?.coverAlt && resolvedCoverUrl === existingArticle?.coverImageUrl
+        ? existingArticle.coverAlt
+        : artMedia.alt;
     const data = {
       title: article.title,
       excerpt: article.excerpt,
       contentMd: article.contentMd,
-      coverImageUrl: existingArticle?.coverImageUrl ?? artMedia.src,
-      coverAlt: existingArticle?.coverAlt ?? artMedia.alt,
+      coverImageUrl: resolvedCoverUrl,
+      coverAlt: resolvedCoverAlt,
       cluster: article.cluster,
       readMinutes: article.readMinutes,
       status: "PUBLISHED" as const,

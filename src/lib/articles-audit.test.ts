@@ -1,5 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { extractMarkdownHeadings } from "@/components/ui/Prose";
+import { getArticleMedia } from "@/lib/category-media";
 import { getRelatedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { articleJsonLd } from "@/lib/seo";
 import { SEO_CLUSTERS, resolveArticleClusterContext } from "@/lib/seo-clusters";
@@ -173,5 +176,18 @@ describe("ممیزی جامع مقالات فنی و بلاگ (Articles Quality 
     expect(resolvedProducts[0]?.name).toBe(demoProducts[0]!.name);
     expect(resolvedProducts[0]?.category?.name).toBeTruthy();
     expect(resolvedProducts[1]?.slug).toBe(demoProducts[4]!.slug);
+  });
+
+  it("تمام ۱۲ مقاله دارای تصویر واقعی موجود روی دیسک و متن جایگزین یکتا و استاندارد فارسی هستند", () => {
+    const seenAlts = new Set<string>();
+    for (const article of demoArticles) {
+      const media = getArticleMedia(article);
+      expect(media.src, `Invalid article cover path on ${article.slug}`).toMatch(/^\/images\/[a-z0-9-]+\.(jpg|jpeg|webp|png)$/);
+      const filePath = path.join(process.cwd(), "public", media.src.replace(/^\//, ""));
+      expect(fs.existsSync(filePath), `Missing article cover file on disk: ${filePath}`).toBe(true);
+      expect(media.alt.trim().length, `Short alt on article ${article.slug}`).toBeGreaterThanOrEqual(15);
+      expect(seenAlts.has(media.alt), `Duplicate article alt on ${article.slug}`).toBe(false);
+      seenAlts.add(media.alt);
+    }
   });
 });

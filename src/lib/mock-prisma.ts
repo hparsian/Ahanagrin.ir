@@ -3,7 +3,7 @@ import type { PrismaClient } from "@prisma/client";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "../../prisma/seed-data/catalog";
 import { demoArticles, demoLandings } from "../../prisma/seed-data/content";
 import { truncate } from "./format";
-import { getArticleMedia, getCategoryImage } from "./category-media";
+import { getArticleMedia, getCategoryImage, getProductMedia } from "./category-media";
 
 type Row = Record<string, any>;
 
@@ -109,7 +109,7 @@ function createInitialStore(): MockStore {
 
   demoCategories.forEach((cat, idx) => {
     const id = `cat_${idx + 1}`;
-    const media = getCategoryImage(cat.iconKey);
+    const media = getCategoryImage(cat.iconKey, cat.slug);
     categoryIdBySlug.set(cat.slug, id);
     categories.push({
       id,
@@ -155,11 +155,26 @@ function createInitialStore(): MockStore {
   const products: Row[] = [];
   const productVariants: Row[] = [];
   const variantSpecValues: Row[] = [];
+  const productImages: Row[] = [];
 
   demoProducts.forEach((prod, idx) => {
     const categoryId = categoryIdBySlug.get(prod.categorySlug);
     if (!categoryId) return;
     const productId = `prod_${idx + 1}`;
+    const catMeta = demoCategories.find((c) => c.slug === prod.categorySlug);
+    const prodMedia = getProductMedia({
+      slug: prod.slug,
+      name: prod.name,
+      category: { slug: prod.categorySlug, iconKey: catMeta?.iconKey, name: catMeta?.name },
+    });
+    productImages.push({
+      id: `pimg_${idx + 1}_1`,
+      productId,
+      url: prodMedia.src,
+      alt: prodMedia.alt,
+      sortOrder: 1,
+      createdAt: now,
+    });
     products.push({
       id: productId,
       slug: prod.slug,
@@ -423,7 +438,7 @@ function createInitialStore(): MockStore {
     product: products,
     productVariant: productVariants,
     variantSpecValue: variantSpecValues,
-    productImage: [],
+    productImage: productImages,
     priceEntry: [],
     customer: [],
     inquiry: [],

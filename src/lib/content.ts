@@ -36,6 +36,7 @@ export const getRelatedArticles = cache(async (slug: string, cluster: string | n
     title: true,
     excerpt: true,
     coverImageUrl: true,
+    coverAlt: true,
     readMinutes: true,
     publishedAt: true,
     cluster: true,

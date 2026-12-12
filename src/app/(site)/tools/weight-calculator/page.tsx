@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Calculator } from "@/components/site/Calculator";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -13,6 +14,8 @@ export const metadata: Metadata = buildMetadata({
   description:
     "محاسبهٔ وزن نظری قوطی پروفیل، لولهٔ گرد، ورق فولادی، میلگرد و تیرآهن بر اساس ابعاد و چگالی فولاد؛ همراه با روش محاسبه و جدول وزن میلگرد.",
   path: "/tools/weight-calculator",
+  image: PAGE_MEDIA.weightCalculator.src,
+  imageAlt: PAGE_MEDIA.weightCalculator.alt,
 });
 
 const faqs = [
@@ -165,6 +168,7 @@ export default function CalculatorPage() {
           description:
             "محاسبهٔ وزن نظری قوطی پروفیل، لولهٔ گرد، ورق فولادی، میلگرد و تیرآهن بر اساس ابعاد و چگالی فولاد.",
           path: "/tools/weight-calculator",
+          image: PAGE_MEDIA.weightCalculator.src,
         })}
       />
       <JsonLd data={faqJsonLd(faqs)} />

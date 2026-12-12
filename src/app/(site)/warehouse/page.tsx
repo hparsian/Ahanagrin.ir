@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, webPageJsonLd } from "@/lib/seo";
 import {
   PUBLIC_ROUTES,
   SECONDARY_MOBILE,
@@ -13,7 +15,7 @@ import {
 } from "@/lib/constants";
 import { telHref } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/Button";
-import { ProfileVisual } from "@/components/site/ProfileVisual";
+import { JsonLd } from "@/components/ui/JsonLd";
 import { SocialLinks } from "@/components/site/SocialLinks";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export const metadata: Metadata = buildMetadata({
   description:
     "نشانی و شرایط بارگیری دو انبار آهن آگرین در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه) همراه با ارسال به سراسر ایران.",
   path: "/warehouse",
+  image: PAGE_MEDIA.warehouse.src,
+  imageAlt: PAGE_MEDIA.warehouse.alt,
 });
 
 export default async function WarehousePage() {
@@ -146,21 +150,35 @@ export default async function WarehousePage() {
 
         <aside className="lg:col-span-5">
           <div className="sticky top-24 space-y-4">
-            <div className="relative overflow-hidden rounded-2xl bg-steel-900 p-5 text-white">
-              <div className="blueprint pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
-              <div className="relative">
-                <p className="text-2xs uppercase tracking-wide text-steel-300">انبارهای فعال</p>
+            <div className="overflow-hidden rounded-2xl border border-[#343B36] bg-[#111412] text-[#F0F0E9]">
+              <figure>
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181E1B]">
+                  <Image
+                    src={PAGE_MEDIA.warehouse.src}
+                    alt={PAGE_MEDIA.warehouse.alt}
+                    fill
+                    priority
+                    referrerPolicy="no-referrer"
+                    sizes="(max-width: 1024px) 100vw, 40vw"
+                    className="object-cover"
+                  />
+                </div>
+                <figcaption className="border-b border-white/10 bg-[#181E1B] px-5 py-2.5 text-2xs leading-5 text-[#CFD2C8]">
+                  {PAGE_MEDIA.warehouse.caption}
+                </figcaption>
+              </figure>
+              <div className="p-5">
+                <p className="text-2xs uppercase tracking-wide text-[#9BBE72]">انبارهای فعال</p>
                 <div className="mt-2 space-y-1.5 text-sm font-semibold">
                   <p>۱. {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
                   <p className="text-xs font-medium text-steel-200">
                     ۲. {settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}
                   </p>
                 </div>
-                <ProfileVisual kind="sheet" tone="dark" className="my-4 h-36 w-full" />
-                <ul className="space-y-2 border-t border-white/10 pt-4 text-xs text-steel-300">
-                  <li>• بارگیری مقاطع طولی و ورق</li>
-                  <li>• هماهنگی حمل به شهرستان</li>
-                  <li>• امکان بازدید با هماهنگی قبلی</li>
+                <ul className="mt-4 space-y-2 border-t border-white/10 pt-4 text-xs text-steel-300">
+                  <li>• بارگیری مقاطع طولی و ورق با جرثقیل سقفی</li>
+                  <li>• هماهنگی حمل جاده‌ای به تهران و شهرستان</li>
+                  <li>• امکان بازدید و تحویل حضوری با هماهنگی قبلی</li>
                 </ul>
               </div>
             </div>
@@ -193,6 +211,17 @@ export default async function WarehousePage() {
         </aside>
       </div>
 
+      <JsonLd
+        id="warehouse-webpage-schema"
+        data={webPageJsonLd({
+          name: "انبارهای شادآباد و شمس‌آباد و ارسال بار آهن آگرین",
+          description:
+            "نشانی و شرایط بارگیری دو انبار آهن آگرین در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه) همراه با ارسال به سراسر ایران.",
+          path: "/warehouse",
+          image: PAGE_MEDIA.warehouse.src,
+          imageAlt: PAGE_MEDIA.warehouse.alt,
+        })}
+      />
     </>
   );
 }

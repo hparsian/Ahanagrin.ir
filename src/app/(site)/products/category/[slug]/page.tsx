@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { AvailabilityStatus } from "@prisma/client";
@@ -12,12 +13,12 @@ import { getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { buildCategoryFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveCategoryClusterContext } from "@/lib/seo-clusters";
+import { getCategoryImage, resolveStoredMediaUrl } from "@/lib/category-media";
 import { buildMetadata, collectionPageJsonLd, faqJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
-import { ProfileVisual } from "@/components/site/ProfileVisual";
 import { FaqSection } from "@/components/site/FaqSection";
 import { CompetitiveSpecMatrix } from "@/components/site/CompetitiveSpecMatrix";
 
@@ -53,11 +54,17 @@ export async function generateMetadata({
     category.seoDescription?.trim() ||
     (category.description ?? "").replace(/\s+/g, " ").trim().slice(0, 300) ||
     `مشاهدهٔ محصولات گروه ${category.name} در آهن آگرین همراه با مشخصات فنی و امکان استعلام قیمت.`;
+  const fallbackMedia = getCategoryImage(category.iconKey, category.slug);
+  const resolvedCategoryImage = resolveStoredMediaUrl(category.imageUrl, fallbackMedia.src);
   return buildMetadata({
     title: category.seoTitle ?? defaultTitle,
     description: descriptionText,
     path: `/products/category/${category.slug}`,
-    image: category.imageUrl,
+    image: resolvedCategoryImage,
+    imageAlt:
+      category.imageAlt && resolvedCategoryImage === category.imageUrl
+        ? category.imageAlt
+        : `${category.name} — ${fallbackMedia.alt}`,
     noindex: hasFacet,
     keywords: clusterCtx.keywords,
   });
@@ -153,6 +160,12 @@ export default async function CategoryPage({
   ];
 
   const categoryPath = `/products/category/${category.slug}`;
+  const fallbackMedia = getCategoryImage(category.iconKey, category.slug);
+  const categoryMediaSrc = resolveStoredMediaUrl(category.imageUrl, fallbackMedia.src);
+  const categoryMediaAlt =
+    category.imageAlt && categoryMediaSrc === category.imageUrl
+      ? category.imageAlt
+      : `${category.name} — ${fallbackMedia.alt}`;
 
   return (
     <>
@@ -370,12 +383,22 @@ export default async function CategoryPage({
 
         <aside className="min-w-0 lg:col-span-4">
           <div className="sticky top-24 space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-steel-200 bg-white p-4">
-              <ProfileVisual kind={category.iconKey} className="h-32 w-full" />
-              <p className="mt-2 text-2xs leading-6 text-steel-500">
-                تصویرسازی شماتیک مقطع — تصویر واقعی محصول پس از بارگذاری در پنل نمایش داده می‌شود.
-              </p>
-            </div>
+            <figure className="overflow-hidden rounded-2xl border border-steel-200 bg-white">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181E1B]">
+                <Image
+                  src={categoryMediaSrc}
+                  alt={categoryMediaAlt}
+                  fill
+                  priority
+                  referrerPolicy="no-referrer"
+                  sizes="(max-width: 1024px) 100vw, 32vw"
+                  className="object-cover"
+                />
+              </div>
+              <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-steel-600">
+                {categoryMediaAlt}
+              </figcaption>
+            </figure>
             <div className="rounded-2xl bg-ink-950 p-5 text-white">
               <p className="text-sm font-semibold">استعلام قیمت {category.name}</p>
               <p className="mt-2 text-xs leading-6 text-steel-300">
@@ -431,6 +454,8 @@ export default async function CategoryPage({
           name: category.name,
           description: category.seoDescription ?? category.tagline ?? category.description ?? category.name,
           path: categoryPath,
+          image: categoryMediaSrc,
+          imageAlt: categoryMediaAlt,
           items: category.products.map((p) => ({ name: p.name, href: `/products/${p.slug}` })),
         })}
       />

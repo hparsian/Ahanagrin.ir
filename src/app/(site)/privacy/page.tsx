@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Prose } from "@/components/ui/Prose";
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { PAGE_MEDIA } from "@/lib/category-media";
+import { buildMetadata, webPageJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: "سیاست حریم خصوصی و حفاظت از داده‌ها",
   description:
     "سیاست حریم خصوصی آهن آگرین: چه اطلاعاتی جمع‌آوری می‌شود، چرا نگه داشته می‌شود، چه کسی به آن دسترسی دارد و چگونه می‌توانید درخواست حذف یا اصلاح ثبت کنید.",
   path: "/privacy",
+  image: PAGE_MEDIA.privacy.src,
+  imageAlt: PAGE_MEDIA.privacy.alt,
 });
 
 const content = `
@@ -60,6 +64,17 @@ export default function PrivacyPage() {
         <Prose content={content} />
         <p className="mt-8 text-2xs text-steel-400">آخرین بازنگری سیاست حریم خصوصی: آذر ۱۴۰۵</p>
       </div>
+      <JsonLd
+        id="privacy-webpage-schema"
+        data={webPageJsonLd({
+          name: "سیاست حریم خصوصی و حفاظت از داده‌ها در آهن آگرین",
+          description:
+            "سیاست حریم خصوصی آهن آگرین: چه اطلاعاتی جمع‌آوری می‌شود، چرا نگه داشته می‌شود، چه کسی به آن دسترسی دارد و چگونه می‌توانید درخواست حذف یا اصلاح ثبت کنید.",
+          path: "/privacy",
+          image: PAGE_MEDIA.privacy.src,
+          imageAlt: PAGE_MEDIA.privacy.alt,
+        })}
+      />
     </>
   );
 }

@@ -19,7 +19,8 @@ import { getLandingPages } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { buildProductFaqs } from "@/lib/faq";
 import { resolveProductClusterContext } from "@/lib/seo-clusters";
-import { buildMetadata, faqJsonLd, productJsonLd } from "@/lib/seo";
+import { getProductMedia, isLegacySharedImage } from "@/lib/category-media";
+import { buildMetadata, faqJsonLd, productJsonLd, webPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, truncate } from "@/lib/format";
 
@@ -39,11 +40,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     tags: product.tags,
     standard: product.standard,
   });
+  const productMedia = getProductMedia(product);
   return buildMetadata({
     title: product.seoTitle ?? defaultTitle,
     description: product.seoDescription ?? truncate(product.description, 160),
     path: `/products/${product.slug}`,
-    image: product.image?.url ?? null,
+    image: productMedia.src,
+    imageAlt: productMedia.alt,
     keywords: clusterCtx.keywords,
   });
 }
@@ -133,6 +136,11 @@ export default async function ProductPage({
     serializableVariants[0] ??
     null;
 
+  const fallbackMedia = getProductMedia(product);
+  const filteredImages = product.images.filter((img) => !isLegacySharedImage(img.url));
+  const resolvedProductImages = filteredImages.length
+    ? filteredImages
+    : [{ url: fallbackMedia.src, alt: fallbackMedia.alt }];
   const configuratorProduct: ProductConfiguratorBase = {
     id: product.id,
     slug: product.slug,
@@ -145,8 +153,8 @@ export default async function ProductPage({
     availability: product.availability,
     categoryName: product.category.name,
     categoryIconKey: product.category.iconKey,
-    image: product.image,
-    images: product.images,
+    image: resolvedProductImages[0],
+    images: resolvedProductImages,
     computedPrice: {
       kind: price.kind,
       text: price.text,
@@ -172,6 +180,7 @@ export default async function ProductPage({
       url: `/products/${product.slug}?variant=${encodeURIComponent(v.sku)}`,
     }));
 
+  const primaryProductImage = resolvedProductImages[0];
   const schemaPriceSource = initialVariant ?? product;
   const schemaProduct = productJsonLd({
     name: product.name,
@@ -180,7 +189,7 @@ export default async function ProductPage({
     brand: initialVariant?.manufacturer ?? product.brand,
     standard: initialVariant?.standard ?? product.standard,
     sku: initialVariant?.sku ?? product.id,
-    images: product.images,
+    images: resolvedProductImages,
     priceMode: schemaPriceSource.priceMode,
     priceAmount: schemaPriceSource.priceAmount ? Number(schemaPriceSource.priceAmount) : null,
     pricePublished: schemaPriceSource.pricePublished,
@@ -364,7 +373,21 @@ export default async function ProductPage({
         </div>
       </section>
 
-      <JsonLd data={schemaProduct} id="product-schema" />
+      {schemaProduct ? (
+        <JsonLd data={schemaProduct} id="product-schema" />
+      ) : (
+        <JsonLd
+          data={webPageJsonLd({
+            type: "ItemPage",
+            name: product.name,
+            description: product.seoDescription ?? truncate(product.description, 160),
+            path: `/products/${product.slug}`,
+            image: primaryProductImage.url,
+            imageAlt: primaryProductImage.alt,
+          })}
+          id="product-item-page-schema"
+        />
+      )}
       {productFaqs.length ? <JsonLd data={faqJsonLd(productFaqs)} id="product-faq-schema" /> : null}
     </>
   );

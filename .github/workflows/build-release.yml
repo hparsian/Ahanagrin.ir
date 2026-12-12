@@ -119,10 +119,11 @@ jobs:
           fi
 
           cp -a .next/standalone/. "$PACKAGE_DIR/"
-          mkdir -p "$PACKAGE_DIR/.next/static" "$PACKAGE_DIR/public" "$PACKAGE_DIR/prisma" "$PACKAGE_DIR/deploy" "$PACKAGE_DIR/db-tools"
+          mkdir -p "$PACKAGE_DIR/.next/static" "$PACKAGE_DIR/public" "$PACKAGE_DIR/prisma" "$PACKAGE_DIR/src/lib" "$PACKAGE_DIR/deploy" "$PACKAGE_DIR/db-tools"
           cp -a .next/static/. "$PACKAGE_DIR/.next/static/"
           cp -a public/. "$PACKAGE_DIR/public/"
           cp -a prisma/. "$PACKAGE_DIR/prisma/"
+          cp src/lib/category-media.ts "$PACKAGE_DIR/src/lib/category-media.ts"
           cp -a deploy/. "$PACKAGE_DIR/deploy/"
           cp package.json "$PACKAGE_DIR/package.json"
           cp -a "$DB_TOOLS_DIR/node_modules" "$PACKAGE_DIR/db-tools/node_modules"

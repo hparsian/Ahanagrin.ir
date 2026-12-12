@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { PublicSettings } from "@/lib/settings";
 import type { HomeContent } from "@/lib/home";
 import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { formatNumber, telHref } from "@/lib/format";
 import { SocialLinks } from "./SocialLinks";
 import { ArrowIcon, CheckIcon } from "@/components/ui/Icons";
@@ -140,8 +141,8 @@ export function Hero({
           <div className="overflow-hidden rounded-md border border-[#343B36] bg-[#181E1B] shadow-lift">
             <div className="relative aspect-[16/11] w-full overflow-hidden">
               <Image
-                src="/images/hero-steel.jpg"
-                alt="انبار و مقاطع فولادی آهن آگرین — پروفیل قوطی و تیرآهن"
+                src={PAGE_MEDIA.home.src}
+                alt={PAGE_MEDIA.home.alt}
                 fill
                 priority
                 referrerPolicy="no-referrer"

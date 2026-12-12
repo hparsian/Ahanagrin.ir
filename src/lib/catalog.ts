@@ -14,6 +14,7 @@ export type CategoryCard = {
   description: string | null;
   iconKey: string | null;
   imageUrl: string | null;
+  imageAlt: string | null;
   productCount: number;
   featured: boolean;
 };
@@ -176,6 +177,7 @@ export const getCategories = cache(async (): Promise<CategoryCard[]> => {
       description: true,
       iconKey: true,
       imageUrl: true,
+      imageAlt: true,
       featured: true,
       _count: { select: { products: { where: { isActive: true } } } },
     },
@@ -189,6 +191,7 @@ export const getCategories = cache(async (): Promise<CategoryCard[]> => {
     description: row.description,
     iconKey: row.iconKey,
     imageUrl: row.imageUrl,
+    imageAlt: row.imageAlt,
     productCount: row._count.products,
     featured: row.featured,
   }));

@@ -1,12 +1,15 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { createMockPrisma } from "@/lib/mock-prisma";
+import { getArticleMedia, getCategoryImage, getLandingMedia, getProductMedia, PAGE_MEDIA } from "@/lib/category-media";
+import { buildMetadata } from "@/lib/seo";
 import { SEO_CLUSTERS, resolveLandingClusterContext } from "@/lib/seo-clusters";
 import { GET as getSitemapSection } from "@/app/sitemaps/[section]/route";
 import robots from "@/app/robots";
-import { demoCategories } from "../../prisma/seed-data/catalog";
+import { demoCategories, demoProducts } from "../../prisma/seed-data/catalog";
 import { demoArticles, demoLandings } from "../../prisma/seed-data/content";
 
 const INDEXABLE_PUBLIC_PAGES = [
@@ -53,17 +56,22 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       expect(xml, `Missing landing /${lp.slug} in sitemaps/pages`).toContain(encoded);
     }
 
+    expect(xml).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+    expect(xml).toContain("<image:image><image:loc>");
+
     // صفحات جست‌وجو و پیگیری سفارش که noindex هستند نباید در سایت‌مپ صفحات باشند
     expect(xml).not.toContain("/search</loc>");
     expect(xml).not.toContain("/order-inquiry</loc>");
   });
 
-  it("سایت‌مپ‌های catalog و content همهٔ دسته‌ها، محصولات و مقالات را بدون خطا تولید می‌کنند", async () => {
+  it("سایت‌مپ‌های catalog و content همهٔ دسته‌ها، محصولات و مقالات را با تگ image:image تولید می‌کنند", async () => {
     const catalogRes = await getSitemapSection(new Request("http://127.0.0.1:3000/sitemaps/catalog"), {
       params: Promise.resolve({ section: "catalog" }),
     });
     expect(catalogRes.status).toBe(200);
     const catalogXml = await catalogRes.text();
+    expect(catalogXml).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+    expect(catalogXml).toContain("<image:image><image:loc>");
     for (const cat of demoCategories) {
       expect(catalogXml).toContain(encodeURI(`/products/category/${cat.slug}`));
     }
@@ -73,6 +81,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     });
     expect(contentRes.status).toBe(200);
     const contentXml = await contentRes.text();
+    expect(contentXml).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+    expect(contentXml).toContain("<image:image><image:loc>");
     for (const art of demoArticles) {
       expect(contentXml).toContain(encodeURI(`/blog/${art.slug}`));
     }
@@ -166,5 +176,88 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     for (const cluster of Object.values(SEO_CLUSTERS)) {
       expect(homeSource, `Home page missing quick cluster link ${cluster.hubSlug}`).toContain(cluster.hubSlug);
     }
+  });
+
+  it("تمام تصاویر صفحات، دسته‌ها، محصولات، مقالات و صفحات فرود روی دیسک موجود، کاملاً یکتا و دارای alt استاندارد هستند", () => {
+    const seenSrcs = new Map<string, string>();
+    const seenHashes = new Map<string, string>();
+    const seenAlts = new Map<string, string>();
+
+    const assertUniquePublicImage = (src: string, alt: string, context: string) => {
+      expect(src, `Expected /images/ path for ${context}`).toMatch(/^\/images\/[a-z0-9-]+\.(jpg|jpeg|webp|png)$/);
+      const fullPath = path.join(process.cwd(), "public", src.replace(/^\//, ""));
+      expect(fs.existsSync(fullPath), `Missing image file on disk for ${context}: ${fullPath}`).toBe(true);
+      const buf = fs.readFileSync(fullPath);
+      expect(buf.byteLength, `Image file too small for ${context}`).toBeGreaterThan(10_000);
+
+      const cleanAlt = alt.trim();
+      expect(cleanAlt.length, `Short alt on ${context}`).toBeGreaterThanOrEqual(15);
+
+      const prevSrcOwner = seenSrcs.get(src);
+      expect(prevSrcOwner, `Duplicate image src ${src} on ${context} (already used by ${prevSrcOwner})`).toBeUndefined();
+      seenSrcs.set(src, context);
+
+      const hash = crypto.createHash("sha256").update(buf).digest("hex");
+      const prevHashOwner = seenHashes.get(hash);
+      expect(prevHashOwner, `Duplicate image bytes/hash on ${context} (already used by ${prevHashOwner})`).toBeUndefined();
+      seenHashes.set(hash, context);
+
+      const prevAltOwner = seenAlts.get(cleanAlt);
+      expect(prevAltOwner, `Duplicate alt text on ${context} (already used by ${prevAltOwner})`).toBeUndefined();
+      seenAlts.set(cleanAlt, context);
+    };
+
+    for (const [key, media] of Object.entries(PAGE_MEDIA)) {
+      assertUniquePublicImage(media.src, media.alt, `PAGE_MEDIA.${key}`);
+    }
+
+    for (const cat of demoCategories) {
+      const catMedia = getCategoryImage(cat.iconKey, cat.slug);
+      assertUniquePublicImage(catMedia.src, catMedia.alt, `category ${cat.slug}`);
+    }
+
+    const categoryBySlug = new Map(demoCategories.map((c) => [c.slug, c]));
+    for (const prod of demoProducts) {
+      const cat = categoryBySlug.get(prod.categorySlug);
+      const prodMedia = getProductMedia({
+        slug: prod.slug,
+        name: prod.name,
+        category: cat ? { iconKey: cat.iconKey, slug: cat.slug } : undefined,
+      });
+      assertUniquePublicImage(prodMedia.src, prodMedia.alt, `product ${prod.slug}`);
+    }
+
+    for (const art of demoArticles) {
+      const artMedia = getArticleMedia(art);
+      assertUniquePublicImage(artMedia.src, artMedia.alt, `article ${art.slug}`);
+    }
+
+    for (const lp of demoLandings) {
+      const lpMedia = getLandingMedia(lp);
+      assertUniquePublicImage(lpMedia.src, lpMedia.alt, `landing ${lp.slug}`);
+    }
+
+    const totalExpected =
+      Object.keys(PAGE_MEDIA).length +
+      demoCategories.length +
+      demoProducts.length +
+      demoArticles.length +
+      demoLandings.length;
+    expect(seenSrcs.size).toBe(totalExpected);
+    expect(seenHashes.size).toBe(totalExpected);
+    expect(seenAlts.size).toBe(totalExpected);
+
+    const meta = buildMetadata({
+      title: "تست متادیتا تصویر",
+      description: "بررسی تگ max-image-preview برای گوگل ایمیج سئو",
+      path: "/about",
+      image: PAGE_MEDIA.about.src,
+      imageAlt: PAGE_MEDIA.about.alt,
+    });
+    expect(meta.robots).toMatchObject({
+      index: true,
+      follow: true,
+      googleBot: { "max-image-preview": "large" },
+    });
   });
 });

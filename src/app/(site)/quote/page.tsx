@@ -3,11 +3,13 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getProductBySlug } from "@/lib/catalog";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { getSettings } from "@/lib/settings";
-import { buildMetadata, hasInquiryPrefill } from "@/lib/seo";
+import { buildMetadata, hasInquiryPrefill, webPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
 import { formatJalali, telHref } from "@/lib/format";
 import { telegramLink, whatsappLink } from "@/lib/settings";
+import { JsonLd } from "@/components/ui/JsonLd";
 import { SocialLinks } from "@/components/site/SocialLinks";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export async function generateMetadata({
     description:
       "فرم استعلام قیمت آهن آگرین: مشخصات مقطع، ضخامت، مقدار و مقصد تحویل را ثبت کنید تا قیمت و شرایط تأمین برای همان سفارش اعلام شود.",
     path: "/quote",
+    image: PAGE_MEDIA.quote.src,
+    imageAlt: PAGE_MEDIA.quote.alt,
   });
   // نسخهٔ پیش‌پر‌شده با پارامتر (؟product=، ؟variant= و …) محتوای یکتایی ندارد؛
   // canonical به /quote اشاره می‌کند و noindex صریح از ثبت شدنش به‌عنوان صفحهٔ تکراری
@@ -192,6 +196,17 @@ export default async function QuotePage({
         </aside>
       </div>
 
+      <JsonLd
+        id="quote-webpage-schema"
+        data={webPageJsonLd({
+          name: "درخواست استعلام قیمت آهن آلات",
+          description:
+            "فرم استعلام قیمت آهن آگرین: مشخصات مقطع، ضخامت، مقدار و مقصد تحویل را ثبت کنید تا قیمت و شرایط تأمین برای همان سفارش اعلام شود.",
+          path: "/quote",
+          image: PAGE_MEDIA.quote.src,
+          imageAlt: PAGE_MEDIA.quote.alt,
+        })}
+      />
     </>
   );
 }

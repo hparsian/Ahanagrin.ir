@@ -6,6 +6,7 @@ import {
   type LiveQuoteProductRow,
 } from "@/components/site/LivePriceBoard";
 import { prisma } from "@/lib/db";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { getSettings, whatsappLink } from "@/lib/settings";
 import { buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { displayPrice, getCategories, type ProductCardData } from "@/lib/catalog";
@@ -26,6 +27,8 @@ export async function generateMetadata({
     description:
       "صفحهٔ قیمت آهن آگرین: قیمت‌های منتشرشده همراه با تاریخ به‌روزرسانی، واحد و منبع؛ و برای محصولات استعلامی، مسیر دریافت قیمت روز پروفیل، ورق، تیرآهن و میلگرد.",
     path: "/prices",
+    image: PAGE_MEDIA.prices.src,
+    imageAlt: PAGE_MEDIA.prices.alt,
     noindex: hasFacet,
   });
 }
@@ -260,6 +263,8 @@ export default async function PricesPage({
           name: "قیمت روز آهن آلات و مقاطع فولادی",
           description: "فهرست قیمت‌های منتشرشده و اقلام استعلامی پروفیل، ورق، تیرآهن و میلگرد در آهن آگرین.",
           path: "/prices",
+          image: PAGE_MEDIA.prices.src,
+          imageAlt: PAGE_MEDIA.prices.alt,
           items: rows.slice(0, 20).map((r) => ({ name: r.name, href: `/products/${r.slug}` })),
         })}
       />

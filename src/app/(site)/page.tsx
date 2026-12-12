@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import { ArrowLeft, BadgeCheck, FileSpreadsheet, Mail, MapPin } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -6,6 +7,7 @@ import { displayPrice, getFeaturedCategories, getCategories, getFeaturedProducts
 import { getHomeSections, getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { resolveHomeContent } from "@/lib/home";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { buildMetadata } from "@/lib/seo";
 import { HOME_SEO_KEYWORDS } from "@/lib/seo-clusters";
 import {
@@ -26,7 +28,6 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Icon, SectionHeading } from "@/components/ui/Icons";
 import { PhoneIcon } from "@/components/ui/SocialIcons";
 import { SocialLinks } from "@/components/site/SocialLinks";
-import { ProfileVisual } from "@/components/site/ProfileVisual";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "تأمین پروفیل صنعتی و ساختمانی، قوطی، ورق سیاه، روغنی، گالوانیزه، رنگی، استیل، تیرآهن و میلگرد در تهران و سراسر ایران با استعلام قیمت روز.",
     path: "/",
+    image: PAGE_MEDIA.home.src,
+    imageAlt: PAGE_MEDIA.home.alt,
     absoluteTitle: true,
     keywords: HOME_SEO_KEYWORDS,
   });
@@ -602,18 +605,25 @@ export default async function HomePage() {
               </Link>
             )}
           </div>
-          <div className="relative flex flex-col justify-between overflow-hidden rounded-md border border-[#343B36] bg-[#111412] p-5 text-[#F0F0E9]">
-            <div className="blueprint absolute inset-0 opacity-60" aria-hidden="true" />
-            <div className="relative">
+          <div className="flex flex-col justify-between overflow-hidden rounded-md border border-[#343B36] bg-[#111412] text-[#F0F0E9]">
+            <div className="p-5">
               <p className="text-2xs font-semibold tracking-wide text-[#9BBE72]">پوشش فروش</p>
               <p className="mt-2 text-lg font-bold text-[#F0F0E9]">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
               <p className="mt-2 text-xs leading-6 text-[#CFD2C8]">
                 {settings.deliveryNote ?? "ارسال بار به سراسر کشور"} — هماهنگی حمل بر اساس مقصد و حجم بار انجام می‌شود.
               </p>
             </div>
-            <div className="relative mt-4">
-              <ProfileVisual kind="ibeam" tone="dark" className="h-24 w-full opacity-90" />
-            </div>
+            <figure className="relative mt-auto aspect-[16/9] w-full overflow-hidden border-t border-[#343B36] bg-[#181E1B]">
+              <Image
+                src={PAGE_MEDIA.homeCoverage.src}
+                alt={PAGE_MEDIA.homeCoverage.alt}
+                fill
+                sizes="(max-width: 1024px) 100vw, 33vw"
+                referrerPolicy="no-referrer"
+                className="object-cover"
+              />
+              <figcaption className="sr-only">{PAGE_MEDIA.homeCoverage.caption}</figcaption>
+            </figure>
           </div>
         </div>
       </section>

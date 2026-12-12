@@ -9,6 +9,7 @@ import { ArticleCard } from "@/components/site/Cards";
 import { getArticleBySlug, getLandingPages, getRelatedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { getCategories } from "@/lib/catalog";
 import { resolveArticleClusterContext } from "@/lib/seo-clusters";
+import { getArticleMedia } from "@/lib/category-media";
 import { buildMetadata, articleJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -26,11 +27,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     tags: article.tags,
     title: article.title,
   });
+  const media = getArticleMedia(article);
   return buildMetadata({
     title: article.seoTitle ?? article.title,
     description: article.seoDescription ?? article.excerpt,
     path: `/blog/${article.slug}`,
-    image: article.coverImageUrl,
+    image: media.src,
+    imageAlt: media.alt,
     type: "article",
     publishedTime: article.publishedAt?.toISOString() ?? null,
     modifiedTime: article.updatedAt.toISOString(),
@@ -71,6 +74,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const headings = extractMarkdownHeadings(article.contentMd);
   const wordCount = article.contentMd.trim().split(/\s+/).filter(Boolean).length;
   const calculatorHref = clusterCtx.clusterDef?.calculatorHref ?? PUBLIC_ROUTES.calculator;
+  const media = getArticleMedia(article);
 
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
@@ -107,18 +111,22 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          {article.coverImageUrl ? (
-            <div className="relative mb-6 aspect-[16/9] overflow-hidden rounded-xl border border-steel-200 bg-[#181E1B]">
+          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#181E1B]">
+            <div className="relative aspect-[16/9] w-full">
               <Image
-                src={article.coverImageUrl}
-                alt={article.coverAlt ?? article.title}
+                src={media.src}
+                alt={media.alt}
                 fill
                 priority
+                referrerPolicy="no-referrer"
                 sizes="(max-width: 1024px) 100vw, 66vw"
                 className="object-cover"
               />
             </div>
-          ) : null}
+            <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+              {media.caption ?? media.alt}
+            </figcaption>
+          </figure>
 
           <div className="surface p-6 sm:p-8">
             {headings.length >= 3 ? (
@@ -185,6 +193,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                       title: item.title,
                       excerpt: item.excerpt,
                       coverImageUrl: item.coverImageUrl,
+                      coverAlt: item.coverAlt,
                       readMinutes: item.readMinutes,
                       publishedAt: item.publishedAt,
                       cluster: item.cluster,
@@ -276,7 +285,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           slug: article.slug,
           publishedAt: article.publishedAt,
           updatedAt: article.updatedAt,
-          image: article.coverImageUrl,
+          image: media.src,
           authorName: article.author?.name ?? article.authorName,
           cluster: article.cluster,
           tags: article.tags,

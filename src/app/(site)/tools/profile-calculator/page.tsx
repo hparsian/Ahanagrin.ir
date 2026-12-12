@@ -4,6 +4,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { ProfileCalculatorSuite, type ProfileToolTab } from "@/components/site/ProfileCalculatorSuite";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { FaqSection } from "@/components/site/FaqSection";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
@@ -12,6 +13,8 @@ export const metadata: Metadata = buildMetadata({
   description:
     "محاسبه وزن و قیمت پروفیل آهنی، قوطی سبک ۲×۲، پروفیل درب و پنجره و قوطی استیل ۲۰۱، ۳۰۴ و ۳۱۶ به ازای هر متر، هر شاخه و کل سفارش همراه با جدول وزن مرجع.",
   path: "/tools/profile-calculator",
+  image: PAGE_MEDIA.profileCalculator.src,
+  imageAlt: PAGE_MEDIA.profileCalculator.alt,
   keywords: [
     "محاسبه وزن پروفیل",
     "محاسبه قیمت پروفیل",
@@ -167,6 +170,7 @@ export default async function ProfileCalculatorPage({
           description:
             "ابزار آنلاین محاسبه وزن و قیمت قوطی پروفیل، پروفیل سبک، پروفیل درب و پنجره و پروفیل استیل ۲۰۱، ۳۰۴ و ۳۱۶.",
           path: PUBLIC_ROUTES.profileCalculator,
+          image: PAGE_MEDIA.profileCalculator.src,
         })}
       />
       <JsonLd data={faqJsonLd(faqs)} id="profile-calc-faq-schema" />

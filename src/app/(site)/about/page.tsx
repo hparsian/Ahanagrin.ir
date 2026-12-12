@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { getCategories } from "@/lib/catalog";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { aboutPageJsonLd, buildMetadata } from "@/lib/seo";
 import {
@@ -25,6 +27,8 @@ export const metadata: Metadata = buildMetadata({
   description:
     "آشنایی با آهن آگرین: تأمین پروفیل، قوطی و ورق فولادی با دفتر مرکزی در تهران صادقیه و انبارهای شادآباد (اخوان یارلو) و شمس‌آباد (گلشید سه).",
   path: "/about",
+  image: PAGE_MEDIA.about.src,
+  imageAlt: PAGE_MEDIA.about.alt,
 });
 
 export default async function AboutPage() {
@@ -47,6 +51,23 @@ export default async function AboutPage() {
 
       <div className="container-page grid gap-12 py-12 lg:grid-cols-12">
         <div className="lg:col-span-7">
+          <figure className="mb-8 overflow-hidden rounded-2xl border border-steel-200 bg-[#181E1B] shadow-card">
+            <div className="relative aspect-[16/9] w-full">
+              <Image
+                src={PAGE_MEDIA.about.src}
+                alt={PAGE_MEDIA.about.alt}
+                fill
+                priority
+                referrerPolicy="no-referrer"
+                sizes="(max-width: 1024px) 100vw, 58vw"
+                className="object-cover"
+              />
+            </div>
+            <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+              {PAGE_MEDIA.about.caption}
+            </figcaption>
+          </figure>
+
           <section aria-labelledby="who-we-are">
             <h2 id="who-we-are" className="text-xl sm:text-2xl">
               چه کاری انجام می‌دهیم
@@ -205,6 +226,8 @@ export default async function AboutPage() {
       <JsonLd
         data={aboutPageJsonLd(
           "آهن آگرین تأمین‌کنندهٔ پروفیل صنعتی و ساختمانی، قوطی پروفیل و ورق‌های فولادی با دفتر مرکزی در تهران صادقیه و دو انبار در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",
+          PAGE_MEDIA.about.src,
+          PAGE_MEDIA.about.alt,
         )}
       />
     </>

@@ -9,6 +9,7 @@ import {
   WAREHOUSE_1_ADDRESS,
   WAREHOUSE_2_ADDRESS,
 } from "@/lib/constants";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { formatMoney, truncate } from "@/lib/format";
 import { encodePath } from "@/lib/slug";
 
@@ -130,7 +131,7 @@ export function organizationJsonLd(settings: PublicSettings) {
     logo: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/icon.png"),
     image: settings.logoUrl
       ? absoluteUrl(settings.logoUrl)
-      : [absoluteUrl("/images/warehouse-loading.jpg"), absoluteUrl("/images/hero-steel.jpg")],
+      : [absoluteUrl(PAGE_MEDIA.warehouse.src), absoluteUrl(PAGE_MEDIA.home.src)],
     description:
       settings.aboutShort ??
       "تأمین‌کنندهٔ پروفیل، قوطی، ورق فولادی، تیرآهن، میلگرد و لوله در تهران و سراسر ایران",

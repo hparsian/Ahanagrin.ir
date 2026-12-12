@@ -10,7 +10,7 @@ import { formatNumber, telHref, toEnglishDigits } from "@/lib/format";
 import { buildInquiryWhatsAppLink, telegramLink, type WhatsAppSettingsLike } from "@/lib/whatsapp";
 import { BaleIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 import { ProductMediaViewer } from "./ProductMediaViewer";
-import { getCategoryImage } from "@/lib/category-media";
+import { getProductMedia } from "@/lib/category-media";
 import type { VariantSelectionEventDetail } from "./InquiryForm";
 
 export type ComputedPriceSummary = {
@@ -161,12 +161,16 @@ export function ProductVariantSelector({
     }
   }
 
-  const fallbackCategoryMedia = getCategoryImage(product.categoryIconKey);
+  const fallbackProductMedia = getProductMedia({
+    slug: product.slug,
+    name: product.name,
+    category: { iconKey: product.categoryIconKey },
+  });
   const viewerImages = product.images.length
     ? product.images
     : product.image
       ? [product.image]
-      : [{ url: fallbackCategoryMedia.src, alt: `${product.name} — ${fallbackCategoryMedia.alt}` }];
+      : [{ url: fallbackProductMedia.src, alt: fallbackProductMedia.alt }];
 
   return (
     <>

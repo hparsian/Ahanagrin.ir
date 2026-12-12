@@ -4,6 +4,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { SheetCalculatorSuite, type SheetToolTab } from "@/components/site/SheetCalculatorSuite";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { FaqSection } from "@/components/site/FaqSection";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
@@ -12,6 +13,8 @@ export const metadata: Metadata = buildMetadata({
   description:
     "محاسبه وزن و قیمت ورق سیاه، روغنی، گالوانیزه ۶ متری، ورق استیل ۳۰۴ نگیر و ۴۳۰ بگیر، سقف شیروانی و عرض بازشده فلاشینگ همراه با جدول چگالی.",
   path: "/tools/sheet-calculator",
+  image: PAGE_MEDIA.sheetCalculator.src,
+  imageAlt: PAGE_MEDIA.sheetCalculator.alt,
   keywords: [
     "محاسبه وزن ورق",
     "محاسبه قیمت ورق آهن",
@@ -193,6 +196,7 @@ export default async function SheetCalculatorPage({
           description:
             "ابزار آنلاین محاسبه وزن و قیمت ورق سیاه، روغنی، گالوانیزه ۶ متری، ورق استیل ۳۰۴ و ۴۳۰، ورق شیروانی و عرض بازشده فلاشینگ.",
           path: PUBLIC_ROUTES.sheetCalculator,
+          image: PAGE_MEDIA.sheetCalculator.src,
         })}
       />
       <JsonLd data={faqJsonLd(faqs)} id="sheet-calc-faq-schema" />

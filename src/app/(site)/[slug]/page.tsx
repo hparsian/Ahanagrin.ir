@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { PageHero } from "@/components/site/PageHero";
@@ -19,6 +20,7 @@ import { getCategoryPriceHistory } from "@/lib/price-history";
 import { getSettings } from "@/lib/settings";
 import { buildLandingFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveLandingClusterContext } from "@/lib/seo-clusters";
+import { getCategoryImage, getLandingMedia, resolveStoredMediaUrl } from "@/lib/category-media";
 import { buildMetadata, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -92,10 +94,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     cluster: page.cluster,
     relatedCategorySlugs: page.relatedCategorySlugs,
   });
+  const media = getLandingMedia(page);
   return buildMetadata({
     title: page.metaTitle,
     description: page.metaDescription,
     path: `/${page.slug}`,
+    image: media.src,
+    imageAlt: media.alt,
     keywords: clusterCtx.keywords,
   });
 }
@@ -190,6 +195,8 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     settings,
   });
 
+  const landingMedia = getLandingMedia(page);
+
   return (
     <>
       <PageHero
@@ -207,6 +214,23 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <article className="min-w-0 lg:col-span-8">
+          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#181E1B]">
+            <div className="relative aspect-[16/9] w-full">
+              <Image
+                src={landingMedia.src}
+                alt={landingMedia.alt}
+                fill
+                priority
+                referrerPolicy="no-referrer"
+                sizes="(max-width: 1024px) 100vw, 66vw"
+                className="object-cover"
+              />
+            </div>
+            <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+              {landingMedia.caption ?? landingMedia.alt}
+            </figcaption>
+          </figure>
+
           <div className="surface p-6 sm:p-8">
             <Prose content={page.contentMd} />
           </div>
@@ -328,23 +352,38 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 محصولات مرتبط با این راهنما
               </h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {relatedCategories.map((category) => (
-                  <Link
-                    key={category.id}
-                    href={`/products/category/${category.slug}`}
-                    className="group flex items-center gap-3 rounded-xl border border-steel-200 p-3 transition-colors hover:border-steel-300"
-                  >
-                    <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-steel-50">
-                      <ProfileVisual kind={category.iconKey} className="h-full w-full" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-ink-900 group-hover:text-ember-700">{category.name}</p>
-                      <p className="mt-0.5 text-2xs text-steel-500">
-                        {formatNumber(category.productCount)} محصول ثبت‌شده
-                      </p>
-                    </div>
-                  </Link>
-                ))}
+                {relatedCategories.map((category) => {
+                  const catMedia = getCategoryImage(category.iconKey, category.slug);
+                  const catSrc = resolveStoredMediaUrl(category.imageUrl, catMedia.src);
+                  const catAlt =
+                    category.imageAlt && catSrc === category.imageUrl
+                      ? category.imageAlt
+                      : `${category.name} — ${catMedia.alt}`;
+                  return (
+                    <Link
+                      key={category.id}
+                      href={`/products/category/${category.slug}`}
+                      className="group flex items-center gap-3 rounded-xl border border-steel-200 p-3 transition-colors hover:border-steel-300"
+                    >
+                      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#181E1B]">
+                        <Image
+                          src={catSrc}
+                          alt={catAlt}
+                          fill
+                          sizes="80px"
+                          referrerPolicy="no-referrer"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-ink-900 group-hover:text-ember-700">{category.name}</p>
+                        <p className="mt-0.5 text-2xs text-steel-500">
+                          {formatNumber(category.productCount)} محصول ثبت‌شده
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </section>
           ) : null}
@@ -475,6 +514,9 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           description: page.metaDescription,
           path: `/${page.slug}`,
           updatedAt: page.updatedAt,
+          image: landingMedia.src,
+          imageAlt: landingMedia.alt,
+          cluster: page.cluster,
         })}
       />
       {faqs.length ? <JsonLd data={faqJsonLd(faqs)} id="landing-faq-schema" /> : null}

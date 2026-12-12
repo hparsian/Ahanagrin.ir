@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories } from "@/lib/catalog";
+import { PAGE_MEDIA } from "@/lib/category-media";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { buildMetadata, contactPageJsonLd } from "@/lib/seo";
 import {
@@ -28,6 +29,8 @@ export const metadata: Metadata = buildMetadata({
   description:
     "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. دفتر مرکزی در تهران صادقیه و انبارهای شادآباد (اخوان یارلو) و شمس‌آباد.",
   path: "/contact",
+  image: PAGE_MEDIA.contact.src,
+  imageAlt: PAGE_MEDIA.contact.alt,
 });
 
 export default async function ContactPage() {
@@ -257,6 +260,8 @@ export default async function ContactPage() {
       <JsonLd
         data={contactPageJsonLd(
           "راه‌های تماس با واحد فروش آهن آگرین، دفتر مرکزی تهران صادقیه و دو انبار شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",
+          PAGE_MEDIA.contact.src,
+          PAGE_MEDIA.contact.alt,
         )}
       />
     </>

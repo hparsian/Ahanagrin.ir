@@ -4,6 +4,7 @@ import type { AvailabilityStatus } from "@prisma/client";
 import { PageHero } from "@/components/site/PageHero";
 import { CategoryCard, ProductCard } from "@/components/site/Cards";
 import { getCategories, getProducts, type ProductSort } from "@/lib/catalog";
+import { getCategoryImage, PAGE_MEDIA, resolveStoredMediaUrl } from "@/lib/category-media";
 import { getSettings } from "@/lib/settings";
 import { buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -27,16 +28,28 @@ export async function generateMetadata({
   const params = await searchParams;
   const hasFacet = Boolean(params.q || params.availability || params.sort || (Number(params.page ?? 1) || 1) > 1);
   let validCategorySlug: string | null = null;
+  let matchedCategoryImage: string | null = null;
+  let matchedCategoryAlt: string | null = null;
   if (params.category && !hasFacet) {
     const categories = await getCategories();
     const matched = categories.find((c) => c.slug === params.category);
-    if (matched) validCategorySlug = matched.slug;
+    if (matched) {
+      validCategorySlug = matched.slug;
+      const catMedia = getCategoryImage(matched.iconKey, matched.slug);
+      matchedCategoryImage = resolveStoredMediaUrl(matched.imageUrl, catMedia.src);
+      matchedCategoryAlt =
+        matched.imageAlt && matchedCategoryImage === matched.imageUrl
+          ? matched.imageAlt
+          : `${matched.name} — ${catMedia.alt}`;
+    }
   }
   return buildMetadata({
     title: "کاتالوگ محصولات فولادی | مشخصات و استعلام قیمت",
     description:
       "فهرست گروه‌های محصولات آهن آگرین شامل پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لولهٔ فولادی.",
     path: validCategorySlug ? `/products/category/${validCategorySlug}` : "/products",
+    image: matchedCategoryImage ?? PAGE_MEDIA.products.src,
+    imageAlt: matchedCategoryAlt ?? PAGE_MEDIA.products.alt,
     noindex: hasFacet,
   });
 }
@@ -278,6 +291,12 @@ export default async function ProductsPage({
           name: activeCategory ? activeCategory.name : "کاتالوگ محصولات فولادی آهن آگرین",
           description: "فهرست محصولات فولادی آهن آگرین با مشخصات فنی و امکان استعلام قیمت.",
           path: activeCategory ? `/products/category/${activeCategory.slug}` : "/products",
+          image: activeCategory
+            ? resolveStoredMediaUrl(activeCategory.imageUrl, getCategoryImage(activeCategory.iconKey, activeCategory.slug).src)
+            : PAGE_MEDIA.products.src,
+          imageAlt: activeCategory
+            ? `${activeCategory.name} — ${getCategoryImage(activeCategory.iconKey, activeCategory.slug).alt}`
+            : PAGE_MEDIA.products.alt,
           items: products.items.map((item) => ({ name: item.name, href: `/products/${item.slug}` })),
         })}
       />
