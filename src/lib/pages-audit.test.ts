@@ -137,6 +137,38 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       expect(seoDescription.length, `seoDescription too short on ${product.slug}`).toBeGreaterThanOrEqual(115);
       expect(seoDescription.length, `seoDescription too long on ${product.slug}`).toBeLessThanOrEqual(160);
     }
+
+    const seenTitles = new Map<string, string>();
+    const seenDescriptions = new Map<string, string>();
+    const checkUnique = (title: string, desc: string, owner: string) => {
+      const prevTitleOwner = seenTitles.get(title);
+      expect(prevTitleOwner, `Duplicate SEO title on ${owner} (same as ${prevTitleOwner})`).toBeUndefined();
+      seenTitles.set(title, owner);
+      const prevDescOwner = seenDescriptions.get(desc);
+      expect(prevDescOwner, `Duplicate SEO description on ${owner} (same as ${prevDescOwner})`).toBeUndefined();
+      seenDescriptions.set(desc, owner);
+    };
+
+    for (const prod of demoProducts) {
+      const st = (prod.seoTitle ?? "").trim();
+      const sd = (prod.seoDescription ?? "").trim();
+      expect(st.length, `demoProducts seoTitle length invalid on ${prod.slug}: ${st}`).toBeGreaterThanOrEqual(15);
+      expect(st.length, `demoProducts seoTitle too long on ${prod.slug}: ${st}`).toBeLessThanOrEqual(55);
+      expect(st).not.toMatch(/\|\s*آهن آگرین|آهن آگرین$/);
+      expect(sd.length, `demoProducts seoDescription short on ${prod.slug}`).toBeGreaterThanOrEqual(115);
+      expect(sd.length, `demoProducts seoDescription long on ${prod.slug}`).toBeLessThanOrEqual(160);
+      expect((prod.tags ?? []).length, `demoProducts tags too few on ${prod.slug}`).toBeGreaterThanOrEqual(3);
+      checkUnique(st, sd, `product:${prod.slug}`);
+    }
+    for (const cat of demoCategories) {
+      checkUnique((cat.seoTitle ?? cat.name).trim(), (cat.seoDescription ?? "").trim(), `category:${cat.slug}`);
+    }
+    for (const lp of demoLandings) {
+      checkUnique(lp.metaTitle.trim(), lp.metaDescription.trim(), `landing:${lp.slug}`);
+    }
+    for (const art of demoArticles) {
+      checkUnique(art.seoTitle.trim(), art.seoDescription.trim(), `article:${art.slug}`);
+    }
   });
 
   it("همهٔ صفحات فرود دارای متاتگ استاندارد، FAQ، ساختار تیتر، خوشهٔ معتبر و ارجاع سالم به دسته‌ها و مقالات هستند", () => {
@@ -171,10 +203,13 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       expect(ctx.siblingSlugs.length, `No sibling links on landing ${lp.slug}`).toBeGreaterThanOrEqual(1);
     }
 
-    // صفحهٔ اصلی به تمام ۵ هاب خوشه‌های سئو دسترسی داشته باشد
+    // صفحهٔ اصلی به تمام ۵ هاب خوشه‌های سئو و ۳۳ صفحهٔ فرود دسترسی داشته باشد
     const homeSource = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/page.tsx"), "utf8");
     for (const cluster of Object.values(SEO_CLUSTERS)) {
       expect(homeSource, `Home page missing quick cluster link ${cluster.hubSlug}`).toContain(cluster.hubSlug);
+    }
+    for (const lp of demoLandings) {
+      expect(homeSource, `Home page missing landing link ${lp.slug}`).toContain(lp.slug);
     }
   });
 

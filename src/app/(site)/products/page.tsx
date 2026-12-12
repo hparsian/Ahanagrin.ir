@@ -50,6 +50,16 @@ export async function generateMetadata({
     path: validCategorySlug ? `/products/category/${validCategorySlug}` : "/products",
     image: matchedCategoryImage ?? PAGE_MEDIA.products.src,
     imageAlt: matchedCategoryAlt ?? PAGE_MEDIA.products.alt,
+    keywords: [
+      "کاتالوگ ورق و پروفیل",
+      "خرید قوطی پروفیل ۴۰×۴۰",
+      "انواع ورق سیاه و روغنی",
+      "ورق گالوانیزه و رنگی",
+      "ورق استیل ۳۰۴ نگیر",
+      "پروفیل سبک و صنعتی",
+      "پروفیل استیل و گالوانیزه",
+      "فلاشینگ و ورق شیروانی",
+    ],
     noindex: hasFacet,
   });
 }
@@ -121,6 +131,24 @@ export default async function ProductsPage({
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {categories.map((category) => (
               <CategoryCard key={category.id} category={category} />
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs">
+            <span className="font-semibold text-ink-900">راهنماهای تخصصی و محاسبه:</span>
+            {[
+              { label: "خرید پروفیل", href: "/خرید-پروفیل" },
+              { label: "مرجع قیمت ورق فولادی", href: "/قیمت-ورق-فولادی" },
+              { label: "تفاوت انواع پروفیل", href: "/تفاوت-انواع-پروفیل" },
+              { label: "محاسبه‌گر پروفیل", href: PUBLIC_ROUTES.profileCalculator },
+              { label: "محاسبه‌گر ورق", href: PUBLIC_ROUTES.sheetCalculator },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="rounded-lg border border-steel-200 bg-steel-50/70 px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+              >
+                {item.label}
+              </Link>
             ))}
           </div>
         </section>

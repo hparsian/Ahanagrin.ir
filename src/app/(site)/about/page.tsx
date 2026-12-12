@@ -29,6 +29,13 @@ export const metadata: Metadata = buildMetadata({
   path: "/about",
   image: PAGE_MEDIA.about.src,
   imageAlt: PAGE_MEDIA.about.alt,
+  keywords: [
+    "تامین کننده پروفیل و قوطی",
+    "فروش ورق فولادی تهران",
+    "انبار آهن شادآباد",
+    "انبار آهن شمس آباد",
+    "تامین ورق سیاه روغنی گالوانیزه",
+  ],
 });
 
 export default async function AboutPage() {

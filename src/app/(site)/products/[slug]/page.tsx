@@ -299,11 +299,14 @@ export default async function ProductPage({
                 انتخاب ضخامت، استاندارد و طول شاخه را با واحد فروش بررسی کنید تا سفارش متناسب با پروژه ثبت شود.
               </p>
               <div className="mt-4 grid gap-2">
-                <ButtonLink href={PUBLIC_ROUTES.contact} variant="dark" size="sm">
-                  اطلاعات تماس
+                <ButtonLink href={PUBLIC_ROUTES.prices} variant="dark" size="sm">
+                  تابلوی قیمت روز
                 </ButtonLink>
                 <ButtonLink href={clusterCtx.calculatorHref} variant="dark" size="sm">
                   محاسبه‌گر وزن
+                </ButtonLink>
+                <ButtonLink href={PUBLIC_ROUTES.contact} variant="dark" size="sm">
+                  اطلاعات تماس
                 </ButtonLink>
               </div>
             </div>

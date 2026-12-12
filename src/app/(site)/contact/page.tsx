@@ -31,6 +31,12 @@ export const metadata: Metadata = buildMetadata({
   path: "/contact",
   image: PAGE_MEDIA.contact.src,
   imageAlt: PAGE_MEDIA.contact.alt,
+  keywords: [
+    "استعلام قیمت پروفیل و ورق",
+    "شماره تماس فروش آهن آگرین",
+    "خرید پروفیل شادآباد تهران",
+    "فروش ورق فولادی شمس آباد",
+  ],
 });
 
 export default async function ContactPage() {

@@ -104,6 +104,32 @@ describe("معماری ۵گانهٔ خوشه‌های سئو (SEO Topic Clusters
     expect(prodCtx.calculatorHref).toBe("/tools/weight-calculator");
     expect(prodCtx.recommendedLandingSlugs[0]).toBe("قیمت-تیرآهن");
 
+    // دسته‌بندی ورق سیاه و اولویت‌بندی لندینگ اختصاصی محصولات ورق و پروفیل
+    const blackSheetCatCtx = resolveCategoryClusterContext("ورق-سیاه");
+    expect(blackSheetCatCtx.clusterDef?.key).toBe("sheet");
+    expect(blackSheetCatCtx.keywords).toContain("ورق سیاه گرم نورد");
+    expect(blackSheetCatCtx.recommendedLandingSlugs).toEqual(
+      expect.arrayContaining(["خرید-ورق-سیاه", "قیمت-ورق-سیاه"]),
+    );
+
+    const lightProfileProdCtx = resolveProductClusterContext({
+      productName: "قوطی سبک ۲۰×۲۰ ضخامت ۰.۹",
+      categorySlug: "پروفیل-صنعتی-و-ساختمانی",
+    });
+    expect(lightProfileProdCtx.recommendedLandingSlugs[0]).toBe("پروفیل-سبک");
+
+    const roofingSheetProdCtx = resolveProductClusterContext({
+      productName: "ورق شیروانی کرکره ۶ متری",
+      categorySlug: "ورق-رنگی",
+    });
+    expect(roofingSheetProdCtx.recommendedLandingSlugs[0]).toBe("ورق-شیروانی");
+
+    const windowProfileProdCtx = resolveProductClusterContext({
+      productName: "پروفیل درب و پنجره کلافی ۵۰۸",
+      categorySlug: "پروفیل-صنعتی-و-ساختمانی",
+    });
+    expect(windowProfileProdCtx.recommendedLandingSlugs[0]).toBe("پروفیل-درب-و-پنجره");
+
     // رتبه‌بندی هوشمند مقالات بر اساس عنوان و برچسب‌ها
     const artCtx = resolveArticleClusterContext({
       cluster: "ورق فولادی",

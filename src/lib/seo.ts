@@ -76,8 +76,8 @@ export function buildMetadata(input: MetaInput): Metadata {
       images: [
         {
           url: image,
-          width: hasCustomImage ? 1344 : 1200,
-          height: hasCustomImage ? 768 : 630,
+          width: 1200,
+          height: hasCustomImage ? 675 : 630,
           alt: imageAlt,
         },
       ],
@@ -209,8 +209,8 @@ function imageObject(url: string, caption?: string | null) {
   return {
     "@type": "ImageObject",
     url: absoluteUrl(url),
-    width: 1344,
-    height: 768,
+    width: 1200,
+    height: 675,
     ...(caption ? { caption } : {}),
   };
 }

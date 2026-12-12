@@ -16,6 +16,14 @@ export const metadata: Metadata = buildMetadata({
   path: "/tools/weight-calculator",
   image: PAGE_MEDIA.weightCalculator.src,
   imageAlt: PAGE_MEDIA.weightCalculator.alt,
+  keywords: [
+    "محاسبه‌گر وزن آهن آلات",
+    "محاسبه وزن پروفیل و قوطی",
+    "محاسبه وزن ورق فولادی",
+    "وزن ورق سیاه و گالوانیزه",
+    "وزن پروفیل ۶ متری",
+    "جدول وزن آهن آلات",
+  ],
 });
 
 const faqs = [
@@ -121,6 +129,24 @@ export default function CalculatorPage() {
                 </Link>
                 <Link href="/products/category/ورق-سیاه" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
                   ورق سیاه
+                </Link>
+                <Link href="/products/category/ورق-گالوانیزه" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+                  ورق گالوانیزه
+                </Link>
+                <Link href="/products/category/ورق-استیل" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+                  ورق استیل
+                </Link>
+                <Link href="/products/category/پروفیل-صنعتی-و-ساختمانی" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+                  پروفیل صنعتی و ساختمانی
+                </Link>
+                <Link href="/وزن-پروفیل" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+                  راهنمای وزن پروفیل
+                </Link>
+                <Link href="/محاسبه-وزن-ورق" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+                  فرمول وزن ورق
+                </Link>
+                <Link href="/جدول-وزن-آهن-آلات" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+                  جدول وزن آهن آلات
                 </Link>
                 <Link href="/products/category/میلگرد" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
                   میلگرد

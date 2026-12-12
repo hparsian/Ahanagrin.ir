@@ -24,6 +24,14 @@ export async function generateMetadata({
     path: "/blog",
     image: PAGE_MEDIA.blog.src,
     imageAlt: PAGE_MEDIA.blog.alt,
+    keywords: [
+      "مقالات فنی ورق فولادی",
+      "راهنمای خرید پروفیل و قوطی",
+      "استاندارد ورق سیاه ST37 و ST52",
+      "تفاوت استیل ۳۰۴ نگیر و ۴۳۰ بگیر",
+      "فرمول وزن قوطی پروفیل",
+      "راهنمای ورق گالوانیزه و رنگی",
+    ],
     noindex: Boolean(params.cluster || q),
   });
 }

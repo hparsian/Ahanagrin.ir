@@ -198,10 +198,19 @@ async function seedCatalog() {
       tags: product.tags ?? [],
       featured: product.featured ?? false,
       isActive: true,
-      seoTitle: product.seoTitle ?? `${product.name} | مشخصات و استعلام قیمت`,
+      seoTitle:
+        product.seoTitle ??
+        (product.name.length > 26 ? product.name : `${product.name} | مشخصات و استعلام قیمت`),
       seoDescription:
         product.seoDescription ??
-        `${product.name} — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.`,
+        (() => {
+          const clean = product.description.replace(/\s+/g, " ").trim();
+          const enriched =
+            clean.length >= 120
+              ? clean
+              : `${clean} — مشاهدهٔ جدول مشخصات فنی، استاندارد تولید و ثبت درخواست استعلام قیمت روز در آهن آگرین.`;
+          return enriched.length > 155 ? `${enriched.slice(0, 154).trim()}…` : enriched;
+        })(),
     };
     const savedProduct = await prisma.product.upsert({
       where: { slug: product.slug },

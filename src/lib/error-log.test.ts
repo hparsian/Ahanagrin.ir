@@ -8,6 +8,7 @@ import {
   isNextControlError,
   rethrowNextControlError,
 } from "@/lib/error-log";
+import { isChunkLoadError } from "@/lib/client-errors";
 
 describe("errorToReport", () => {
   it("پیام و استک Error را برمی‌گرداند", () => {
@@ -103,5 +104,16 @@ describe("isNextControlError / خطای redirect", () => {
     const redirect = { digest: "NEXT_REDIRECT;push;/x;307;" };
     expect(() => rethrowNextControlError(redirect)).toThrow();
     expect(() => rethrowNextControlError(new Error("x"))).not.toThrow();
+  });
+});
+
+describe("isChunkLoadError", () => {
+  it("خطاهای ChunkLoadError و برگشت HTML به‌جای JS را تشخیص می‌دهد", () => {
+    const chunkErr = new Error("Loading chunk 412 failed.");
+    chunkErr.name = "ChunkLoadError";
+    expect(isChunkLoadError(chunkErr)).toBe(true);
+    expect(isChunkLoadError(new SyntaxError("Unexpected token '<'"))).toBe(true);
+    expect(isChunkLoadError(new Error("Failed to fetch dynamically imported module"))).toBe(true);
+    expect(isChunkLoadError(new Error("Network timeout"))).toBe(false);
   });
 });

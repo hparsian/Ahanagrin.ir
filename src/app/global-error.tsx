@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { reportClientError } from "@/lib/client-errors";
+import { attemptChunkRecovery, isChunkLoadError, reportClientError } from "@/lib/client-errors";
 
 /** آخرین خط دفاع: وقتی حتی layout ریشه هم رندر نمی‌شود؛ باید <html> خودش را داشته باشد. */
 export default function GlobalError({
@@ -11,9 +11,14 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const chunkError = isChunkLoadError(error);
+
   useEffect(() => {
+    if (chunkError && attemptChunkRecovery()) {
+      return;
+    }
     reportClientError(error, { boundary: "global-error", digest: error.digest });
-  }, [error, error.digest]);
+  }, [chunkError, error, error.digest]);
 
   return (
     <html lang="fa" dir="rtl">
@@ -30,16 +35,20 @@ export default function GlobalError({
             textAlign: "center",
           }}
         >
-          <h1 style={{ fontSize: "1.25rem", margin: 0 }}>سایت موقتاً در دسترس نیست</h1>
+          <h1 style={{ fontSize: "1.25rem", margin: 0 }}>
+            {chunkError ? "نسخهٔ سایت به‌روزرسانی شده است" : "سایت موقتاً در دسترس نیست"}
+          </h1>
           <p style={{ margin: 0, fontSize: "0.9rem", color: "#545A56", maxWidth: "26rem", lineHeight: 1.9 }}>
-            خطا برای بررسی ثبت شد و به‌زودی برطرف می‌شود. لطفاً چند لحظه بعد دوباره تلاش کنید.
+            {chunkError
+              ? "فایل‌های سایت روی سرور به‌روز شده‌اند. برای ادامه، صفحه را تازه‌سازی کنید."
+              : "خطا برای بررسی ثبت شد و به‌زودی برطرف می‌شود. لطفاً چند لحظه بعد دوباره تلاش کنید."}
           </p>
           {error.digest ? (
             <p style={{ margin: 0, fontSize: "0.7rem", color: "#7A8079", direction: "ltr" }}>کد پیگیری: {error.digest}</p>
           ) : null}
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => (chunkError ? window.location.reload() : reset())}
             style={{
               marginTop: "0.5rem",
               border: 0,
@@ -52,7 +61,7 @@ export default function GlobalError({
               cursor: "pointer",
             }}
           >
-            تلاش دوباره
+            {chunkError ? "بارگذاری نسخهٔ جدید" : "تلاش دوباره"}
           </button>
         </main>
       </body>

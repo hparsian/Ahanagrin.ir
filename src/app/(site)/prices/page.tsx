@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import {
   LivePriceBoard,
@@ -29,6 +30,17 @@ export async function generateMetadata({
     path: "/prices",
     image: PAGE_MEDIA.prices.src,
     imageAlt: PAGE_MEDIA.prices.alt,
+    keywords: [
+      "قیمت روز آهن آلات",
+      "قیمت ورق فولادی",
+      "قیمت ورق سیاه ۲ میل و ۳ میل",
+      "قیمت ورق روغنی ۱ میل",
+      "قیمت ورق گالوانیزه ۶ متری",
+      "قیمت ورق استیل ۳۰۴",
+      "قیمت پروفیل امروز",
+      "قیمت قوطی پروفیل ۴۰×۴۰",
+      "قیمت پروفیل سبک و استیل",
+    ],
     noindex: hasFacet,
   });
 }
@@ -253,6 +265,47 @@ export default async function PricesPage({
                 <h3 className="mt-1.5 text-sm font-bold text-[#111412]">{item.t}</h3>
                 <p className="mt-1.5 text-xs leading-6 text-[#424744]">{item.b}</p>
               </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-10 border-t border-[#CFD2C8] pt-8" aria-labelledby="price-clusters">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="price-clusters" className="text-base font-bold text-[#111412]">
+              مسیرهای تخصصی قیمت و محاسبهٔ ورق و پروفیل
+            </h2>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <Link href="/tools/sheet-calculator" className="font-semibold text-[#2D4831] underline-offset-4 hover:underline">
+                محاسبه‌گر وزن و قیمت ورق
+              </Link>
+              <span className="text-[#858B87]">·</span>
+              <Link href="/tools/profile-calculator" className="font-semibold text-[#2D4831] underline-offset-4 hover:underline">
+                محاسبه‌گر وزن و قیمت پروفیل
+              </Link>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[
+              { label: "قیمت ورق فولادی", href: "/قیمت-ورق-فولادی" },
+              { label: "قیمت ورق سیاه", href: "/قیمت-ورق-سیاه" },
+              { label: "ورق روغنی", href: "/ورق-روغنی" },
+              { label: "ورق گالوانیزه", href: "/ورق-گالوانیزه" },
+              { label: "ورق رنگی", href: "/ورق-رنگی" },
+              { label: "ورق استیل ۳۰۴", href: "/ورق-استیل" },
+              { label: "خرید پروفیل", href: "/خرید-پروفیل" },
+              { label: "قیمت پروفیل", href: "/قیمت-پروفیل" },
+              { label: "قیمت قوطی پروفیل", href: "/قیمت-قوطی-پروفیل" },
+              { label: "پروفیل سبک", href: "/پروفیل-سبک" },
+              { label: "پروفیل استیل", href: "/پروفیل-استیل" },
+              { label: "فرم استعلام رسمی", href: "/quote" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="rounded-lg border border-[#CFD2C8] bg-white px-3 py-1.5 text-xs font-medium text-[#24382F] transition-colors hover:border-[#24382F] hover:bg-[#F0F0E9]"
+              >
+                {item.label}
+              </Link>
             ))}
           </div>
         </section>

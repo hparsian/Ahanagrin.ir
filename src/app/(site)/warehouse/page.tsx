@@ -27,6 +27,12 @@ export const metadata: Metadata = buildMetadata({
   path: "/warehouse",
   image: PAGE_MEDIA.warehouse.src,
   imageAlt: PAGE_MEDIA.warehouse.alt,
+  keywords: [
+    "انبار پروفیل شادآباد",
+    "انبار ورق فولادی شمس آباد",
+    "بارگیری قوطی پروفیل تهران",
+    "ارسال ورق سیاه و گالوانیزه",
+  ],
 });
 
 export default async function WarehousePage() {

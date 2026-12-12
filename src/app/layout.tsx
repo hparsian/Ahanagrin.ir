@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { getSettings } from "@/lib/settings";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { HOME_SEO_KEYWORDS } from "@/lib/seo-clusters";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { Analytics } from "@/components/site/Analytics";
 import "./globals.css";
@@ -40,6 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${settings.brandName}`,
     },
     description,
+    keywords: HOME_SEO_KEYWORDS,
     applicationName: SITE_NAME,
     authors: [{ name: settings.brandName }],
     generator: "Next.js",
