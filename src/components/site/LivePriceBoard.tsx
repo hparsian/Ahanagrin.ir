@@ -289,7 +289,10 @@ export function LivePriceBoard({
                     <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t border-[#E7E8E1] pt-2.5">
                       <div className="tabular-nums">
                         <p className="text-sm font-bold text-[#111412]">
-                          {item.priceText} <span className="text-2xs font-normal text-[#545A56]">/ {item.unit}</span>
+                          {item.priceText}
+                          {!item.priceText.includes("/") ? (
+                            <span className="text-2xs font-normal text-[#545A56]"> / {item.unit}</span>
+                          ) : null}
                         </p>
                         {item.updatedAtText ? (
                           <p className="mt-0.5 text-[0.7rem] text-[#545A56]">به‌روزرسانی: {item.updatedAtText}</p>

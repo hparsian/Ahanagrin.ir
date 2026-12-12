@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { toEnglishDigits } from "@/lib/format";
 import {
   asUnitBasis,
-  consensusFor,
+  consensusForProductTarget,
   consensusSourceLabel,
   isFocusProduct,
   type ConsensusBlock,
@@ -32,6 +32,7 @@ export type ExtractedQuote = {
   taxStatus: TaxStatus;
   deliveryLocation: DeliveryLocation;
   parserVersion: string;
+  declaredAt?: Date | null;
 };
 
 export type BotProduct = {
@@ -49,6 +50,7 @@ export type BotProduct = {
   widthMm?: number | string | null;
   lengthMm?: number | string | null;
   unitOfSale?: string | null;
+  isDefault?: boolean;
 };
 
 export type BotSourceResult = { name: string; url: string; count: number; error: string | null };
@@ -66,53 +68,120 @@ export type SourceMetadataRule = {
 };
 
 export const DEFAULT_PRICE_SOURCES = [
-  // ورق
-  { name: "آهن ملل — ورق", url: "https://ahanmelal.com/steel-sheet" },
+  // ورق سیاه (۴ منبع مستقل)
+  { name: "آهن ملل — ورق سیاه", url: "https://ahanmelal.com/steel-sheet/steel-black-sheet-price" },
   { name: "آهن آنلاین — ورق سیاه", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-سیاه/" },
   { name: "پیوان — ورق سیاه", url: "https://pivan.co/product-category/sheet/st37-sheet" },
+  { name: "آهن پرایس — ورق سیاه", url: "https://ahanprice.com/Price/ورق-سیاه" },
+  // ورق روغنی (۴ منبع مستقل)
+  { name: "آهن ملل — ورق روغنی", url: "https://ahanmelal.com/steel-sheet/steel-oil-sheet-price" },
+  { name: "آهن آنلاین — ورق روغنی", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-روغنی/" },
+  { name: "پیوان — ورق روغنی", url: "https://pivan.co/product-category/sheet/oil-sheet" },
+  { name: "آهن پرایس — ورق روغنی", url: "https://ahanprice.com/Price/ورق-روغنی" },
+  // ورق گالوانیزه (۴ منبع مستقل)
+  { name: "آهن ملل — ورق گالوانیزه", url: "https://ahanmelal.com/steel-sheet/galvanized-sheet-price" },
+  { name: "آهن آنلاین — ورق گالوانیزه", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-گالوانیزه/" },
   { name: "پیوان — ورق گالوانیزه", url: "https://pivan.co/product-category/sheet/galvanize-sheet" },
+  { name: "آهن پرایس — ورق گالوانیزه", url: "https://ahanprice.com/Price/ورق-گالوانیزه" },
+  // ورق رنگی (۴ منبع مستقل)
+  { name: "آهن ملل — ورق رنگی", url: "https://ahanmelal.com/steel-sheet/steel-color-coated-sheet-price" },
+  { name: "آهن آنلاین — ورق رنگی", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-رنگی/" },
   { name: "پیوان — ورق رنگی", url: "https://pivan.co/product-category/sheet/color-sheet" },
-  { name: "آهن آسا — ورق", url: "https://www.ahanassa.com/product-category/sheet/" },
-  // پروفیل
+  { name: "آهن پرایس — ورق رنگی", url: "https://ahanprice.com/Price/ورق-رنگی" },
+  // پروفیل و قوطی (۴ منبع مستقل + سبک/مبلی)
   { name: "آهن ملل — پروفیل", url: "https://ahanmelal.com/steel-profile-square-tube" },
   { name: "آهن آنلاین — پروفیل", url: "https://ahanonline.com/product-category/انواع-پروفیل/پروفیل/" },
   { name: "پیوان — پروفیل", url: "https://pivan.co/product-category/profile" },
-  { name: "صبا پروفیل — پروفیل", url: "https://sabaprofile.com/" },
-  // سایر مقاطع
-  { name: "آهن ملل — میلگرد", url: "https://ahanmelal.com" },
+  { name: "آهن پرایس — پروفیل", url: "https://ahanprice.com/Price/پروفیل" },
+  { name: "آهن آنلاین — پروفیل مبلی", url: "https://ahanonline.com/product-category/انواع-پروفیل/پروفیل-مبلی/" },
+  { name: "آهن پرایس — پروفیل مبلی", url: "https://ahanprice.com/Price/پروفیل-مبلی" },
+  // میلگرد (۴ منبع مستقل)
+  { name: "آهن ملل — میلگرد", url: "https://ahanmelal.com/rebar/ribbed-rebar-price" },
   { name: "آهن آنلاین — میلگرد", url: "https://ahanonline.com/product-category/میلگرد/قیمت-میلگرد/" },
+  { name: "پیوان — میلگرد", url: "https://pivan.co/product-category/rebar" },
+  { name: "آهن پرایس — میلگرد", url: "https://ahanprice.com/Price/میلگرد-آجدار" },
+  // تیرآهن و هاش (۴ منبع مستقل)
+  { name: "آهن ملل — تیرآهن", url: "https://ahanmelal.com/beam/ipe-beam-price" },
+  { name: "آهن آنلاین — تیرآهن", url: "https://ahanonline.com/product-category/تیرآهن-و-هاش/تیرآهن/" },
+  { name: "پیوان — تیرآهن", url: "https://pivan.co/product-category/beam-h/iron-girder" },
+  { name: "آهن پرایس — تیرآهن", url: "https://ahanprice.com/Price/تیرآهن" },
+  { name: "آهن ملل — تیرآهن هاش", url: "https://ahanmelal.com/beam/h-beam-price" },
+  { name: "پیوان — تیرآهن هاش", url: "https://pivan.co/product-category/beam-h/h" },
+  { name: "آهن آنلاین — تیرآهن هاش", url: "https://ahanonline.com/product-category/تیرآهن-و-هاش/هاش/" },
+  { name: "آهن پرایس — تیرآهن هاش", url: "https://ahanprice.com/Price/هاش" },
+  // نبشی و ناودانی (۳ منبع مستقل)
+  { name: "آهن آنلاین — نبشی", url: "https://ahanonline.com/product-category/نبشی-و-ناودانی/نبشی/" },
+  { name: "پیوان — نبشی", url: "https://pivan.co/product-category/angel" },
+  { name: "آهن پرایس — نبشی", url: "https://ahanprice.com/Price/نبشی" },
+  { name: "آهن آنلاین — ناودانی", url: "https://ahanonline.com/product-category/نبشی-و-ناودانی/ناودانی/" },
+  { name: "پیوان — ناودانی", url: "https://pivan.co/product-category/uchannel" },
+  { name: "آهن پرایس — ناودانی", url: "https://ahanprice.com/Price/ناودانی-ایرانی" },
+  // لوله فولادی (۴ منبع مستقل)
+  { name: "آهن ملل — لوله", url: "https://ahanmelal.com/steel-pipe" },
+  { name: "آهن آنلاین — لوله درزدار", url: "https://ahanonline.com/product-category/انواع-لوله/لوله-درز-مستقیم/" },
+  { name: "آهن آنلاین — لوله مانیسمان", url: "https://ahanonline.com/product-category/انواع-لوله/لوله-مانسمان/" },
+  { name: "پیوان — لوله", url: "https://pivan.co/product-category/pipe" },
+  { name: "آهن پرایس — لوله مانیسمان", url: "https://ahanprice.com/Price/لوله-مانیسمان" },
+];
+
+/** نشانی‌های قدیمی/خراب که دیگر دادهٔ سالم برنمی‌گردانند و در اجرای خودکار غیرفعال می‌شوند */
+export const DEPRECATED_DEFAULT_SOURCE_URLS = [
+  "https://www.ahanassa.com/product-category/sheet/",
+  "https://sabaprofile.com/",
+  "https://ahanmelal.com",
+  "https://ahanmelal.com/steel-sheet",
+  "https://ahanonline.com/product-category/تیرآهن/",
+  "https://asroon.com/products/black-sheet/",
 ];
 
 export const SOURCE_BASIS: Record<string, PriceBasis> = {
   "ahanmelal.com": "KILO",
   "ahanonline.com": "KILO",
   "pivan.co": "KILO",
-  "ahanassa.com": "KILO",
-  "sabaprofile.com": "KILO",
-  "asroon.com": "KILO",
+  "ahanprice.com": "KILO",
+  "ahanbazar.com": "KILO",
+  "markazeahan.com": "KILO",
 };
 
 export const SOURCE_METADATA: Record<string, SourceMetadataRule> = {
   "ahanmelal.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
   "ahanonline.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
-  "pivan.co": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "TEHRAN_WAREHOUSE" },
-  "ahanassa.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
-  "sabaprofile.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "FACTORY" },
-  "asroon.com": { basis: "KILO", defaultTaxStatus: "INCLUDED", defaultDeliveryLocation: "UNKNOWN" },
+  "pivan.co": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
+  "ahanprice.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
+  "ahanbazar.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
+  "markazeahan.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
 };
+
+/**
+ * کنترل عقلانی بازهٔ قیمت برای هر مبنا (تومان):
+ * جلوگیری از ثبت قیمت شاخه‌ای ۱۹٫۵ میلیون تومانی به عنوان کیلویی، یا ثبت قیمت ۱۷۳ هزار تومانی به عنوان شاخه‌ای.
+ */
+export function sanitizeBasisWithAmount(basis: PriceBasis | null, amount?: number): PriceBasis | null {
+  if (!basis || amount === undefined || !Number.isFinite(amount)) return basis;
+  if (basis === "KILO" && amount > 3_500_000) return null;
+  if ((basis === "BRANCH" || basis === "SHEET") && amount < 280_000) return null;
+  return basis;
+}
 
 export function basisForSource(
   url: string,
   rowBasis: PriceBasis | null,
   pageBasis: PriceBasis | null,
+  amount?: number,
 ): PriceBasis | null {
+  if (rowBasis) {
+    return sanitizeBasisWithAmount(rowBasis, amount);
+  }
   try {
     const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
-    if (SOURCE_BASIS[host]) return SOURCE_BASIS[host];
+    if (SOURCE_BASIS[host]) {
+      const siteDefault = sanitizeBasisWithAmount(SOURCE_BASIS[host], amount);
+      if (siteDefault) return siteDefault;
+    }
   } catch {
     // نشانی نامعتبر
   }
-  return rowBasis ?? pageBasis;
+  return sanitizeBasisWithAmount(pageBasis, amount);
 }
 
 export function sourceDefaultsFor(url: string): SourceMetadataRule | null {
@@ -142,20 +211,46 @@ const KEYWORDS = [
   "روغنی",
   "استیل",
   "آلومینیوم",
+  "هاش",
 ];
+
+const SHAPE_KEYWORDS = new Set([
+  "میلگرد",
+  "پروفیل",
+  "قوطی",
+  "ورق",
+  "تیراهن",
+  "هاش",
+  "نبشی",
+  "ناودانی",
+  "لوله",
+  "سپری",
+  "تسمه",
+  "ریل",
+  "بیلت",
+  "تختال",
+]);
+
+const NORMALIZED_KEYWORDS = new Set(
+  KEYWORDS.map((w) => w.replace(/[أإآ]/g, "ا").replace(/\u064A/g, "ی").replace(/\u0643/g, "ک")),
+);
 
 const COATING_OR_TYPE_GROUPS = [
   ["سیاه", "st37", "st52", "گرم"],
   ["گالوانیزه"],
-  ["روغنی", "سرد"],
+  ["روغنی", "سرد", "st12", "st13", "st14"],
   ["رنگی"],
   ["اسیدشویی", "اسید شویی"],
-  ["آجدار", "a3", "a4", "a2"],
-  ["ساده"],
-  ["درزدار", "مبلی"],
-  ["مانیسمان", "بدون درز"],
-  ["استیل"],
-  ["آلومینیوم"],
+  ["عاجدار", "اجدار ورق"],
+  ["فلاشینگ"],
+  ["شیروانی", "سینوسی", "شادولاین", "کرکره"],
+  ["اجدار", "a3", "a4", "a2"],
+  ["ساده", "a1"],
+  ["مبلی"],
+  ["درزدار", "درز مستقیم"],
+  ["مانیسمان", "مانسمان", "بدون درز"],
+  ["استیل", "استنلس"],
+  ["الومینیوم"],
 ] as const;
 
 const KNOWN_MANUFACTURERS: { canonical: string; aliases: string[] }[] = [
@@ -164,11 +259,11 @@ const KNOWN_MANUFACTURERS: { canonical: string; aliases: string[] }[] = [
   { canonical: "اکسین", aliases: ["اکسین", "اکسین اهواز"] },
   { canonical: "گیلان", aliases: ["گیلان", "فولاد گیلان"] },
   { canonical: "هفت الماس", aliases: ["هفت الماس"] },
-  { canonical: "ذوب آهن", aliases: ["ذوب آهن", "اصفهان ذوب", "ذوب اهن"] },
+  { canonical: "ذوب اهن", aliases: ["ذوب اهن", "اصفهان ذوب", "ذوبی"] },
   { canonical: "کویر", aliases: ["کویر", "کویر کاشان"] },
-  { canonical: "میانه", aliases: ["میانه", "آذربایجان میانه"] },
+  { canonical: "میانه", aliases: ["میانه", "اذربایجان میانه"] },
   { canonical: "بناب", aliases: ["بناب", "شاهین بناب", "ظفر بناب"] },
-  { canonical: "آیین صنعت", aliases: ["آیین صنعت"] },
+  { canonical: "ایین صنعت", aliases: ["ایین صنعت"] },
   { canonical: "صبا", aliases: ["صبا", "صبا پروفیل"] },
   { canonical: "جهان پروفیل", aliases: ["جهان پروفیل", "جهان"] },
   { canonical: "تهران شرق", aliases: ["تهران شرق"] },
@@ -176,9 +271,41 @@ const KNOWN_MANUFACTURERS: { canonical: string; aliases: string[] }[] = [
   { canonical: "نیشابور", aliases: ["نیشابور", "فولاد خراسان"] },
   { canonical: "اهواز", aliases: ["اهواز", "گروه ملی"] },
   { canonical: "فولاد غرب", aliases: ["فولاد غرب"] },
+  { canonical: "فایکو", aliases: ["فایکو"] },
 ];
 
-const KNOWN_STANDARDS = ["st37", "st52", "a2", "a3", "a4", "s235", "s355"] as const;
+const KNOWN_STANDARDS = [
+  "st37",
+  "st52",
+  "st12",
+  "st13",
+  "st14",
+  "a1",
+  "a2",
+  "a3",
+  "a4",
+  "s235",
+  "s355",
+  "ipe",
+  "ipb",
+  "hea",
+  "heb",
+  "201",
+  "304",
+  "316",
+  "430",
+] as const;
+
+const GRADE_OR_STANDARD_TOKEN_SET = new Set<string>([
+  ...KNOWN_STANDARDS,
+  "a283",
+  "a516",
+  "a131",
+  "ck45",
+  "a53",
+  "a106",
+  "pvd",
+]);
 
 const STOPWORDS = new Set([
   "قیمت",
@@ -191,6 +318,7 @@ const STOPWORDS = new Set([
   "شاخه",
   "برگ",
   "شیت",
+  "رول",
   "تومان",
   "ریال",
   "کارخانه",
@@ -199,7 +327,7 @@ const STOPWORDS = new Set([
   "تولید",
   "نوع",
   "سایز",
-  "آهن",
+  "اهن",
   "فروش",
   "خرید",
   "لیست",
@@ -221,7 +349,13 @@ const STOPWORDS = new Set([
   "طول",
   "رده",
   "گرید",
-  "آنالیز",
+  "انالیز",
+  "برش",
+  "خورده",
+  "متری",
+  "متر",
+  "بنگاه",
+  "انبار",
   "در",
   "با",
   "و",
@@ -229,7 +363,7 @@ const STOPWORDS = new Set([
   "به",
   "بر",
   "این",
-  "آن",
+  "ان",
 ]);
 
 const FETCH_TIMEOUT_MS = 15_000;
@@ -248,6 +382,7 @@ function stripTags(input: string): string {
     .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
+    .replace(/&#x2F;/gi, "/")
     .replace(/&#\d+;/g, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
@@ -258,11 +393,12 @@ function cleanLabel(input: string): string {
   return stripTags(input)
     .replace(/^[\s|:•\-–]+/, "")
     .replace(/[\s|:•\-–]+$/, "")
-    .slice(0, 200);
+    .slice(0, 220);
 }
 
 function hasKeyword(label: string): boolean {
-  return KEYWORDS.some((word) => label.includes(word));
+  const norm = label.replace(/\u064A/g, "ی").replace(/\u0643/g, "ک").replace(/\u200c/g, " ");
+  return KEYWORDS.some((word) => norm.includes(word));
 }
 
 function parseAmount(raw: string): number | null {
@@ -271,6 +407,46 @@ function parseAmount(raw: string): number | null {
   const value = Number(digits);
   if (!Number.isFinite(value) || value <= 0) return null;
   return value;
+}
+
+/** تبدیل دقیق تاریخ شمسی (مثلاً 1405/09/18) به Date میلادی برای پالایش ردیف‌های قدیمی */
+export function jalaliToDate(raw: string): Date | null {
+  const m = toEnglishDigits(raw).match(/\b(1[34]\d{2})[\/\-](\d{1,2})[\/\-](\d{1,2})\b/);
+  if (!m) return null;
+  const jy = Number(m[1]);
+  const jm = Number(m[2]);
+  const jd = Number(m[3]);
+  if (jm < 1 || jm > 12 || jd < 1 || jd > 31) return null;
+
+  let gy = jy <= 979 ? 621 : 1600;
+  const jy2 = jy <= 979 ? jy : jy - 979;
+  let days =
+    365 * jy2 +
+    Math.floor(jy2 / 33) * 8 +
+    Math.floor(((jy2 % 33) + 3) / 4) +
+    78 +
+    jd +
+    (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186);
+  gy += 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) {
+    gy += 100 * Math.floor(--days / 36524);
+    days %= 36524;
+    if (days >= 365) days += 1;
+  }
+  gy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    gy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  const salA = [0, 31, (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let gm = 0;
+  let gd = days + 1;
+  for (gm = 1; gm <= 12 && gd > salA[gm]; gm += 1) {
+    gd -= salA[gm];
+  }
+  return new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0));
 }
 
 const KILO_BASIS_WORDS = ["کیلو", "کیلوگرم", "کیلویی", "kg"];
@@ -290,9 +466,15 @@ const ALL_BASIS_WORDS = [
 ];
 const BASIS_WORDS_PATTERN = ALL_BASIS_WORDS.join("|");
 
-/** تشخیص دقیق مبنای قیمت: کیلو، تن، برگ/شیت، شاخه، متر یا واحد عمومی */
+/**
+ * تشخیص دقیق مبنای قیمت:
+ * عبارات توصیف طول/حالت محصول مثل «شاخه ۶ متری» یا «شیت/رول» در نام کالا مبنای قیمت نیستند.
+ */
 export function detectBasis(text: string): PriceBasis | null {
-  const tokens = new Set(normalizeFa(text).split(" ").filter(Boolean));
+  const sanitized = normalizeFa(text)
+    .replace(/(?:طول\s+)?شاخه\s+\d+(?:\.\d+)?\s*(?:متری|متر)(?=\s|$)/g, " ")
+    .replace(/(?:^|\s)طول\s+شاخه(?=\s|$)/g, " ");
+  const tokens = new Set(sanitized.split(" ").filter(Boolean));
   const matched: PriceBasis[] = [];
   if (KILO_BASIS_WORDS.some((w) => tokens.has(w))) matched.push("KILO");
   if (TON_BASIS_WORDS.some((w) => tokens.has(w))) matched.push("TON");
@@ -301,6 +483,10 @@ export function detectBasis(text: string): PriceBasis | null {
   if (METER_BASIS_WORDS.some((w) => tokens.has(w))) matched.push("METER");
   if (GENERIC_UNIT_WORDS.some((w) => tokens.has(w))) matched.push("UNIT");
 
+  // در بازار ورق، واژهٔ «شیت» کنار «کیلوگرم» حالت تحویل (برش‌خورده در برابر رول) است، نه مبنای قیمت
+  if (matched.includes("KILO") && matched.includes("SHEET") && !tokens.has("برگ")) {
+    return "KILO";
+  }
   if (matched.length !== 1) return null;
   return matched[0];
 }
@@ -318,8 +504,20 @@ export function detectTaxStatus(text: string): TaxStatus {
 
 export function detectDeliveryLocation(text: string): DeliveryLocation {
   const clean = normalizeFa(text);
-  if (/(انبار تهران|بنگاه تهران|بنگاه شاداباد|شاداباد)/.test(clean)) return "TEHRAN_WAREHOUSE";
-  if (/(تحویل کارخانه|کارخانه)/.test(clean)) return "FACTORY";
+  if (/(انبار تهران|بنگاه تهران|بنگاه شاداباد|شاداباد|انبار اختصاصی پیوان|اهن مکان|(?:^|\s)تهران(?:\s|$))/.test(clean)) {
+    return "TEHRAN_WAREHOUSE";
+  }
+  if (
+    /(درب کارخانه|تحویل کارخانه|بنگاه اصفهان|بنگاه تبریز|بنگاه اهواز|بنگاه مشهد|(?:^|\s)کارخانه(?:\s|$))/.test(clean)
+  ) {
+    return "FACTORY";
+  }
+  if (/(?<!مبارکه\s)(?<!اهن\s)(?<!ذوب\s)(?<!سپاهان\s)(?:^|\s)اصفهان(?:\s|$)/.test(clean)) {
+    return "FACTORY";
+  }
+  if (/(?:^|\s)بنگاه(?:\s|$)/.test(clean)) {
+    return "TEHRAN_WAREHOUSE";
+  }
   if (/(تحویل مقصد|محل پروژه)/.test(clean)) return "DESTINATION";
   return "UNKNOWN";
 }
@@ -344,6 +542,12 @@ function pushQuote(
   rawAmount: string,
   rowText: string,
   parserVersion: string,
+  overrides: {
+    basis?: PriceBasis | null;
+    taxStatus?: TaxStatus;
+    deliveryLocation?: DeliveryLocation;
+    declaredAt?: Date | null;
+  } = {},
 ) {
   if (out.length >= MAX_QUOTES_PER_SOURCE) return;
   const cleaned = cleanLabel(label);
@@ -352,16 +556,21 @@ function pushQuote(
   if (parsed == null) return;
   const amount = /ریال/.test(rowText) ? Math.round(parsed / 10) : parsed;
   if (amount < MIN_AMOUNT_TOMAN || amount > MAX_AMOUNT_TOMAN) return;
+
+  const detectedBasis = overrides.basis ?? detectBasis(rowText) ?? detectBasis(cleaned);
+  const basis = sanitizeBasisWithAmount(detectedBasis, amount);
+
   const key = `${cleaned}|${amount}`;
   if (seen.has(key)) return;
   seen.add(key);
   out.push({
     label: cleaned,
     amount,
-    basis: detectBasis(cleaned) ?? detectBasis(rowText),
-    taxStatus: detectTaxStatus(rowText),
-    deliveryLocation: detectDeliveryLocation(rowText),
+    basis,
+    taxStatus: overrides.taxStatus ?? detectTaxStatus(rowText),
+    deliveryLocation: overrides.deliveryLocation ?? detectDeliveryLocation(rowText),
     parserVersion,
+    declaredAt: overrides.declaredAt ?? null,
   });
 }
 
@@ -376,8 +585,13 @@ function labelBefore(html: string, index: number): string {
 }
 
 function amountFromLine(line: string): string | null {
-  if (!hasKeyword(line)) return null;
-  const amounts = [...toEnglishDigits(line).matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
+  if (!hasKeyword(line) || line.length > 180) return null;
+  if (/تماس|تلفن|مشاوره|شماره\s*تماس/.test(line)) return null;
+  // شماره استانداردهایی مثل EN 10029 یا شماره تلفن (021 / 09) نباید قیمت تلقی شوند
+  const withoutStandardsAndPhones = toEnglishDigits(line)
+    .replace(/\b(?:en|din|astm|isiri|api)\s*\d{4,6}\b/gi, " ")
+    .replace(/\b0(?:21|9\d)\d{4,9}\b/g, " ");
+  const amounts = [...withoutStandardsAndPhones.matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
   if (!amounts.length) return null;
   return amounts[amounts.length - 1][0];
 }
@@ -439,17 +653,88 @@ export function extractQuotes(html: string): ExtractedQuote[] {
   return out;
 }
 
+function detectPageProductContext(html: string): string {
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  const contextText = stripTags(`${h1Match?.[1] ?? ""} ${titleMatch?.[1] ?? ""}`)
+    .replace(/\u064A/g, "ی")
+    .replace(/\u0643/g, "ک")
+    .replace(/\u200c/g, " ");
+
+  if (/ورق\s*گالوانیزه\s*رنگی|ورق\s*رنگی/.test(contextText)) return "ورق رنگی";
+  if (/ورق\s*گالوانیزه/.test(contextText)) return "ورق گالوانیزه";
+  if (/ورق\s*روغنی/.test(contextText)) return "ورق روغنی";
+  if (/ورق\s*استیل/.test(contextText)) return "ورق استیل";
+  if (/ورق\s*سیاه|st37|ورق\s*st37/i.test(contextText)) return "ورق سیاه";
+  if (/ورق\s*آجدار|ورق\s*عاجدار/.test(contextText)) return "ورق عاجدار";
+  if (/تیرآهن\s*هاش|هاش|ipb|hea|heb/i.test(contextText)) return "تیرآهن IPB";
+  if (/تیرآهن/.test(contextText)) return "تیرآهن";
+  if (/میلگرد\s*ساده/.test(contextText)) return "میلگرد ساده";
+  if (/میلگرد/.test(contextText)) return "میلگرد آجدار";
+  if (/پروفیل\s*استیل/.test(contextText)) return "پروفیل استیل";
+  if (/پروفیل|قوطی/.test(contextText)) return "پروفیل";
+  if (/لوله\s*(?:بدون درز|مانیسمان|مانسمان)/.test(contextText)) return "لوله بدون درز";
+  if (/لوله/.test(contextText)) return "لوله";
+  if (/نبشی/.test(contextText)) return "نبشی";
+  if (/ناودانی/.test(contextText)) return "ناودانی";
+  return KEYWORDS.find((keyword) => contextText.includes(keyword)) ?? "";
+}
+
 function parseAhanOnline(html: string): ExtractedQuote[] {
-  const names = [...html.matchAll(/data-name="([^"]{2,160})"/g)];
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
-  let nameIndex = -1;
+  const trs = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)];
 
+  if (trs.length > 0) {
+    for (let i = 0; i < trs.length; i += 1) {
+      if (out.length >= MAX_QUOTES_PER_SOURCE) break;
+      const trHtml = trs[i][1];
+      const priceMatch = trHtml.match(/data-price="\d+"[^>]*>\s*([\d۰-۹,٬.]{3,})\s*</);
+      if (!priceMatch) continue;
+
+      // در صفحهٔ زندهٔ آهن آنلاین، نام کامل محصول (data-name) در ردیف جزئیات بلافاصله بعدی قرار دارد؛
+      // در ساختارهای قدیمی‌تر یا تست، ممکن است درون همان <tr> باشد.
+      const sameRowName = trHtml.match(/data-name="([^"]{2,160})"/)?.[1];
+      const nextTrHtml = trs[i + 1]?.[1] ?? "";
+      const nextIsDetailRow = nextTrHtml && !/data-price="\d+"/.test(nextTrHtml);
+      const nextRowName = nextIsDetailRow ? nextTrHtml.match(/data-name="([^"]{2,160})"/)?.[1] : undefined;
+      const productName = (sameRowName ?? nextRowName ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+      if (!productName) continue;
+
+      const cellTexts = [...trHtml.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)]
+        .map((c) => stripTags(c[1]))
+        .filter(Boolean);
+      const unitCell = cellTexts.find((c) => /^(?:کیلوگرم|کیلو|شاخه|برگ|متر|تن|عدد)$/.test(c));
+      const rowBasis = unitCell ? detectBasis(unitCell) : null;
+
+      const cellsJoined = cellTexts.join(" | ");
+      const cellDelivery = detectDeliveryLocation(cellsJoined);
+      const deliveryLocation =
+        cellDelivery !== "UNKNOWN" ? cellDelivery : detectDeliveryLocation(productName);
+      const declaredAt = nextIsDetailRow ? jalaliToDate(nextTrHtml) : null;
+
+      pushQuote(out, seen, productName, priceMatch[1], `${productName} | ${cellsJoined}`, "ahanonline-v3", {
+        basis: rowBasis,
+        taxStatus: "EXCLUDED",
+        deliveryLocation,
+        declaredAt,
+      });
+    }
+    if (out.length > 0) return out;
+  }
+
+  // پشتیبان در صورت نبودن ساختار جدولی <tr>
+  const names = [...html.matchAll(/data-name="([^"]{2,160})"/g)];
+  let nameIndex = -1;
   for (const price of html.matchAll(/data-price="\d+"[^>]*>\s*([\d۰-۹,٬.]{3,})\s*</g)) {
     const index = price.index ?? 0;
     while (nameIndex + 1 < names.length && (names[nameIndex + 1].index ?? 0) < index) nameIndex += 1;
     if (nameIndex < 0) continue;
-    pushQuote(out, seen, names[nameIndex][1], price[1], names[nameIndex][1], "ahanonline-v2");
+    const productName = names[nameIndex][1];
+    pushQuote(out, seen, productName, price[1], productName, "ahanonline-v3", {
+      taxStatus: "EXCLUDED",
+      deliveryLocation: detectDeliveryLocation(productName),
+    });
   }
 
   return out;
@@ -458,47 +743,224 @@ function parseAhanOnline(html: string): ExtractedQuote[] {
 function parseAhanMelal(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
+  const pageContext = detectPageProductContext(html);
   const chunks = html.split(/class="tr trbody[^"]*"/).slice(1);
 
   for (const chunk of chunks) {
     if (out.length >= MAX_QUOTES_PER_SOURCE) break;
     const price = chunk.match(/priceText"?[^>]*>\s*([\d۰-۹,٬.]+)\s*</);
     if (!price) continue;
-    const cells = [...chunk.matchAll(/class="?td"?[^>]*>([\s\S]{1,200}?)<\/div>/g)].map((cell) =>
+    const cells = [...chunk.matchAll(/class="?td"?[^>]*>([\s\S]{1,300}?)<\/div>/g)].map((cell) =>
       stripTags(cell[1]),
     );
-    const label = cells.find((text) => text && hasKeyword(text));
-    if (!label) continue;
-    pushQuote(out, seen, label, price[1], chunk, "ahanmelal-v2");
+    const nameCell = cells.find((text) => text && hasKeyword(text));
+    if (!nameCell) continue;
+
+    // ترکیب عنوان، ابعاد/استاندارد و حالت بدون ردیف‌شماره و تاریخ
+    const meaningfulCells = cells.filter(
+      (c, idx) => c && !(idx === 0 && /^\d+$/.test(c)) && !/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(toEnglishDigits(c)),
+    );
+    let label = meaningfulCells.join(" | ");
+    if (
+      pageContext &&
+      ((pageContext.startsWith("ورق ") && !/(?:سیاه|گالوانیزه|روغنی|رنگی|استیل|عاجدار|آجدار)/.test(label)) ||
+        !hasKeyword(nameCell))
+    ) {
+      label = `${pageContext} ${label}`;
+    }
+
+    const unitCell = cells.find((c) => /^(?:کیلوگرم|کیلو|شاخه|برگ|متر|تن|عدد)$/.test(c));
+    const dateCell = cells.find((c) => /1[34]\d{2}\/\d{1,2}\/\d{1,2}/.test(toEnglishDigits(c)));
+    const declaredAt = dateCell ? jalaliToDate(dateCell) : null;
+
+    pushQuote(out, seen, label, price[1], `${label} ${chunk}`, "ahanmelal-v3", {
+      basis: unitCell ? detectBasis(unitCell) : undefined,
+      taxStatus: "EXCLUDED",
+      deliveryLocation: detectDeliveryLocation(cells.join(" ")),
+      declaredAt,
+    });
   }
 
   return out.length >= 3 ? out : extractQuotes(html);
 }
 
+function findPivanTableHeading(html: string, tableIndex: number): string {
+  const before = html.slice(Math.max(0, tableIndex - 1500), tableIndex);
+  const parts = [...before.matchAll(/>([^<]{3,140})</g)]
+    .map((m) => stripTags(m[1]))
+    .filter(Boolean);
+  for (let i = parts.length - 1; i >= 0; i -= 1) {
+    const p = parts[i];
+    if (/آخرین بروزرسانی|ساعت:|^\d+$/.test(p)) continue;
+    if (hasKeyword(p) || /ضخامت|فولاد|مبارکه|ذوب|گالوانیزه|روغنی|سیاه/.test(p)) {
+      return p;
+    }
+  }
+  return "";
+}
+
 function parsePivan(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
+  const pageSubtype = detectPageProductContext(html);
 
-  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  const contextText = stripTags((titleMatch?.[1] ?? "") + " " + (h1Match?.[1] ?? ""));
-  const contextKeyword = KEYWORDS.find((keyword) => contextText.includes(keyword)) ?? "";
-
-  for (const row of html.matchAll(/<tr[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)) {
+  for (const tableMatch of html.matchAll(/<table[^>]*>([\s\S]*?)<\/table>/gi)) {
     if (out.length >= MAX_QUOTES_PER_SOURCE) break;
-    const cells = [...row[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)]
-      .map((cell) => stripTags(cell[1]))
-      .filter(Boolean);
-    if (cells.length < 4) continue;
-    if (cells.some((cell) => cell === "واحد" || cell === "قیمت (تومان)" || cell === "قیمت(تومان)")) continue;
+    const tableIndex = tableMatch.index ?? 0;
+    const tableHeading = findPivanTableHeading(html, tableIndex);
+    const rows = [...tableMatch[1].matchAll(/<tr[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)];
+    if (rows.length < 2) continue;
 
-    const line = cells.join(" | ");
-    const amounts = [...toEnglishDigits(line).matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
-    if (amounts.length === 0) continue;
-    const rawAmount = amounts[amounts.length - 1][0];
+    let headers: string[] = [];
+    for (const row of rows) {
+      if (out.length >= MAX_QUOTES_PER_SOURCE) break;
+      const ths = [...row[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/gi)].map((m) => stripTags(m[1]));
+      if (ths.length >= 3) {
+        headers = ths;
+        continue;
+      }
 
-    const label = contextKeyword ? `${contextKeyword} ${line}` : line;
-    pushQuote(out, seen, label, rawAmount, line, "pivan-v2");
+      const rawCells = [...row[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((m) => m[1]);
+      if (rawCells.length < 4) continue;
+      const cells = rawCells.map((raw) => stripTags(raw));
+      if (cells.some((c) => c === "واحد" || c === "قیمت (تومان)" || c === "قیمت(تومان)")) continue;
+
+      const priceColIdx = headers.findIndex((h) => h.includes("قیمت"));
+      const unitColIdx = headers.findIndex((h) => h.includes("واحد"));
+      const deliveryColIdx = headers.findIndex((h) => h.includes("تحویل"));
+
+      // حذف قیمت با مالیات پنهان (display:none) در ستون قیمت پیوان
+      const priceRawHtml = priceColIdx >= 0 && rawCells[priceColIdx] ? rawCells[priceColIdx] : row[1];
+      const visiblePriceHtml = priceRawHtml.replace(/<[^>]*display\s*:\s*none[^>]*>[\s\S]*?<\/[^>]+>/gi, " ");
+      const visiblePriceText = stripTags(visiblePriceHtml);
+      const amounts = [...toEnglishDigits(visiblePriceText).matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
+      if (amounts.length === 0) continue;
+      const rawAmount = amounts[amounts.length - 1][0];
+
+      const descriptiveCells = cells.filter((_, idx) => {
+        if (idx === priceColIdx) return false;
+        const h = headers[idx] ?? "";
+        if (h.includes("نوسان") || h.includes("نمودار") || h.includes("وزن")) return false;
+        return Boolean(cells[idx]);
+      });
+
+      const prefixParts = [pageSubtype, tableHeading].filter(Boolean);
+      const prefix = prefixParts.join(" ");
+      const baseLine = descriptiveCells.join(" | ");
+      const fullLabel = prefix && !baseLine.includes(pageSubtype) ? `${prefix} | ${baseLine}` : baseLine;
+
+      const rowUnitText = unitColIdx >= 0 ? cells[unitColIdx] ?? "" : "";
+      const rowDeliveryText = deliveryColIdx >= 0 ? cells[deliveryColIdx] ?? "" : cells.join(" ");
+
+      pushQuote(out, seen, fullLabel, rawAmount, `${fullLabel} ${rowUnitText} ${rowDeliveryText}`, "pivan-v3", {
+        basis: rowUnitText ? detectBasis(rowUnitText) : undefined,
+        taxStatus: "EXCLUDED",
+        deliveryLocation: detectDeliveryLocation(rowDeliveryText),
+      });
+    }
+  }
+
+  return out;
+}
+
+function parseAhanPrice(html: string): ExtractedQuote[] {
+  const out: ExtractedQuote[] = [];
+  const seen = new Set<string>();
+  const pageSubtype = detectPageProductContext(html);
+
+  const parsedRows: {
+    label: string;
+    rawAmount: string;
+    basis: PriceBasis;
+    declaredAt: Date | null;
+    rowText: string;
+  }[] = [];
+  let maxDateMs = 0;
+
+  for (const tableMatch of html.matchAll(/<table[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const rows = [...tableMatch[1].matchAll(/<tr[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)];
+    let headers: string[] = [];
+
+    for (const row of rows) {
+      const ths = [...row[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/gi)].map((m) => stripTags(m[1]));
+      if (ths.length >= 3) {
+        headers = ths;
+        continue;
+      }
+      const cells = [...row[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((m) => stripTags(m[1]));
+      if (cells.length < 3) continue;
+
+      const priceIdx = headers.findIndex(
+        (h) => !h.includes("نوسان") && (/قیمت|به\s*شاخه|به\s*کیلوگرم|به\s*برگ/.test(h) || h.includes("تومان")),
+      );
+      const specIdx = headers.findIndex((h) => h.includes("مشخصات") || h.includes("محصول"));
+      const stdIdx = headers.findIndex((h) => h.includes("استاندارد"));
+      const dateIdx = headers.findIndex((h) => h.includes("تاریخ"));
+      if (priceIdx < 0 || !cells[priceIdx]) continue;
+
+      const priceAmounts = [...toEnglishDigits(cells[priceIdx]).matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
+      if (!priceAmounts.length) continue;
+
+      const priceHeader = headers[priceIdx] ?? "";
+      const basis: PriceBasis = /شاخه/.test(priceHeader) ? "BRANCH" : "KILO";
+      const specText = specIdx >= 0 ? cells[specIdx] ?? "" : cells.slice(0, priceIdx).join(" ");
+      const stdText = stdIdx >= 0 ? cells[stdIdx] ?? "" : "";
+      const baseLabel = [specText, stdText].filter(Boolean).join(" ").replace(/^قیمت\s+/, "");
+      const label = hasKeyword(baseLabel) ? baseLabel : pageSubtype ? `${pageSubtype} ${baseLabel}` : baseLabel;
+
+      const dateRaw = dateIdx >= 0 ? cells[dateIdx] ?? "" : "";
+      const declaredAt = dateRaw ? jalaliToDate(dateRaw) : null;
+      if (declaredAt && declaredAt.getTime() > maxDateMs) {
+        maxDateMs = declaredAt.getTime();
+      }
+
+      parsedRows.push({
+        label,
+        rawAmount: priceAmounts[0][0],
+        basis,
+        declaredAt,
+        rowText: `${label} ${priceHeader}`,
+      });
+    }
+  }
+
+  const MAX_AGE_MS = 14 * 24 * 3600_000;
+  for (const row of parsedRows) {
+    if (out.length >= MAX_QUOTES_PER_SOURCE) break;
+    if (maxDateMs > 0 && row.declaredAt && maxDateMs - row.declaredAt.getTime() > MAX_AGE_MS) {
+      continue;
+    }
+    pushQuote(out, seen, row.label, row.rawAmount, row.rowText, "ahanprice-v1", {
+      basis: row.basis,
+      taxStatus: "EXCLUDED",
+      deliveryLocation: detectDeliveryLocation(row.rowText),
+      declaredAt: row.declaredAt,
+    });
+  }
+
+  return out.length > 0 ? out : extractQuotes(html);
+}
+
+function parseAhanBazar(html: string): ExtractedQuote[] {
+  const out: ExtractedQuote[] = [];
+  const seen = new Set<string>();
+  const timeMatch = html.match(/dateTime\\":\\"(\d{4}-\d{2}-\d{2}T[^"\\]+)/);
+  const declaredAt = timeMatch ? new Date(timeMatch[1]) : null;
+
+  for (const row of html.matchAll(/<tr[^>]*data-sprice="([^"]*)"[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)) {
+    if (out.length >= MAX_QUOTES_PER_SOURCE) break;
+    const rawSprice = row[1].trim();
+    if (!rawSprice) continue;
+    const pname = row[2].match(/data-pname="([^"]+)"/)?.[1] ?? "";
+    const cells = [...row[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => stripTags(m[1]));
+    const label = pname || cells.slice(0, 6).join(" ");
+    const unitCell = cells.find((c) => /کیلو|شاخه|برگ/.test(c)) ?? "";
+    pushQuote(out, seen, label, rawSprice, `${label} ${unitCell}`, "ahanbazar-v1", {
+      basis: unitCell ? detectBasis(unitCell) : undefined,
+      taxStatus: "EXCLUDED",
+      deliveryLocation: detectDeliveryLocation(label),
+      declaredAt: declaredAt && Number.isFinite(declaredAt.getTime()) ? declaredAt : null,
+    });
   }
 
   return out.length > 0 ? out : extractQuotes(html);
@@ -510,6 +972,8 @@ const SOURCE_PARSERS: Record<string, SourceParser> = {
   "ahanonline.com": parseAhanOnline,
   "ahanmelal.com": parseAhanMelal,
   "pivan.co": parsePivan,
+  "ahanprice.com": parseAhanPrice,
+  "ahanbazar.com": parseAhanBazar,
 };
 
 export function parserFor(url: string): SourceParser {
@@ -527,6 +991,17 @@ function canonicalNumber(value: string): string {
   return Number.isFinite(parsed) ? String(parsed) : value;
 }
 
+const SHEET_CM_AND_METER_DIM_MAP: Record<string, string> = {
+  "1x2": "1000x2000",
+  "100x200": "1000x2000",
+  "1.25x2.5": "1250x2500",
+  "125x250": "1250x2500",
+  "1.5x6": "1500x6000",
+  "150x600": "1500x6000",
+  "1.22x2.44": "1220x2440",
+  "122x244": "1220x2440",
+};
+
 export function normalizeFa(input: string): string {
   let text = toEnglishDigits(input)
     .replace(/[\u064A]/g, "ی")
@@ -538,6 +1013,22 @@ export function normalizeFa(input: string): string {
     .replace(/[٬,]/g, "")
     .toLowerCase();
 
+  // یکسان‌سازی کسرهای اینچی لوله‌ها پیش از تبدیل اسلش اعشاری (مثلاً «1/2 2 اینچ» -> «2.5 اینچ» و «3/4» -> «0.75»)
+  if (text.includes("لوله") || text.includes("اینچ")) {
+    text = text
+      .replace(/(?:(\d+)\s+(1\/2|1\/4|3\/4)|(1\/2|1\/4|3\/4)\s+(\d+))/g, (_m, a, f1, f2, b) => {
+        const whole = Number(a ?? b);
+        const frac = (f1 ?? f2) === "1/2" ? 0.5 : (f1 ?? f2) === "1/4" ? 0.25 : 0.75;
+        return String(whole + frac);
+      })
+      .replace(/\b1\/2\b/g, "0.5")
+      .replace(/\b3\/4\b/g, "0.75")
+      .replace(/\b1\/4\b/g, "0.25");
+  }
+
+  // ممیز کسری فارسی در اعداد ضخامت و قطر مثل ۰/۵، ۲/۵، ۶۰/۳، ۱۱۴/۳ (بدون دستکاری تاریخ ۱۴۰۰/۰۹/۱۸)
+  text = text.replace(/(?<![\d/.])(\d{1,3})\/(\d{1,2})(?!\/\d|\d)/g, "$1.$2");
+
   text = text.replace(
     /(\d+(?:\.\d+)?)\s*(?:×|x|\*|در|به)\s*(\d+(?:\.\d+)?)/g,
     (_match, first: string, second: string) => {
@@ -547,6 +1038,11 @@ export function normalizeFa(input: string): string {
       return ` ${pair[0]}x${pair[1]} `;
     },
   );
+
+  // یکسان‌سازی ابعاد ورق از متر/سانتی‌متر (1.25x2.5 و 125x250) به میلی‌متر (1250x2500)
+  if (text.includes("ورق")) {
+    text = text.replace(/\b(\d+(?:\.\d+)?x\d+(?:\.\d+)?)\b/g, (dim) => SHEET_CM_AND_METER_DIM_MAP[dim] ?? dim);
+  }
 
   return text
     .replace(/[^\p{L}\p{N}.]+/gu, " ")
@@ -565,7 +1061,7 @@ export function tokensOf(input: string): string[] {
 }
 
 function isNumericToken(token: string): boolean {
-  return /\d/.test(token);
+  return /^\d+(?:\.\d+)?(?:x\d+(?:\.\d+)?)?$/.test(token) && !GRADE_OR_STANDARD_TOKEN_SET.has(token);
 }
 
 function isDimensionToken(token: string): boolean {
@@ -575,31 +1071,141 @@ function isDimensionToken(token: string): boolean {
 function shareKeyword(labelTokens: Set<string>, productTokens: string[]): boolean {
   // «پروفیل» و «قوطی» در بازار ایران هر دو یک خانوادهٔ مقطع توخالی هستند
   const isHollow = (t: string) => t === "پروفیل" || t === "قوطی";
-  if (productTokens.some(isHollow) && ([...labelTokens].some(isHollow))) {
+  if (productTokens.some(isHollow) && [...labelTokens].some(isHollow)) {
     return true;
   }
-  return productTokens.some((token) => KEYWORDS.includes(token) && labelTokens.has(token));
+  // «تیرآهن» و «هاش» هر دو از خانوادهٔ تیرآهن هستند
+  const isBeam = (t: string) => t === "تیراهن" || t === "هاش";
+  if (productTokens.some(isBeam) && [...labelTokens].some(isBeam)) {
+    return true;
+  }
+  const hasShapeOverlap = productTokens.some((token) => SHAPE_KEYWORDS.has(token) && labelTokens.has(token));
+  if (hasShapeOverlap) return true;
+  // فقط اگر هیچ‌کدام واژهٔ شکل صریح نداشته باشند، به سایر کلیدواژه‌ها تکیه می‌کنیم
+  const productHasShape = productTokens.some((t) => SHAPE_KEYWORDS.has(t) || isHollow(t) || isBeam(t));
+  const labelHasShape = [...labelTokens].some((t) => SHAPE_KEYWORDS.has(t) || isHollow(t) || isBeam(t));
+  if (productHasShape || labelHasShape) return false;
+  return productTokens.some((token) => NORMALIZED_KEYWORDS.has(token) && labelTokens.has(token));
 }
 
 type ExtractedAttributes = {
   coatings: Set<string>;
   thicknessMm: number | null;
+  nominalSize: number | null;
+  lengthM: number | null;
   dimensions: string[];
   standards: Set<string>;
   manufacturer: string | null;
 };
 
 function extractThicknessMm(normalized: string): number | null {
-  const m1 = normalized.match(/ضخامت\s+(\d+(?:\.\d+)?)/);
+  const m1 = normalized.match(/ضخامت\s+(\d+(?:\.\d+)?)(?!\s*تا\s*\d)/);
   if (m1) return Number(m1[1]);
-  const m2 = normalized.match(/(\d+(?:\.\d+)?)\s*(?:میل|میلی\s*متر|میلیمتر|mm)\b/);
+  const m2 = normalized.match(/(?<!تا\s)(\d+(?:\.\d+)?)\s*(?:میل|میلی\s*متر|میلیمتر|mm)(?=\s|$)/);
   if (m2) return Number(m2[1]);
+  // ردیف‌های بازه‌ای مثل «0.7 تا 1.5» ضخامت مشخص تکی ندارند
+  if (/\d+(?:\.\d+)?\s*تا\s*\d+(?:\.\d+)?/.test(normalized)) {
+    return null;
+  }
+  // برای لوله: استخراج ضخامت جداره از ابعاد قطر×ضخامت (مثل 6.02x114.3)
+  if (normalized.includes("لوله")) {
+    const mPipeDim = normalized.match(/\b(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)\b/);
+    if (mPipeDim) {
+      const a = Number(mPipeDim[1]);
+      const b = Number(mPipeDim[2]);
+      const low = Math.min(a, b);
+      const high = Math.max(a, b);
+      if (low > 0 && low <= 25 && high >= 20) return low;
+    }
+    return null;
+  }
+  // قالب جدول پیوان/آهن‌ملل برای پروفیل: «پروفیل 2 100x100» یا بعد از ابعاد «قوطی 20x20 اهواز و گیلان 2 6»
+  const mProfileBefore = normalized.match(
+    /(?:پروفیل|قوطی|نبشی)\s+(?:ساختمانی\s+|صنعتی\s+|سبک\s+)?(\d+(?:\.\d+)?)\s+\d+(?:\.\d+)?x\d+(?:\.\d+)?/,
+  );
+  if (mProfileBefore) return Number(mProfileBefore[1]);
+  const mProfileAfter = normalized.match(
+    /(?:پروفیل|قوطی|نبشی)[^\n]{0,40}?\d+(?:\.\d+)?x\d+(?:\.\d+)?(?:\s+[^\d\s]{1,15}){0,5}\s+(\d+(?:\.\d+)?)(?=\s|$)/,
+  );
+  if (mProfileAfter) {
+    const num = Number(mProfileAfter[1]);
+    if (num > 0 && num <= 20 && num !== 6 && num !== 12) return num;
+  }
+  // قالب ورق بدون کلمهٔ میل: «ورق روغنی 0.5 فولاد مبارکه» یا «ورق گالوانیزه 0.5 100»
+  const mSheet = normalized.match(
+    /ورق\s+(?:(?:سیاه|روغنی|گالوانیزه|رنگی|اسیدشویی|عاجدار|استیل(?:\s+(?:201|304|316|430))?)\s+){0,2}(\d+(?:\.\d+)?)(?=\s|$)/,
+  );
+  if (mSheet) {
+    const num = Number(mSheet[1]);
+    if (num > 0 && num <= 50 && !GRADE_OR_STANDARD_TOKEN_SET.has(String(num))) return num;
+  }
+  return null;
+}
+
+function normalizeNominalSize(kind: "beam" | "channel" | "rebar" | "pipe", raw: number): number {
+  if ((kind === "beam" || kind === "channel") && raw >= 80 && raw <= 600 && raw % 10 === 0) {
+    return raw / 10;
+  }
+  return raw;
+}
+
+function extractNominalSize(normalized: string): number | null {
+  // میلگرد
+  if (normalized.includes("میلگرد")) {
+    const m = normalized.match(
+      /میلگرد\s+(?:اجدار\s+|ساده\s+|کلاف\s+|(?:a[1-4]|میانه|ذوب|کویر|بناب|اصفهان|ابهر|ظفر)\s+){0,2}(\d+(?:\.\d+)?)(?=\s|$)/,
+    );
+    if (m) {
+      const val = Number(m[1]);
+      if (val >= 6 && val <= 50) return val;
+    }
+    const mAlt = normalized.match(/(?:^|\s)(8|10|12|14|16|18|20|22|25|28|32)(?:\s|$)/);
+    if (mAlt) return Number(mAlt[1]);
+  }
+  // تیرآهن و هاش (تبدیل 140 <-> 14، 200 <-> 20، و پشتیبانی از «هاش20» یا «هاش HEA سایز 20»)
+  if (normalized.includes("تیراهن") || normalized.includes("هاش") || /\b(?:ipe|ipb|hea|heb)\b/.test(normalized)) {
+    const m = normalized.match(
+      /(?:تیراهن|هاش|ipe|ipb|hea|heb|سبک|سنگین|ذوب|فایکو)(?:\s+(?:ipe|ipb|hea|heb|ذوب|ذوبی|سبک|سنگین|اهن|اصفهان|سایز)){0,2}\s*(\d{2,3})(?=\s|$)/,
+    );
+    if (m) {
+      return normalizeNominalSize("beam", Number(m[1]));
+    }
+    const mHeight = normalized.match(/ارتفاع\s+(\d{2,3})(?=\s|$)/);
+    if (mHeight) return normalizeNominalSize("beam", Number(mHeight[1]));
+  }
+  // ناودانی (تبدیل 100 <-> 10)
+  if (normalized.includes("ناودانی")) {
+    const m = normalized.match(/ناودانی\s+(?:اروپایی\s+|ایرانی\s+|سبک\s+|سنگین\s+|پرسی\s+|فابریک\s+|سایز\s+)?(\d{1,3})(?=\s|$)/);
+    if (m) return normalizeNominalSize("channel", Number(m[1]));
+    const mHeight = normalized.match(/ارتفاع\s+(\d{2,3})(?=\s|$)/);
+    if (mHeight) return normalizeNominalSize("channel", Number(mHeight[1]));
+  }
+  // لوله (سایز اینچی و عددی مثل «لوله مانسمان 4» یا «لوله درزدار 2 اینچ»)
+  if (normalized.includes("لوله")) {
+    const mInch = normalized.match(/(\d+(?:\.\d+)?)\s*اینچ/);
+    if (mInch) return Number(mInch[1]);
+    const mPipe = normalized.match(
+      /لوله\s+(?:(?:درزدار|درز\s*مستقیم|مانیسمان|مانسمان|بدون\s*درز|سیاه|گالوانیزه|داربستی|صنعتی|گازی|گاز|شوفاژی|مبلی|سبک|سنگین|وارداتی|سایز)\s+){0,3}(\d+(?:\.\d+)?)(?!\s*(?:متری|متر|میل|میلیمتر|در))/,
+    );
+    if (mPipe) {
+      const val = Number(mPipe[1]);
+      if (val > 0 && val <= 60) return val;
+    }
+  }
+  return null;
+}
+
+function extractLengthM(rawText: string, normalized: string): number | null {
+  const m = normalized.match(/(?:شاخه|طول)\s+(6|12)(?:\s*(?:متری|متر))?(?=\s|$)|(?:^|\s)(6|12)\s*متری(?=\s|$)/);
+  if (m) return Number(m[1] ?? m[2]);
+  if (/شاخه\s*12/.test(rawText)) return 12;
+  if (/شاخه\s*6/.test(rawText)) return 6;
   return null;
 }
 
 function extractAttributes(
   rawText: string,
-  extra?: Partial<Pick<BotProduct, "manufacturer" | "brand" | "standard" | "dimensions" | "thicknessMm">>,
+  extra?: Partial<Pick<BotProduct, "manufacturer" | "brand" | "standard" | "dimensions" | "thicknessMm" | "lengthMm">>,
 ): ExtractedAttributes {
   const fullText = [
     rawText,
@@ -620,6 +1226,15 @@ function extractAttributes(
       coatings.add(canon);
     }
   }
+  if (norm.includes("عاجدار") || /ورق\s+اجدار|اجدار[^\n]{0,20}ورق/.test(norm)) {
+    coatings.delete("اجدار");
+    coatings.add("عاجدار");
+  }
+  if (norm.includes("بگیر") && !norm.includes("نگیر")) coatings.add("بگیر");
+  if (norm.includes("نگیر")) coatings.add("نگیر");
+  if (norm.includes("لانه زنبوری")) coatings.add("لانه زنبوری");
+  if (norm.includes("دکوراتیو") || norm.includes("طلایی") || norm.includes("pvd")) coatings.add("دکوراتیو");
+  if (norm.includes("کلاف") && norm.includes("میلگرد")) coatings.add("کلاف");
 
   let thicknessMm =
     extra?.thicknessMm != null && Number.isFinite(Number(extra.thicknessMm))
@@ -627,8 +1242,17 @@ function extractAttributes(
       : extractThicknessMm(norm);
   if (thicknessMm != null && !Number.isFinite(thicknessMm)) thicknessMm = null;
 
+  const nominalSize = extractNominalSize(norm);
+  const lengthM =
+    extra?.lengthMm != null && Number.isFinite(Number(extra.lengthMm)) && Number(extra.lengthMm) >= 1000
+      ? Number(extra.lengthMm) / 1000
+      : extractLengthM(rawText, norm);
+
   const dimensions = tokens.filter(isDimensionToken);
   const standards = new Set<string>(KNOWN_STANDARDS.filter((s) => tokens.includes(s)));
+  if (norm.includes("هاش")) standards.add("ipb");
+  const schMatch = norm.match(/(?:^|\s)(?:رده|sch(?:edule)?)\s*(10|20|30|40|60|80|120|160)(?=\s|$)/);
+  if (schMatch) standards.add(`sch${schMatch[1]}`);
 
   let manufacturer: string | null = null;
   for (const m of KNOWN_MANUFACTURERS) {
@@ -638,8 +1262,23 @@ function extractAttributes(
     }
   }
 
-  return { coatings, thicknessMm, dimensions, standards, manufacturer };
+  return { coatings, thicknessMm, nominalSize, lengthM, dimensions, standards, manufacturer };
 }
+
+const STRICT_SPECIALITY_TYPES = [
+  "استیل",
+  "الومینیوم",
+  "گالوانیزه",
+  "رنگی",
+  "روغنی",
+  "اسیدشویی",
+  "عاجدار",
+  "لانه زنبوری",
+  "فلاشینگ",
+  "شیروانی",
+  "مبلی",
+  "کلاف",
+] as const;
 
 /**
  * تطبیق سخت‌گیرانه بین ردیف منبع و محصول/تنوع سایت (۰ = رد).
@@ -663,37 +1302,76 @@ export function scoreTargetMatch(label: string, target: BotProduct): number {
   const labelAttrs = extractAttributes(label);
   const targetAttrs = extractAttributes(target.name, target);
 
-  // ۱) کنترل تضاد پوشش/نوع (ورق سیاه vs گالوانیزه vs روغنی؛ میلگرد آجدار vs ساده)
+  // نرمال‌سازی توکن‌های سایز تیرآهن/ناودانی (مثلاً 140 <-> 14) برای شمارش اشتراک
+  if (labelAttrs.nominalSize !== null && targetAttrs.nominalSize !== null) {
+    labelTokens.add(String(labelAttrs.nominalSize));
+  }
+  const enrichedProductTokens = [...productTokens];
+  if (targetAttrs.nominalSize !== null && !enrichedProductTokens.includes(String(targetAttrs.nominalSize))) {
+    enrichedProductTokens.push(String(targetAttrs.nominalSize));
+  }
+
+  // ۱) کنترل تضاد پوشش/نوع و جداسازی کامل کالاهای تخصصی (استیل/گالوانیزه/روغنی/مبلی/فلاشینگ/شیروانی)
+  for (const special of STRICT_SPECIALITY_TYPES) {
+    if (labelAttrs.coatings.has(special) !== targetAttrs.coatings.has(special)) {
+      // «ورق رنگی» در بازار همان «ورق گالوانیزه رنگی» است؛ اگر هر دو «رنگی» باشند، تفاوت ذکر «گالوانیزه» مانع نیست
+      if (special === "گالوانیزه" && labelAttrs.coatings.has("رنگی") && targetAttrs.coatings.has("رنگی")) {
+        continue;
+      }
+      return 0;
+    }
+  }
   if (labelAttrs.coatings.size > 0 && targetAttrs.coatings.size > 0) {
     const hasOverlap = [...labelAttrs.coatings].some((c) => targetAttrs.coatings.has(c));
     if (!hasOverlap) return 0;
+    if (
+      (labelAttrs.coatings.has("بگیر") || labelAttrs.coatings.has("نگیر")) &&
+      (targetAttrs.coatings.has("بگیر") || targetAttrs.coatings.has("نگیر")) &&
+      labelAttrs.coatings.has("بگیر") !== targetAttrs.coatings.has("بگیر")
+    ) {
+      return 0;
+    }
   }
 
-  // ۲) کنترل ضخامت صریح
+  // ۲) کنترل ضخامت صریح (جلوگیری از قاطی‌شدن قوطی ۲ میل با ۱٫۵ یا ورق ۰٫۶ با ۶)
   if (labelAttrs.thicknessMm !== null && targetAttrs.thicknessMm !== null) {
     if (Math.abs(labelAttrs.thicknessMm - targetAttrs.thicknessMm) > 0.05) {
       return 0;
     }
   }
 
-  // ۳) کنترل ابعاد (۴۰×۴۰ یا ۱۰۰۰×۲۰۰۰)
+  // ۳) کنترل سایز اسمی میلگرد / تیرآهن / ناودانی / لوله (میلگرد ۱۲ هیچ‌گاه با ۱۶ تطبیق نمی‌شود)
+  if (labelAttrs.nominalSize !== null && targetAttrs.nominalSize !== null) {
+    if (Math.abs(labelAttrs.nominalSize - targetAttrs.nominalSize) > 0.05) {
+      return 0;
+    }
+  }
+
+  // ۴) کنترل ابعاد (۴۰×۴۰ یا ۱۰۰۰×۲۰۰۰)
   if (labelAttrs.dimensions.length > 0 && targetAttrs.dimensions.length > 0) {
     const dimOverlap = labelAttrs.dimensions.some((d) => targetAttrs.dimensions.includes(d));
     if (!dimOverlap) return 0;
   }
 
-  // ۴) کنترل استاندارد/گرید (ST37 vs ST52، A2 vs A3)
+  // ۵) کنترل طول شاخهٔ صریح (تیرآهن ۶ متری با ۱۲ متری قاطی نشود)
+  if (labelAttrs.lengthM !== null && targetAttrs.lengthM !== null) {
+    if (Math.abs(labelAttrs.lengthM - targetAttrs.lengthM) > 0.5) {
+      return 0;
+    }
+  }
+
+  // ۶) کنترل استاندارد/گرید (ST37 vs ST52، A2 vs A3، IPE vs IPB، 304 vs 430، رده 40 vs رده 20)
   if (labelAttrs.standards.size > 0 && targetAttrs.standards.size > 0) {
     const stdOverlap = [...labelAttrs.standards].some((s) => targetAttrs.standards.has(s));
     if (!stdOverlap) return 0;
   }
 
-  // ۵) کنترل کارخانه/برند در صورت مشخص‌بودن در کاتالوگ هدف
+  // ۷) کنترل کارخانه/برند در صورت مشخص‌بودن در کاتالوگ هدف
   if (targetAttrs.manufacturer && labelAttrs.manufacturer && targetAttrs.manufacturer !== labelAttrs.manufacturer) {
     return 0;
   }
 
-  const shared = productTokens.filter((token) => labelTokens.has(token));
+  const shared = enrichedProductTokens.filter((token) => labelTokens.has(token));
   const sharedNumbers = shared.filter(isNumericToken);
   const labelHasNumbers = [...labelTokens].some(isNumericToken);
 
@@ -702,10 +1380,15 @@ export function scoreTargetMatch(label: string, target: BotProduct): number {
     return WEAK_MATCH_SCORE;
   }
 
+  // برای پروفیل/قوطی و ورق: اگر منبع هم ابعاد دارد و هم ضخامت، اما فقط یکی مشترک است و دیگری مغایر بوده قبلاً رد شده؛
+  // اگر ضخامت منبع با ضخامت محصول فرق دارد ولی یکی از آن‌ها عدد دیگری داشته، چک مضاعف
   let score = 0;
   for (const token of shared) {
     if (!isNumericToken(token)) score += 1;
     else score += isDimensionToken(token) ? 5 : 3;
+  }
+  if (targetAttrs.thicknessMm !== null && labelAttrs.thicknessMm !== null) {
+    score += 2;
   }
   if (targetAttrs.manufacturer && labelAttrs.manufacturer === targetAttrs.manufacturer) {
     score += 2;
@@ -723,6 +1406,7 @@ export function scoreMatch(label: string, productName: string): number {
 export function bestMatch(label: string, products: BotProduct[]): { product: BotProduct; score: number } | null {
   let best: { product: BotProduct; score: number } | null = null;
   let runnerUp = 0;
+  let runnerUpTarget: BotProduct | null = null;
   const weak: BotProduct[] = [];
 
   for (const product of products) {
@@ -734,14 +1418,25 @@ export function bestMatch(label: string, products: BotProduct[]): { product: Bot
     if (score <= 0) continue;
     if (!best || score > best.score) {
       runnerUp = best?.score ?? 0;
+      runnerUpTarget = best?.product ?? null;
       best = { product, score };
     } else if (score > runnerUp) {
       runnerUp = score;
+      runnerUpTarget = product;
     }
   }
 
   if (best && best.score >= MIN_MATCH_SCORE) {
-    if (runnerUp === best.score) return null;
+    if (runnerUp === best.score && runnerUpTarget) {
+      // اگر تساوی بین محصول پایه و تنوع پیش‌فرضِ همان محصول است، تنوع پیش‌فرض انتخاب می‌شود؛
+      // اگر بین دو محصول کاملاً متفاوت است، رد می‌شود تا حدس نزند.
+      const sameProduct = (best.product.productId ?? best.product.id) === (runnerUpTarget.productId ?? runnerUpTarget.id);
+      if (sameProduct && (best.product.isDefault || runnerUpTarget.isDefault)) {
+        const preferred = best.product.isDefault ? best.product : runnerUpTarget;
+        return { product: preferred, score: best.score };
+      }
+      return null;
+    }
     return best;
   }
 
@@ -921,6 +1616,12 @@ export async function fetchSourceHtml(
 
 async function ensureDefaultSources(): Promise<void> {
   await prisma.priceSource.createMany({ data: DEFAULT_PRICE_SOURCES, skipDuplicates: true });
+  if (DEPRECATED_DEFAULT_SOURCE_URLS.length > 0 && typeof prisma.priceSource.updateMany === "function") {
+    await prisma.priceSource.updateMany({
+      where: { url: { in: DEPRECATED_DEFAULT_SOURCE_URLS }, isActive: true },
+      data: { isActive: false, lastError: "منبع قدیمی یا غیرفعال با منابع دقیق‌تر جایگزین شد" },
+    });
+  }
 }
 
 function isFocusSource(name: string): boolean {
@@ -978,7 +1679,8 @@ export async function runPriceBot(): Promise<BotRunResult> {
           widthMm: true,
           lengthMm: true,
           unitOfSale: true,
-          product: { select: { slug: true, category: { select: { name: true } } } },
+          isDefault: true,
+          product: { select: { name: true, slug: true, category: { select: { name: true } } } },
         },
       }),
     ]);
@@ -989,7 +1691,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
         productId: v.productId,
         variantId: v.id,
         slug: v.product.slug,
-        name: v.displayTitle,
+        name: `${v.product.name} ${v.displayTitle}`,
         categoryName: v.product.category.name,
         manufacturer: v.manufacturer,
         standard: v.standard,
@@ -998,6 +1700,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
         widthMm: v.widthMm?.toString() ?? null,
         lengthMm: v.lengthMm?.toString() ?? null,
         unitOfSale: v.unitOfSale,
+        isDefault: v.isDefault,
       })),
       ...productRows.map<BotProduct>((p) => ({
         id: p.id,
@@ -1014,6 +1717,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
         widthMm: p.widthMm?.toString() ?? null,
         lengthMm: p.lengthMm?.toString() ?? null,
         unitOfSale: p.unitOfSale,
+        isDefault: false,
       })),
     ];
 
@@ -1046,7 +1750,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
         for (const item of items) {
           const match = bestMatch(item.label, targets);
           if (match) localMatched += 1;
-          const basis = basisForSource(source.url, item.basis, pageBasis ?? defaults?.basis ?? null);
+          const basis = basisForSource(source.url, item.basis, pageBasis ?? defaults?.basis ?? null, item.amount);
           localRows.push({
             sourceId: source.id,
             productId: match?.product.productId ?? match?.product.id ?? null,
@@ -1083,7 +1787,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
       }
     };
 
-    const FETCH_CONCURRENCY = 2;
+    const FETCH_CONCURRENCY = 4;
     for (let index = 0; index < sources.length; index += FETCH_CONCURRENCY) {
       const chunk = await Promise.all(sources.slice(index, index + FETCH_CONCURRENCY).map(readSource));
       for (const item of chunk) {
@@ -1203,7 +1907,7 @@ export async function publishPendingQuotes(
     const unitOfSale = (variant?.unitOfSale ?? product?.unitOfSale)?.trim() || "شاخه";
     const targetName = variant?.displayTitle ?? product?.name ?? "";
 
-    const decision = consensusFor(
+    const decision = consensusForProductTarget(
       group.map<ConsensusQuote>((quote) => {
         const defaults = sourceDefaultsFor(quote.source.url);
         const rowTax = detectTaxStatus(quote.rawLabel);
@@ -1235,6 +1939,7 @@ export async function publishPendingQuotes(
       continue;
     }
 
+    const publishedUnit = decision.ok ? decision.resolvedUnit : unitOfSale;
     const consensusAmount = decision.ok ? decision.amount : 0;
     const amount = hasExplicitOverride ? (options.overrideAmount as number) : consensusAmount;
     const edited = !decision.ok || amount !== consensusAmount;
@@ -1271,7 +1976,7 @@ export async function publishPendingQuotes(
             productId,
             variantId,
             amount,
-            unit: unitOfSale,
+            unit: publishedUnit,
             source: label,
             note: note || null,
             published: true,
@@ -1285,7 +1990,7 @@ export async function publishPendingQuotes(
             data: {
               priceMode: "FIXED",
               priceAmount: amount,
-              priceUnit: unitOfSale,
+              priceUnit: publishedUnit,
               priceSource: label,
               pricePublished: true,
               priceUpdatedAt: now,
@@ -1298,7 +2003,7 @@ export async function publishPendingQuotes(
             data: {
               priceMode: "FIXED",
               priceAmount: amount,
-              priceUnit: unitOfSale,
+              priceUnit: publishedUnit,
               priceSource: label,
               pricePublished: true,
               priceUpdatedAt: now,

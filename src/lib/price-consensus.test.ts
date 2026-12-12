@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   consensusFor,
+  consensusForProductTarget,
   consensusSourceLabel,
   isFocusProduct,
   MIN_SOURCES,
@@ -105,10 +106,10 @@ describe("consensusFor / اجماع وزن‌دار حداقل ۳ مرجع مس�
       "کیلوگرم",
       { productName: "ورق سیاه ۲ میل" },
     );
-    // وزن‌های ورق: 0.30، 0.20، 0.15 => مجموع 0.65 => (45000+30800+24000)/0.65 = 153538 -> 153500
+    // وزن‌های ورق: 0.30، 0.25، 0.20 => مجموع 0.75 => (45000+38500+32000)/0.75 = 154000
     expect(result).toMatchObject({
       ok: true,
-      amount: 153500,
+      amount: 154000,
       low: 150000,
       high: 160000,
       manual: false,
@@ -290,3 +291,66 @@ describe("roundPrice / برچسب منبع", () => {
     }
   });
 });
+
+describe("consensusForProductTarget و خوشه‌بندی محل تحویل", () => {
+  it("وقتی واحد فروش کاتالوگ «شاخه» یا «برگ» باشد اما بازار کیلویی قیمت بدهد با واحد «کیلوگرم» اجماع می‌سازد", () => {
+    const result = consensusForProductTarget(
+      [
+        quote("آهن ملل", "https://ahanmelal.com/sheet", 173_000, { basis: "KILO" }),
+        quote("آهن آنلاین", "https://ahanonline.com/sheet", 174_000, { basis: "KILO" }),
+        quote("پیوان", "https://pivan.co/sheet", 175_000, { basis: "KILO" }),
+      ],
+      "برگ",
+      { productName: "ورق سیاه ضخامت ۲" },
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      resolvedUnit: "کیلوگرم",
+      amount: 174_100,
+    });
+  });
+
+  it("برای محصول با واحد «شاخه» وقتی حداقل ۳ مرجع قیمت شاخه دارند همان «شاخه» را حفظ می‌کند", () => {
+    const result = consensusForProductTarget(
+      [
+        quote("آهن ملل", "https://ahanmelal.com/beam", 14_800_000, { basis: "BRANCH" }),
+        quote("آهن آنلاین", "https://ahanonline.com/beam", 15_000_000, { basis: "BRANCH" }),
+        quote("آهن پرایس", "https://ahanprice.com/beam", 15_200_000, { basis: "BRANCH" }),
+      ],
+      "شاخه",
+      { productName: "تیرآهن IPE ۱۴۰" },
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      resolvedUnit: "شاخه",
+      amount: 15_000_000,
+    });
+  });
+
+  it("در صورت وجود خوشهٔ معتبر انبار تهران (حداقل ۳ منبع با احتساب نامشخص) ردیف کارخانه را کنار می‌گذارد و اجماع می‌سازد", () => {
+    const result = consensusFor(
+      [
+        quote("آهن آنلاین", "https://ahanonline.com/p", 173_000, { deliveryLocation: "TEHRAN_WAREHOUSE" }),
+        quote("پیوان", "https://pivan.co/p", 174_000, { deliveryLocation: "TEHRAN_WAREHOUSE" }),
+        quote("آهن ملل", "https://ahanmelal.com/p", 175_000, { deliveryLocation: "UNKNOWN" }),
+        quote("آهن پرایس", "https://ahanprice.com/p", 168_000, { deliveryLocation: "FACTORY" }),
+      ],
+      "کیلوگرم",
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      deliveryLocation: "TEHRAN_WAREHOUSE",
+    });
+    if (result.ok) {
+      expect(result.used.map((u) => u.domain)).toEqual(
+        expect.arrayContaining(["ahanonline.com", "pivan.co", "ahanmelal.com"]),
+      );
+      expect(result.dropped).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ domain: "ahanprice.com", reason: "delivery" }),
+        ]),
+      );
+    }
+  });
+});
+

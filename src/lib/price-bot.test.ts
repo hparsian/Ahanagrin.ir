@@ -259,10 +259,16 @@ describe("parserFor / استخراج‌گر آهن ملل", () => {
   });
 });
 
-describe("basisForSource / مبنای جاافتادهٔ منبع", () => {
-  it("قاعدهٔ سایت بر تشخیص خودکار اولویت دارد", () => {
-    expect(basisForSource("https://ahanonline.com/x", "UNIT", "UNIT")).toBe("KILO");
-    expect(basisForSource("https://www.ahanmelal.com/steel-sheet", null, null)).toBe("KILO");
+describe("basisForSource / مبنای قیمت ردیف و پیش‌فرض سایت", () => {
+  it("مبنای صریح ردیف معتبر بر پیش‌فرض سایت اولویت دارد و ترکیب نامعتبر مبلغ/واحد رد می‌شود", () => {
+    expect(basisForSource("https://ahanonline.com/x", "BRANCH", "KILO", 19_545_450)).toBe("BRANCH");
+    expect(basisForSource("https://ahanonline.com/x", "KILO", "KILO", 173_640)).toBe("KILO");
+    // مبلغ کلان شاخه با برچسب کیلوگرم نامعتبر است
+    expect(basisForSource("https://ahanonline.com/x", "KILO", "KILO", 19_545_450)).toBeNull();
+    // مبلغ کیلویی با برچسب شاخه نامعتبر است
+    expect(basisForSource("https://ahanonline.com/x", "BRANCH", "KILO", 173_640)).toBeNull();
+    // وقتی ردیف مبنا ندارد، پیش‌فرض صفحه/سایت به‌کار می‌رود
+    expect(basisForSource("https://www.ahanmelal.com/steel-sheet", null, null, 172_727)).toBe("KILO");
   });
 
   it("برای منبع ناشناس تشخیص ردیف و صفحه به‌کار می‌رود", () => {
@@ -427,5 +433,136 @@ describe("bestMatch & ProductVariant / تطبیق تنوع و عدم حدس در
       { id: "l2", slug: "pipe-4", name: "لوله بدون درز ۴ اینچ" },
     ];
     expect(bestMatch("لوله جدار چاه", pipes)).toBeNull();
+  });
+});
+
+describe("استخراج‌گرهای تخصصی و کنترل خطاهای تطبیق واقعی", () => {
+  it("ساختار دو‌ردیفهٔ زندهٔ آهن آنلاین را دقیق و بدون جابه‌جایی ردیف می‌خواند", () => {
+    const liveHtml = `
+      <table>
+        <tr><td>12</td><td>بنگاه تهران</td><td>شاخه</td><td>125</td><td><div class="product-price" data-price="229090909">22,909,090</div></td></tr>
+        <tr><td colspan="5">آخرین بروز رسانی : 1405/09/19 <span data-name="تیرآهن 12 ذوب آهن 12 متری IPE تهران"></span></td></tr>
+        <tr><td>14</td><td>کارخانه</td><td>کیلوگرم</td><td>155</td><td><div class="product-price" data-price="1254545">125,450</div></td></tr>
+        <tr><td colspan="5">آخرین بروز رسانی : 1405/09/19 <span data-name="تیرآهن 14 ذوب آهن 12 متری IPE کارخانه"></span></td></tr>
+        <tr><td>14</td><td>بنگاه تهران</td><td>شاخه</td><td>155</td><td><div class="product-price" data-price="195454545">19,545,450</div></td></tr>
+        <tr><td colspan="5">آخرین بروز رسانی : 1405/09/19 <span data-name="تیرآهن 14 ذوب آهن 12 متری IPE تهران"></span></td></tr>
+      </table>`;
+    const quotes = parserFor("https://ahanonline.com/product-category/beam/")(liveHtml);
+    expect(quotes).toHaveLength(3);
+    expect(quotes[0]).toMatchObject({
+      label: "تیرآهن 12 ذوب آهن 12 متری IPE تهران",
+      amount: 22_909_090,
+      basis: "BRANCH",
+      deliveryLocation: "TEHRAN_WAREHOUSE",
+    });
+    expect(quotes[1]).toMatchObject({
+      label: "تیرآهن 14 ذوب آهن 12 متری IPE کارخانه",
+      amount: 125_450,
+      basis: "KILO",
+      deliveryLocation: "FACTORY",
+    });
+    expect(quotes[2]).toMatchObject({
+      label: "تیرآهن 14 ذوب آهن 12 متری IPE تهران",
+      amount: 19_545_450,
+      basis: "BRANCH",
+      deliveryLocation: "TEHRAN_WAREHOUSE",
+    });
+    expect(quotes[0].declaredAt).toBeInstanceOf(Date);
+  });
+
+  it("ستون «به کیلوگرم (تومان)» را در آهن پرایس می‌خواند و ستون نوسان را نادیده می‌گیرد", () => {
+    const ahanpriceHtml = `
+      <title>قیمت هاش سبک و سنگین | آهن پرایس</title>
+      <table>
+        <tr><th>سایز</th><th>مشخصات محصول</th><th>وزن</th><th>به کیلوگرم (تومانءءء)</th><th>نوسان (تومانءءء)</th><th>تاریخ</th></tr>
+        <tr><td>20</td><td>هاش 20 سنگین بنگاه تهران</td><td>615</td><td>۲۷۲٬۷۲۷</td><td>۱۰٬۰۰۰</td><td>1405/09/21</td></tr>
+        <tr><td>14</td><td>هاش 14 سبک بنگاه تهران</td><td>296</td><td>۲۵۴٬۵۴۵</td><td>۰</td><td>1405/09/21</td></tr>
+      </table>`;
+    const quotes = parserFor("https://ahanprice.com/Price/هاش")(ahanpriceHtml);
+    expect(quotes).toHaveLength(2);
+    expect(quotes[0]).toMatchObject({
+      label: "هاش 20 سنگین بنگاه تهران",
+      amount: 272_727,
+      basis: "KILO",
+      deliveryLocation: "TEHRAN_WAREHOUSE",
+    });
+    expect(quotes[1]?.amount).toBe(254_545);
+  });
+
+  it("کسرهای اعشاری فارسی، اینچی لوله و تطبیق تیرآهن/پروفیل/استیل را بدون خطا جدا می‌کند", () => {
+    expect(normalizeFa("ورق گالوانیزه ۰/۵")).toBe("ورق گالوانیزه 0.5");
+    expect(normalizeFa("لوله درز مستقیم صنعتی 1/2 2 اینچ")).toContain("2.5 اینچ");
+    expect(normalizeFa("تاریخ 1405/09/18 ورق 2")).toContain("1405 09 18");
+
+    // پروفیل 2 میل هرگز با پروفیل 1.5 میل تطبیق نمی‌شود
+    const p15: BotProduct = {
+      id: "p15",
+      slug: "profile-20x20-15",
+      name: "پروفیل ساختمانی ۲۰×۲۰ ضخامت ۱٫۵",
+      dimensions: "۲۰×۲۰ میلی‌متر",
+      thicknessMm: "1.5",
+    };
+    expect(scoreTargetMatch("پروفیل 2 میل 20*20 صدرا", p15)).toBe(0);
+    expect(scoreTargetMatch("قوطی 20 * 20 اهواز و گیلان | 2 | 6 | کیلوگرم", p15)).toBe(0);
+
+    // تیرآهن 14 (140) و هاش 20 (IPB 200) به‌درستی تطبیق می‌شوند و سایزهای متفاوت رد می‌شوند
+    const beam14: BotProduct = {
+      id: "b14",
+      slug: "beam-140",
+      name: "تیرآهن IPE ۱۴۰",
+      dimensions: "ارتفاع ۱۴۰ میلی‌متر",
+      lengthMm: "12000",
+      standard: "DIN 1025",
+    };
+    expect(scoreTargetMatch("تیرآهن 14 ذوب آهن 12 متری IPE تهران", beam14)).toBeGreaterThanOrEqual(3);
+    expect(scoreTargetMatch("تیرآهن 20 ذوب آهن 12 متری IPE تهران", beam14)).toBe(0);
+
+    // کالاهای تخصصی (استیل/گالوانیزه/مبلی) با پروفیل معمولی یا ناودانی قاطی نمی‌شوند
+    const steel304: BotProduct = {
+      id: "s304",
+      slug: "steel-304",
+      name: "پروفیل استیل ۳۰۴ نگیر",
+      dimensions: "۴۰×۴۰ میلی‌متر",
+      thicknessMm: "1.5",
+    };
+    expect(scoreTargetMatch("پروفیل 40*40 ضخامت 1.5 میل", steel304)).toBe(0);
+    expect(scoreTargetMatch("ناودانی ایرانی سایز 14 مگا استیل", steel304)).toBe(0);
+
+    const black50: BotProduct = {
+      id: "b50",
+      slug: "box-50x50-2",
+      name: "قوطی پروفیل ۵۰×۵۰ ضخامت ۲",
+      dimensions: "۵۰×۵۰ میلی‌متر",
+      thicknessMm: "2",
+    };
+    expect(scoreTargetMatch("قوطی 50 * 50 گالوانیزه | 2 | 6", black50)).toBe(0);
+
+    // رده لوله تفکیک می‌شود
+    const pipe4Sch40: BotProduct = {
+      id: "pipe4",
+      slug: "seamless-4",
+      name: "لوله بدون درز ۴ اینچ",
+      dimensions: "قطر ۱۱۴٫۳ میلی‌متر",
+      thicknessMm: "6",
+      standard: "ASTM A106",
+      manufacturer: null,
+    };
+    expect(
+      scoreTargetMatch("لوله بدون درز - 4 اینچ - رده 40 - 6 متری | ۱۱۴/۳ x ۶/۰۲ | ۴ | ۶", {
+        ...pipe4Sch40,
+        name: "لوله بدون درز ۴ اینچ رده ۴۰",
+      }),
+    ).toBeGreaterThanOrEqual(5);
+    expect(
+      scoreTargetMatch("لوله مانیسمان 4 رده 20", {
+        ...pipe4Sch40,
+        name: "لوله بدون درز ۴ اینچ رده ۴۰",
+      }),
+    ).toBe(0);
+  });
+
+  it("شماره تلفن‌های متنی را در extractQuotes به عنوان قیمت استخراج نمی‌کند", () => {
+    const prose = `<p>برای استعلام قیمت پروفیل درب و پنجره با شماره تماس 02152402 بگیرید.</p>`;
+    expect(extractQuotes(prose)).toHaveLength(0);
   });
 });

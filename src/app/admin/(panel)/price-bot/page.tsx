@@ -14,7 +14,7 @@ import {
 } from "@/lib/price-bot";
 import {
   CONSENSUS_BLOCK_LABEL,
-  consensusFor,
+  consensusForProductTarget,
   isFocusProduct,
   MIN_SOURCES,
   type ConsensusQuote,
@@ -111,7 +111,7 @@ export default async function AdminPriceBotPage({
       const variant = variantId ? variantMap.get(variantId) : null;
       const targetName = variant ? `${product?.name ?? ""} — ${variant.displayTitle}` : (product?.name ?? "محصول");
       const unitOfSale = (variant?.unitOfSale ?? product?.unitOfSale)?.trim() || "شاخه";
-      const decision = consensusFor(
+      const decision = consensusForProductTarget(
         group.map<ConsensusQuote>((quote) => {
           const defaults = sourceDefaultsFor(quote.source.url);
           const rowTax = detectTaxStatus(quote.rawLabel);
@@ -256,7 +256,7 @@ export default async function AdminPriceBotPage({
                     {row.decision.ok ? (
                       <>
                         <span className="text-xs font-semibold text-[#111412] tabular-nums">
-                          {formatNumber(row.decision.amount)} تومان
+                          {formatNumber(row.decision.amount)} تومان / {row.decision.resolvedUnit}
                         </span>
                         <span className="block text-[0.62rem] text-[#545A56] tabular-nums">
                           {row.decision.manual
