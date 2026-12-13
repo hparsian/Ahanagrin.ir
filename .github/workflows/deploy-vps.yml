@@ -139,11 +139,13 @@ jobs:
           echo "اندازهٔ بستهٔ انتشار: $(numfmt --to=iec "$LOCAL_SIZE" 2>/dev/null || echo "${LOCAL_SIZE} bytes")"
 
           SSH_BASE_OPTS=(
+            -4
             -i "$KEY_FILE"
             -p "$VPS_PORT"
             -o BatchMode=yes
             -o StrictHostKeyChecking=accept-new
-            -o ConnectTimeout=20
+            -o GSSAPIAuthentication=no
+            -o ConnectTimeout=15
             -o ServerAliveInterval=10
             -o ServerAliveCountMax=6
             -o TCPKeepAlive=yes
@@ -163,12 +165,12 @@ jobs:
             fi
             close_master
             local attempt waited delay
-            for attempt in 1 2 3 4 5 6; do
+            for attempt in 1 2 3 4; do
               : > "$MASTER_LOG"
-              ssh "${SSH_BASE_OPTS[@]}" -o ControlMaster=yes -o ControlPersist=600 -N "${VPS_USER}@${VPS_HOST}" </dev/null >"$MASTER_LOG" 2>&1 &
+              ssh -v "${SSH_BASE_OPTS[@]}" -o ControlMaster=yes -o ControlPersist=600 -N "${VPS_USER}@${VPS_HOST}" </dev/null >"$MASTER_LOG" 2>&1 &
               MASTER_PID=$!
               waited=0
-              while [[ $waited -lt 25 ]]; do
+              while [[ $waited -lt 45 ]]; do
                 if [[ -S "$CONTROL_PATH" ]] && ssh -S "$CONTROL_PATH" -O check "${VPS_USER}@${VPS_HOST}" >/dev/null 2>&1; then
                   return 0
                 fi
@@ -178,11 +180,11 @@ jobs:
                 sleep 1
                 waited=$((waited + 1))
               done
-              echo "⚠ برقراری نشست SSH (تلاش $attempt/6) ناموفق بود:" >&2
-              sed 's/^/    /' "$MASTER_LOG" >&2 || true
+              echo "⚠ برقراری نشست SSH (تلاش $attempt/4) ناموفق بود:" >&2
+              tail -n 25 "$MASTER_LOG" | sed 's/^/    /' >&2 || true
               close_master
-              if [[ $attempt -lt 6 ]]; then
-                delay=$((attempt * 10))
+              if [[ $attempt -lt 4 ]]; then
+                delay=$((attempt * 15))
                 echo "  صبر ${delay} ثانیه پیش از تلاش مجدد..." >&2
                 sleep "$delay"
               fi
@@ -198,6 +200,9 @@ jobs:
 
           if ! ensure_master; then
             echo "✗ خطا: امکان برقراری نشست SSH با سرور VPS وجود ندارد." >&2
+            echo -n "▸ بررسی دسترسی HTTPS سایت ($SITE_URL/api/health): " >&2
+            curl -sS -o /dev/null -w "HTTP %{http_code} (%{time_total}s)\n" --max-time 10 "$SITE_URL/api/health" >&2 || echo "ناموفق" >&2
+            echo "  نکته: اگر در لاگ بالا اتصال پورت SSH مسدود یا قطع می‌شود، فایروال/fail2ban سرور یا محدودیت دسترسی بین‌المللی به پورت SSH را بررسی کنید." >&2
             exit 1
           fi
 
