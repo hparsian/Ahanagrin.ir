@@ -131,7 +131,7 @@ export function organizationJsonLd(settings: PublicSettings) {
     logo: settings.logoUrl ? absoluteUrl(settings.logoUrl) : absoluteUrl("/icon.png"),
     image: settings.logoUrl
       ? absoluteUrl(settings.logoUrl)
-      : [absoluteUrl(PAGE_MEDIA.warehouse.src), absoluteUrl(PAGE_MEDIA.home.src)],
+      : [absoluteUrl(PAGE_MEDIA.home.src)],
     description:
       settings.aboutShort ??
       "تأمین‌کنندهٔ پروفیل، قوطی، ورق فولادی، تیرآهن، میلگرد و لوله در تهران و سراسر ایران",

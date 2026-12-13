@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import type { Metadata } from "next";
 import { ArrowLeft, BadgeCheck, FileSpreadsheet, Mail, MapPin } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -8,6 +7,7 @@ import { getHomeSections, getLandingPages, getPublishedArticles } from "@/lib/co
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { resolveHomeContent } from "@/lib/home";
 import { PAGE_MEDIA } from "@/lib/category-media";
+import { CoverageNetworkVisual } from "@/components/site/TechnicalVisualCard";
 import { buildMetadata } from "@/lib/seo";
 import { HOME_SEO_KEYWORDS } from "@/lib/seo-clusters";
 import {
@@ -613,15 +613,8 @@ export default async function HomePage() {
                 {settings.deliveryNote ?? "ارسال بار به سراسر کشور"} — هماهنگی حمل بر اساس مقصد و حجم بار انجام می‌شود.
               </p>
             </div>
-            <figure className="relative mt-auto aspect-[16/9] w-full overflow-hidden border-t border-[#343B36] bg-[#181E1B]">
-              <Image
-                src={PAGE_MEDIA.homeCoverage.src}
-                alt={PAGE_MEDIA.homeCoverage.alt}
-                fill
-                sizes="(max-width: 1024px) 100vw, 33vw"
-                referrerPolicy="no-referrer"
-                className="object-cover"
-              />
+            <figure className="relative mt-auto aspect-[16/9] w-full overflow-hidden border-t border-[#343B36] bg-[#161C19]">
+              <CoverageNetworkVisual />
               <figcaption className="sr-only">{PAGE_MEDIA.homeCoverage.caption}</figcaption>
             </figure>
           </div>

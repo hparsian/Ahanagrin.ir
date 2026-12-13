@@ -178,16 +178,24 @@ describe("ممیزی جامع مقالات فنی و بلاگ (Articles Quality 
     expect(resolvedProducts[1]?.slug).toBe(demoProducts[4]!.slug);
   });
 
-  it("تمام ۱۲ مقاله دارای تصویر واقعی موجود روی دیسک و متن جایگزین یکتا و استاندارد فارسی هستند", () => {
+  it("مقالات منتخب دارای تصویر واقعی انحصاری روی دیسک و سایر مقالات دارای ترسیم مهندسی و alt یکتا هستند", () => {
     const seenAlts = new Set<string>();
+    const seenSrcs = new Set<string>();
     for (const article of demoArticles) {
       const media = getArticleMedia(article);
-      expect(media.src, `Invalid article cover path on ${article.slug}`).toMatch(/^\/images\/[a-z0-9-]+\.(jpg|jpeg|webp|png)$/);
-      const filePath = path.join(process.cwd(), "public", media.src.replace(/^\//, ""));
-      expect(fs.existsSync(filePath), `Missing article cover file on disk: ${filePath}`).toBe(true);
+      if (media.src) {
+        expect(media.src, `Invalid article cover path on ${article.slug}`).toMatch(/^\/images\/art-[a-z0-9-]+\.(jpg|jpeg|webp|png)$/);
+        const filePath = path.join(process.cwd(), "public", media.src.replace(/^\//, ""));
+        expect(fs.existsSync(filePath), `Missing article cover file on disk: ${filePath}`).toBe(true);
+        expect(seenSrcs.has(media.src), `Duplicate article cover src on ${article.slug}`).toBe(false);
+        seenSrcs.add(media.src);
+      } else {
+        expect(media.visualKind, `Missing visualKind on ${article.slug}`).toBeTruthy();
+      }
       expect(media.alt.trim().length, `Short alt on article ${article.slug}`).toBeGreaterThanOrEqual(15);
       expect(seenAlts.has(media.alt), `Duplicate article alt on ${article.slug}`).toBe(false);
       seenAlts.add(media.alt);
     }
+    expect(seenSrcs.size).toBe(3);
   });
 });

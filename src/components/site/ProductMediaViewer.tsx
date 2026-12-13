@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { formatNumber } from "@/lib/format";
-import { ProfileVisual } from "./ProfileVisual";
+import { TechnicalVisualCard } from "./TechnicalVisualCard";
 import { ImageLightboxModal, type LightboxImageItem } from "./ImageLightboxModal";
 import { ExpandIcon, ZoomInIcon } from "@/components/ui/Icons";
 
@@ -47,10 +47,15 @@ export function ProductMediaViewer({
                 />
               </div>
             ) : (
-              <ProfileVisual
-                kind={categoryIconKey}
-                className="h-full min-h-[15rem] w-full transition-transform duration-500 group-hover:scale-[1.02]"
-              />
+              <div className="aspect-[4/3] w-full overflow-hidden">
+                <TechnicalVisualCard
+                  kind={categoryIconKey}
+                  badge={categoryName}
+                  title={productName}
+                  subtitle="ترسیم هندسی مقطع و مشخصات فنی"
+                  tone="dark"
+                />
+              </div>
             )}
 
             <span className="pointer-events-none absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-md border border-[#CFD2C8] bg-[#F0F0E9]/95 px-2.5 py-1.5 text-2xs font-medium text-[#111412] shadow-sm transition-colors group-hover:border-[#24382F] group-hover:bg-[#24382F] group-hover:text-[#F0F0E9]">

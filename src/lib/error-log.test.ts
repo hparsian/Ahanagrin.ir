@@ -108,12 +108,20 @@ describe("isNextControlError / خطای redirect", () => {
 });
 
 describe("isChunkLoadError", () => {
-  it("خطاهای ChunkLoadError و برگشت HTML به‌جای JS را تشخیص می‌دهد", () => {
+  it("خطاهای ChunkLoadError، برگشت HTML به‌جای JS و Server Action قدیمی را تشخیص می‌دهد", () => {
     const chunkErr = new Error("Loading chunk 412 failed.");
     chunkErr.name = "ChunkLoadError";
     expect(isChunkLoadError(chunkErr)).toBe(true);
     expect(isChunkLoadError(new SyntaxError("Unexpected token '<'"))).toBe(true);
     expect(isChunkLoadError(new Error("Failed to fetch dynamically imported module"))).toBe(true);
+    expect(
+      isChunkLoadError(
+        new Error(
+          'Server Action "000fb0c67fc34000307b105ff775b1d4dc4a7066ad" was not found on the server. Read more: https://nextjs.org/docs/messages/failed-to-find-server-action',
+        ),
+      ),
+    ).toBe(true);
+    expect(isChunkLoadError(new Error("Failed to find Server Action"))).toBe(true);
     expect(isChunkLoadError(new Error("Network timeout"))).toBe(false);
   });
 });

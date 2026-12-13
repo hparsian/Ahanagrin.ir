@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Prose, extractMarkdownHeadings } from "@/components/ui/Prose";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { ArticleCard } from "@/components/site/Cards";
+import { TechnicalVisualCard } from "@/components/site/TechnicalVisualCard";
 import { getArticleBySlug, getLandingPages, getRelatedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { getCategories } from "@/lib/catalog";
 import { resolveArticleClusterContext } from "@/lib/seo-clusters";
@@ -113,15 +114,26 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <div className="min-w-0 lg:col-span-8">
           <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#181E1B]">
             <div className="relative aspect-[16/9] w-full">
-              <Image
-                src={media.src}
-                alt={media.alt}
-                fill
-                priority
-                referrerPolicy="no-referrer"
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                className="object-cover"
-              />
+              {media.src ? (
+                <Image
+                  src={media.src}
+                  alt={media.alt}
+                  fill
+                  priority
+                  referrerPolicy="no-referrer"
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  className="object-cover"
+                />
+              ) : (
+                <TechnicalVisualCard
+                  kind={media.visualKind}
+                  badge={article.cluster ?? "دانش فنی"}
+                  code={`${formatNumber(article.readMinutes)}′`}
+                  title={article.title}
+                  subtitle={truncate(article.excerpt, 90)}
+                  tone="dark"
+                />
+              )}
             </div>
             <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
               {media.caption ?? media.alt}

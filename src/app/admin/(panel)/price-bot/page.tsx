@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Bot, CircleAlert, CircleCheck, Play, Upload } from "lucide-react";
+import { Bot, CircleAlert, CircleCheck, Upload } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
-import { Flash, SubmitButton } from "@/components/admin/ui";
+import { Flash } from "@/components/admin/ui";
+import { PriceBotApiForm, PriceBotRunnerButton } from "@/components/admin/PriceBotClient";
 import {
   detectDeliveryLocation,
   detectTaxStatus,
@@ -19,17 +20,6 @@ import {
   MIN_SOURCES,
   type ConsensusQuote,
 } from "@/lib/price-consensus";
-import {
-  confirmQuoteAction,
-  deletePriceSourceAction,
-  ignoreQuoteAction,
-  linkQuoteAction,
-  publishAllQuotesAction,
-  publishProductPriceAction,
-  runPriceBotAction,
-  savePriceSourceAction,
-  togglePriceSourceAction,
-} from "@/app/actions/price-bot";
 import { formatJalali, formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -172,12 +162,13 @@ export default async function AdminPriceBotPage({
                 {formatNumber(staleHours)} ساعت.
               </span>
             </p>
-            <form action={runPriceBotAction}>
-              <SubmitButton variant="outline" size="sm">
-                <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                بررسی منابع الان
-              </SubmitButton>
-            </form>
+            <PriceBotRunnerButton
+              intent="run"
+              returnPath="/admin/price-bot"
+              label="بررسی منابع الان"
+              variant="outline"
+              size="sm"
+            />
           </div>
         </Card>
 
@@ -192,14 +183,18 @@ export default async function AdminPriceBotPage({
                 </span>
               ) : null}
             </p>
-            <form action={publishAllQuotesAction}>
-              <SubmitButton
-                confirm={`فقط اقلامی که حداقل ${MIN_SOURCES} منبع مستقل هم‌خوان دارند ثبت می‌شوند. ادامه می‌دهید؟`}
-              >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                انتشار قیمت‌های دارای اجماع
-              </SubmitButton>
-            </form>
+            <PriceBotApiForm
+              action="publish_all"
+              submitVariant="primary"
+              submitSize="md"
+              confirm={`فقط اقلامی که حداقل ${MIN_SOURCES} منبع مستقل هم‌خوان دارند ثبت می‌شوند. ادامه می‌دهید؟`}
+              submitLabel={
+                <>
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  انتشار قیمت‌های دارای اجماع
+                </>
+              }
+            />
             <p className="text-[0.65rem] leading-5 text-[#545A56]">
               وضعیت نمایش عمومی در <Link href="/admin/settings" className="underline">تنظیمات سایت</Link> کنترل می‌شود و خودکار تغییر نمی‌کند.
             </p>
@@ -269,7 +264,13 @@ export default async function AdminPriceBotPage({
                     )}
                   </td>
                   <td className="px-3.5 py-2.5">
-                    <form action={publishProductPriceAction} className="flex flex-wrap items-end gap-1.5">
+                    <PriceBotApiForm
+                      action="publish_one"
+                      submitLabel="انتشار"
+                      submitVariant="outline"
+                      submitSize="sm"
+                      className="flex flex-wrap items-end gap-1.5"
+                    >
                       <input type="hidden" name="productId" value={row.productId} />
                       {row.variantId ? <input type="hidden" name="variantId" value={row.variantId} /> : null}
                       <label className="text-[0.6rem] text-[#545A56]">
@@ -290,10 +291,7 @@ export default async function AdminPriceBotPage({
                           className="mt-0.5 block w-36 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
                         />
                       </label>
-                      <SubmitButton variant="outline" size="sm">
-                        انتشار
-                      </SubmitButton>
-                    </form>
+                    </PriceBotApiForm>
                   </td>
                 </tr>
               ))}
@@ -318,7 +316,13 @@ export default async function AdminPriceBotPage({
             {sources.map((source) => (
               <tr key={source.id} className="hover:bg-[#F0F0E9]/50">
                 <td className="px-3.5 py-2.5">
-                  <form action={savePriceSourceAction} className="flex flex-wrap items-center gap-1.5">
+                  <PriceBotApiForm
+                    action="save_source"
+                    submitLabel="ذخیره"
+                    submitVariant="outline"
+                    submitSize="sm"
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
                     <input type="hidden" name="id" value={source.id} />
                     <input
                       name="name"
@@ -335,10 +339,7 @@ export default async function AdminPriceBotPage({
                       aria-label="نشانی منبع"
                       className="w-56 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
                     />
-                    <SubmitButton variant="outline" size="sm">
-                      ذخیره
-                    </SubmitButton>
-                  </form>
+                  </PriceBotApiForm>
                 </td>
                 <td className="px-3.5 py-2.5 text-2xs">
                   <span className={source.isActive ? "font-medium text-emerald-700" : "text-[#545A56]"}>
@@ -361,18 +362,23 @@ export default async function AdminPriceBotPage({
                 </td>
                 <td className="px-3.5 py-2.5">
                   <div className="flex items-center gap-1.5">
-                    <form action={togglePriceSourceAction}>
+                    <PriceBotApiForm
+                      action="toggle_source"
+                      submitLabel={source.isActive ? "غیرفعال" : "فعال"}
+                      submitVariant="outline"
+                      submitSize="sm"
+                    >
                       <input type="hidden" name="id" value={source.id} />
-                      <SubmitButton variant="outline" size="sm">
-                        {source.isActive ? "غیرفعال" : "فعال"}
-                      </SubmitButton>
-                    </form>
-                    <form action={deletePriceSourceAction}>
+                    </PriceBotApiForm>
+                    <PriceBotApiForm
+                      action="delete_source"
+                      submitLabel="حذف"
+                      submitVariant="outline"
+                      submitSize="sm"
+                      confirm={`منبع «${source.name}» حذف شود؟`}
+                    >
                       <input type="hidden" name="id" value={source.id} />
-                      <SubmitButton variant="outline" size="sm" confirm={`منبع «${source.name}» حذف شود؟`}>
-                        حذف
-                      </SubmitButton>
-                    </form>
+                    </PriceBotApiForm>
                   </div>
                 </td>
               </tr>
@@ -386,7 +392,13 @@ export default async function AdminPriceBotPage({
             ) : null}
           </AdminTable>
 
-          <form action={savePriceSourceAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-[#E7E8E1] pt-3">
+          <PriceBotApiForm
+            action="save_source"
+            submitLabel="افزودن منبع"
+            submitVariant="accent"
+            submitSize="md"
+            className="mt-3 flex flex-wrap items-end gap-2 border-t border-[#E7E8E1] pt-3"
+          >
             <label className="text-[0.65rem] text-[#545A56]">
               نام منبع جدید
               <input
@@ -406,10 +418,7 @@ export default async function AdminPriceBotPage({
                 className="mt-1 block w-72 rounded-md border border-[#CFD2C8] px-2 py-1.5 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
               />
             </label>
-            <SubmitButton variant="accent" size="md">
-              افزودن منبع
-            </SubmitButton>
-          </form>
+          </PriceBotApiForm>
         </Card>
 
         <Card
@@ -455,16 +464,24 @@ export default async function AdminPriceBotPage({
                             : ""}
                         </a>
                         {quote.matchScore < MIN_MATCH_SCORE ? (
-                          <form action={confirmQuoteAction}>
+                          <PriceBotApiForm
+                            action="confirm_quote"
+                            submitLabel="تأیید تطبیق"
+                            submitVariant="outline"
+                            submitSize="sm"
+                          >
                             <input type="hidden" name="id" value={quote.id} />
-                            <SubmitButton variant="outline" size="sm">
-                              تأیید تطبیق
-                            </SubmitButton>
-                          </form>
+                          </PriceBotApiForm>
                         ) : null}
                       </div>
                     ) : (
-                      <form action={linkQuoteAction} className="flex items-center gap-1.5">
+                      <PriceBotApiForm
+                        action="link_quote"
+                        submitLabel="اتصال"
+                        submitVariant="outline"
+                        submitSize="sm"
+                        className="flex items-center gap-1.5"
+                      >
                         <input type="hidden" name="id" value={quote.id} />
                         <select
                           name="productId"
@@ -487,10 +504,7 @@ export default async function AdminPriceBotPage({
                             </optgroup>
                           ))}
                         </select>
-                        <SubmitButton variant="outline" size="sm">
-                          اتصال
-                        </SubmitButton>
-                      </form>
+                      </PriceBotApiForm>
                     )}
                   </td>
                   <td className="px-3.5 py-2.5 text-2xs tabular-nums">
@@ -509,12 +523,14 @@ export default async function AdminPriceBotPage({
                     )}
                   </td>
                   <td className="px-3.5 py-2.5">
-                    <form action={ignoreQuoteAction}>
+                    <PriceBotApiForm
+                      action="ignore_quote"
+                      submitLabel="نادیده بگیر"
+                      submitVariant="outline"
+                      submitSize="sm"
+                    >
                       <input type="hidden" name="id" value={quote.id} />
-                      <SubmitButton variant="outline" size="sm">
-                        نادیده بگیر
-                      </SubmitButton>
-                    </form>
+                    </PriceBotApiForm>
                   </td>
                 </tr>
               ))}

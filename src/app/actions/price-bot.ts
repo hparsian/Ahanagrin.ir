@@ -12,7 +12,7 @@ import {
   publishPendingQuotes,
   runPriceBot,
 } from "@/lib/price-bot";
-import { CONSENSUS_BLOCK_LABEL, type ConsensusBlock } from "@/lib/price-consensus";
+import { blockedNote, noPublishReason } from "@/lib/price-bot-messages";
 import { toEnglishDigits } from "@/lib/format";
 import { rethrowNextControlError } from "@/lib/error-log";
 
@@ -37,38 +37,6 @@ function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
 }
 
-type PublishResult = Awaited<ReturnType<typeof publishPendingQuotes>>;
-
-const BLOCK_LABEL = CONSENSUS_BLOCK_LABEL;
-
-function blockedParts(result: PublishResult): string[] {
-  return (Object.keys(BLOCK_LABEL) as ConsensusBlock[])
-    .filter((kind) => result.blocked[kind] > 0)
-    .map((kind) => `${result.blocked[kind]} مورد ${BLOCK_LABEL[kind]}`);
-}
-
-function blockedNote(result: PublishResult): string {
-  const parts = blockedParts(result);
-  return parts.length ? `؛ ${parts.join("، ")} منتشر نشد` : "";
-}
-
-function noPublishReason(result: PublishResult, readTotal = 0): string {
-  const parts = blockedParts(result);
-  if (parts.length) {
-    const hint =
-      result.blocked.insufficientSources || result.blocked.noAgreement
-        ? " برای انتشار خودکار حداقل ۳ مرجع مستقل هم‌خوان لازم است؛ یا در صورت نیاز مبلغ تأییدشده را همراه با دلیل ثبت کنید."
-        : "";
-    return `قیمتی منتشر نشد: ${parts.join("، ")}.${hint}`;
-  }
-  if (result.unmatched > 0) {
-    return "هیچ پیشنهادی به محصول یا تنوع متصل نبود؛ «بررسی منابع الان» را اجرا کنید یا قیمت‌ها را دستی ثبت کنید.";
-  }
-  return readTotal
-    ? `${readTotal} قیمت خوانده شد ولی هیچ‌کدام با محصولات سایت تطبیق نداشت؛ در «ربات قیمت روز» می‌توانید دستی وصل کنید.`
-    : "قیمت پیشنهادی برای انتشار وجود ندارد.";
-}
-
 function revalidatePrices(slugs: string[]): void {
   revalidatePath("/");
   revalidatePath("/prices");
@@ -83,7 +51,7 @@ function revalidatePrices(slugs: string[]): void {
 export async function runPriceBotAction(): Promise<void> {
   const user = await guard();
   try {
-    const result = await runPriceBot();
+    const result = await runPriceBot({ maxDurationMs: 42_000 });
     await logAudit({
       userId: user.id,
       actorEmail: user.email,
@@ -117,7 +85,7 @@ export async function runPriceBotAction(): Promise<void> {
 export async function refreshPricesAction(): Promise<void> {
   const user = await guard(PRICES_PAGE);
   try {
-    const result = await runPriceBot();
+    const result = await runPriceBot({ maxDurationMs: 42_000 });
     const published = await publishPendingQuotes(user.id, { batchId: result.runId });
 
     await logAudit({

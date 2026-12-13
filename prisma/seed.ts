@@ -12,7 +12,14 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { demoCategories, demoProducts, getDemoVariantsForProduct } from "./seed-data/catalog";
 import { demoLandings, demoArticles } from "./seed-data/content";
-import { getArticleMedia, getCategoryImage, getProductMedia, isLegacySharedImage, resolveStoredMediaUrl } from "../src/lib/category-media";
+import {
+  getArticleMedia,
+  getCategoryImage,
+  getProductMedia,
+  isLegacySharedImage,
+  resolveOptionalStoredMediaUrl,
+  resolveStoredMediaUrl,
+} from "../src/lib/category-media";
 
 const prisma = new PrismaClient();
 
@@ -228,20 +235,28 @@ async function seedCatalog() {
       where: { productId: savedProduct.id },
       orderBy: { sortOrder: "asc" },
     });
-    if (existingImages.length === 0) {
-      await prisma.productImage.create({
-        data: {
-          productId: savedProduct.id,
-          url: prodMedia.src,
-          alt: prodMedia.alt,
-          sortOrder: 1,
-        },
-      });
-    } else if (existingImages.length === 1 && isLegacySharedImage(existingImages[0].url)) {
-      await prisma.productImage.update({
-        where: { id: existingImages[0].id },
-        data: { url: prodMedia.src, alt: prodMedia.alt },
-      });
+    if (prodMedia.src) {
+      if (existingImages.length === 0) {
+        await prisma.productImage.create({
+          data: {
+            productId: savedProduct.id,
+            url: prodMedia.src,
+            alt: prodMedia.alt,
+            sortOrder: 1,
+          },
+        });
+      } else if (existingImages.length === 1 && isLegacySharedImage(existingImages[0].url)) {
+        await prisma.productImage.update({
+          where: { id: existingImages[0].id },
+          data: { url: prodMedia.src, alt: prodMedia.alt },
+        });
+      }
+    } else {
+      for (const img of existingImages) {
+        if (isLegacySharedImage(img.url)) {
+          await prisma.productImage.delete({ where: { id: img.id } });
+        }
+      }
     }
 
     const variants = getDemoVariantsForProduct(product, idx);
@@ -321,9 +336,13 @@ async function seedContent() {
       where: { slug: article.slug },
       select: { coverImageUrl: true, coverAlt: true },
     });
-    const resolvedCoverUrl = resolveStoredMediaUrl(existingArticle?.coverImageUrl, artMedia.src);
+    const resolvedCoverUrl = resolveOptionalStoredMediaUrl(
+      existingArticle?.coverImageUrl,
+      artMedia.src,
+      "/images/art-",
+    );
     const resolvedCoverAlt =
-      existingArticle?.coverAlt && resolvedCoverUrl === existingArticle?.coverImageUrl
+      resolvedCoverUrl && existingArticle?.coverAlt && resolvedCoverUrl === existingArticle?.coverImageUrl
         ? existingArticle.coverAlt
         : artMedia.alt;
     const data = {

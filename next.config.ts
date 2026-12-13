@@ -55,6 +55,10 @@ export default function createNextConfig(phase: string): NextConfig {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        source: "/admin/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }],
+      },
+      {
         source: "/fonts/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },

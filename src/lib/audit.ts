@@ -10,12 +10,21 @@ type AuditInput = {
   entity: string;
   entityId?: string | null;
   meta?: Prisma.InputJsonValue;
+  ip?: string | null;
 };
 
 /** ثبت رخدادهای حساس مدیریتی — بدون دادهٔ محرمانه */
 export async function logAudit(input: AuditInput): Promise<void> {
   try {
-    const { ip } = await getClientContext();
+    let ip = input.ip ?? null;
+    if (ip === null) {
+      try {
+        const ctx = await getClientContext();
+        ip = ctx.ip;
+      } catch {
+        ip = null;
+      }
+    }
     await prisma.auditLog.create({
       data: {
         userId: input.userId ?? null,

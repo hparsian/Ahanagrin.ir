@@ -1,10 +1,18 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { createMockPrisma } from "@/lib/mock-prisma";
-import { getArticleMedia, getCategoryImage, getLandingMedia, getProductMedia, PAGE_MEDIA } from "@/lib/category-media";
+import {
+  EXCLUSIVE_PHOTO_SRCS,
+  getArticleMedia,
+  getCategoryImage,
+  getLandingMedia,
+  getProductMedia,
+  PAGE_MEDIA,
+} from "@/lib/category-media";
 import { buildMetadata } from "@/lib/seo";
 import { SEO_CLUSTERS, resolveLandingClusterContext } from "@/lib/seo-clusters";
 import { GET as getSitemapSection } from "@/app/sitemaps/[section]/route";
@@ -213,20 +221,35 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام تصاویر صفحات، دسته‌ها، محصولات، مقالات و صفحات فرود روی دیسک موجود، کاملاً یکتا و دارای alt استاندارد هستند", () => {
+  it("تمام ۲۳ تصویر واقعی سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+    const imagesDir = path.join(process.cwd(), "public", "images");
+    const filesOnDisk = fs.readdirSync(imagesDir).sort();
+    expect(filesOnDisk.length).toBe(23);
+    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(23);
+    for (const file of filesOnDisk) {
+      expect(EXCLUSIVE_PHOTO_SRCS.has(`/images/${file}`), `Unreferenced file on disk: ${file}`).toBe(true);
+    }
+
     const seenSrcs = new Map<string, string>();
     const seenHashes = new Map<string, string>();
     const seenAlts = new Map<string, string>();
 
-    const assertUniquePublicImage = (src: string, alt: string, context: string) => {
+    const assertEntityMedia = (src: string | null, alt: string, context: string) => {
+      const cleanAlt = alt.trim();
+      expect(cleanAlt.length, `Short alt on ${context}`).toBeGreaterThanOrEqual(15);
+
+      const prevAltOwner = seenAlts.get(cleanAlt);
+      expect(prevAltOwner, `Duplicate alt text on ${context} (already used by ${prevAltOwner})`).toBeUndefined();
+      seenAlts.set(cleanAlt, context);
+
+      if (!src) return;
+
       expect(src, `Expected /images/ path for ${context}`).toMatch(/^\/images\/[a-z0-9-]+\.(jpg|jpeg|webp|png)$/);
+      expect(EXCLUSIVE_PHOTO_SRCS.has(src), `Non-whitelisted image src ${src} on ${context}`).toBe(true);
       const fullPath = path.join(process.cwd(), "public", src.replace(/^\//, ""));
       expect(fs.existsSync(fullPath), `Missing image file on disk for ${context}: ${fullPath}`).toBe(true);
       const buf = fs.readFileSync(fullPath);
       expect(buf.byteLength, `Image file too small for ${context}`).toBeGreaterThan(10_000);
-
-      const cleanAlt = alt.trim();
-      expect(cleanAlt.length, `Short alt on ${context}`).toBeGreaterThanOrEqual(15);
 
       const prevSrcOwner = seenSrcs.get(src);
       expect(prevSrcOwner, `Duplicate image src ${src} on ${context} (already used by ${prevSrcOwner})`).toBeUndefined();
@@ -236,19 +259,15 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       const prevHashOwner = seenHashes.get(hash);
       expect(prevHashOwner, `Duplicate image bytes/hash on ${context} (already used by ${prevHashOwner})`).toBeUndefined();
       seenHashes.set(hash, context);
-
-      const prevAltOwner = seenAlts.get(cleanAlt);
-      expect(prevAltOwner, `Duplicate alt text on ${context} (already used by ${prevAltOwner})`).toBeUndefined();
-      seenAlts.set(cleanAlt, context);
     };
 
     for (const [key, media] of Object.entries(PAGE_MEDIA)) {
-      assertUniquePublicImage(media.src, media.alt, `PAGE_MEDIA.${key}`);
+      assertEntityMedia(media.src, media.alt, `PAGE_MEDIA.${key}`);
     }
 
     for (const cat of demoCategories) {
       const catMedia = getCategoryImage(cat.iconKey, cat.slug);
-      assertUniquePublicImage(catMedia.src, catMedia.alt, `category ${cat.slug}`);
+      assertEntityMedia(catMedia.src, catMedia.alt, `category ${cat.slug}`);
     }
 
     const categoryBySlug = new Map(demoCategories.map((c) => [c.slug, c]));
@@ -259,35 +278,97 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
         name: prod.name,
         category: cat ? { iconKey: cat.iconKey, slug: cat.slug } : undefined,
       });
-      assertUniquePublicImage(prodMedia.src, prodMedia.alt, `product ${prod.slug}`);
+      assertEntityMedia(prodMedia.src, prodMedia.alt, `product ${prod.slug}`);
     }
 
     for (const art of demoArticles) {
       const artMedia = getArticleMedia(art);
-      assertUniquePublicImage(artMedia.src, artMedia.alt, `article ${art.slug}`);
+      assertEntityMedia(artMedia.src, artMedia.alt, `article ${art.slug}`);
     }
 
     for (const lp of demoLandings) {
       const lpMedia = getLandingMedia(lp);
-      assertUniquePublicImage(lpMedia.src, lpMedia.alt, `landing ${lp.slug}`);
+      assertEntityMedia(lpMedia.src, lpMedia.alt, `landing ${lp.slug}`);
     }
 
-    const totalExpected =
+    const totalEntities =
       Object.keys(PAGE_MEDIA).length +
       demoCategories.length +
       demoProducts.length +
       demoArticles.length +
       demoLandings.length;
-    expect(seenSrcs.size).toBe(totalExpected);
-    expect(seenHashes.size).toBe(totalExpected);
-    expect(seenAlts.size).toBe(totalExpected);
+    expect(seenSrcs.size).toBe(23);
+    expect(seenHashes.size).toBe(23);
+    expect(seenAlts.size).toBe(totalEntities);
+
+    // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
+    async function vecFromPipeline(pipe: sharp.Sharp): Promise<number[]> {
+      const raw = await pipe.grayscale().resize(16, 16, { fit: "fill" }).raw().toBuffer();
+      const arr = Array.from(raw);
+      const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+      const centered = arr.map((v) => v - mean);
+      const mag = Math.sqrt(centered.reduce((a, b) => a + b * b, 0)) || 1;
+      return centered.map((v) => v / mag);
+    }
+    const cos = (a: number[], b: number[]) => a.reduce((acc, v, i) => acc + v * b[i], 0);
+
+    const visualVecs = await Promise.all(
+      filesOnDisk.map(async (file) => {
+        const full = path.join(imagesDir, file);
+        const meta = await sharp(full).metadata();
+        const w = meta.width ?? 1200;
+        const h = meta.height ?? 675;
+        return {
+          file,
+          orig: await vecFromPipeline(sharp(full)),
+          flop: await vecFromPipeline(sharp(full).flop()),
+          crop: await vecFromPipeline(
+            sharp(full).extract({
+              left: Math.floor(w * 0.1),
+              top: Math.floor(h * 0.1),
+              width: Math.floor(w * 0.8),
+              height: Math.floor(h * 0.8),
+            }),
+          ),
+        };
+      }),
+    );
+
+    for (let i = 0; i < visualVecs.length; i++) {
+      for (let j = i + 1; j < visualVecs.length; j++) {
+        const maxPairSim = Math.max(
+          cos(visualVecs[i].orig, visualVecs[j].orig),
+          cos(visualVecs[i].orig, visualVecs[j].flop),
+          cos(visualVecs[i].orig, visualVecs[j].crop),
+          cos(visualVecs[i].crop, visualVecs[j].orig),
+        );
+        expect(
+          maxPairSim,
+          `Visual duplicate detected between ${visualVecs[i].file} and ${visualVecs[j].file} (sim=${maxPairSim.toFixed(3)})`,
+        ).toBeLessThan(0.85);
+      }
+    }
+
+    // تمام تگ‌های <image:loc> در کل سایت‌مپ‌ها نیز باید کاملاً غیرتکراری باشند
+    const sitemapImageLocs = new Set<string>();
+    for (const sec of ["pages", "catalog", "content"]) {
+      const res = await getSitemapSection(new Request(`http://127.0.0.1:3000/sitemaps/${sec}`), {
+        params: Promise.resolve({ section: sec }),
+      });
+      const xml = await res.text();
+      for (const m of xml.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)) {
+        expect(sitemapImageLocs.has(m[1]), `Duplicate <image:loc> ${m[1]} in sitemap ${sec}`).toBe(false);
+        sitemapImageLocs.add(m[1]);
+      }
+    }
+    expect(sitemapImageLocs.size).toBe(23);
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",
       description: "بررسی تگ max-image-preview برای گوگل ایمیج سئو",
-      path: "/about",
-      image: PAGE_MEDIA.about.src,
-      imageAlt: PAGE_MEDIA.about.alt,
+      path: "/",
+      image: PAGE_MEDIA.home.src,
+      imageAlt: PAGE_MEDIA.home.alt,
     });
     expect(meta.robots).toMatchObject({
       index: true,

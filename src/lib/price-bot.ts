@@ -366,7 +366,9 @@ const STOPWORDS = new Set([
   "ان",
 ]);
 
-const FETCH_TIMEOUT_MS = 15_000;
+const FETCH_TIMEOUT_MS = 9_000;
+const DEFAULT_RUN_MAX_DURATION_MS = 50_000;
+const BOT_LOCK_MAX_AGE_MS = 120_000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_REDIRECTS = 3;
 const MAX_QUOTES_PER_SOURCE = 500;
@@ -1558,19 +1560,22 @@ export async function assertSafePublicUrl(
 
 export async function fetchSourceHtml(
   url: string,
-  options: { dnsResolver?: DnsResolver; fetchImpl?: typeof fetch } = {},
+  options: { dnsResolver?: DnsResolver; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<string> {
   const fetchFn = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? FETCH_TIMEOUT_MS;
+  const deadlineMs = Date.now() + timeoutMs;
   let currentUrl = await assertSafePublicUrl(url, options.dnsResolver);
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const remainingMs = Math.max(500, deadlineMs - Date.now());
     const response = await fetchFn(currentUrl, {
       headers: {
         "user-agent": "Mozilla/5.0 (compatible; AhanAgrinPriceBot/2.0; +https://ahanagrin.ir)",
         accept: "text/html,application/xhtml+xml",
         "accept-language": "fa-IR,fa;q=0.9",
       },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(remainingMs),
       cache: "no-store",
       redirect: "manual",
     });
@@ -1628,25 +1633,77 @@ function isFocusSource(name: string): boolean {
   return isFocusProduct(name);
 }
 
+function sourceHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * مرتب‌سازی منابع به صورت اولویت‌دار (ورق و پروفیل اول) و پخش گردشی بین دامنه‌ها
+ * تا درخواست‌های هم‌زمان روی یک سایت متمرکز نشوند.
+ */
+function interleaveSourcesByDomain<T extends { name: string; url: string }>(items: T[]): T[] {
+  const focus = items.filter((item) => isFocusSource(item.name));
+  const rest = items.filter((item) => !isFocusSource(item.name));
+
+  const roundRobin = (group: T[]): T[] => {
+    const byHost = new Map<string, T[]>();
+    for (const item of group) {
+      const host = sourceHost(item.url);
+      const list = byHost.get(host) ?? [];
+      list.push(item);
+      byHost.set(host, list);
+    }
+    const ordered: T[] = [];
+    const queues = [...byHost.values()];
+    let added = true;
+    while (added) {
+      added = false;
+      for (const q of queues) {
+        const next = q.shift();
+        if (next) {
+          ordered.push(next);
+          added = true;
+        }
+      }
+    }
+    return ordered;
+  };
+
+  return [...roundRobin(focus), ...roundRobin(rest)];
+}
+
 const globalForBotLock = globalThis as unknown as {
   __ahanagrinBotRunning?: boolean;
+  __ahanagrinBotStartedAt?: number;
 };
 
-export async function runPriceBot(): Promise<BotRunResult> {
-  if (globalForBotLock.__ahanagrinBotRunning) {
+export type BotRunOptions = {
+  maxDurationMs?: number;
+  onProgress?: (progress: { completed: number; total: number; currentSource: string }) => void;
+};
+
+export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunResult> {
+  const lockStartedAt = globalForBotLock.__ahanagrinBotStartedAt ?? 0;
+  if (globalForBotLock.__ahanagrinBotRunning && Date.now() - lockStartedAt < BOT_LOCK_MAX_AGE_MS) {
     throw new Error("PRICE_BOT_ALREADY_RUNNING");
   }
   globalForBotLock.__ahanagrinBotRunning = true;
+  globalForBotLock.__ahanagrinBotStartedAt = Date.now();
 
   try {
     await ensureDefaultSources();
 
     const runId = new Date().toISOString();
-    const sources = await prisma.priceSource.findMany({
+    const runDeadlineMs = Date.now() + (options.maxDurationMs ?? DEFAULT_RUN_MAX_DURATION_MS);
+    const rawSources = await prisma.priceSource.findMany({
       where: { isActive: true },
       orderBy: { createdAt: "asc" },
     });
-    sources.sort((left, right) => Number(isFocusSource(right.name)) - Number(isFocusSource(left.name)));
+    const sources = interleaveSourcesByDomain(rawSources);
 
     const [productRows, variantRows] = await Promise.all([
       prisma.product.findMany({
@@ -1736,13 +1793,26 @@ export async function runPriceBot(): Promise<BotRunResult> {
     const rows: QuoteRow[] = [];
     let matched = 0;
 
+    let completedCount = 0;
     const readSource = async (
       source: (typeof sources)[number],
     ): Promise<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> => {
       const localRows: QuoteRow[] = [];
       let localMatched = 0;
+      const remainingBudget = runDeadlineMs - Date.now();
+      if (remainingBudget < 1_000) {
+        completedCount += 1;
+        options.onProgress?.({ completed: completedCount, total: sources.length, currentSource: source.name });
+        return {
+          rows: [],
+          result: { name: source.name, url: source.url, count: 0, error: "زمان بررسی منابع به پایان رسید" },
+          matched: 0,
+        };
+      }
       try {
-        const html = await fetchSourceHtml(source.url);
+        const html = await fetchSourceHtml(source.url, {
+          timeoutMs: Math.min(FETCH_TIMEOUT_MS, remainingBudget),
+        });
         const items = parserFor(source.url)(html);
         const pageBasis = detectPageBasis(html);
         const defaults = sourceDefaultsFor(source.url);
@@ -1768,6 +1838,8 @@ export async function runPriceBot(): Promise<BotRunResult> {
           where: { id: source.id },
           data: { lastRunAt: new Date(), lastError: emptyNote, lastCount: items.length, basis: pageBasis ?? defaults?.basis ?? null },
         });
+        completedCount += 1;
+        options.onProgress?.({ completed: completedCount, total: sources.length, currentSource: source.name });
         return {
           rows: localRows,
           result: { name: source.name, url: source.url, count: items.length, error: emptyNote },
@@ -1779,6 +1851,8 @@ export async function runPriceBot(): Promise<BotRunResult> {
           where: { id: source.id },
           data: { lastRunAt: new Date(), lastError: message.slice(0, 300), lastCount: 0 },
         });
+        completedCount += 1;
+        options.onProgress?.({ completed: completedCount, total: sources.length, currentSource: source.name });
         return {
           rows: [],
           result: { name: source.name, url: source.url, count: 0, error: message },
@@ -1787,7 +1861,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
       }
     };
 
-    const FETCH_CONCURRENCY = 4;
+    const FETCH_CONCURRENCY = 8;
     for (let index = 0; index < sources.length; index += FETCH_CONCURRENCY) {
       const chunk = await Promise.all(sources.slice(index, index + FETCH_CONCURRENCY).map(readSource));
       for (const item of chunk) {
@@ -1809,6 +1883,7 @@ export async function runPriceBot(): Promise<BotRunResult> {
     return { runId, total: rows.length, matched, sources: results };
   } finally {
     globalForBotLock.__ahanagrinBotRunning = false;
+    globalForBotLock.__ahanagrinBotStartedAt = 0;
   }
 }
 

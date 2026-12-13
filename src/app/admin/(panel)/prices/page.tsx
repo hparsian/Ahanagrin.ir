@@ -4,14 +4,13 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
-import { SubmitButton } from "@/components/admin/ui";
-import { refreshPricesAction } from "@/app/actions/price-bot";
+import { Flash } from "@/components/admin/ui";
+import { PriceBotRunnerButton } from "@/components/admin/PriceBotClient";
 import { latestRunAt, MIN_MATCH_SCORE } from "@/lib/price-bot";
 import { RefreshCw } from "lucide-react";
 import { AdminPriceForm } from "@/components/admin/AdminPriceForm";
 import { BulkPriceUpdater } from "@/components/admin/BulkPriceUpdater";
 import { CurrentPricesPanel, type CurrentPriceProductItem } from "@/components/admin/CurrentPricesPanel";
-import { Flash } from "@/components/admin/ui";
 import { formatJalali, formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -150,12 +149,14 @@ export default async function AdminPricesPage({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <form action={refreshPricesAction}>
-              <SubmitButton confirm="منابع بررسی و قیمت‌های تطبیق‌خورده روی سایت زنده منتشر شوند؟">
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                به‌روزرسانی قیمت‌ها
-              </SubmitButton>
-            </form>
+            <PriceBotRunnerButton
+              intent="refresh"
+              returnPath="/admin/prices"
+              label="به‌روزرسانی قیمت‌ها"
+              variant="primary"
+              size="md"
+              confirm="منابع بررسی و قیمت‌های تطبیق‌خورده روی سایت زنده منتشر شوند؟"
+            />
             <Link
               href="/admin/price-bot"
               className="rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"

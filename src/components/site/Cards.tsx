@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/settings";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { ProductCardImage } from "./ProductCardImage";
 import { ProductCardZoomTrigger } from "./ProductCardZoomTrigger";
+import { TechnicalVisualCard } from "./TechnicalVisualCard";
 
 export function CategoryCard({
   category,
@@ -88,7 +89,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
   ].filter(Boolean) as { label: string; value: string }[];
 
   const productMedia = getProductMedia(product);
-  const displayImage = { url: productMedia.src, alt: productMedia.alt };
+  const displayImage = productMedia.src ? { url: productMedia.src, alt: productMedia.alt } : null;
 
   const isQuote = price.kind !== "price";
 
@@ -96,7 +97,18 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
     <article className="group flex flex-col overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] transition-all duration-200 hover:border-[#24382F] hover:shadow-lift">
       <div className="relative h-44 overflow-hidden bg-[#181E1B]">
         <Link href={href} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
-          <ProductCardImage src={displayImage.url} alt={displayImage.alt} />
+          {displayImage ? (
+            <ProductCardImage src={displayImage.url} alt={displayImage.alt} />
+          ) : (
+            <TechnicalVisualCard
+              kind={productMedia.visualKind}
+              badge={product.category.name}
+              code={product.standard ?? product.unitOfSale}
+              title={product.dimensions || product.name}
+              subtitle={product.brand || `واحد: ${product.unitOfSale}`}
+              tone="dark"
+            />
+          )}
         </Link>
         <ProductCardZoomTrigger
           productName={product.name}
@@ -198,18 +210,30 @@ export function ArticleCard({
   return (
     <article className="group flex flex-col overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] transition-all hover:border-[#24382F] hover:shadow-card">
       <Link href={`/blog/${article.slug}`} className="relative block h-40 overflow-hidden bg-[#181E1B]" tabIndex={-1}>
-        <Image
-          src={media.src}
-          alt={media.alt}
-          fill
-          sizes="(max-width: 768px) 100vw, 33vw"
-          referrerPolicy="no-referrer"
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111412]/50 via-transparent to-transparent"
-          aria-hidden="true"
-        />
+        {media.src ? (
+          <>
+            <Image
+              src={media.src}
+              alt={media.alt}
+              fill
+              sizes="(max-width: 768px) 100vw, 33vw"
+              referrerPolicy="no-referrer"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111412]/50 via-transparent to-transparent"
+              aria-hidden="true"
+            />
+          </>
+        ) : (
+          <TechnicalVisualCard
+            kind={media.visualKind}
+            badge={article.cluster || "دانش فنی"}
+            code={`${formatNumber(article.readMinutes)}′`}
+            title={article.title}
+            tone="dark"
+          />
+        )}
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex flex-wrap items-center gap-1.5 text-2xs text-[#545A56]">

@@ -137,10 +137,12 @@ export default async function ProductPage({
     null;
 
   const fallbackMedia = getProductMedia(product);
-  const filteredImages = product.images.filter((img) => !isLegacySharedImage(img.url));
+  const filteredImages = product.images.filter((img) => img.url && !isLegacySharedImage(img.url));
   const resolvedProductImages = filteredImages.length
     ? filteredImages
-    : [{ url: fallbackMedia.src, alt: fallbackMedia.alt }];
+    : fallbackMedia.src
+      ? [{ url: fallbackMedia.src, alt: fallbackMedia.alt }]
+      : [];
   const configuratorProduct: ProductConfiguratorBase = {
     id: product.id,
     slug: product.slug,
@@ -153,7 +155,7 @@ export default async function ProductPage({
     availability: product.availability,
     categoryName: product.category.name,
     categoryIconKey: product.category.iconKey,
-    image: resolvedProductImages[0],
+    image: resolvedProductImages[0] ?? null,
     images: resolvedProductImages,
     computedPrice: {
       kind: price.kind,
@@ -180,7 +182,7 @@ export default async function ProductPage({
       url: `/products/${product.slug}?variant=${encodeURIComponent(v.sku)}`,
     }));
 
-  const primaryProductImage = resolvedProductImages[0];
+  const primaryProductImage = resolvedProductImages[0] ?? null;
   const schemaPriceSource = initialVariant ?? product;
   const schemaProduct = productJsonLd({
     name: product.name,
@@ -385,8 +387,8 @@ export default async function ProductPage({
             name: product.name,
             description: product.seoDescription ?? truncate(product.description, 160),
             path: `/products/${product.slug}`,
-            image: primaryProductImage.url,
-            imageAlt: primaryProductImage.alt,
+            image: primaryProductImage?.url ?? null,
+            imageAlt: primaryProductImage?.alt ?? fallbackMedia.alt,
           })}
           id="product-item-page-schema"
         />

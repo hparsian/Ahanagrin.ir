@@ -4,14 +4,14 @@ const CHUNK_RELOAD_STORAGE_KEY = "ahanagrin:chunk-reload-at";
 const CHUNK_RELOAD_COOLDOWN_MS = 15_000;
 
 /**
- * تشخیص خطاهای ناشی از قدیمی‌شدن باندل مرورگر بعد از استقرار یا ری‌استارت سرور (ChunkLoadError).
+ * تشخیص خطاهای ناشی از قدیمی‌شدن باندل یا شناسهٔ Server Action مرورگر بعد از استقرار یا ری‌استارت سرور.
  */
 export function isChunkLoadError(error: unknown): boolean {
   if (!error) return false;
   const name = error instanceof Error ? error.name : "";
   const message = error instanceof Error ? error.message : String(error);
   if (name === "ChunkLoadError") return true;
-  return /ChunkLoadError|Loading (?:CSS )?chunk [^\s]+ failed|Failed to fetch dynamically imported module|Unexpected token '<'/i.test(
+  return /ChunkLoadError|Loading (?:CSS )?chunk [^\s]+ failed|Failed to fetch dynamically imported module|Unexpected token '<'|Server Action .+ was not found on the server|Failed to find Server Action|failed-to-find-server-action/i.test(
     message,
   );
 }
@@ -32,7 +32,7 @@ export function attemptChunkRecovery(): boolean {
     // اگر sessionStorage مسدود بود، فقط رفرش مستقیم انجام نمی‌دهیم تا حلقه نشود
     return false;
   }
-  window.location.reload();
+  window.location.replace(window.location.href);
   return true;
 }
 

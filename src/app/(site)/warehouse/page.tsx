@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
+import { WarehouseDispatchVisual } from "@/components/site/TechnicalVisualCard";
 import { PAGE_MEDIA } from "@/lib/category-media";
 import { getSettings, telegramLink, whatsappLink } from "@/lib/settings";
 import { buildMetadata, webPageJsonLd } from "@/lib/seo";
@@ -158,16 +158,8 @@ export default async function WarehousePage() {
           <div className="sticky top-24 space-y-4">
             <div className="overflow-hidden rounded-2xl border border-[#343B36] bg-[#111412] text-[#F0F0E9]">
               <figure>
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181E1B]">
-                  <Image
-                    src={PAGE_MEDIA.warehouse.src}
-                    alt={PAGE_MEDIA.warehouse.alt}
-                    fill
-                    priority
-                    referrerPolicy="no-referrer"
-                    sizes="(max-width: 1024px) 100vw, 40vw"
-                    className="object-cover"
-                  />
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#141917]">
+                  <WarehouseDispatchVisual />
                 </div>
                 <figcaption className="border-b border-white/10 bg-[#181E1B] px-5 py-2.5 text-2xs leading-5 text-[#CFD2C8]">
                   {PAGE_MEDIA.warehouse.caption}

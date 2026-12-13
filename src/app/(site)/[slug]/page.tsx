@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { PageHero } from "@/components/site/PageHero";
@@ -8,6 +7,7 @@ import { JsonLd } from "@/components/ui/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
+import { TechnicalVisualCard } from "@/components/site/TechnicalVisualCard";
 import { FaqSection } from "@/components/site/FaqSection";
 import { PriceTrendChart } from "@/components/site/PriceTrendChart";
 import { SheetCalculatorSuite, type SheetToolTab } from "@/components/site/SheetCalculatorSuite";
@@ -20,7 +20,7 @@ import { getCategoryPriceHistory } from "@/lib/price-history";
 import { getSettings } from "@/lib/settings";
 import { buildLandingFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveLandingClusterContext } from "@/lib/seo-clusters";
-import { getCategoryImage, getLandingMedia, resolveStoredMediaUrl } from "@/lib/category-media";
+import { getLandingMedia } from "@/lib/category-media";
 import { buildMetadata, faqJsonLd, guideArticleJsonLd } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -214,16 +214,14 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <article className="min-w-0 lg:col-span-8">
-          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#181E1B]">
+          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#141917]">
             <div className="relative aspect-[16/9] w-full">
-              <Image
-                src={landingMedia.src}
-                alt={landingMedia.alt}
-                fill
-                priority
-                referrerPolicy="no-referrer"
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                className="object-cover"
+              <TechnicalVisualCard
+                kind={landingMedia.visualKind}
+                badge={page.cluster ?? "راهنمای تخصصی"}
+                title={page.title}
+                subtitle={page.summary}
+                tone="dark"
               />
             </div>
             <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
@@ -352,27 +350,17 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 محصولات مرتبط با این راهنما
               </h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {relatedCategories.map((category) => {
-                  const catMedia = getCategoryImage(category.iconKey, category.slug);
-                  const catSrc = resolveStoredMediaUrl(category.imageUrl, catMedia.src);
-                  const catAlt =
-                    category.imageAlt && catSrc === category.imageUrl
-                      ? category.imageAlt
-                      : `${category.name} — ${catMedia.alt}`;
-                  return (
+                {relatedCategories.map((category) => (
                     <Link
                       key={category.id}
                       href={`/products/category/${category.slug}`}
                       className="group flex items-center gap-3 rounded-xl border border-steel-200 p-3 transition-colors hover:border-steel-300"
                     >
-                      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#181E1B]">
-                        <Image
-                          src={catSrc}
-                          alt={catAlt}
-                          fill
-                          sizes="80px"
-                          referrerPolicy="no-referrer"
-                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#141917]">
+                        <ProfileVisual
+                          kind={category.iconKey}
+                          tone="dark"
+                          className="h-full w-full transition-transform duration-300 group-hover:scale-105"
                         />
                       </div>
                       <div>
@@ -382,8 +370,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                         </p>
                       </div>
                     </Link>
-                  );
-                })}
+                  ))}
               </div>
             </section>
           ) : null}

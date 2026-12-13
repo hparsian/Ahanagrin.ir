@@ -167,14 +167,16 @@ function createInitialStore(): MockStore {
       name: prod.name,
       category: { slug: prod.categorySlug, iconKey: catMeta?.iconKey, name: catMeta?.name },
     });
-    productImages.push({
-      id: `pimg_${idx + 1}_1`,
-      productId,
-      url: prodMedia.src,
-      alt: prodMedia.alt,
-      sortOrder: 1,
-      createdAt: now,
-    });
+    if (prodMedia.src) {
+      productImages.push({
+        id: `pimg_${idx + 1}_1`,
+        productId,
+        url: prodMedia.src,
+        alt: prodMedia.alt,
+        sortOrder: 1,
+        createdAt: now,
+      });
+    }
     products.push({
       id: productId,
       slug: prod.slug,
