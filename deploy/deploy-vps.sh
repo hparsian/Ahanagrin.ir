@@ -26,6 +26,7 @@ DEPLOY_COMMIT="${DEPLOY_COMMIT:-}"
 DEPLOY_TREE="${DEPLOY_TREE:-}"
 SERVICE_USER="${SERVICE_USER:-ahanagrin}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
+REPO_URL="${REPO_URL:-https://github.com/hparsian/Ahanagrin.ir.git}"
 SITE_URL="${SITE_URL:-https://ahanagrin.ir}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:3000/api/health}"
 RUN_SEED="${RUN_SEED:-0}"
@@ -41,6 +42,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --archive)
       ARCHIVE_PATH="${2:-}"
+      shift 2
+      ;;
+    --repo-url)
+      REPO_URL="${2:-$REPO_URL}"
       shift 2
       ;;
     --site-url)
@@ -61,6 +66,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
+  echo "خطا: این اسکریپت باید با دسترسی root اجرا شود (مثال: sudo bash $0)." >&2
+  exit 1
+fi
 
 # تشخیص مسیر فعال سرویس (پیش‌فرض سرور زنده: /var/www/ahanagrin/current)
 detect_active_link() {
@@ -152,12 +162,16 @@ link_shared_media_dir() {
 }
 
 run_as_app_user() {
+  local cache_dir="/tmp/ahanagrin-npm-cache"
+  mkdir -p "$cache_dir"
+  local cmd="export PATH=\"/usr/local/bin:/usr/bin:/bin:\$PATH\" NPM_CONFIG_CACHE=\"$cache_dir\"; $1"
   if [[ "$(id -un)" == "$SERVICE_USER" ]]; then
-    bash -c "$1"
+    bash -c "$cmd"
   elif id "$SERVICE_USER" >/dev/null 2>&1; then
-    sudo -u "$SERVICE_USER" -H bash -c "$1"
+    chown -R "$SERVICE_USER:$SERVICE_USER" "$cache_dir"
+    sudo -u "$SERVICE_USER" -H bash -c "$cmd"
   else
-    bash -c "$1"
+    bash -c "$cmd"
   fi
 }
 
@@ -313,11 +327,6 @@ deploy_archive_release() {
 }
 
 deploy_in_place() {
-  if [[ ! -d "$APP_DIR" ]]; then
-    echo "خطا: مسیر برنامه ($APP_DIR) وجود ندارد." >&2
-    exit 1
-  fi
-
   local env_file
   if ! env_file="$(resolve_env_file)"; then
     echo "خطا: فایل .env در $APP_BASE/.env یا $SHARED_DIR/.env یا $APP_DIR/.env یافت نشد." >&2
@@ -325,29 +334,49 @@ deploy_in_place() {
   fi
 
   load_env_file "$env_file"
+  mkdir -p "$RELEASES_DIR" "$UPLOAD_DIR" "$MEDIA_DIR"
+
+  if [[ ! -d "$APP_DIR" ]]; then
+    if [[ "$SKIP_GIT" == "1" ]]; then
+      echo "خطا: مسیر برنامه ($APP_DIR) وجود ندارد." >&2
+      exit 1
+    fi
+    echo "▸ مسیر سورس ($APP_DIR) وجود ندارد؛ کلون اولیه از $REPO_URL (شاخهٔ $DEPLOY_BRANCH)..."
+    git clone --branch "$DEPLOY_BRANCH" "$REPO_URL" "$APP_DIR"
+  fi
 
   if [[ ! -e "$APP_DIR/.env" ]]; then
     ln -sfn "$env_file" "$APP_DIR/.env"
   fi
 
+  local active_link
+  active_link="$(detect_active_link)"
+  local stamp release_dir previous_target=""
+  stamp="$(date -u +%Y%m%d%H%M%S)"
+  release_dir="$RELEASES_DIR/release-$stamp"
+
+  if [[ -L "$active_link" ]]; then
+    previous_target="$(readlink -f "$active_link" || true)"
+  elif [[ -d "$active_link" && "$active_link" != "$APP_DIR" ]]; then
+    previous_target="$APP_BASE/legacy-backup-$stamp"
+    mv "$active_link" "$previous_target"
+  fi
+
+  if [[ -n "$previous_target" ]]; then
+    sync_existing_media_dir "$previous_target/public/media"
+  fi
   sync_existing_media_dir "$APP_DIR/public/media"
   sync_existing_media_dir "$APP_DIR/.next/standalone/public/media"
 
-  mkdir -p "$UPLOAD_DIR" "$MEDIA_DIR"
   if id "$SERVICE_USER" >/dev/null 2>&1; then
     chown -R "$SERVICE_USER:$SERVICE_USER" "$APP_DIR" "$UPLOAD_DIR" "$MEDIA_DIR"
-  fi
-
-  local prev_commit=""
-  if [[ "$SKIP_GIT" == "0" && -d "$APP_DIR/.git" ]]; then
-    prev_commit="$(run_as_app_user "cd '$APP_DIR' && git rev-parse HEAD")"
   fi
 
   backup_database_and_uploads
 
   if [[ "$SKIP_GIT" == "0" && -d "$APP_DIR/.git" ]]; then
     echo "▸ دریافت آخرین کد از گیت (شاخهٔ $DEPLOY_BRANCH)..."
-    run_as_app_user "cd '$APP_DIR' && git fetch --all --prune && git checkout '$DEPLOY_BRANCH' && git pull --ff-only origin '$DEPLOY_BRANCH'"
+    run_as_app_user "cd '$APP_DIR' && git -c safe.directory='$APP_DIR' fetch --all --prune && git -c safe.directory='$APP_DIR' checkout '$DEPLOY_BRANCH' && git -c safe.directory='$APP_DIR' pull --ff-only origin '$DEPLOY_BRANCH'"
   fi
 
   echo "▸ نصب وابستگی‌ها و ساخت خروجی تولید..."
@@ -366,51 +395,55 @@ deploy_in_place() {
       npm run db:seed
     fi
     NODE_ENV=production npm run build
-    rm -rf .next/standalone/.next/static .next/standalone/public
-    mkdir -p .next/standalone/.next
-    cp -a .next/static .next/standalone/.next/static
-    cp -a public .next/standalone/public
-    ln -sfn '$env_file' .next/standalone/.env
   "
 
-  link_shared_media_dir "$APP_DIR/.next/standalone/public"
-  write_release_meta "$APP_DIR/.next/standalone"
+  echo "▸ آماده‌سازی نسخهٔ اتمیک در $release_dir ..."
+  mkdir -p "$release_dir"
+  cp -a "$APP_DIR/.next/standalone/." "$release_dir/"
+  mkdir -p "$release_dir/.next/static" "$release_dir/public" "$release_dir/prisma" "$release_dir/deploy"
+  cp -a "$APP_DIR/.next/static/." "$release_dir/.next/static/"
+  cp -a "$APP_DIR/public/." "$release_dir/public/"
+  cp -a "$APP_DIR/prisma/." "$release_dir/prisma/"
+  cp -a "$APP_DIR/deploy/." "$release_dir/deploy/"
+  chmod 0755 "$release_dir/deploy/deploy-vps.sh"
+  cp "$APP_DIR/package.json" "$release_dir/package.json"
+  write_release_meta "$release_dir"
+  ln -sfn "$env_file" "$release_dir/.env"
+  link_shared_media_dir "$release_dir/public"
   if id "$SERVICE_USER" >/dev/null 2>&1; then
-    chown -R "$SERVICE_USER:$SERVICE_USER" "$MEDIA_DIR"
+    chown -R "$SERVICE_USER:$SERVICE_USER" "$release_dir" "$UPLOAD_DIR" "$MEDIA_DIR"
   fi
 
-  local active_link
-  active_link="$(detect_active_link)"
   if [[ "$active_link" == "$APP_BASE/current" ]]; then
-    ln -sfn "$APP_DIR/.next/standalone" "$APP_BASE/current"
+    echo "▸ سوئیچ اتمیک به نسخهٔ جدید ($active_link -> $release_dir)..."
+    ln -sfn "$release_dir" "$active_link"
+  else
+    rm -rf "$APP_DIR/.next/standalone/.next/static" "$APP_DIR/.next/standalone/public"
+    mkdir -p "$APP_DIR/.next/standalone/.next"
+    cp -a "$APP_DIR/.next/static" "$APP_DIR/.next/standalone/.next/static"
+    cp -a "$APP_DIR/public" "$APP_DIR/.next/standalone/public"
+    ln -sfn "$env_file" "$APP_DIR/.next/standalone/.env"
+    link_shared_media_dir "$APP_DIR/.next/standalone/public"
+    write_release_meta "$APP_DIR/.next/standalone"
   fi
 
-  ensure_systemd_and_nginx "$APP_DIR"
+  ensure_systemd_and_nginx "$release_dir"
 
   echo "▸ راه‌اندازی مجدد سرویس $SERVICE_NAME..."
   systemctl restart "$SERVICE_NAME"
 
   if ! wait_for_health; then
-    if [[ -n "$prev_commit" ]]; then
-      echo "⚠ بازگشت خودکار (rollback) به کامیت قبلی: $prev_commit" >&2
-      run_as_app_user "
-        set -euo pipefail
-        cd '$APP_DIR'
-        set -a && source '$env_file' && set +a
-        git checkout '$prev_commit'
-        npm ci || npm install --no-audit --no-fund
-        npx prisma generate
-        NODE_ENV=production npm run build
-        rm -rf .next/standalone/.next/static .next/standalone/public
-        mkdir -p .next/standalone/.next
-        cp -a .next/static .next/standalone/.next/static
-        cp -a public .next/standalone/public
-        ln -sfn '$env_file' .next/standalone/.env
-      " || true
+    if [[ -n "$previous_target" && -d "$previous_target" && "$active_link" == "$APP_BASE/current" ]]; then
+      echo "⚠ بازگشت خودکار (rollback) به نسخهٔ قبلی: $previous_target" >&2
+      ln -sfn "$previous_target" "$active_link"
       systemctl restart "$SERVICE_NAME" || true
     fi
     exit 1
   fi
+
+  # پاک‌سازی باقی‌ماندهٔ انتشارهای نیمه‌کارهٔ CI و نگه‌داشتن ۵ نسخهٔ آخر
+  find /tmp -maxdepth 1 -type d -name 'ahanagrin-parts-*' -mmin +60 -exec rm -rf {} + 2>/dev/null || true
+  ls -1dt "$RELEASES_DIR"/* 2>/dev/null | tail -n +6 | xargs -r rm -rf
 
   if [[ -n "$SITE_URL" ]]; then
     echo "▸ بررسی آدرس عمومی سایت ($SITE_URL/api/health)..."
