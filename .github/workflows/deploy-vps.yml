@@ -49,7 +49,7 @@ jobs:
     needs: [build, e2e]
     if: github.event_name == 'workflow_dispatch' || vars.VPS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout source
@@ -105,77 +105,196 @@ jobs:
         run: |
           set -euo pipefail
           KEY_FILE="$RUNNER_TEMP/vps_deploy_key"
-          trap 'rm -f "$KEY_FILE"' EXIT
+          CONTROL_PATH="/tmp/ssh-cm-$$"
+          MASTER_LOG="$RUNNER_TEMP/ssh-master.log"
+          CHUNKS_DIR="$RUNNER_TEMP/release-chunks"
+          MASTER_PID=""
+
+          close_master() {
+            if [[ -S "$CONTROL_PATH" ]]; then
+              ssh -S "$CONTROL_PATH" -O exit "${VPS_USER}@${VPS_HOST}" >/dev/null 2>&1 || true
+            fi
+            if [[ -n "$MASTER_PID" ]] && kill -0 "$MASTER_PID" 2>/dev/null; then
+              kill "$MASTER_PID" 2>/dev/null || true
+              wait "$MASTER_PID" 2>/dev/null || true
+            fi
+            MASTER_PID=""
+            rm -f "$CONTROL_PATH"
+          }
+
+          cleanup() {
+            close_master
+            rm -rf "$KEY_FILE" "$MASTER_LOG" "$CHUNKS_DIR"
+          }
+          trap cleanup EXIT
+
           printf '%s\n' "$VPS_SSH_KEY" > "$KEY_FILE"
           chmod 600 "$KEY_FILE"
 
           REMOTE_ARCHIVE="/tmp/ahanagrin-release-${GITHUB_SHA}.tar.gz"
+          REMOTE_PARTS_DIR="/tmp/ahanagrin-parts-${GITHUB_SHA}"
           LOCAL_ARCHIVE="${{ runner.temp }}/artifact/ahanagrin-release-${GITHUB_SHA}.tar.gz"
           LOCAL_SIZE="$(stat -c %s "$LOCAL_ARCHIVE")"
           LOCAL_SHA256="$(sha256sum "$LOCAL_ARCHIVE" | awk '{print $1}')"
           echo "اندازهٔ بستهٔ انتشار: $(numfmt --to=iec "$LOCAL_SIZE" 2>/dev/null || echo "${LOCAL_SIZE} bytes")"
 
-          SSH_OPTS=(
+          SSH_BASE_OPTS=(
             -i "$KEY_FILE"
             -p "$VPS_PORT"
             -o BatchMode=yes
             -o StrictHostKeyChecking=accept-new
-            -o ConnectTimeout=30
-            -o ServerAliveInterval=15
-            -o ServerAliveCountMax=12
+            -o ConnectTimeout=20
+            -o ServerAliveInterval=10
+            -o ServerAliveCountMax=6
             -o TCPKeepAlive=yes
+            -o Compression=no
+            -o ControlPath="$CONTROL_PATH"
           )
 
-          HAS_RSYNC=0
-          if ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "command -v rsync >/dev/null 2>&1"; then
-            HAS_RSYNC=1
-          fi
+          ssh_exec() {
+            local secs="$1"
+            shift
+            timeout "$secs" ssh "${SSH_BASE_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "$@"
+          }
 
-          UPLOAD_OK=0
-          for attempt in 1 2 3 4 5; do
-            echo "▸ تلاش $attempt برای انتقال بسته به سرور (روش: $([[ $HAS_RSYNC -eq 1 ]] && echo rsync-resumable || echo ssh-stream-resumable))..."
-            if [[ "$HAS_RSYNC" -eq 1 ]]; then
-              if rsync -a --partial --append-verify --timeout=45 -e "ssh ${SSH_OPTS[*]}" "$LOCAL_ARCHIVE" "${VPS_USER}@${VPS_HOST}:${REMOTE_ARCHIVE}"; then
-                REMOTE_SHA256="$(ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "sha256sum '$REMOTE_ARCHIVE' 2>/dev/null | awk '{print \$1}'" || true)"
-                if [[ "$REMOTE_SHA256" == "$LOCAL_SHA256" ]]; then
-                  UPLOAD_OK=1
+          ensure_master() {
+            if [[ -S "$CONTROL_PATH" ]] && ssh -S "$CONTROL_PATH" -O check "${VPS_USER}@${VPS_HOST}" >/dev/null 2>&1; then
+              return 0
+            fi
+            close_master
+            local attempt waited delay
+            for attempt in 1 2 3 4 5 6; do
+              : > "$MASTER_LOG"
+              ssh "${SSH_BASE_OPTS[@]}" -o ControlMaster=yes -o ControlPersist=600 -N "${VPS_USER}@${VPS_HOST}" </dev/null >"$MASTER_LOG" 2>&1 &
+              MASTER_PID=$!
+              waited=0
+              while [[ $waited -lt 25 ]]; do
+                if [[ -S "$CONTROL_PATH" ]] && ssh -S "$CONTROL_PATH" -O check "${VPS_USER}@${VPS_HOST}" >/dev/null 2>&1; then
+                  return 0
+                fi
+                if ! kill -0 "$MASTER_PID" 2>/dev/null; then
                   break
                 fi
-                echo "⚠ تطابق SHA-256 برقرار نشد؛ فایل ناقص پاک و دوباره ارسال می‌شود..."
-                ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "rm -f '$REMOTE_ARCHIVE'" || true
+                sleep 1
+                waited=$((waited + 1))
+              done
+              echo "⚠ برقراری نشست SSH (تلاش $attempt/6) ناموفق بود:" >&2
+              sed 's/^/    /' "$MASTER_LOG" >&2 || true
+              close_master
+              if [[ $attempt -lt 6 ]]; then
+                delay=$((attempt * 10))
+                echo "  صبر ${delay} ثانیه پیش از تلاش مجدد..." >&2
+                sleep "$delay"
               fi
-            else
-              REMOTE_SIZE="$(ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "stat -c %s '$REMOTE_ARCHIVE' 2>/dev/null || echo 0" || echo 0)"
-              if [[ "$REMOTE_SIZE" -gt "$LOCAL_SIZE" ]]; then
-                ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "rm -f '$REMOTE_ARCHIVE'" || true
-                REMOTE_SIZE=0
+            done
+            return 1
+          }
+
+          mkdir -p "$CHUNKS_DIR"
+          split -b 1048576 -d -a 4 "$LOCAL_ARCHIVE" "$CHUNKS_DIR/part-"
+          mapfile -t CHUNK_FILES < <(LC_ALL=C find "$CHUNKS_DIR" -maxdepth 1 -type f -name 'part-*' | sort)
+          TOTAL_CHUNKS="${#CHUNK_FILES[@]}"
+          echo "بسته به $TOTAL_CHUNKS قطعهٔ ۱ مگابایتی تقسیم شد؛ انتقال از طریق یک نشست ماندگار SSH انجام می‌شود."
+
+          if ! ensure_master; then
+            echo "✗ خطا: امکان برقراری نشست SSH با سرور VPS وجود ندارد." >&2
+            exit 1
+          fi
+
+          ssh_exec 30 "
+            set -euo pipefail
+            mkdir -p '$REMOTE_PARTS_DIR'
+            find /tmp -maxdepth 1 -name 'ahanagrin-release-*.tar.gz' ! -name 'ahanagrin-release-${GITHUB_SHA}.tar.gz' -mmin +30 -delete 2>/dev/null || true
+            find /tmp -maxdepth 1 -type d -name 'ahanagrin-parts-*' ! -name 'ahanagrin-parts-${GITHUB_SHA}' -mmin +30 -exec rm -rf {} + 2>/dev/null || true
+          "
+
+          UPLOAD_OK=0
+          for round in 1 2 3 4 5 6 7 8; do
+            if ! ensure_master; then
+              break
+            fi
+
+            unset REMOTE_PART_SIZE
+            declare -A REMOTE_PART_SIZE=()
+            while IFS=$'\t' read -r pname psize; do
+              [[ -n "$pname" ]] && REMOTE_PART_SIZE["$pname"]="$psize"
+            done < <(ssh_exec 30 "find '$REMOTE_PARTS_DIR' -maxdepth 1 -type f -name 'part-*' -printf '%f\t%s\n' 2>/dev/null || true" || true)
+
+            echo "▸ دور $round انتقال قطعات (${#REMOTE_PART_SIZE[@]}/$TOTAL_CHUNKS قطعه از پیش روی سرور موجود است)..."
+
+            ROUND_INTERRUPTED=0
+            SENT_IN_ROUND=0
+            for idx in "${!CHUNK_FILES[@]}"; do
+              chunk="${CHUNK_FILES[$idx]}"
+              name="$(basename "$chunk")"
+              local_part_size="$(stat -c %s "$chunk")"
+              if [[ "${REMOTE_PART_SIZE[$name]:-}" == "$local_part_size" ]]; then
+                continue
               fi
-              if [[ "$REMOTE_SIZE" -lt "$LOCAL_SIZE" ]]; then
-                echo "  ادامه از بایت $REMOTE_SIZE از $LOCAL_SIZE..."
-                if tail -c +$((REMOTE_SIZE + 1)) "$LOCAL_ARCHIVE" | ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "cat >> '$REMOTE_ARCHIVE'"; then
-                  :
-                fi
-              fi
-              REMOTE_SHA256="$(ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "sha256sum '$REMOTE_ARCHIVE' 2>/dev/null | awk '{print \$1}'" || true)"
-              if [[ "$REMOTE_SHA256" == "$LOCAL_SHA256" ]]; then
-                UPLOAD_OK=1
+
+              if ! ssh_exec 60 "cat > '$REMOTE_PARTS_DIR/$name.tmp' && mv -f '$REMOTE_PARTS_DIR/$name.tmp' '$REMOTE_PARTS_DIR/$name'" < "$chunk"; then
+                echo "⚠ قطع اتصال در قطعهٔ $((idx + 1))/$TOTAL_CHUNKS ($name)؛ بازنشانی نشست SSH..." >&2
+                close_master
+                sleep 15
+                ROUND_INTERRUPTED=1
                 break
               fi
+
+              SENT_IN_ROUND=$((SENT_IN_ROUND + 1))
+              done_count=$((idx + 1))
+              if (( SENT_IN_ROUND == 1 || done_count % 10 == 0 || done_count == TOTAL_CHUNKS )); then
+                pct=$((done_count * 100 / TOTAL_CHUNKS))
+                echo "  ✓ پیشرفت انتقال: $done_count/$TOTAL_CHUNKS ($pct%)"
+              fi
+            done
+
+            if [[ "$ROUND_INTERRUPTED" -eq 1 ]]; then
+              continue
             fi
-            echo "⚠ انتقال بسته در تلاش $attempt قطع شد؛ ۵ ثانیه بعد ادامه می‌یابد..."
+
+            if ! ensure_master; then
+              break
+            fi
+
+            REMOTE_SHA256="$(ssh_exec 90 "
+              set -euo pipefail
+              cat '$REMOTE_PARTS_DIR'/part-* > '$REMOTE_ARCHIVE'
+              sha256sum '$REMOTE_ARCHIVE' | awk '{print \$1}'
+            " || true)"
+
+            if [[ "$REMOTE_SHA256" == "$LOCAL_SHA256" ]]; then
+              UPLOAD_OK=1
+              ssh_exec 30 "rm -rf '$REMOTE_PARTS_DIR'" || true
+              break
+            fi
+
+            echo "⚠ تطابق SHA-256 برقرار نشد؛ بررسی قطعات روی سرور برای ارسال مجدد قطعات ناسالم..." >&2
+            unset REMOTE_PART_HASH
+            declare -A REMOTE_PART_HASH=()
+            while read -r phash pname; do
+              [[ -n "$pname" ]] && REMOTE_PART_HASH["$pname"]="$phash"
+            done < <(ssh_exec 60 "cd '$REMOTE_PARTS_DIR' && sha256sum part-* 2>/dev/null || true" || true)
+
+            for chunk in "${CHUNK_FILES[@]}"; do
+              name="$(basename "$chunk")"
+              lhash="$(sha256sum "$chunk" | awk '{print $1}')"
+              if [[ "${REMOTE_PART_HASH[$name]:-}" != "$lhash" ]]; then
+                ssh_exec 30 "rm -f '$REMOTE_PARTS_DIR/$name'" || true
+              fi
+            done
             sleep 5
           done
 
           if [[ "$UPLOAD_OK" -ne 1 ]]; then
-            echo "✗ خطا: انتقال بستهٔ انتشار پس از ۵ تلاش کامل نشد." >&2
-            ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "rm -f '$REMOTE_ARCHIVE'" || true
+            echo "✗ خطا: انتقال بستهٔ انتشار با سلامت کامل انجام نشد." >&2
             exit 1
           fi
           echo "✓ بستهٔ انتشار با موفقیت و سلامت کامل (SHA-256 تأییدشده) منتقل شد."
 
-          ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "
+          ensure_master
+          ssh_exec 600 "
             set -euo pipefail
-            trap \"rm -rf '$REMOTE_ARCHIVE' /tmp/ahanagrin-deploy-script\" EXIT
+            trap \"rm -rf '$REMOTE_ARCHIVE' '$REMOTE_PARTS_DIR' /tmp/ahanagrin-deploy-script\" EXIT
             mkdir -p /tmp/ahanagrin-deploy-script
             tar -xzf '$REMOTE_ARCHIVE' -C /tmp/ahanagrin-deploy-script ./deploy/deploy-vps.sh
             chmod +x /tmp/ahanagrin-deploy-script/deploy/deploy-vps.sh

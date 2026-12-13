@@ -80,7 +80,7 @@ EOF
   exit 1
 fi
 
-SSH_OPTS=(-p "$VPS_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=12 -o TCPKeepAlive=yes)
+SSH_OPTS=(-p "$VPS_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 -o TCPKeepAlive=yes)
 if [[ -n "$VPS_SSH_KEY" ]]; then
   SSH_OPTS+=(-i "$VPS_SSH_KEY")
 fi
@@ -110,7 +110,7 @@ if [[ "$DEPLOY_MODE" == "git" ]]; then
   fi
 else
   echo "▸ همگام‌سازی کامل مخزن با $REMOTE:$VPS_APP_DIR (حالت rsync)..."
-  RSYNC_SSH="ssh -p $VPS_PORT -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=12 -o TCPKeepAlive=yes"
+  RSYNC_SSH="ssh -p $VPS_PORT -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 -o TCPKeepAlive=yes"
   if [[ -n "$VPS_SSH_KEY" ]]; then
     RSYNC_SSH="$RSYNC_SSH -i $VPS_SSH_KEY"
   fi
