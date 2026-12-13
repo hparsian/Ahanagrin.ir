@@ -145,6 +145,10 @@ jobs:
             -o BatchMode=yes
             -o StrictHostKeyChecking=accept-new
             -o GSSAPIAuthentication=no
+            -o IPQoS=none
+            -o Ciphers=aes128-gcm@openssh.com,aes256-gcm@openssh.com,chacha20-poly1305@openssh.com
+            -o MACs=hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com
+            -o HostKeyAlgorithms=ssh-ed25519,rsa-sha2-512,rsa-sha2-256
             -o ConnectTimeout=15
             -o ServerAliveInterval=10
             -o ServerAliveCountMax=6
@@ -152,11 +156,12 @@ jobs:
             -o Compression=no
             -o ControlPath="$CONTROL_PATH"
           )
+          ACTIVE_KEX="curve25519-sha256,ecdh-sha2-nistp256"
 
           ssh_exec() {
             local secs="$1"
             shift
-            timeout "$secs" ssh "${SSH_BASE_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "$@"
+            timeout "$secs" ssh "${SSH_BASE_OPTS[@]}" -o "KexAlgorithms=$ACTIVE_KEX" "${VPS_USER}@${VPS_HOST}" "$@"
           }
 
           ensure_master() {
@@ -166,11 +171,16 @@ jobs:
             close_master
             local attempt waited delay
             for attempt in 1 2 3 4; do
+              if (( attempt % 2 == 1 )); then
+                ACTIVE_KEX="curve25519-sha256,ecdh-sha2-nistp256"
+              else
+                ACTIVE_KEX="ecdh-sha2-nistp256,diffie-hellman-group14-sha256"
+              fi
               : > "$MASTER_LOG"
-              ssh -v "${SSH_BASE_OPTS[@]}" -o ControlMaster=yes -o ControlPersist=600 -N "${VPS_USER}@${VPS_HOST}" </dev/null >"$MASTER_LOG" 2>&1 &
+              ssh -v "${SSH_BASE_OPTS[@]}" -o "KexAlgorithms=$ACTIVE_KEX" -o ControlMaster=yes -o ControlPersist=600 -N "${VPS_USER}@${VPS_HOST}" </dev/null >"$MASTER_LOG" 2>&1 &
               MASTER_PID=$!
               waited=0
-              while [[ $waited -lt 45 ]]; do
+              while [[ $waited -lt 30 ]]; do
                 if [[ -S "$CONTROL_PATH" ]] && ssh -S "$CONTROL_PATH" -O check "${VPS_USER}@${VPS_HOST}" >/dev/null 2>&1; then
                   return 0
                 fi
@@ -180,11 +190,11 @@ jobs:
                 sleep 1
                 waited=$((waited + 1))
               done
-              echo "⚠ برقراری نشست SSH (تلاش $attempt/4) ناموفق بود:" >&2
-              tail -n 25 "$MASTER_LOG" | sed 's/^/    /' >&2 || true
+              echo "⚠ برقراری نشست SSH (تلاش $attempt/4 با $ACTIVE_KEX) ناموفق بود:" >&2
+              tail -n 20 "$MASTER_LOG" | sed 's/^/    /' >&2 || true
               close_master
               if [[ $attempt -lt 4 ]]; then
-                delay=$((attempt * 15))
+                delay=$((attempt * 10))
                 echo "  صبر ${delay} ثانیه پیش از تلاش مجدد..." >&2
                 sleep "$delay"
               fi
@@ -199,10 +209,11 @@ jobs:
           echo "بسته به $TOTAL_CHUNKS قطعهٔ ۱ مگابایتی تقسیم شد؛ انتقال از طریق یک نشست ماندگار SSH انجام می‌شود."
 
           if ! ensure_master; then
-            echo "✗ خطا: امکان برقراری نشست SSH با سرور VPS وجود ندارد." >&2
+            echo "✗ خطا: نشست SSH در مرحلهٔ تبادل کلید (KEX) پاسخ نگرفت." >&2
             echo -n "▸ بررسی دسترسی HTTPS سایت ($SITE_URL/api/health): " >&2
             curl -sS -o /dev/null -w "HTTP %{http_code} (%{time_total}s)\n" --max-time 10 "$SITE_URL/api/health" >&2 || echo "ناموفق" >&2
-            echo "  نکته: اگر در لاگ بالا اتصال پورت SSH مسدود یا قطع می‌شود، فایروال/fail2ban سرور یا محدودیت دسترسی بین‌المللی به پورت SSH را بررسی کنید." >&2
+            echo "  نکته: سایت روی HTTPS فعال است، اما پورت SSH سرور در مسیر بین‌المللی از GitHub Actions (Azure) دچار اختلال/محدودیت است." >&2
+            echo "  راه‌حل فوری روی خود VPS: cd /var/www/ahanagrin/app && sudo bash deploy/deploy-vps.sh" >&2
             exit 1
           fi
 
