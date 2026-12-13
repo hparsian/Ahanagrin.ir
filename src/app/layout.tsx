@@ -78,7 +78,7 @@ export async function generateMetadata(): Promise<Metadata> {
       ? { verification: { google: settings.searchConsoleVerification } }
       : {}),
     other: {
-      enamad: "35373015",
+      enamad: "9244377",
     },
   };
 }

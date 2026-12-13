@@ -104,8 +104,8 @@ describe("getSettings during build phase & Enamad verification", () => {
     }
   });
 
-  it("includes empty Enamad verification file at public/35373015.txt", () => {
-    const filePath = path.join(process.cwd(), "public/35373015.txt");
+  it("includes empty Enamad verification file at public/9244377.txt", () => {
+    const filePath = path.join(process.cwd(), "public/9244377.txt");
     expect(fs.existsSync(filePath)).toBe(true);
     expect(fs.readFileSync(filePath, "utf8")).toBe("");
   });

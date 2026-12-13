@@ -33,6 +33,7 @@ export async function middleware(request: NextRequest) {
     pathname === "/opengraph-image" ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
+    pathname === "/9244377.txt" ||
     pathname === "/35373015.txt" ||
     /\.(?:ico|png|jpg|jpeg|webp|avif|svg|woff2)$/i.test(pathname);
 
