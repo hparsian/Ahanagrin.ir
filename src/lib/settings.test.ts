@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { FALLBACK_SETTINGS, normalizeSearchConsoleToken, toPublicSettings } from "./settings";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { FALLBACK_SETTINGS, getSettings, normalizeSearchConsoleToken, toPublicSettings } from "./settings";
 
 describe("normalizeSearchConsoleToken", () => {
   const token = "qdtLZFM0Di4PykpyuzM9ufgXnmiI0mvFiBFVEDAH-6c";
@@ -80,5 +82,31 @@ describe("toPublicSettings", () => {
     const upgraded = toPublicSettings(legacyRow);
     expect(upgraded.warehouseAddress).toBe("بازار آهن شادآباد، اخوان یارلو");
     expect(upgraded.warehouse2Address).toBe("شمس‌آباد، بلوار نخلستان، گلشید سه");
+  });
+});
+
+describe("getSettings during build phase & Enamad verification", () => {
+  it("returns FALLBACK_SETTINGS without console.error during phase-production-build", async () => {
+    const prevPhase = process.env.NEXT_PHASE;
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    process.env.NEXT_PHASE = "phase-production-build";
+    try {
+      const settings = await getSettings();
+      expect(settings.brandName).toBe(FALLBACK_SETTINGS.brandName);
+      expect(errSpy).not.toHaveBeenCalled();
+    } finally {
+      if (prevPhase === undefined) {
+        delete process.env.NEXT_PHASE;
+      } else {
+        process.env.NEXT_PHASE = prevPhase;
+      }
+      errSpy.mockRestore();
+    }
+  });
+
+  it("includes empty Enamad verification file at public/35373015.txt", () => {
+    const filePath = path.join(process.cwd(), "public/35373015.txt");
+    expect(fs.existsSync(filePath)).toBe(true);
+    expect(fs.readFileSync(filePath, "utf8")).toBe("");
   });
 });

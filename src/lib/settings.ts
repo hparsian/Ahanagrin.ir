@@ -137,11 +137,18 @@ export function toPublicSettings(row: SiteSetting | null): PublicSettings {
 }
 
 export const getSettings = cache(async (): Promise<PublicSettings> => {
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return FALLBACK_SETTINGS;
+  }
   try {
     const row = await prisma.siteSetting.findUnique({ where: { id: "singleton" } });
     return toPublicSettings(row);
   } catch (error) {
-    console.error("[settings] خواندن تنظیمات ناموفق بود", error);
+    const message = error instanceof Error ? error.message : String(error);
+    if (!process.env.DATABASE_URL || message.includes("DATABASE_UNAVAILABLE_IN_PRODUCTION")) {
+      return FALLBACK_SETTINGS;
+    }
+    console.warn("[settings] خواندن تنظیمات ناموفق بود؛ از مقادیر پیش‌فرض استفاده شد:", message.split("\n")[0]);
     return FALLBACK_SETTINGS;
   }
 });

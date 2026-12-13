@@ -80,7 +80,7 @@ EOF
   exit 1
 fi
 
-SSH_OPTS=(-p "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
+SSH_OPTS=(-p "$VPS_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=12 -o TCPKeepAlive=yes)
 if [[ -n "$VPS_SSH_KEY" ]]; then
   SSH_OPTS+=(-i "$VPS_SSH_KEY")
 fi
@@ -110,7 +110,7 @@ if [[ "$DEPLOY_MODE" == "git" ]]; then
   fi
 else
   echo "▸ همگام‌سازی کامل مخزن با $REMOTE:$VPS_APP_DIR (حالت rsync)..."
-  RSYNC_SSH="ssh -p $VPS_PORT -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15"
+  RSYNC_SSH="ssh -p $VPS_PORT -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=12 -o TCPKeepAlive=yes"
   if [[ -n "$VPS_SSH_KEY" ]]; then
     RSYNC_SSH="$RSYNC_SSH -i $VPS_SSH_KEY"
   fi
@@ -131,11 +131,11 @@ else
 
   if [[ "$DRY_RUN" == "1" ]]; then
     echo "[dry-run] ssh ${SSH_OPTS[*]} $REMOTE 'mkdir -p $VPS_APP_DIR'"
-    echo "[dry-run] rsync -az --delete -e \"$RSYNC_SSH\" ${RSYNC_EXCLUDES[*]} ./ $REMOTE:$VPS_APP_DIR/"
+    echo "[dry-run] rsync -az --partial --timeout=45 --delete -e \"$RSYNC_SSH\" ${RSYNC_EXCLUDES[*]} ./ $REMOTE:$VPS_APP_DIR/"
     echo "[dry-run] ssh ${SSH_OPTS[*]} $REMOTE 'cd $VPS_APP_DIR && bash deploy/deploy-vps.sh --skip-git --site-url $SITE_URL'"
   else
     ssh "${SSH_OPTS[@]}" "$REMOTE" "sudo -n mkdir -p '$VPS_APP_DIR' 2>/dev/null || mkdir -p '$VPS_APP_DIR'; sudo -n chown -R \$(id -un):\$(id -gn) '$VPS_APP_DIR' 2>/dev/null || true"
-    rsync -az --delete -e "$RSYNC_SSH" "${RSYNC_EXCLUDES[@]}" ./ "$REMOTE:$VPS_APP_DIR/"
+    rsync -az --partial --timeout=45 --delete -e "$RSYNC_SSH" "${RSYNC_EXCLUDES[@]}" ./ "$REMOTE:$VPS_APP_DIR/"
     ssh "${SSH_OPTS[@]}" "$REMOTE" \
       "cd '$VPS_APP_DIR' && chmod +x deploy/deploy-vps.sh && EXTRA_ARGS=(); [[ '$RUN_SEED' == '1' ]] && EXTRA_ARGS+=(--seed); [[ '$SKIP_BACKUP' == '1' ]] && EXTRA_ARGS+=(--skip-backup); if [[ \$(id -u) -eq 0 ]]; then /usr/bin/bash deploy/deploy-vps.sh --skip-git --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"; else sudo -n /usr/bin/bash deploy/deploy-vps.sh --skip-git --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"; fi"
   fi

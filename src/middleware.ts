@@ -33,6 +33,7 @@ export async function middleware(request: NextRequest) {
     pathname === "/opengraph-image" ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
+    pathname === "/35373015.txt" ||
     /\.(?:ico|png|jpg|jpeg|webp|avif|svg|woff2)$/i.test(pathname);
 
   // ریدایرکت‌های مدیریت‌شده فقط در محیط اجرا، از طریق loopback داخلی و با مهلت زمانی کوتاه بررسی می‌شوند

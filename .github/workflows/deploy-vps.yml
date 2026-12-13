@@ -105,16 +105,73 @@ jobs:
         run: |
           set -euo pipefail
           KEY_FILE="$RUNNER_TEMP/vps_deploy_key"
+          trap 'rm -f "$KEY_FILE"' EXIT
           printf '%s\n' "$VPS_SSH_KEY" > "$KEY_FILE"
           chmod 600 "$KEY_FILE"
 
           REMOTE_ARCHIVE="/tmp/ahanagrin-release-${GITHUB_SHA}.tar.gz"
           LOCAL_ARCHIVE="${{ runner.temp }}/artifact/ahanagrin-release-${GITHUB_SHA}.tar.gz"
+          LOCAL_SIZE="$(stat -c %s "$LOCAL_ARCHIVE")"
+          LOCAL_SHA256="$(sha256sum "$LOCAL_ARCHIVE" | awk '{print $1}')"
+          echo "اندازهٔ بستهٔ انتشار: $(numfmt --to=iec "$LOCAL_SIZE" 2>/dev/null || echo "${LOCAL_SIZE} bytes")"
 
-          SSH_OPTS=(-i "$KEY_FILE" -p "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
-          SCP_OPTS=(-i "$KEY_FILE" -P "$VPS_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20)
+          SSH_OPTS=(
+            -i "$KEY_FILE"
+            -p "$VPS_PORT"
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=accept-new
+            -o ConnectTimeout=30
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=12
+            -o TCPKeepAlive=yes
+          )
 
-          scp "${SCP_OPTS[@]}" "$LOCAL_ARCHIVE" "${VPS_USER}@${VPS_HOST}:${REMOTE_ARCHIVE}"
+          HAS_RSYNC=0
+          if ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "command -v rsync >/dev/null 2>&1"; then
+            HAS_RSYNC=1
+          fi
+
+          UPLOAD_OK=0
+          for attempt in 1 2 3 4 5; do
+            echo "▸ تلاش $attempt برای انتقال بسته به سرور (روش: $([[ $HAS_RSYNC -eq 1 ]] && echo rsync-resumable || echo ssh-stream-resumable))..."
+            if [[ "$HAS_RSYNC" -eq 1 ]]; then
+              if rsync -a --partial --append-verify --timeout=45 -e "ssh ${SSH_OPTS[*]}" "$LOCAL_ARCHIVE" "${VPS_USER}@${VPS_HOST}:${REMOTE_ARCHIVE}"; then
+                REMOTE_SHA256="$(ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "sha256sum '$REMOTE_ARCHIVE' 2>/dev/null | awk '{print \$1}'" || true)"
+                if [[ "$REMOTE_SHA256" == "$LOCAL_SHA256" ]]; then
+                  UPLOAD_OK=1
+                  break
+                fi
+                echo "⚠ تطابق SHA-256 برقرار نشد؛ فایل ناقص پاک و دوباره ارسال می‌شود..."
+                ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "rm -f '$REMOTE_ARCHIVE'" || true
+              fi
+            else
+              REMOTE_SIZE="$(ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "stat -c %s '$REMOTE_ARCHIVE' 2>/dev/null || echo 0" || echo 0)"
+              if [[ "$REMOTE_SIZE" -gt "$LOCAL_SIZE" ]]; then
+                ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "rm -f '$REMOTE_ARCHIVE'" || true
+                REMOTE_SIZE=0
+              fi
+              if [[ "$REMOTE_SIZE" -lt "$LOCAL_SIZE" ]]; then
+                echo "  ادامه از بایت $REMOTE_SIZE از $LOCAL_SIZE..."
+                if tail -c +$((REMOTE_SIZE + 1)) "$LOCAL_ARCHIVE" | ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "cat >> '$REMOTE_ARCHIVE'"; then
+                  :
+                fi
+              fi
+              REMOTE_SHA256="$(ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "sha256sum '$REMOTE_ARCHIVE' 2>/dev/null | awk '{print \$1}'" || true)"
+              if [[ "$REMOTE_SHA256" == "$LOCAL_SHA256" ]]; then
+                UPLOAD_OK=1
+                break
+              fi
+            fi
+            echo "⚠ انتقال بسته در تلاش $attempt قطع شد؛ ۵ ثانیه بعد ادامه می‌یابد..."
+            sleep 5
+          done
+
+          if [[ "$UPLOAD_OK" -ne 1 ]]; then
+            echo "✗ خطا: انتقال بستهٔ انتشار پس از ۵ تلاش کامل نشد." >&2
+            ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "rm -f '$REMOTE_ARCHIVE'" || true
+            exit 1
+          fi
+          echo "✓ بستهٔ انتشار با موفقیت و سلامت کامل (SHA-256 تأییدشده) منتقل شد."
 
           ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "
             set -euo pipefail
@@ -131,8 +188,6 @@ jobs:
               sudo -n env APP_ENV=production DEPLOY_COMMIT='$GITHUB_SHA' DEPLOY_TREE='$DEPLOY_TREE' /usr/bin/bash /tmp/ahanagrin-deploy-script/deploy/deploy-vps.sh --archive '$REMOTE_ARCHIVE' --site-url '$SITE_URL' \"\${EXTRA_ARGS[@]}\"
             fi
           "
-
-          rm -f "$KEY_FILE"
 
       - name: Verify live HTTPS health endpoint
         shell: bash
