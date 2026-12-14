@@ -371,6 +371,7 @@ const FETCH_TIMEOUT_MS = 15_000;
 const FETCH_ATTEMPTS = 2;
 const FETCH_RETRY_DELAY_MS = 800;
 const MIN_FETCH_BUDGET_MS = 1_500;
+const DNS_TIMEOUT_MS = 4_000;
 /** سقف زمانی کل اجرای ربات؛ باید کمتر از مهلت Nginx (۱۲۰ ثانیه) بماند */
 export const PRICE_BOT_RUN_BUDGET_MS = 90_000;
 const BOT_LOCK_MAX_AGE_MS = 120_000;
@@ -1537,9 +1538,28 @@ export type DnsResolver = (hostname: string) => Promise<{ address: string }[]>;
 
 const defaultDnsResolver: DnsResolver = (hostname) => dnsLookupNative(hostname, { all: true });
 
+async function resolveDnsWithTimeout(
+  host: string,
+  dnsResolver: DnsResolver,
+  timeoutMs: number,
+): Promise<{ address: string }[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      dnsResolver(host),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("DNS_LOOKUP_TIMEOUT")), Math.max(500, timeoutMs));
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export async function assertSafePublicUrl(
   rawUrl: string,
   dnsResolver: DnsResolver = defaultDnsResolver,
+  timeoutMs = DNS_TIMEOUT_MS,
 ): Promise<string> {
   const normalized = normalizeSourceUrl(rawUrl);
   if (!normalized) {
@@ -1551,7 +1571,7 @@ export async function assertSafePublicUrl(
     if (isPrivateOrReservedIp(host)) throw new Error("SSRF_BLOCKED_PRIVATE_IP");
     return normalized;
   }
-  const records = await dnsResolver(host);
+  const records = await resolveDnsWithTimeout(host, dnsResolver, timeoutMs);
   if (!records.length) {
     throw new Error("SSRF_DNS_EMPTY");
   }
@@ -1570,7 +1590,8 @@ export async function fetchSourceHtml(
   const fetchFn = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? FETCH_TIMEOUT_MS;
   const deadlineMs = Date.now() + timeoutMs;
-  let currentUrl = await assertSafePublicUrl(url, options.dnsResolver);
+  const resolver = options.dnsResolver ?? defaultDnsResolver;
+  let currentUrl = await assertSafePublicUrl(url, resolver, Math.min(DNS_TIMEOUT_MS, timeoutMs));
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const remainingMs = Math.max(500, deadlineMs - Date.now());
@@ -1591,7 +1612,8 @@ export async function fetchSourceHtml(
         throw new Error(`تغییرمسیر غیرمجاز از ${currentUrl}`);
       }
       const nextUrl = new URL(location, currentUrl).href;
-      currentUrl = await assertSafePublicUrl(nextUrl, options.dnsResolver);
+      const nextRemaining = Math.max(500, deadlineMs - Date.now());
+      currentUrl = await assertSafePublicUrl(nextUrl, resolver, Math.min(DNS_TIMEOUT_MS, nextRemaining));
       continue;
     }
 
@@ -1876,10 +1898,14 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
           });
         }
         const emptyNote = items.length === 0 ? "هیچ ردیف قیمتی پیدا نشد؛ ساختار صفحه تغییر کرده است؟" : null;
-        await prisma.priceSource.update({
-          where: { id: source.id },
-          data: { lastRunAt: new Date(), lastError: emptyNote, lastCount: items.length, basis: pageBasis ?? defaults?.basis ?? null },
-        });
+        await prisma.priceSource
+          .update({
+            where: { id: source.id },
+            data: { lastRunAt: new Date(), lastError: emptyNote, lastCount: items.length, basis: pageBasis ?? defaults?.basis ?? null },
+          })
+          .catch((err) => {
+            console.warn("[price-bot] failed to update source status:", source.id, err);
+          });
         completedCount += 1;
         options.onProgress?.({ completed: completedCount, total: sources.length, currentSource: source.name });
         return {
@@ -1889,10 +1915,14 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         };
       } catch (error) {
         const message = error instanceof Error ? error.message : "خطای نامشخص";
-        await prisma.priceSource.update({
-          where: { id: source.id },
-          data: { lastRunAt: new Date(), lastError: message.slice(0, 300), lastCount: 0 },
-        });
+        await prisma.priceSource
+          .update({
+            where: { id: source.id },
+            data: { lastRunAt: new Date(), lastError: message.slice(0, 300), lastCount: 0 },
+          })
+          .catch((err) => {
+            console.warn("[price-bot] failed to update source error:", source.id, err);
+          });
         completedCount += 1;
         options.onProgress?.({ completed: completedCount, total: sources.length, currentSource: source.name });
         return {
@@ -1903,7 +1933,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       }
     };
 
-    const FETCH_CONCURRENCY = 10;
+    const FETCH_CONCURRENCY = 12;
     const workerCount = Math.min(FETCH_CONCURRENCY, sources.length);
     const orderedOutcomes: Array<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> = new Array(
       sources.length,
@@ -1931,10 +1961,15 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
     // تنها اگر حداقل یک منبع داده برگرداند، صف PENDING به‌صورت اتمیک جایگزین می‌شود؛
     // در قطعی کامل شبکه یا همهٔ منابع، داده‌های قبلی حفظ می‌شوند.
     if (rows.length > 0) {
-      await prisma.$transaction(async (tx) => {
-        await tx.priceQuote.deleteMany({ where: { status: "PENDING" } });
-        await tx.priceQuote.createMany({ data: rows });
-      });
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.priceQuote.deleteMany({ where: { status: "PENDING" } });
+          for (let i = 0; i < rows.length; i += 1000) {
+            await tx.priceQuote.createMany({ data: rows.slice(i, i + 1000) });
+          }
+        },
+        { maxWait: 10_000, timeout: 30_000 },
+      );
     }
 
     return { runId, total: rows.length, matched, sources: results };

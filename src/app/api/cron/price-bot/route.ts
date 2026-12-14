@@ -1,4 +1,5 @@
 import { PRICE_BOT_RUN_BUDGET_MS, runPriceBot } from "@/lib/price-bot";
+import { errorToReport, reportError } from "@/lib/error-log";
 import { safeCompare } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,14 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
     console.error("[price-bot] cron run failed:", error);
+    const reported = errorToReport(error);
+    await reportError({
+      message: reported.message,
+      stack: reported.stack,
+      source: "server",
+      path: "/api/cron/price-bot",
+      method: "POST",
+    });
     return Response.json(
       { ok: false, error: "اجرای ربات ناموفق بود." },
       { status: 500, headers: NO_STORE_HEADERS },

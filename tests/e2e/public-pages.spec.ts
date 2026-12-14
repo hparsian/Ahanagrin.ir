@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { mockExternalAssets } from "./setup";
+
+test.beforeEach(async ({ page }) => {
+  await mockExternalAssets(page);
+});
 
 test.describe("صفحات عمومی", () => {
   test("صفحهٔ اصلی با عنوان و منوی فارسی بالا می‌آید", async ({ page }) => {

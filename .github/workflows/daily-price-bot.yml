@@ -13,6 +13,7 @@ jobs:
   run:
     name: Check price sources
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Trigger price bot
         env:
@@ -40,7 +41,7 @@ jobs:
               echo
             fi
 
-            if [ "$curl_rc" -eq 0 ] && [ "$status" = "200" ]; then
+            if [ "$curl_rc" -eq 0 ] && [ "$status" = "200" ] && grep -Eq '"ok"[[:space:]]*:[[:space:]]*true' /tmp/price-bot.json; then
               exit 0
             fi
 
