@@ -1574,16 +1574,27 @@ export async function fetchSourceHtml(
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const remainingMs = Math.max(500, deadlineMs - Date.now());
-    const response = await fetchFn(currentUrl, {
-      headers: {
-        "user-agent": "Mozilla/5.0 (compatible; AhanAgrinPriceBot/2.0; +https://ahanagrin.ir)",
-        accept: "text/html,application/xhtml+xml",
-        "accept-language": "fa-IR,fa;q=0.9",
-      },
-      signal: AbortSignal.timeout(remainingMs),
-      cache: "no-store",
-      redirect: "manual",
-    });
+    let response: Response;
+    try {
+      response = await fetchFn(currentUrl, {
+        headers: {
+          "user-agent": "Mozilla/5.0 (compatible; AhanAgrinPriceBot/2.0; +https://ahanagrin.ir)",
+          accept: "text/html,application/xhtml+xml",
+          "accept-language": "fa-IR,fa;q=0.9",
+        },
+        signal: AbortSignal.timeout(remainingMs),
+        cache: "no-store",
+        redirect: "manual",
+      });
+    } catch (error) {
+      // علت واقعی خطای شبکه را به پیام اضافه کن تا در پنل دیده شود
+      if (error instanceof Error && error.cause) {
+        const wrapped = new Error(sourceErrorMessage(error), { cause: error });
+        wrapped.name = error.name;
+        throw wrapped;
+      }
+      throw error;
+    }
 
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
@@ -1628,6 +1639,25 @@ export async function fetchSourceHtml(
  * خطاهای گذرا (تایم‌اوت، قطع شبکه، 429 و 5xx) ارزش یک تلاش دوباره دارند؛
  * خطاهای دائمی (SSRF، محتوای غیرمجاز، 4xx) دوباره تلاش نمی‌شوند.
  */
+/**
+ * پیام خوانا برای خطای شبکه/منبع، همراه با علت واقعی (`error.cause`).
+ * مثلاً fetch در Node فقط «fetch failed» می‌دهد و کد واقعی (ENOTFOUND، ECONNRESET، CERT_HAS_EXPIRED) در cause است.
+ */
+export function sourceErrorMessage(error: unknown): string {
+  if (!(error instanceof Error)) return "خطای نامشخص";
+  const base = error.message || error.name || "خطای نامشخص";
+  const details: string[] = [];
+  let current: unknown = error.cause;
+  for (let depth = 0; depth < 3 && current instanceof Error; depth += 1) {
+    const code = (current as Error & { code?: unknown }).code;
+    const codeText = typeof code === "string" && code ? `${code}: ` : "";
+    const detail = `${codeText}${current.message}`.trim();
+    if (detail && detail !== base && !details.includes(detail)) details.push(detail);
+    current = (current as Error & { cause?: unknown }).cause;
+  }
+  return details.length > 0 ? `${base} (${details.join(" ← ")})` : base;
+}
+
 export function isRetryableSourceError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? "");
   const name = error instanceof Error ? error.name : "";
@@ -1888,7 +1918,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
           matched: localMatched,
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "خطای نامشخص";
+        const message = sourceErrorMessage(error);
         await prisma.priceSource.update({
           where: { id: source.id },
           data: { lastRunAt: new Date(), lastError: message.slice(0, 300), lastCount: 0 },
