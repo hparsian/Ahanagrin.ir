@@ -68,59 +68,35 @@ export type SourceMetadataRule = {
 };
 
 export const DEFAULT_PRICE_SOURCES = [
-  // ورق سیاه (۴ منبع مستقل)
+  // ورق سیاه (۲ صفحه در این گروه + آهن بازار/مرکزآهن پایین فهرست)
   { name: "آهن ملل — ورق سیاه", url: "https://ahanmelal.com/steel-sheet/steel-black-sheet-price" },
-  { name: "آهن آنلاین — ورق سیاه", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-سیاه/" },
-  { name: "پیوان — ورق سیاه", url: "https://pivan.co/product-category/sheet/st37-sheet" },
   { name: "آهن پرایس — ورق سیاه", url: "https://ahanprice.com/Price/ورق-سیاه" },
-  // ورق روغنی (۴ منبع مستقل)
+  // ورق روغنی
   { name: "آهن ملل — ورق روغنی", url: "https://ahanmelal.com/steel-sheet/steel-oil-sheet-price" },
-  { name: "آهن آنلاین — ورق روغنی", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-روغنی/" },
-  { name: "پیوان — ورق روغنی", url: "https://pivan.co/product-category/sheet/oil-sheet" },
   { name: "آهن پرایس — ورق روغنی", url: "https://ahanprice.com/Price/ورق-روغنی" },
-  // ورق گالوانیزه (۴ منبع مستقل)
+  // ورق گالوانیزه
   { name: "آهن ملل — ورق گالوانیزه", url: "https://ahanmelal.com/steel-sheet/galvanized-sheet-price" },
-  { name: "آهن آنلاین — ورق گالوانیزه", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-گالوانیزه/" },
-  { name: "پیوان — ورق گالوانیزه", url: "https://pivan.co/product-category/sheet/galvanize-sheet" },
   { name: "آهن پرایس — ورق گالوانیزه", url: "https://ahanprice.com/Price/ورق-گالوانیزه" },
-  // ورق رنگی (۴ منبع مستقل)
+  // ورق رنگی
   { name: "آهن ملل — ورق رنگی", url: "https://ahanmelal.com/steel-sheet/steel-color-coated-sheet-price" },
-  { name: "آهن آنلاین — ورق رنگی", url: "https://ahanonline.com/product-category/انواع-ورق/ورق-رنگی/" },
-  { name: "پیوان — ورق رنگی", url: "https://pivan.co/product-category/sheet/color-sheet" },
   { name: "آهن پرایس — ورق رنگی", url: "https://ahanprice.com/Price/ورق-رنگی" },
-  // پروفیل و قوطی (۴ منبع مستقل + سبک/مبلی)
+  // پروفیل و قوطی (مبلی هم دارد)
   { name: "آهن ملل — پروفیل", url: "https://ahanmelal.com/steel-profile-square-tube" },
-  { name: "آهن آنلاین — پروفیل", url: "https://ahanonline.com/product-category/انواع-پروفیل/پروفیل/" },
-  { name: "پیوان — پروفیل", url: "https://pivan.co/product-category/profile" },
   { name: "آهن پرایس — پروفیل", url: "https://ahanprice.com/Price/پروفیل" },
-  { name: "آهن آنلاین — پروفیل مبلی", url: "https://ahanonline.com/product-category/انواع-پروفیل/پروفیل-مبلی/" },
   { name: "آهن پرایس — پروفیل مبلی", url: "https://ahanprice.com/Price/پروفیل-مبلی" },
-  // میلگرد (۴ منبع مستقل)
+  // میلگرد
   { name: "آهن ملل — میلگرد", url: "https://ahanmelal.com/rebar/ribbed-rebar-price" },
-  { name: "آهن آنلاین — میلگرد", url: "https://ahanonline.com/product-category/میلگرد/قیمت-میلگرد/" },
-  { name: "پیوان — میلگرد", url: "https://pivan.co/product-category/rebar" },
   { name: "آهن پرایس — میلگرد", url: "https://ahanprice.com/Price/میلگرد-آجدار" },
-  // تیرآهن و هاش (۴ منبع مستقل)
+  // تیرآهن و هاش
   { name: "آهن ملل — تیرآهن", url: "https://ahanmelal.com/beam/ipe-beam-price" },
-  { name: "آهن آنلاین — تیرآهن", url: "https://ahanonline.com/product-category/تیرآهن-و-هاش/تیرآهن/" },
-  { name: "پیوان — تیرآهن", url: "https://pivan.co/product-category/beam-h/iron-girder" },
   { name: "آهن پرایس — تیرآهن", url: "https://ahanprice.com/Price/تیرآهن" },
   { name: "آهن ملل — تیرآهن هاش", url: "https://ahanmelal.com/beam/h-beam-price" },
-  { name: "پیوان — تیرآهن هاش", url: "https://pivan.co/product-category/beam-h/h" },
-  { name: "آهن آنلاین — تیرآهن هاش", url: "https://ahanonline.com/product-category/تیرآهن-و-هاش/هاش/" },
   { name: "آهن پرایس — تیرآهن هاش", url: "https://ahanprice.com/Price/هاش" },
-  // نبشی و ناودانی (۳ منبع مستقل)
-  { name: "آهن آنلاین — نبشی", url: "https://ahanonline.com/product-category/نبشی-و-ناودانی/نبشی/" },
-  { name: "پیوان — نبشی", url: "https://pivan.co/product-category/angel" },
+  // نبشی و ناودانی
   { name: "آهن پرایس — نبشی", url: "https://ahanprice.com/Price/نبشی" },
-  { name: "آهن آنلاین — ناودانی", url: "https://ahanonline.com/product-category/نبشی-و-ناودانی/ناودانی/" },
-  { name: "پیوان — ناودانی", url: "https://pivan.co/product-category/uchannel" },
   { name: "آهن پرایس — ناودانی", url: "https://ahanprice.com/Price/ناودانی-ایرانی" },
-  // لوله فولادی (۴ منبع مستقل)
+  // لوله فولادی
   { name: "آهن ملل — لوله", url: "https://ahanmelal.com/steel-pipe" },
-  { name: "آهن آنلاین — لوله درزدار", url: "https://ahanonline.com/product-category/انواع-لوله/لوله-درز-مستقیم/" },
-  { name: "آهن آنلاین — لوله مانیسمان", url: "https://ahanonline.com/product-category/انواع-لوله/لوله-مانسمان/" },
-  { name: "پیوان — لوله", url: "https://pivan.co/product-category/pipe" },
   { name: "آهن پرایس — لوله مانیسمان", url: "https://ahanprice.com/Price/لوله-مانیسمان" },
   // دو دامنهٔ مستقل دیگر تا اجماع ۳ مرجع حتی با خرابی یک سایت کامل شود
   // (صفحه‌ها با آزمون واقعی بررسی شده‌اند و ردیف قیمت کیلویی/شاخه‌ای برمی‌گردانند)
@@ -143,6 +119,33 @@ export const DEPRECATED_DEFAULT_SOURCE_URLS = [
   "https://ahanmelal.com/steel-sheet",
   "https://ahanonline.com/product-category/تیرآهن/",
   "https://asroon.com/products/black-sheet/",
+  // آهن آنلاین و پیوان از سرور سایت با خطای شبکه («fetch failed») پاسخ نمی‌دهند.
+  // تا رفع مشکل، صفحه‌هایشان پیش‌فرض غیرفعال‌اند تا بودجهٔ زمان اجرا هدر نرود.
+  // برای فعال‌سازی دوباره، فقط این نشانی‌ها را از این فهرست بردارید.
+  "https://ahanonline.com/product-category/انواع-ورق/ورق-سیاه/",
+  "https://ahanonline.com/product-category/انواع-ورق/ورق-روغنی/",
+  "https://ahanonline.com/product-category/انواع-ورق/ورق-گالوانیزه/",
+  "https://ahanonline.com/product-category/انواع-ورق/ورق-رنگی/",
+  "https://ahanonline.com/product-category/انواع-پروفیل/پروفیل/",
+  "https://ahanonline.com/product-category/انواع-پروفیل/پروفیل-مبلی/",
+  "https://ahanonline.com/product-category/میلگرد/قیمت-میلگرد/",
+  "https://ahanonline.com/product-category/تیرآهن-و-هاش/تیرآهن/",
+  "https://ahanonline.com/product-category/تیرآهن-و-هاش/هاش/",
+  "https://ahanonline.com/product-category/نبشی-و-ناودانی/نبشی/",
+  "https://ahanonline.com/product-category/نبشی-و-ناودانی/ناودانی/",
+  "https://ahanonline.com/product-category/انواع-لوله/لوله-درز-مستقیم/",
+  "https://ahanonline.com/product-category/انواع-لوله/لوله-مانسمان/",
+  "https://pivan.co/product-category/sheet/st37-sheet",
+  "https://pivan.co/product-category/sheet/oil-sheet",
+  "https://pivan.co/product-category/sheet/galvanize-sheet",
+  "https://pivan.co/product-category/sheet/color-sheet",
+  "https://pivan.co/product-category/profile",
+  "https://pivan.co/product-category/rebar",
+  "https://pivan.co/product-category/beam-h/iron-girder",
+  "https://pivan.co/product-category/beam-h/h",
+  "https://pivan.co/product-category/angel",
+  "https://pivan.co/product-category/uchannel",
+  "https://pivan.co/product-category/pipe",
 ];
 
 export const SOURCE_BASIS: Record<string, PriceBasis> = {
@@ -377,15 +380,19 @@ const STOPWORDS = new Set([
   "ان",
 ]);
 
-const FETCH_TIMEOUT_MS = 15_000;
+export const FETCH_TIMEOUT_MS = 15_000;
 /** هر منبع حداکثر دو بار خوانده می‌شود (تلاش اول + یک تلاش دوباره برای خطای گذرا) */
 const FETCH_ATTEMPTS = 2;
 const FETCH_RETRY_DELAY_MS = 800;
 const MIN_FETCH_BUDGET_MS = 1_500;
+/** بیشترین زمان یک منبع در بدترین حالت: دو تایم‌اوت کامل + فاصلهٔ تلاش دوباره */
+export const SOURCE_WORST_CASE_MS = FETCH_TIMEOUT_MS * FETCH_ATTEMPTS + FETCH_RETRY_DELAY_MS + 400;
+/** تعداد درخواست هم‌زمان منابع در یک اجرا */
+export const FETCH_CONCURRENCY = 12;
 /**
  * سقف زمانی کل اجرای ربات؛ باید کمتر از مهلت Nginx (۱۲۰ ثانیه) بماند.
- * با ۵۴ منبع فعال و حداکثر ۱۲ درخواست هم‌زمان، بدترین حالت (دو دامنهٔ خراب) حدود ۲۰ ثانیه است
- * و ۱۰۵ ثانیه برای صفحه‌های کند و تلاش دوباره حاشیهٔ ایمن می‌دهد.
+ * با منابع پیش‌فرض فعلی و ۱۲ درخواست هم‌زمان، بدترین حالت (همهٔ منابع تا تایم‌اوت) هم
+ * داخل این بودجه می‌ماند؛ تست `price-bot.test.ts` همین شرط را بررسی می‌کند.
  */
 export const PRICE_BOT_RUN_BUDGET_MS = 105_000;
 /**
@@ -1980,7 +1987,6 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       }
     };
 
-    const FETCH_CONCURRENCY = 12;
     const workerCount = Math.min(FETCH_CONCURRENCY, sources.length);
     const orderedOutcomes: Array<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> = new Array(
       sources.length,

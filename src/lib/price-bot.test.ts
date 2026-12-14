@@ -10,7 +10,10 @@ import {
   isHostDownError,
   isPrivateOrReservedIp,
   isRetryableSourceError,
+  DEFAULT_PRICE_SOURCES,
+  FETCH_CONCURRENCY,
   PRICE_BOT_RUN_BUDGET_MS,
+  SOURCE_WORST_CASE_MS,
   normalizeFa,
   sourceErrorMessage,
   normalizeSourceUrl,
@@ -591,6 +594,17 @@ describe("تلاش دوباره برای خطای گذرا (PB-13)", () => {
   it("بودجهٔ زمان اجرا زیر مهلت ۱۲۰ ثانیه‌ای Nginx می‌ماند", () => {
     expect(PRICE_BOT_RUN_BUDGET_MS).toBeGreaterThan(90_000);
     expect(PRICE_BOT_RUN_BUDGET_MS).toBeLessThan(115_000);
+  });
+
+  it("بدترین زمان همهٔ منابع پیش‌فرض از بودجهٔ اجرا بیشتر نیست", () => {
+    const sources = DEFAULT_PRICE_SOURCES.length;
+    const waves = Math.ceil(sources / FETCH_CONCURRENCY);
+    const worstRunMs = waves * SOURCE_WORST_CASE_MS;
+    // اگر این تست رد شد یعنی باید بودجه یا تعداد صفحه‌ها تنظیم شود.
+    expect(
+      worstRunMs,
+      `${sources} منبع / ${FETCH_CONCURRENCY} هم‌زمان = ${waves} موج × ${SOURCE_WORST_CASE_MS}ms = ${worstRunMs}ms`,
+    ).toBeLessThanOrEqual(PRICE_BOT_RUN_BUDGET_MS);
   });
 
   it("خطای اتصال دامنه را از خطای همان صفحه جدا می‌کند", () => {
