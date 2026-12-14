@@ -565,4 +565,14 @@ describe("استخراج‌گرهای تخصصی و کنترل خطاهای تط
     const prose = `<p>برای استعلام قیمت پروفیل درب و پنجره با شماره تماس 02152402 بگیرید.</p>`;
     expect(extractQuotes(prose)).toHaveLength(0);
   });
+
+  it("در صورت کندی یا قفل شدن DNS با DNS_LOOKUP_TIMEOUT متوقف می‌شود", async () => {
+    await expect(
+      assertSafePublicUrl(
+        "https://ahanmelal.com/prices",
+        () => new Promise(() => {}),
+        50,
+      ),
+    ).rejects.toThrow("DNS_LOOKUP_TIMEOUT");
+  });
 });

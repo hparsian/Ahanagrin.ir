@@ -1,4 +1,5 @@
 import { runPriceBot } from "@/lib/price-bot";
+import { errorToReport, reportError } from "@/lib/error-log";
 import { safeCompare } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const result = await runPriceBot({ maxDurationMs: 42_000 });
+    const result = await runPriceBot({ maxDurationMs: 32_000 });
     return Response.json({ ok: true, ...result }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
     if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {
@@ -51,6 +52,14 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
     console.error("[price-bot] cron run failed:", error);
+    const reported = errorToReport(error);
+    await reportError({
+      message: reported.message,
+      stack: reported.stack,
+      source: "server",
+      path: "/api/cron/price-bot",
+      method: "POST",
+    });
     return Response.json(
       { ok: false, error: "اجرای ربات ناموفق بود." },
       { status: 500, headers: NO_STORE_HEADERS },
