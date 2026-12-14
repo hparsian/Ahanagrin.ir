@@ -10,6 +10,7 @@ import {
   isPrivateOrReservedIp,
   isRetryableSourceError,
   normalizeFa,
+  sourceErrorMessage,
   normalizeSourceUrl,
   parserFor,
   scoreMatch,
@@ -586,6 +587,13 @@ describe("تلاش دوباره برای خطای گذرا (PB-13)", () => {
     expect(isRetryableSourceError(new TypeError("fetch failed"))).toBe(true);
     expect(isRetryableSourceError(new Error("پاسخ 503 از https://ahanonline.com/x"))).toBe(true);
     expect(isRetryableSourceError(new Error("پاسخ 429 از https://pivan.co/x"))).toBe(true);
+  });
+
+  it("علت واقعی خطای شبکه در پیام منبع ثبت می‌شود", () => {
+    const cause = Object.assign(new Error("getaddrinfo ENOTFOUND pivan.co"), { code: "ENOTFOUND" });
+    const failing = new TypeError("fetch failed", { cause });
+    expect(sourceErrorMessage(failing)).toBe("fetch failed (ENOTFOUND: getaddrinfo ENOTFOUND pivan.co)");
+    expect(sourceErrorMessage(new Error("SSRF_DNS_EMPTY"))).toBe("SSRF_DNS_EMPTY");
   });
 
   it("خطای دائمی تکرار نمی‌شود", () => {
