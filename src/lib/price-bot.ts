@@ -382,8 +382,17 @@ const FETCH_TIMEOUT_MS = 15_000;
 const FETCH_ATTEMPTS = 2;
 const FETCH_RETRY_DELAY_MS = 800;
 const MIN_FETCH_BUDGET_MS = 1_500;
-/** سقف زمانی کل اجرای ربات؛ باید کمتر از مهلت Nginx (۱۲۰ ثانیه) بماند */
-export const PRICE_BOT_RUN_BUDGET_MS = 90_000;
+/**
+ * سقف زمانی کل اجرای ربات؛ باید کمتر از مهلت Nginx (۱۲۰ ثانیه) بماند.
+ * با ۵۴ منبع فعال و حداکثر ۱۲ درخواست هم‌زمان، بدترین حالت (دو دامنهٔ خراب) حدود ۲۰ ثانیه است
+ * و ۱۰۵ ثانیه برای صفحه‌های کند و تلاش دوباره حاشیهٔ ایمن می‌دهد.
+ */
+export const PRICE_BOT_RUN_BUDGET_MS = 105_000;
+/**
+ * اگر چند صفحهٔ یک دامنه در یک اجرا خطای اتصال بدهد، بقیهٔ صفحه‌های همان دامنه
+ * در این اجرا بررسی نمی‌شوند تا بودجهٔ زمان صرف دامنهٔ مرده نشود.
+ */
+const MAX_HOST_FAILURES_PER_RUN = 2;
 const BOT_LOCK_MAX_AGE_MS = 120_000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_REDIRECTS = 3;
@@ -1669,6 +1678,14 @@ export function sourceErrorMessage(error: unknown): string {
   return details.length > 0 ? `${base} (${details.join(" ← ")})` : base;
 }
 
+/** خطای سطح اتصال (DNS، TLS یا شبکه)؛ برای قطع بررسی بقیهٔ صفحه‌های همان دامنه */
+export function isHostDownError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /(fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|EHOSTUNREACH|ENETUNREACH|EPIPE|socket hang up|certificate|aborted|timeout)/i.test(
+    message,
+  );
+}
+
 export function isRetryableSourceError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? "");
   const name = error instanceof Error ? error.name : "";
@@ -1888,11 +1905,27 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
     let matched = 0;
 
     let completedCount = 0;
+    const hostFailures = new Map<string, number>();
     const readSource = async (
       source: (typeof sources)[number],
     ): Promise<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> => {
       const localRows: QuoteRow[] = [];
       let localMatched = 0;
+      const host = sourceHost(source.url);
+      if ((hostFailures.get(host) ?? 0) >= MAX_HOST_FAILURES_PER_RUN) {
+        completedCount += 1;
+        options.onProgress?.({ completed: completedCount, total: sources.length, currentSource: source.name });
+        return {
+          rows: [],
+          result: {
+            name: source.name,
+            url: source.url,
+            count: 0,
+            error: `دامنهٔ ${host} در این اجرا در دسترس نبود؛ این صفحه بررسی نشد.`,
+          },
+          matched: 0,
+        };
+      }
       try {
         const html = await fetchSourceHtmlWithRetry(source.url, runDeadlineMs);
         const items = parserFor(source.url)(html);
@@ -1930,6 +1963,9 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         };
       } catch (error) {
         const message = sourceErrorMessage(error);
+        if (isHostDownError(error)) {
+          hostFailures.set(host, (hostFailures.get(host) ?? 0) + 1);
+        }
         await prisma.priceSource.update({
           where: { id: source.id },
           data: { lastRunAt: new Date(), lastError: message.slice(0, 300), lastCount: 0 },
@@ -1944,7 +1980,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       }
     };
 
-    const FETCH_CONCURRENCY = 10;
+    const FETCH_CONCURRENCY = 12;
     const workerCount = Math.min(FETCH_CONCURRENCY, sources.length);
     const orderedOutcomes: Array<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> = new Array(
       sources.length,
