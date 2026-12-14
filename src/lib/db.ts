@@ -125,13 +125,13 @@ function createResilientPrisma(): PrismaClient {
       if (typeof prop === "symbol") return undefined;
 
       if (prop === "$transaction") {
-        return async (arg: any) => {
+        return async (arg: any, ...rest: any[]) => {
           if (isMockModeAllowed() && globalForPrisma.useMockPrisma) {
             return getMockPrisma().$transaction(arg);
           }
           const client = requireDatabaseClient();
           try {
-            return await client.$transaction(arg);
+            return await (client.$transaction as (...args: any[]) => Promise<any>)(arg, ...rest);
           } catch (err) {
             if (isMockModeAllowed() && isDbConnectionError(err)) {
               return switchToMock(err).$transaction(arg);

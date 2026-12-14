@@ -235,7 +235,27 @@ async function seedCatalog() {
       where: { productId: savedProduct.id },
       orderBy: { sortOrder: "asc" },
     });
-    if (prodMedia.src) {
+    if (product.gallery?.length) {
+      for (const img of existingImages) {
+        if (isLegacySharedImage(img.url)) {
+          await prisma.productImage.delete({ where: { id: img.id } });
+        }
+      }
+      const remaining = existingImages.filter((img) => !isLegacySharedImage(img.url));
+      if (remaining.length === 0) {
+        for (let gIdx = 0; gIdx < product.gallery.length; gIdx += 1) {
+          const gImg = product.gallery[gIdx];
+          await prisma.productImage.create({
+            data: {
+              productId: savedProduct.id,
+              url: gImg.url,
+              alt: gImg.alt,
+              sortOrder: gIdx + 1,
+            },
+          });
+        }
+      }
+    } else if (prodMedia.src) {
       if (existingImages.length === 0) {
         await prisma.productImage.create({
           data: {

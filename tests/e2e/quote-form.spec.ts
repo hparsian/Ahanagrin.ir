@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { mockExternalAssets } from "./setup";
+
+test.beforeEach(async ({ page }) => {
+  await mockExternalAssets(page);
+});
 
 /**
  * فرم استعلام نباید سریع‌تر از ۲ ثانیه پس از باز شدن ارسال شود (ضد ربات)،

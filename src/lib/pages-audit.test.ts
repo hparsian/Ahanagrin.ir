@@ -271,6 +271,7 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
 
     const categoryBySlug = new Map(demoCategories.map((c) => [c.slug, c]));
+    let galleryImageCount = 0;
     for (const prod of demoProducts) {
       const cat = categoryBySlug.get(prod.categorySlug);
       const prodMedia = getProductMedia({
@@ -279,6 +280,32 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
         category: cat ? { iconKey: cat.iconKey, slug: cat.slug } : undefined,
       });
       assertEntityMedia(prodMedia.src, prodMedia.alt, `product ${prod.slug}`);
+
+      for (const [gIdx, gImg] of (prod.gallery ?? []).entries()) {
+        const context = `product ${prod.slug} gallery #${gIdx + 1}`;
+        const cleanAlt = gImg.alt.trim();
+        expect(cleanAlt.length, `Short alt on ${context}`).toBeGreaterThanOrEqual(15);
+        const prevAltOwner = seenAlts.get(cleanAlt);
+        expect(prevAltOwner, `Duplicate alt text on ${context} (already used by ${prevAltOwner})`).toBeUndefined();
+        seenAlts.set(cleanAlt, context);
+
+        expect(gImg.url, `Expected local asset path on ${context}`).toMatch(/^\/(assets\/aistudio|images)\//);
+        const fullPath = path.join(process.cwd(), "public", gImg.url.replace(/^\//, ""));
+        expect(fs.existsSync(fullPath), `Missing image file on disk for ${context}: ${fullPath}`).toBe(true);
+        const buf = fs.readFileSync(fullPath);
+        expect(buf.byteLength, `Image file too small for ${context}`).toBeGreaterThan(10_000);
+
+        const prevSrcOwner = seenSrcs.get(gImg.url);
+        expect(prevSrcOwner, `Duplicate image src ${gImg.url} on ${context} (already used by ${prevSrcOwner})`).toBeUndefined();
+        seenSrcs.set(gImg.url, context);
+
+        const hash = crypto.createHash("sha256").update(buf).digest("hex");
+        const prevHashOwner = seenHashes.get(hash);
+        expect(prevHashOwner, `Duplicate image bytes/hash on ${context} (already used by ${prevHashOwner})`).toBeUndefined();
+        seenHashes.set(hash, context);
+
+        galleryImageCount += 1;
+      }
     }
 
     for (const art of demoArticles) {
@@ -297,9 +324,10 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       demoProducts.length +
       demoArticles.length +
       demoLandings.length;
-    expect(seenSrcs.size).toBe(23);
-    expect(seenHashes.size).toBe(23);
-    expect(seenAlts.size).toBe(totalEntities);
+    expect(galleryImageCount).toBe(7);
+    expect(seenSrcs.size).toBe(23 + galleryImageCount);
+    expect(seenHashes.size).toBe(23 + galleryImageCount);
+    expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
 
     // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
     async function vecFromPipeline(pipe: sharp.Sharp): Promise<number[]> {
@@ -361,7 +389,7 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
         sitemapImageLocs.add(m[1]);
       }
     }
-    expect(sitemapImageLocs.size).toBe(23);
+    expect(sitemapImageLocs.size).toBe(23 + galleryImageCount);
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",

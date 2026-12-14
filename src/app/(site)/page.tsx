@@ -69,7 +69,7 @@ export default async function HomePage() {
     getHomeSections(),
     getFeaturedCategories(),
     getCategories(),
-    getFeaturedProducts(6),
+    getFeaturedProducts(8),
     getPublishedArticles(3),
     getLandingPages(),
     prisma.product.findMany({
@@ -116,7 +116,7 @@ export default async function HomePage() {
   const totalProductCount = allCategories.reduce((sum, category) => sum + category.productCount, 0);
   const showcase = featuredProducts.length
     ? featuredProducts
-    : (await getProducts({ pageSize: 6, page: 1 })).items;
+    : (await getProducts({ pageSize: 8, page: 1 })).items;
 
   // ردیف‌های واقعی تابلوی قیمت روز برای صفحه اصلی
   const boardRows: {
@@ -203,6 +203,7 @@ export default async function HomePage() {
         categoryCount={allCategories.length}
         productCount={totalProductCount}
         publishedPriceCount={publishedCount}
+        boardRows={topBoardRows.slice(0, 3)}
       />
 
       {/* نوار واقعیت‌های کسب‌وکار — معماری شبکه‌ای */}
@@ -401,7 +402,7 @@ export default async function HomePage() {
             action={{ label: "کاتالوگ کامل", href: PUBLIC_ROUTES.products }}
           />
           <RevealBlock className="mt-8">
-            <div id="featured-products" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div id="featured-products" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {showcase.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

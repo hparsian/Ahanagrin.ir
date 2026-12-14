@@ -196,7 +196,7 @@ export async function Footer() {
             className="inline-flex items-center"
             aria-label="نماد اعتماد الکترونیکی"
             dangerouslySetInnerHTML={{
-              __html: `<img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9244377&Code=9712EfTrKTvMK2kcdLOjljZCgllfXgBC' alt='' style='cursor:pointer' code='9712EfTrKTvMK2kcdLOjljZCgllfXgBC'>`,
+              __html: `<img referrerpolicy='origin' loading='lazy' decoding='async' src='https://trustseal.enamad.ir/logo.aspx?id=9244377&Code=9712EfTrKTvMK2kcdLOjljZCgllfXgBC' alt='' style='cursor:pointer' code='9712EfTrKTvMK2kcdLOjljZCgllfXgBC'>`,
             }}
           />
         </div>
