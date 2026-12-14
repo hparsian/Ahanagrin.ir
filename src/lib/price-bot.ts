@@ -1861,14 +1861,29 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       }
     };
 
-    const FETCH_CONCURRENCY = 8;
-    for (let index = 0; index < sources.length; index += FETCH_CONCURRENCY) {
-      const chunk = await Promise.all(sources.slice(index, index + FETCH_CONCURRENCY).map(readSource));
-      for (const item of chunk) {
-        rows.push(...item.rows);
-        results.push(item.result);
-        matched += item.matched;
-      }
+    const FETCH_CONCURRENCY = 10;
+    const workerCount = Math.min(FETCH_CONCURRENCY, sources.length);
+    const orderedOutcomes: Array<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> = new Array(
+      sources.length,
+    );
+    let nextIndex = 0;
+
+    await Promise.all(
+      Array.from({ length: workerCount }, async () => {
+        while (true) {
+          const currentIndex = nextIndex;
+          nextIndex += 1;
+          if (currentIndex >= sources.length) return;
+          orderedOutcomes[currentIndex] = await readSource(sources[currentIndex]);
+        }
+      }),
+    );
+
+    for (const item of orderedOutcomes) {
+      if (!item) continue;
+      rows.push(...item.rows);
+      results.push(item.result);
+      matched += item.matched;
     }
 
     // تنها اگر حداقل یک منبع داده برگرداند، صف PENDING به‌صورت اتمیک جایگزین می‌شود؛

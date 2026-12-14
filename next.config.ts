@@ -20,7 +20,7 @@ const securityHeaders = [
       // googletagmanager/analytics فقط زمانی بارگذاری میشود که شناسه در پنل تنظیم شود
       `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"} https://www.googletagmanager.com https://www.google-analytics.com`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com",
+      "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://trustseal.enamad.ir",
       "font-src 'self'",
       "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com",
       "frame-src 'self' https://www.googletagmanager.com",

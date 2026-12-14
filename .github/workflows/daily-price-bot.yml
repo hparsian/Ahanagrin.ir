@@ -22,14 +22,39 @@ jobs:
             echo "PRICE_BOT_SECRET در Secrets مخزن تنظیم نشده است." >&2
             exit 1
           fi
-          status=$(curl -sS -o /tmp/price-bot.json -w '%{http_code}' \
-            -X POST "https://ahanagrin.ir/api/cron/price-bot" \
-            -H "x-price-bot-secret: $PRICE_BOT_SECRET" \
-            -H "content-type: application/json" \
-            --max-time 180)
-          echo "HTTP $status"
-          cat /tmp/price-bot.json
-          echo
-          if [ "$status" != "200" ]; then
-            exit 1
-          fi
+
+          for attempt in 1 2 3 4; do
+            rm -f /tmp/price-bot.json
+            curl_rc=0
+            status=$(curl -4 -sS -o /tmp/price-bot.json -w '%{http_code}' \
+              -X POST "https://ahanagrin.ir/api/cron/price-bot" \
+              -H "x-price-bot-secret: $PRICE_BOT_SECRET" \
+              -H "content-type: application/json" \
+              --connect-timeout 20 \
+              --keepalive-time 20 \
+              --max-time 120) || curl_rc=$?
+
+            echo "تلاش $attempt: curl_rc=$curl_rc HTTP=${status:-none}"
+            if [ -s /tmp/price-bot.json ]; then
+              head -c 2000 /tmp/price-bot.json
+              echo
+            fi
+
+            if [ "$curl_rc" -eq 0 ] && [ "$status" = "200" ]; then
+              exit 0
+            fi
+
+            if [ "$status" = "400" ] || [ "$status" = "401" ] || [ "$status" = "405" ]; then
+              echo "خطای دائمی احراز هویت یا درخواست (HTTP $status)." >&2
+              exit 1
+            fi
+
+            if [ "$attempt" -lt 4 ]; then
+              wait_s=$((attempt * 15))
+              echo "تلاش $attempt ناموفق بود؛ ${wait_s} ثانیه صبر و تلاش مجدد..." >&2
+              sleep "$wait_s"
+            fi
+          done
+
+          echo "اجرای ربات قیمت پس از ۴ تلاش ناموفق بود." >&2
+          exit 1

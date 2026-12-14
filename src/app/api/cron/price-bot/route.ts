@@ -41,7 +41,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const result = await runPriceBot();
+    const result = await runPriceBot({ maxDurationMs: 42_000 });
     return Response.json({ ok: true, ...result }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
     if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {

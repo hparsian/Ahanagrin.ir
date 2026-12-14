@@ -124,7 +124,7 @@ jobs:
 
           cleanup() {
             close_master
-            rm -rf "$KEY_FILE" "$MASTER_LOG" "$CHUNKS_DIR"
+            rm -rf "$KEY_FILE" "$MASTER_LOG" "$CHUNKS_DIR" "$RUNNER_TEMP"/ssh-chunk.err*
           }
           trap cleanup EXIT
 
@@ -209,10 +209,10 @@ jobs:
           fi
 
           mkdir -p "$CHUNKS_DIR"
-          split -b 524288 -d -a 4 "$LOCAL_ARCHIVE" "$CHUNKS_DIR/part-"
+          split -b 2097152 -d -a 4 "$LOCAL_ARCHIVE" "$CHUNKS_DIR/part-"
           mapfile -t CHUNK_FILES < <(LC_ALL=C find "$CHUNKS_DIR" -maxdepth 1 -type f -name 'part-[0-9][0-9][0-9][0-9]' | sort)
           TOTAL_CHUNKS="${#CHUNK_FILES[@]}"
-          echo "بسته به $TOTAL_CHUNKS قطعهٔ ۵۱۲ کیلوبایتی تقسیم شد؛ انتقال از طریق یک نشست ماندگار SSH انجام می‌شود."
+          echo "بسته به $TOTAL_CHUNKS قطعهٔ ۲ مگابایتی تقسیم شد؛ انتقال موازی روی یک نشست ماندگار SSH انجام می‌شود."
 
           if ! ensure_master; then
             echo "✗ خطا: نشست SSH در مرحلهٔ تبادل کلید (KEX) پاسخ نگرفت." >&2
@@ -232,6 +232,7 @@ jobs:
 
           UPLOAD_OK=0
           ZERO_PROGRESS_ROUNDS=0
+          PARALLEL_CHANNELS=3
           CHUNK_ERR_LOG="$RUNNER_TEMP/ssh-chunk.err"
           for round in $(seq 1 20); do
             if ! ensure_master; then
@@ -244,41 +245,84 @@ jobs:
               [[ -n "$pname" ]] && REMOTE_PART_SIZE["$pname"]="$psize"
             done < <(ssh_exec 30 "find '$REMOTE_PARTS_DIR' -maxdepth 1 -type f -name 'part-[0-9][0-9][0-9][0-9]' -printf '%f\t%s\n' 2>/dev/null || true" || true)
 
-            echo "▸ دور $round انتقال قطعات (${#REMOTE_PART_SIZE[@]}/$TOTAL_CHUNKS قطعه از پیش روی سرور موجود است)..."
-
-            ROUND_INTERRUPTED=0
-            SENT_IN_ROUND=0
+            MISSING_INDICES=()
             for idx in "${!CHUNK_FILES[@]}"; do
               chunk="${CHUNK_FILES[$idx]}"
               name="$(basename "$chunk")"
               local_part_size="$(stat -c %s "$chunk")"
-              if [[ "${REMOTE_PART_SIZE[$name]:-}" == "$local_part_size" ]]; then
-                continue
+              if [[ "${REMOTE_PART_SIZE[$name]:-}" != "$local_part_size" ]]; then
+                MISSING_INDICES+=("$idx")
               fi
+            done
 
-              : > "$CHUNK_ERR_LOG"
-              rc=0
-              ssh_exec 45 "cat > '$REMOTE_PARTS_DIR/$name.tmp' && mv -f '$REMOTE_PARTS_DIR/$name.tmp' '$REMOTE_PARTS_DIR/$name'" < "$chunk" 2>"$CHUNK_ERR_LOG" || rc=$?
-              if [[ "$rc" -ne 0 ]]; then
-                tmp_bytes="$(ssh_exec 15 "stat -c %s '$REMOTE_PARTS_DIR/$name.tmp' 2>/dev/null || echo 0" 2>/dev/null || echo '?')"
-                echo "⚠ قطع اتصال در قطعهٔ $((idx + 1))/$TOTAL_CHUNKS ($name، کد=$rc، دریافت‌شده روی سرور=${tmp_bytes} بایت):" >&2
-                sed 's/^/    /' "$CHUNK_ERR_LOG" >&2 || true
+            echo "▸ دور $round انتقال قطعات (${#REMOTE_PART_SIZE[@]}/$TOTAL_CHUNKS قطعه روی سرور، ${#MISSING_INDICES[@]} قطعه باقیمانده، موازی‌سازی=${PARALLEL_CHANNELS})..."
+
+            ROUND_INTERRUPTED=0
+            SENT_IN_ROUND=0
+            TOTAL_MISSING="${#MISSING_INDICES[@]}"
+            for ((start = 0; start < TOTAL_MISSING; start += PARALLEL_CHANNELS)); do
+              batch_pids=()
+              batch_names=()
+              batch_indices=()
+              batch_errs=()
+
+              for ((offset = 0; offset < PARALLEL_CHANNELS && start + offset < TOTAL_MISSING; offset++)); do
+                idx="${MISSING_INDICES[$((start + offset))]}"
+                chunk="${CHUNK_FILES[$idx]}"
+                name="$(basename "$chunk")"
+                err_file="${CHUNK_ERR_LOG}.${offset}"
+                : > "$err_file"
+                (
+                  ssh_exec 90 "cat > '$REMOTE_PARTS_DIR/$name.tmp' && mv -f '$REMOTE_PARTS_DIR/$name.tmp' '$REMOTE_PARTS_DIR/$name'" < "$chunk" 2>"$err_file"
+                ) &
+                batch_pids+=("$!")
+                batch_names+=("$name")
+                batch_indices+=("$idx")
+                batch_errs+=("$err_file")
+              done
+
+              batch_failed=0
+              failed_rc=0
+              failed_name=""
+              failed_idx=0
+              failed_err_file=""
+              for b in "${!batch_pids[@]}"; do
+                rc=0
+                wait "${batch_pids[$b]}" || rc=$?
+                if [[ "$rc" -eq 0 ]]; then
+                  SENT_IN_ROUND=$((SENT_IN_ROUND + 1))
+                elif [[ "$batch_failed" -eq 0 ]]; then
+                  batch_failed=1
+                  failed_rc="$rc"
+                  failed_name="${batch_names[$b]}"
+                  failed_idx="${batch_indices[$b]}"
+                  failed_err_file="${batch_errs[$b]}"
+                fi
+              done
+
+              if [[ "$batch_failed" -eq 1 ]]; then
+                tmp_bytes="$(ssh_exec 15 "stat -c %s '$REMOTE_PARTS_DIR/$failed_name.tmp' 2>/dev/null || echo 0" 2>/dev/null || echo '?')"
+                echo "⚠ قطع اتصال در قطعهٔ $((failed_idx + 1))/$TOTAL_CHUNKS ($failed_name، کد=$failed_rc، دریافت‌شده روی سرور=${tmp_bytes} بایت):" >&2
+                sed 's/^/    /' "$failed_err_file" >&2 || true
                 close_master
                 sleep 10
                 ROUND_INTERRUPTED=1
                 break
               fi
 
-              SENT_IN_ROUND=$((SENT_IN_ROUND + 1))
-              done_count=$((idx + 1))
-              if (( SENT_IN_ROUND == 1 || done_count % 20 == 0 || done_count == TOTAL_CHUNKS )); then
-                pct=$((done_count * 100 / TOTAL_CHUNKS))
-                echo "  ✓ پیشرفت انتقال: $done_count/$TOTAL_CHUNKS ($pct%)"
+              completed_now=$((${#REMOTE_PART_SIZE[@]} + SENT_IN_ROUND))
+              if (( completed_now > TOTAL_CHUNKS )); then
+                completed_now=$TOTAL_CHUNKS
+              fi
+              if (( start == 0 || completed_now % 6 == 0 || completed_now == TOTAL_CHUNKS )); then
+                pct=$((completed_now * 100 / TOTAL_CHUNKS))
+                echo "  ✓ پیشرفت انتقال: $completed_now/$TOTAL_CHUNKS ($pct%)"
               fi
             done
 
             if [[ "$SENT_IN_ROUND" -eq 0 ]]; then
               ZERO_PROGRESS_ROUNDS=$((ZERO_PROGRESS_ROUNDS + 1))
+              PARALLEL_CHANNELS=1
             else
               ZERO_PROGRESS_ROUNDS=0
             fi
