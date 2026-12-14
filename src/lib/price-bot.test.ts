@@ -7,8 +7,10 @@ import {
   detectPageBasis,
   extractQuotes,
   fetchSourceHtml,
+  isHostDownError,
   isPrivateOrReservedIp,
   isRetryableSourceError,
+  PRICE_BOT_RUN_BUDGET_MS,
   normalizeFa,
   sourceErrorMessage,
   normalizeSourceUrl,
@@ -594,6 +596,18 @@ describe("تلاش دوباره برای خطای گذرا (PB-13)", () => {
     const failing = new TypeError("fetch failed", { cause });
     expect(sourceErrorMessage(failing)).toBe("fetch failed (ENOTFOUND: getaddrinfo ENOTFOUND pivan.co)");
     expect(sourceErrorMessage(new Error("SSRF_DNS_EMPTY"))).toBe("SSRF_DNS_EMPTY");
+  });
+
+  it("بودجهٔ زمان اجرا زیر مهلت ۱۲۰ ثانیه‌ای Nginx می‌ماند", () => {
+    expect(PRICE_BOT_RUN_BUDGET_MS).toBeGreaterThan(90_000);
+    expect(PRICE_BOT_RUN_BUDGET_MS).toBeLessThan(115_000);
+  });
+
+  it("خطای اتصال دامنه را از خطای همان صفحه جدا می‌کند", () => {
+    expect(isHostDownError(new TypeError("fetch failed (ENOTFOUND: getaddrinfo ENOTFOUND pivan.co)"))).toBe(true);
+    expect(isHostDownError(new Error("This operation was aborted due to timeout"))).toBe(true);
+    expect(isHostDownError(new Error("پاسخ 404 از https://ahanmelal.com/x"))).toBe(false);
+    expect(isHostDownError(new Error("نوع محتوای غیرمجاز (application/pdf)"))).toBe(false);
   });
 
   it("خطای دائمی تکرار نمی‌شود", () => {
