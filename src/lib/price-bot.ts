@@ -122,6 +122,17 @@ export const DEFAULT_PRICE_SOURCES = [
   { name: "آهن آنلاین — لوله مانیسمان", url: "https://ahanonline.com/product-category/انواع-لوله/لوله-مانسمان/" },
   { name: "پیوان — لوله", url: "https://pivan.co/product-category/pipe" },
   { name: "آهن پرایس — لوله مانیسمان", url: "https://ahanprice.com/Price/لوله-مانیسمان" },
+  // دو دامنهٔ مستقل دیگر تا اجماع ۳ مرجع حتی با خرابی یک سایت کامل شود
+  // (صفحه‌ها با آزمون واقعی بررسی شده‌اند و ردیف قیمت کیلویی/شاخه‌ای برمی‌گردانند)
+  { name: "آهن بازار — ورق", url: "https://ahanbazar.com/product-category/sheet/" },
+  { name: "آهن بازار — پروفیل", url: "https://ahanbazar.com/product-category/profile/" },
+  { name: "آهن بازار — میلگرد", url: "https://ahanbazar.com/product-category/rebar/" },
+  { name: "آهن بازار — تیرآهن", url: "https://ahanbazar.com/product-category/beam-hash/beam/" },
+  { name: "آهن بازار — نبشی و ناودانی", url: "https://ahanbazar.com/product-category/angle/" },
+  { name: "آهن بازار — لوله", url: "https://ahanbazar.com/product-category/pipe/" },
+  { name: "مرکزآهن — ورق", url: "https://www.markazeahan.com/product-category/ورق/" },
+  { name: "مرکزآهن — پروفیل و قوطی", url: "https://www.markazeahan.com/product-category/قوطی-پروفیل/" },
+  { name: "مرکزآهن — نبشی", url: "https://www.markazeahan.com/product-category/نبشی/" },
 ];
 
 /** نشانی‌های قدیمی/خراب که دیگر دادهٔ سالم برنمی‌گردانند و در اجرای خودکار غیرفعال می‌شوند */

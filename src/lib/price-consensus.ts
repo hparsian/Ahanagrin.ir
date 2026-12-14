@@ -121,6 +121,7 @@ export const CATEGORY_DOMAIN_WEIGHTS: Record<"sheet" | "profile" | "general", Re
     "ahanmelal.com": 0.2,
     "ahanprice.com": 0.2,
     "ahanbazar.com": 0.1,
+    "markazeahan.com": 0.1,
   },
 };
 
