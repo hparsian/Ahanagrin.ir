@@ -6,7 +6,7 @@ import { Loader2, Play, RefreshCw } from "lucide-react";
 
 type JobStatus = {
   jobId: string;
-  intent: "run" | "refresh";
+  intent: "run" | "refresh" | "publish";
   status: "idle" | "running" | "done" | "error";
   completedSources: number;
   totalSources: number;
@@ -64,6 +64,44 @@ function navigateWithFlash(
   router.refresh();
 }
 
+async function fetchJobStatus(): Promise<ApiResponse & { unauthorized: boolean }> {
+  const res = await fetch("/api/admin/price-bot", {
+    method: "GET",
+    headers: { accept: "application/json" },
+    cache: "no-store",
+  });
+  const data = await parseApiJson(res);
+  return { ...data, unauthorized: res.status === 401 };
+}
+
+/**
+ * نتیجهٔ یک کار پس‌زمینه را تا پایان دنبال می‌کند.
+ * برای انتشار گروهی استفاده می‌شود تا پاسخ فرم به مهلت Nginx وابسته نباشد.
+ */
+async function waitForJobFlash(
+  jobId: string,
+): Promise<{ kind: "success" | "error"; message: string } | null> {
+  // ۶۰۰ دور × ۱٫۵ ثانیه = ۱۵ دقیقه؛ هم‌راستا با مهلت کار انتشار در سرور
+  for (let attempt = 0; attempt < 600; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const data = await fetchJobStatus();
+      if (data.unauthorized && data.redirectTo) {
+        window.location.assign(data.redirectTo);
+        return null;
+      }
+      const job = data.job;
+      if (!job || job.jobId !== jobId) return null;
+      if (job.status === "done" || job.status === "error") {
+        return { kind: job.flashKey ?? "success", message: job.flashMessage ?? "عملیات انجام شد." };
+      }
+    } catch {
+      // قطع موقت شبکه؛ دور بعد دوباره خوانده می‌شود
+    }
+  }
+  return { kind: "error", message: "نتیجهٔ عملیات در مهلت مقرر مشخص نشد؛ صفحه را دوباره بارگذاری کنید." };
+}
+
 export function PriceBotRunnerButton({
   intent,
   returnPath,
@@ -81,6 +119,7 @@ export function PriceBotRunnerButton({
 }) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
+  const [activeIntent, setActiveIntent] = useState<JobStatus["intent"] | null>(null);
   const [progress, setProgress] = useState<{ completed: number; total: number } | null>(null);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const pollingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -97,24 +136,21 @@ export function PriceBotRunnerButton({
     async (activeJobId?: string) => {
       if (!mountedRef.current) return;
       try {
-        const res = await fetch("/api/admin/price-bot", {
-          method: "GET",
-          headers: { accept: "application/json" },
-          cache: "no-store",
-        });
+        const data = await fetchJobStatus();
         if (!mountedRef.current) return;
-        const data = await parseApiJson(res);
-        if (res.status === 401 && data.redirectTo) {
+        if (data.unauthorized && data.redirectTo) {
           window.location.assign(data.redirectTo);
           return;
         }
         const job = data.job;
         if (!job) {
           setRunning(false);
+          setActiveIntent(null);
           return;
         }
         if (job.status === "running") {
           setRunning(true);
+          setActiveIntent(job.intent);
           if (job.totalSources > 0) {
             setProgress({ completed: job.completedSources, total: job.totalSources });
           }
@@ -125,6 +161,7 @@ export function PriceBotRunnerButton({
         }
 
         setRunning(false);
+        setActiveIntent(null);
         setProgress(null);
         if ((job.status === "done" || job.status === "error") && job.flashMessage) {
           if (!activeJobId || job.jobId === activeJobId) {
@@ -145,15 +182,11 @@ export function PriceBotRunnerButton({
     mountedRef.current = true;
     void (async () => {
       try {
-        const res = await fetch("/api/admin/price-bot", {
-          method: "GET",
-          headers: { accept: "application/json" },
-          cache: "no-store",
-        });
-        if (!mountedRef.current || !res.ok) return;
-        const data = await parseApiJson(res);
+        const data = await fetchJobStatus();
+        if (!mountedRef.current) return;
         if (data.job?.status === "running") {
           setRunning(true);
+          setActiveIntent(data.job.intent);
           if (data.job.totalSources > 0) {
             setProgress({ completed: data.job.completedSources, total: data.job.totalSources });
           }
@@ -216,11 +249,13 @@ export function PriceBotRunnerButton({
 
   const Icon = intent === "refresh" ? RefreshCw : Play;
   const progressText =
-    running && progress && progress.total > 0
-      ? `در حال بررسی… (${faDigits(progress.completed)} از ${faDigits(progress.total)})`
-      : running
-        ? "در حال بررسی منابع…"
-        : label;
+    running && activeIntent === "publish"
+      ? "انتشار در حال اجراست…"
+      : running && progress && progress.total > 0
+        ? `در حال بررسی… (${faDigits(progress.completed)} از ${faDigits(progress.total)})`
+        : running
+          ? "در حال بررسی منابع…"
+          : label;
 
   return (
     <div className="inline-flex flex-col items-start gap-1.5">
@@ -303,6 +338,17 @@ export function PriceBotApiForm({
         return;
       }
 
+      // انتشار گروهی در پس‌زمینه اجرا می‌شود؛ تا پایان کار صبر می‌کنیم و بعد پیام را نشان می‌دهیم.
+      if (res.status === 202 || (res.status === 409 && data.alreadyRunning)) {
+        if (!data.job?.jobId) {
+          navigateWithFlash(router, returnPath, "error", data.message ?? "عملیات دیگری در حال اجراست.");
+          return;
+        }
+        const outcome = await waitForJobFlash(data.job.jobId);
+        if (outcome) navigateWithFlash(router, returnPath, outcome.kind, outcome.message);
+        return;
+      }
+
       const kind = data.kind ?? (res.ok && data.ok ? "success" : "error");
       const message = data.message ?? (kind === "success" ? "انجام شد." : "خطا در پردازش درخواست.");
       navigateWithFlash(router, returnPath, kind, message);
@@ -322,7 +368,7 @@ export function PriceBotApiForm({
         className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${BUTTON_SIZES[submitSize]} ${BUTTON_STYLES[submitVariant]}`}
       >
         {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
-        <span>{pending ? "در حال ذخیره…" : submitLabel}</span>
+        <span>{pending ? "در حال انجام…" : submitLabel}</span>
       </button>
     </form>
   );

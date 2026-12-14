@@ -1,4 +1,4 @@
-import { runPriceBot } from "@/lib/price-bot";
+import { PRICE_BOT_RUN_BUDGET_MS, runPriceBot } from "@/lib/price-bot";
 import { safeCompare } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const result = await runPriceBot({ maxDurationMs: 42_000 });
+    const result = await runPriceBot({ maxDurationMs: PRICE_BOT_RUN_BUDGET_MS });
     return Response.json({ ok: true, ...result }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
     if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {

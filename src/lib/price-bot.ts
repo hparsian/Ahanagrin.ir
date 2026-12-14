@@ -366,8 +366,13 @@ const STOPWORDS = new Set([
   "ان",
 ]);
 
-const FETCH_TIMEOUT_MS = 9_000;
-const DEFAULT_RUN_MAX_DURATION_MS = 50_000;
+const FETCH_TIMEOUT_MS = 15_000;
+/** هر منبع حداکثر دو بار خوانده می‌شود (تلاش اول + یک تلاش دوباره برای خطای گذرا) */
+const FETCH_ATTEMPTS = 2;
+const FETCH_RETRY_DELAY_MS = 800;
+const MIN_FETCH_BUDGET_MS = 1_500;
+/** سقف زمانی کل اجرای ربات؛ باید کمتر از مهلت Nginx (۱۲۰ ثانیه) بماند */
+export const PRICE_BOT_RUN_BUDGET_MS = 90_000;
 const BOT_LOCK_MAX_AGE_MS = 120_000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_REDIRECTS = 3;
@@ -1619,6 +1624,54 @@ export async function fetchSourceHtml(
   throw new Error("تغییرمسیرهای متوالی بیش از حد مجاز");
 }
 
+/**
+ * خطاهای گذرا (تایم‌اوت، قطع شبکه، 429 و 5xx) ارزش یک تلاش دوباره دارند؛
+ * خطاهای دائمی (SSRF، محتوای غیرمجاز، 4xx) دوباره تلاش نمی‌شوند.
+ */
+export function isRetryableSourceError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  const name = error instanceof Error ? error.name : "";
+  if (name === "TimeoutError" || name === "AbortError") return true;
+  if (message.startsWith("SSRF_BLOCKED")) return false;
+  if (/^(تغییرمسیر|نوع محتوای|حجم پاسخ)/.test(message)) return false;
+  const status = message.match(/^پاسخ (\d{3})/);
+  if (status) {
+    const code = Number(status[1]);
+    return code === 408 || code === 425 || code === 429 || code >= 500;
+  }
+  return /(fetch failed|network|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|socket hang up|aborted|timeout)/i.test(
+    message,
+  );
+}
+
+/**
+ * دریافت HTML منبع با یک تلاش دوباره برای خطای گذرا.
+ * زمان هر تلاش و فاصلهٔ انتظار با بودجهٔ باقی‌ماندهٔ اجرا محدود می‌شود تا از سقف کل رد نشود.
+ */
+async function fetchSourceHtmlWithRetry(url: string, deadlineMs: number): Promise<string> {
+  let lastError: unknown = null;
+
+  for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {
+    if (deadlineMs - Date.now() < MIN_FETCH_BUDGET_MS) break;
+
+    if (attempt > 1) {
+      const delayMs = FETCH_RETRY_DELAY_MS + Math.floor(Math.random() * 400);
+      if (deadlineMs - Date.now() - delayMs < MIN_FETCH_BUDGET_MS) break;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+
+    try {
+      return await fetchSourceHtml(url, { timeoutMs: Math.min(FETCH_TIMEOUT_MS, deadlineMs - Date.now()) });
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableSourceError(error) || attempt === FETCH_ATTEMPTS) break;
+    }
+  }
+
+  if (lastError instanceof Error) throw lastError;
+  throw new Error("زمان بررسی منابع به پایان رسید");
+}
+
 async function ensureDefaultSources(): Promise<void> {
   await prisma.priceSource.createMany({ data: DEFAULT_PRICE_SOURCES, skipDuplicates: true });
   if (DEPRECATED_DEFAULT_SOURCE_URLS.length > 0 && typeof prisma.priceSource.updateMany === "function") {
@@ -1698,7 +1751,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
     await ensureDefaultSources();
 
     const runId = new Date().toISOString();
-    const runDeadlineMs = Date.now() + (options.maxDurationMs ?? DEFAULT_RUN_MAX_DURATION_MS);
+    const runDeadlineMs = Date.now() + (options.maxDurationMs ?? PRICE_BOT_RUN_BUDGET_MS);
     const rawSources = await prisma.priceSource.findMany({
       where: { isActive: true },
       orderBy: { createdAt: "asc" },
@@ -1799,27 +1852,16 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
     ): Promise<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> => {
       const localRows: QuoteRow[] = [];
       let localMatched = 0;
-      const remainingBudget = runDeadlineMs - Date.now();
-      if (remainingBudget < 1_000) {
-        completedCount += 1;
-        options.onProgress?.({ completed: completedCount, total: sources.length, currentSource: source.name });
-        return {
-          rows: [],
-          result: { name: source.name, url: source.url, count: 0, error: "زمان بررسی منابع به پایان رسید" },
-          matched: 0,
-        };
-      }
       try {
-        const html = await fetchSourceHtml(source.url, {
-          timeoutMs: Math.min(FETCH_TIMEOUT_MS, remainingBudget),
-        });
+        const html = await fetchSourceHtmlWithRetry(source.url, runDeadlineMs);
         const items = parserFor(source.url)(html);
         const pageBasis = detectPageBasis(html);
         const defaults = sourceDefaultsFor(source.url);
 
         for (const item of items) {
           const match = bestMatch(item.label, targets);
-          if (match) localMatched += 1;
+          // فقط تطبیق معتبر (امتیاز حداقل MIN_MATCH_SCORE) «متصل» شمرده می‌شود تا با عدد صفحهٔ ربات یکی باشد
+          if (match && match.score >= MIN_MATCH_SCORE) localMatched += 1;
           const basis = basisForSource(source.url, item.basis, pageBasis ?? defaults?.basis ?? null, item.amount);
           localRows.push({
             sourceId: source.id,

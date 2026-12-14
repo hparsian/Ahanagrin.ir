@@ -209,6 +209,7 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
       .mockRejectedValueOnce(new Error("PRICE_BOT_ALREADY_RUNNING"));
 
     vi.doMock("@/lib/price-bot", () => ({
+      PRICE_BOT_RUN_BUDGET_MS: 90_000,
       runPriceBot: runMock,
     }));
 

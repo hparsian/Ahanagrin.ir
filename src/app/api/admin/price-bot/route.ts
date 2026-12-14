@@ -6,8 +6,8 @@ import { can } from "@/lib/permissions";
 import { sanitizeText, verifySameOriginHeaders } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
 import { MANUAL_MATCH_SCORE, normalizeSourceUrl, publishPendingQuotes } from "@/lib/price-bot";
-import { blockedNote, noPublishReason } from "@/lib/price-bot-messages";
-import { getPriceBotJobStatus, startPriceBotJob } from "@/lib/price-bot-jobs";
+import { noPublishReason } from "@/lib/price-bot-messages";
+import { getPriceBotJobStatus, startPriceBotJob, startPublishQuotesJob } from "@/lib/price-bot-jobs";
 import { toEnglishDigits } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -173,29 +173,24 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     case "publish_all": {
-      const published = await publishPendingQuotes(user.id);
-      await logAudit({
+      const result = startPublishQuotesJob({
         userId: user.id,
         actorEmail: user.email,
         ip: clientIp,
-        action: "price_bot.publish_all",
-        entity: "PriceQuote",
-        entityId: "batch",
-        meta: {
-          applied: published.applied,
-          unmatched: published.unmatched,
-          blocked: published.blocked,
-        },
       });
-      revalidatePrices(published.slugs);
-      if (!published.applied) {
-        return jsonResponse({ ok: false, kind: "error", message: noPublishReason(published) });
+      if (!result.started) {
+        return jsonResponse(
+          {
+            ok: false,
+            kind: "error",
+            alreadyRunning: true,
+            message: "عملیات دیگری در حال اجرا است؛ لطفاً چند لحظه صبر کنید.",
+            job: result.job,
+          },
+          409,
+        );
       }
-      return jsonResponse({
-        ok: true,
-        kind: "success",
-        message: `${published.applied} قیمت دارای اجماع ۳ منبع ثبت و منتشر شد${published.unmatched ? `؛ ${published.unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}${blockedNote(published)}.`,
-      });
+      return jsonResponse({ ok: true, async: true, job: result.job }, 202);
     }
 
     case "publish_one": {

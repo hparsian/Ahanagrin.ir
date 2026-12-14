@@ -41,13 +41,18 @@ export default async function AdminPriceBotPage({
   await requirePermission("prices.manage");
   const flash = await searchParams;
 
-  const [sources, pending, recent, settings, products] = await Promise.all([
+  const [sources, pending, pendingTotal, pendingMatched, recent, settings, products] = await Promise.all([
     prisma.priceSource.findMany({ orderBy: { createdAt: "asc" } }),
     prisma.priceQuote.findMany({
       where: { status: "PENDING" },
       orderBy: [{ matchScore: "desc" }, { fetchedAt: "desc" }],
       take: 400,
       include: { source: { select: { name: true, url: true } } },
+    }),
+    // عددهای واقعی صف مستقیماً از دیتابیس شمرده می‌شوند؛ فهرست پایین صفحه فقط ۴۰۰ ردیف اول است.
+    prisma.priceQuote.count({ where: { status: "PENDING" } }),
+    prisma.priceQuote.count({
+      where: { status: "PENDING", productId: { not: null }, matchScore: { gte: MIN_MATCH_SCORE } },
     }),
     prisma.priceQuote.findMany({ where: { status: "APPLIED" }, orderBy: { appliedAt: "desc" }, take: 10 }),
     prisma.siteSetting
@@ -79,14 +84,14 @@ export default async function AdminPriceBotPage({
     }
   }
 
-  const matched = pending.filter((quote) => quote.productId && quote.matchScore >= MIN_MATCH_SCORE);
-  const unmatched = pending.length - matched.length;
+  const unmatchedCount = pendingTotal - pendingMatched;
+  const matchedQuotes = pending.filter((quote) => quote.productId && quote.matchScore >= MIN_MATCH_SCORE);
   const lastRunAt = latestRunAt(sources);
   const staleHours = settings?.priceStaleHours ?? 48;
 
   const productInfoById = new Map(products.map((product) => [product.id, product]));
   const quoteGroups = new Map<string, typeof pending>();
-  for (const quote of matched) {
+  for (const quote of matchedQuotes) {
     const key = `${quote.productId}::${quote.variantId ?? ""}`;
     const list = quoteGroups.get(key) ?? [];
     list.push(quote);
@@ -175,11 +180,11 @@ export default async function AdminPriceBotPage({
         <Card title="انتشار گروهی اجماع">
           <div className="space-y-3">
             <p className="text-2xs leading-6 text-[#343B36]">
-              <strong className="tabular-nums">{formatNumber(matched.length)}</strong> قیمت متصل
-              {unmatched > 0 ? (
+              <strong className="tabular-nums">{formatNumber(pendingMatched)}</strong> قیمت متصل
+              {unmatchedCount > 0 ? (
                 <span className="text-[#545A56]">
                   {" "}
-                  · {formatNumber(unmatched)} پیشنهاد بدون تطبیق (منتشر نمی‌شوند)
+                  · {formatNumber(unmatchedCount)} پیشنهاد بدون تطبیق (منتشر نمی‌شوند)
                 </span>
               ) : null}
             </p>
@@ -423,7 +428,7 @@ export default async function AdminPriceBotPage({
 
         <Card
           title="قیمت‌های پیشنهادی در انتظار تأیید"
-          description="ردیف‌های بدون تطبیق را می‌توانید دستی به محصول یا تنوع مشخص وصل کنید."
+          description={`ردیف‌های بدون تطبیق را می‌توانید دستی به محصول یا تنوع مشخص وصل کنید.${pendingTotal > pending.length ? ` (${formatNumber(pending.length)} ردیف نخست از ${formatNumber(pendingTotal)} ردیف در صف)` : ""}`}
         >
           {pending.length ? (
             <AdminTable head={["منبع", "ردیف منبع", "مبلغ پیشنهادی", "مبنا", "محصول / تنوع سایت", "امتیاز", ""]}>

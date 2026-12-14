@@ -1,9 +1,11 @@
+import { after } from "next/server";
+import { revalidatePath } from "next/cache";
 import { logAudit } from "@/lib/audit";
 import { errorToReport, reportError } from "@/lib/error-log";
-import { publishPendingQuotes, runPriceBot } from "@/lib/price-bot";
+import { PRICE_BOT_RUN_BUDGET_MS, publishPendingQuotes, runPriceBot } from "@/lib/price-bot";
 import { blockedNote, noPublishReason } from "@/lib/price-bot-messages";
 
-export type PriceBotJobIntent = "run" | "refresh";
+export type PriceBotJobIntent = "run" | "refresh" | "publish";
 export type PriceBotJobState = "idle" | "running" | "done" | "error";
 
 export type PriceBotJobSnapshot = {
@@ -19,7 +21,21 @@ export type PriceBotJobSnapshot = {
   flashMessage: string | null;
 };
 
-const JOB_STALE_MS = 120_000;
+type JobActor = { userId: string; actorEmail: string; ip: string | null };
+type JobStart = { started: boolean; alreadyRunning: boolean; job: PriceBotJobSnapshot };
+
+/** سقف عمر هر کار؛ انتشار چند صد گروهی می‌تواند چند دقیقه طول بکشد. */
+const JOB_STALE_MS: Record<PriceBotJobIntent, number> = {
+  run: 180_000,
+  refresh: 180_000,
+  publish: 15 * 60_000,
+};
+
+const JOB_FAILURE: Record<PriceBotJobIntent, { message: string; path: string }> = {
+  run: { message: "اجرای ربات ناموفق بود؛ لاگ سرور را ببینید.", path: "/admin/price-bot" },
+  refresh: { message: "به‌روزرسانی قیمت‌ها ناموفق بود؛ لاگ سرور را ببینید.", path: "/admin/prices" },
+  publish: { message: "انتشار قیمت‌ها ناموفق بود؛ لاگ سرور را ببینید.", path: "/admin/price-bot" },
+};
 
 const globalForJob = globalThis as unknown as {
   __ahanagrinPriceBotJob?: PriceBotJobSnapshot;
@@ -40,10 +56,31 @@ function createIdleSnapshot(): PriceBotJobSnapshot {
   };
 }
 
+function finishJob(job: PriceBotJobSnapshot, flashKey: "success" | "error", flashMessage: string): void {
+  job.status = flashKey === "success" ? "done" : "error";
+  job.finishedAt = Date.now();
+  job.flashKey = flashKey;
+  job.flashMessage = flashMessage;
+}
+
+/** مسیرهای عمومی را پس از انتشار تازه می‌کند تا قیمت قدیمی دیده نشود. */
+function revalidatePublishedPrices(slugs: string[]): void {
+  try {
+    revalidatePath("/");
+    revalidatePath("/prices");
+    revalidatePath("/products");
+    for (const slug of slugs) {
+      revalidatePath(`/products/${encodeURIComponent(slug)}`);
+    }
+  } catch (error) {
+    console.error("[price-bot] revalidate failed", error);
+  }
+}
+
 export function getPriceBotJobStatus(): PriceBotJobSnapshot {
   const job = globalForJob.__ahanagrinPriceBotJob;
   if (!job) return createIdleSnapshot();
-  if (job.status === "running" && Date.now() - job.startedAt > JOB_STALE_MS) {
+  if (job.status === "running" && Date.now() - job.startedAt > JOB_STALE_MS[job.intent]) {
     job.status = "error";
     job.finishedAt = Date.now();
     job.flashKey = "error";
@@ -52,116 +89,136 @@ export function getPriceBotJobStatus(): PriceBotJobSnapshot {
   return { ...job };
 }
 
-export function startPriceBotJob(input: {
-  intent: PriceBotJobIntent;
-  userId: string;
-  actorEmail: string;
-  ip: string | null;
-}): { started: boolean; alreadyRunning: boolean; job: PriceBotJobSnapshot } {
+/**
+ * یک کار پس‌زمینه می‌سازد و اجرا می‌کند.
+ * اجرا در `after` انجام می‌شود: پاسخ فرم فوراً برمی‌گردد و `revalidatePath` هم معتبر می‌ماند.
+ */
+function startJob(intent: PriceBotJobIntent, actor: JobActor, run: (job: PriceBotJobSnapshot) => Promise<void>): JobStart {
   const current = getPriceBotJobStatus();
   if (current.status === "running") {
     return { started: false, alreadyRunning: true, job: current };
   }
 
-  const jobId = `${input.intent}-${Date.now()}`;
   const job: PriceBotJobSnapshot = {
-    jobId,
-    intent: input.intent,
+    ...createIdleSnapshot(),
+    jobId: `${intent}-${Date.now()}`,
+    intent,
     status: "running",
     startedAt: Date.now(),
-    finishedAt: null,
-    completedSources: 0,
-    totalSources: 0,
-    currentSource: null,
-    flashKey: null,
-    flashMessage: null,
   };
   globalForJob.__ahanagrinPriceBotJob = job;
 
-  void (async () => {
+  after(async () => {
     try {
-      const result = await runPriceBot({
-        maxDurationMs: 48_000,
-        onProgress: ({ completed, total, currentSource }) => {
-          job.completedSources = completed;
-          job.totalSources = total;
-          job.currentSource = currentSource;
-        },
-      });
-
-      if (input.intent === "run") {
-        await logAudit({
-          userId: input.userId,
-          actorEmail: input.actorEmail,
-          ip: input.ip,
-          action: "price_bot.run",
-          entity: "PriceQuote",
-          entityId: result.runId,
-          meta: {
-            total: result.total,
-            matched: result.matched,
-            sources: result.sources.map((s) => ({ name: s.name, count: s.count, error: s.error })),
-          },
-        });
-        const failed = result.sources.filter((source) => source.error).length;
-        const failedNote = failed ? ` (${failed} منبع خطا داد)` : "";
-        job.status = "done";
-        job.finishedAt = Date.now();
-        job.flashKey = "success";
-        job.flashMessage = `بررسی انجام شد: ${result.total} قیمت از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد به کاتالوگ متصل شد.`;
+      await run(job);
+    } catch (error) {
+      if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {
+        finishJob(job, "error", "ربات هم‌اکنون در حال اجرا است؛ لطفاً چند لحظه صبر کنید.");
         return;
       }
+      finishJob(job, "error", JOB_FAILURE[intent].message);
+      const reported = errorToReport(error);
+      await reportError({
+        message: reported.message,
+        stack: reported.stack,
+        source: "server",
+        path: JOB_FAILURE[intent].path,
+        method: "POST",
+        userId: actor.userId,
+      });
+    }
+  });
 
-      const published = await publishPendingQuotes(input.userId, { batchId: result.runId });
+  return { started: true, alreadyRunning: false, job: { ...job } };
+}
+
+/** بررسی منابع (و در حالت refresh، انتشار نتیجه) در پس‌زمینه. */
+export function startPriceBotJob(input: JobActor & { intent: "run" | "refresh" }): JobStart {
+  return startJob(input.intent, input, async (job) => {
+    const result = await runPriceBot({
+      maxDurationMs: PRICE_BOT_RUN_BUDGET_MS,
+      onProgress: ({ completed, total, currentSource }) => {
+        job.completedSources = completed;
+        job.totalSources = total;
+        job.currentSource = currentSource;
+      },
+    });
+    const sources = result.sources.map((s) => ({ name: s.name, count: s.count, error: s.error }));
+
+    if (input.intent === "run") {
       await logAudit({
         userId: input.userId,
         actorEmail: input.actorEmail,
         ip: input.ip,
-        action: "price_bot.refresh_and_publish",
+        action: "price_bot.run",
         entity: "PriceQuote",
         entityId: result.runId,
-        meta: {
-          total: result.total,
-          matched: result.matched,
-          applied: published.applied,
-          unmatched: published.unmatched,
-          blocked: published.blocked,
-          sources: result.sources.map((s) => ({ name: s.name, count: s.count, error: s.error })),
-        },
+        meta: { total: result.total, matched: result.matched, sources },
       });
-
-      job.status = published.applied ? "done" : "error";
-      job.finishedAt = Date.now();
-      if (!published.applied) {
-        job.flashKey = "error";
-        job.flashMessage = noPublishReason(published, result.total);
-      } else {
-        job.flashKey = "success";
-        job.flashMessage = `${published.applied} قیمت دارای اجماع ثبت شد (${result.total} ردیف خوانده شد، ${published.unmatched} بدون تطبیق)${blockedNote(published)}. نمایش عمومی بر اساس تنظیمات سایت کنترل می‌شود.`;
-      }
-    } catch (error) {
-      job.status = "error";
-      job.finishedAt = Date.now();
-      job.flashKey = "error";
-      if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {
-        job.flashMessage = "ربات هم‌اکنون در حال اجرا است؛ لطفاً چند لحظه صبر کنید.";
-      } else {
-        job.flashMessage =
-          input.intent === "refresh"
-            ? "به‌روزرسانی قیمت‌ها ناموفق بود؛ لاگ سرور را ببینید."
-            : "اجرای ربات ناموفق بود؛ لاگ سرور را ببینید.";
-        const reported = errorToReport(error);
-        await reportError({
-          message: reported.message,
-          stack: reported.stack,
-          source: "server",
-          path: input.intent === "refresh" ? "/admin/prices" : "/admin/price-bot",
-          method: "POST",
-          userId: input.userId,
-        });
-      }
+      const failed = result.sources.filter((source) => source.error).length;
+      const failedNote = failed ? ` (${failed} منبع خطا داد)` : "";
+      finishJob(
+        job,
+        "success",
+        `بررسی انجام شد: ${result.total} قیمت از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد به کاتالوگ متصل شد.`,
+      );
+      return;
     }
-  })();
 
-  return { started: true, alreadyRunning: false, job: { ...job } };
+    const published = await publishPendingQuotes(input.userId, { batchId: result.runId });
+    await logAudit({
+      userId: input.userId,
+      actorEmail: input.actorEmail,
+      ip: input.ip,
+      action: "price_bot.refresh_and_publish",
+      entity: "PriceQuote",
+      entityId: result.runId,
+      meta: {
+        total: result.total,
+        matched: result.matched,
+        applied: published.applied,
+        unmatched: published.unmatched,
+        blocked: published.blocked,
+        sources,
+      },
+    });
+    revalidatePublishedPrices(published.slugs);
+
+    if (!published.applied) {
+      finishJob(job, "error", noPublishReason(published, result.total));
+      return;
+    }
+    finishJob(
+      job,
+      "success",
+      `${published.applied} قیمت دارای اجماع ثبت شد (${result.total} ردیف خوانده شد، ${published.unmatched} بدون تطبیق)${blockedNote(published)}. نمایش عمومی بر اساس تنظیمات سایت کنترل می‌شود.`,
+    );
+  });
+}
+
+/** انتشار گروهی قیمت‌های دارای اجماع در پس‌زمینه. */
+export function startPublishQuotesJob(input: JobActor): JobStart {
+  return startJob("publish", input, async (job) => {
+    const published = await publishPendingQuotes(input.userId);
+    await logAudit({
+      userId: input.userId,
+      actorEmail: input.actorEmail,
+      ip: input.ip,
+      action: "price_bot.publish_all",
+      entity: "PriceQuote",
+      entityId: "batch",
+      meta: { applied: published.applied, unmatched: published.unmatched, blocked: published.blocked },
+    });
+    revalidatePublishedPrices(published.slugs);
+
+    if (!published.applied) {
+      finishJob(job, "error", noPublishReason(published));
+      return;
+    }
+    finishJob(
+      job,
+      "success",
+      `${published.applied} قیمت دارای اجماع ۳ منبع ثبت و منتشر شد${published.unmatched ? `؛ ${published.unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}${blockedNote(published)}.`,
+    );
+  });
 }

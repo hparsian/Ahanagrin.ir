@@ -19,6 +19,7 @@ describe("Admin price-bot REST API security & async runner", () => {
     vi.doMock("@/lib/price-bot-jobs", () => ({
       getPriceBotJobStatus: vi.fn(),
       startPriceBotJob: vi.fn(),
+      startPublishQuotesJob: vi.fn(),
     }));
 
     const route = await import("@/app/api/admin/price-bot/route");
@@ -96,6 +97,7 @@ describe("Admin price-bot REST API security & async runner", () => {
     vi.doMock("@/lib/price-bot-jobs", () => ({
       getPriceBotJobStatus: vi.fn().mockReturnValue({ jobId: "run-1", status: "running" }),
       startPriceBotJob: startMock,
+      startPublishQuotesJob: vi.fn(),
     }));
 
     const route = await import("@/app/api/admin/price-bot/route");
@@ -119,6 +121,43 @@ describe("Admin price-bot REST API security & async runner", () => {
     );
     expect(second.status).toBe(409);
     expect(await second.json()).toMatchObject({ ok: false, alreadyRunning: true });
+  });
+
+  it("starts publish_all as a background job and returns 202", async () => {
+    const publishMock = vi.fn().mockReturnValue({
+      started: true,
+      alreadyRunning: false,
+      job: { jobId: "publish-1", intent: "publish", status: "running", completedSources: 0, totalSources: 0 },
+    });
+
+    vi.doMock("@/lib/auth/session", () => ({
+      getCurrentUser: vi.fn().mockResolvedValue({
+        id: "u-admin",
+        name: "Admin",
+        email: "admin@ahanagrin.ir",
+        role: "SUPER_ADMIN",
+        isActive: true,
+      }),
+      resolveClientIpFromHeaders: vi.fn().mockReturnValue("203.0.113.5"),
+    }));
+    vi.doMock("@/lib/price-bot-jobs", () => ({
+      getPriceBotJobStatus: vi.fn(),
+      startPriceBotJob: vi.fn(),
+      startPublishQuotesJob: publishMock,
+    }));
+
+    const route = await import("@/app/api/admin/price-bot/route");
+    const res = await route.POST(
+      new Request("https://ahanagrin.ir/api/admin/price-bot", {
+        method: "POST",
+        headers: { host: "ahanagrin.ir", origin: "https://ahanagrin.ir" },
+        body: JSON.stringify({ action: "publish_all" }),
+      }),
+    );
+
+    expect(res.status).toBe(202);
+    expect(await res.json()).toMatchObject({ ok: true, async: true, job: { jobId: "publish-1" } });
+    expect(publishMock).toHaveBeenCalledTimes(1);
   });
 
   it("requires overrideReason >= 3 chars when overriding amount in publish_one", async () => {

@@ -6,13 +6,8 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { assertSameOrigin, sanitizeText } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
-import {
-  MANUAL_MATCH_SCORE,
-  normalizeSourceUrl,
-  publishPendingQuotes,
-  runPriceBot,
-} from "@/lib/price-bot";
-import { blockedNote, noPublishReason } from "@/lib/price-bot-messages";
+import { MANUAL_MATCH_SCORE, normalizeSourceUrl, publishPendingQuotes } from "@/lib/price-bot";
+import { noPublishReason } from "@/lib/price-bot-messages";
 import { toEnglishDigits } from "@/lib/format";
 import { rethrowNextControlError } from "@/lib/error-log";
 
@@ -45,117 +40,6 @@ function revalidatePrices(slugs: string[]): void {
   revalidatePath(BOT_PAGE);
   for (const slug of slugs) {
     revalidatePath(`/products/${encodeURIComponent(slug)}`);
-  }
-}
-
-export async function runPriceBotAction(): Promise<void> {
-  const user = await guard();
-  try {
-    const result = await runPriceBot({ maxDurationMs: 42_000 });
-    await logAudit({
-      userId: user.id,
-      actorEmail: user.email,
-      action: "price_bot.run",
-      entity: "PriceQuote",
-      entityId: result.runId,
-      meta: {
-        total: result.total,
-        matched: result.matched,
-        sources: result.sources.map((source) => ({ name: source.name, count: source.count, error: source.error })),
-      },
-    });
-    revalidatePath(BOT_PAGE);
-    const failed = result.sources.filter((source) => source.error).length;
-    const failedNote = failed ? ` (${failed} منبع خطا داد)` : "";
-    flashTo(
-      BOT_PAGE,
-      "success",
-      `بررسی انجام شد: ${result.total} قیمت از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد به کاتالوگ متصل شد.`,
-    );
-  } catch (error) {
-    rethrowNextControlError(error);
-    if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {
-      flashTo(BOT_PAGE, "error", "ربات هم‌اکنون در حال اجرا است؛ لطفاً چند لحظه صبر کنید.");
-    }
-    console.error(error);
-    flashTo(BOT_PAGE, "error", "اجرای ربات ناموفق بود؛ لاگ سرور را ببینید.");
-  }
-}
-
-export async function refreshPricesAction(): Promise<void> {
-  const user = await guard(PRICES_PAGE);
-  try {
-    const result = await runPriceBot({ maxDurationMs: 42_000 });
-    const published = await publishPendingQuotes(user.id, { batchId: result.runId });
-
-    await logAudit({
-      userId: user.id,
-      actorEmail: user.email,
-      action: "price_bot.refresh_and_publish",
-      entity: "PriceQuote",
-      entityId: result.runId,
-      meta: {
-        total: result.total,
-        matched: result.matched,
-        applied: published.applied,
-        unmatched: published.unmatched,
-        blocked: published.blocked,
-        sources: result.sources.map((source) => ({ name: source.name, count: source.count, error: source.error })),
-      },
-    });
-
-    revalidatePrices(published.slugs);
-
-    if (!published.applied) {
-      flashTo(PRICES_PAGE, "error", noPublishReason(published, result.total));
-    }
-
-    flashTo(
-      PRICES_PAGE,
-      "success",
-      `${published.applied} قیمت دارای اجماع ثبت شد (${result.total} ردیف خوانده شد، ${published.unmatched} بدون تطبیق)${blockedNote(published)}. نمایش عمومی بر اساس تنظیمات سایت کنترل می‌شود.`,
-    );
-  } catch (error) {
-    rethrowNextControlError(error);
-    if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {
-      flashTo(PRICES_PAGE, "error", "ربات هم‌اکنون در حال اجرا است؛ لطفاً چند لحظه صبر کنید.");
-    }
-    console.error(error);
-    flashTo(PRICES_PAGE, "error", "به‌روزرسانی قیمت‌ها ناموفق بود؛ لاگ سرور را ببینید.");
-  }
-}
-
-export async function publishAllQuotesAction(): Promise<void> {
-  const user = await guard();
-  try {
-    const published = await publishPendingQuotes(user.id);
-    await logAudit({
-      userId: user.id,
-      actorEmail: user.email,
-      action: "price_bot.publish_all",
-      entity: "PriceQuote",
-      entityId: "batch",
-      meta: {
-        applied: published.applied,
-        unmatched: published.unmatched,
-        blocked: published.blocked,
-      },
-    });
-    revalidatePrices(published.slugs);
-
-    if (!published.applied) {
-      flashTo(BOT_PAGE, "error", noPublishReason(published));
-    }
-
-    flashTo(
-      BOT_PAGE,
-      "success",
-      `${published.applied} قیمت دارای اجماع ۳ منبع ثبت و منتشر شد${published.unmatched ? `؛ ${published.unmatched} پیشنهاد بدون تطبیق باقی ماند` : ""}${blockedNote(published)}.`,
-    );
-  } catch (error) {
-    rethrowNextControlError(error);
-    console.error(error);
-    flashTo(BOT_PAGE, "error", "انتشار قیمت‌ها ناموفق بود.");
   }
 }
 

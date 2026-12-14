@@ -8,6 +8,7 @@ import {
   extractQuotes,
   fetchSourceHtml,
   isPrivateOrReservedIp,
+  isRetryableSourceError,
   normalizeFa,
   normalizeSourceUrl,
   parserFor,
@@ -564,5 +565,23 @@ describe("استخراج‌گرهای تخصصی و کنترل خطاهای تط
   it("شماره تلفن‌های متنی را در extractQuotes به عنوان قیمت استخراج نمی‌کند", () => {
     const prose = `<p>برای استعلام قیمت پروفیل درب و پنجره با شماره تماس 02152402 بگیرید.</p>`;
     expect(extractQuotes(prose)).toHaveLength(0);
+  });
+});
+
+describe("تلاش دوباره برای خطای گذرا (PB-13)", () => {
+  it("تایم‌اوت و خطای شبکه و 5xx قابل تکرار است", () => {
+    const timeout = new Error("The operation was aborted due to timeout");
+    timeout.name = "TimeoutError";
+    expect(isRetryableSourceError(timeout)).toBe(true);
+    expect(isRetryableSourceError(new TypeError("fetch failed"))).toBe(true);
+    expect(isRetryableSourceError(new Error("پاسخ 503 از https://ahanonline.com/x"))).toBe(true);
+    expect(isRetryableSourceError(new Error("پاسخ 429 از https://pivan.co/x"))).toBe(true);
+  });
+
+  it("خطای دائمی تکرار نمی‌شود", () => {
+    expect(isRetryableSourceError(new Error("SSRF_BLOCKED_PRIVATE_IP"))).toBe(false);
+    expect(isRetryableSourceError(new Error("پاسخ 404 از https://ahanmelal.com/x"))).toBe(false);
+    expect(isRetryableSourceError(new Error("نوع محتوای غیرمجاز (application/pdf)"))).toBe(false);
+    expect(isRetryableSourceError(new Error("حجم پاسخ منبع بیش از سقف مجاز است"))).toBe(false);
   });
 });
