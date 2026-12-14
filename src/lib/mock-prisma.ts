@@ -167,7 +167,18 @@ function createInitialStore(): MockStore {
       name: prod.name,
       category: { slug: prod.categorySlug, iconKey: catMeta?.iconKey, name: catMeta?.name },
     });
-    if (prodMedia.src) {
+    if (prod.gallery?.length) {
+      prod.gallery.forEach((gImg, gIdx) => {
+        productImages.push({
+          id: `pimg_${idx + 1}_${gIdx + 1}`,
+          productId,
+          url: gImg.url,
+          alt: gImg.alt,
+          sortOrder: gIdx + 1,
+          createdAt: now,
+        });
+      });
+    } else if (prodMedia.src) {
       productImages.push({
         id: `pimg_${idx + 1}_1`,
         productId,
