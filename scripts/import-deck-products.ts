@@ -2,7 +2,7 @@
  * Narrow, idempotent importer for the two steel-deck catalog entries.
  *
  * Default mode is READ ONLY. To write, the operator must explicitly pass:
- *   APP_ENV=production NODE_ENV=production npm run db:import-deck-products -- --apply --confirm-production=ahanagrin.ir
+ *   APP_ENV=production NODE_ENV=production npm run db:import-deck-products -- --apply --confirm-production=ahanagrin.ir --confirm-demo-catalog-content-reviewed=ahanagrin.ir
  *
  * Existing products are never updated or deleted. Existing category, product,
  * or SKU conflicts are reported and stop the transaction. No prices or stock
