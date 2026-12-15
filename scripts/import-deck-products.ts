@@ -15,6 +15,7 @@ const prisma = new PrismaClient();
 const TARGET_SLUGS = ["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"] as const;
 const APPLY = process.argv.includes("--apply");
 const CONFIRMATION = "--confirm-production=ahanagrin.ir";
+const CONTENT_CONFIRMATION = "--confirm-demo-catalog-content-reviewed=ahanagrin.ir";
 
 function assertWriteAuthorization() {
   if (!APPLY) return;
