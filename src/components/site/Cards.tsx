@@ -4,7 +4,6 @@ import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { AVAILABILITY_LABEL } from "@/lib/constants";
 import { displayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
 import { getArticleMedia, getCategoryImage, getProductMedia, resolveOptionalStoredMediaUrl, resolveStoredMediaUrl } from "@/lib/category-media";
-import { TechnicalVisualCard } from "./TechnicalVisualCard";
 import { getSettings } from "@/lib/settings";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { ProductCardImage } from "./ProductCardImage";
