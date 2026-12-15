@@ -1,8 +1,9 @@
 /**
  * Narrow, idempotent importer for the two steel-deck catalog entries.
  *
- * Default mode is READ ONLY. To write, the operator must explicitly pass:
- *   APP_ENV=production NODE_ENV=production npm run db:import-deck-products -- --apply --confirm-production=ahanagrin.ir --confirm-demo-catalog-content-reviewed=ahanagrin.ir
+ * Default mode is READ ONLY. To write, the operator must first run dry-run,
+ * verify the displayed database target, then pass that exact target:
+ *   --confirm-database-target=<host>:<port>/<database>
  *
  * Existing products are never updated or deleted. Existing category, product,
  * or SKU conflicts are reported and stop the transaction. No prices or stock
@@ -16,8 +17,29 @@ const TARGET_SLUGS = ["ورق-عرشه-فولادی", "گل-میخ-عرشه-فو
 const APPLY = process.argv.includes("--apply");
 const CONFIRMATION = "--confirm-production=ahanagrin.ir";
 const CONTENT_CONFIRMATION = "--confirm-demo-catalog-content-reviewed=ahanagrin.ir";
+const DATABASE_TARGET_PREFIX = "--confirm-database-target=";
 
-function assertWriteAuthorization() {
+function getDatabaseTarget(databaseUrl: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(databaseUrl);
+  } catch {
+    throw new Error("DATABASE_URL قابل تجزیه نیست؛ مقصد دیتابیس قابل تأیید نیست.");
+  }
+
+  if (!["postgres:", "postgresql:"].includes(parsed.protocol)) {
+    throw new Error("پروتکل DATABASE_URL پشتیبانی نمی‌شود؛ فقط PostgreSQL مجاز است.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
+  if (!host || !database) {
+    throw new Error("میزبان یا نام دیتابیس از DATABASE_URL قابل تشخیص نیست.");
+  }
+  const port = parsed.port || "5432";
+  return `${host}:${port}/${database}`;
+}
+
+function assertWriteAuthorization(databaseTarget: string) {
   if (!APPLY) return;
   if (!process.argv.includes(CONFIRMATION)) {
     throw new Error(`برای نوشتن باید ${CONFIRMATION} نیز ارسال شود.`);
@@ -31,11 +53,18 @@ function assertWriteAuthorization() {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL تنظیم نشده است.");
   }
+  const expectedTarget = `${DATABASE_TARGET_PREFIX}${databaseTarget}`;
+  if (!process.argv.includes(expectedTarget)) {
+    throw new Error(
+      `مقصد دیتابیس تأیید نشده است. ابتدا dry-run را اجرا و مقصد را بررسی کنید؛ سپس دقیقاً این گزینه را اضافه کنید: ${expectedTarget}`,
+    );
+  }
 }
 
 async function main() {
-  assertWriteAuthorization();
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL تنظیم نشده است.");
+  const databaseTarget = getDatabaseTarget(process.env.DATABASE_URL);
+  assertWriteAuthorization(databaseTarget);
 
   const selected = TARGET_SLUGS.map((slug) => {
     const index = demoProducts.findIndex((item) => item.slug === slug);
@@ -46,6 +75,8 @@ async function main() {
   type CategoryWithSpecFields = Prisma.CategoryGetPayload<{ include: { specFields: true } }>;
   const categoriesByProductSlug = new Map<string, CategoryWithSpecFields>();
   const plan = [];
+  const skuOwners = new Map<string, string>();
+
   for (const { product, index } of selected) {
     const category = await prisma.category.findUnique({
       where: { slug: product.categorySlug },
@@ -65,6 +96,7 @@ async function main() {
     plan.push({
       slug: product.slug,
       name: product.name,
+      category: { slug: category.slug, active: category.isActive },
       action: existing ? "SKIP_ALREADY_EXISTS" : "CREATE",
       existingId: existing?.id ?? null,
       existingActive: existing?.isActive ?? null,
@@ -73,7 +105,29 @@ async function main() {
     });
 
     if (existing) continue;
+
+    const fieldsByKey = new Map(category.specFields.map((field) => [field.key, field]));
+    for (const field of category.specFields.filter((item) => item.required)) {
+      for (const variant of variants) {
+        const value = variant.specs[field.key];
+        if (value === undefined || value === null || String(value).trim() === "") {
+          throw new Error(`مشخصهٔ الزامی «${field.key}» در تنوع «${variant.sku}» محصول «${product.slug}» وجود ندارد.`);
+        }
+      }
+    }
+
     for (const variant of variants) {
+      for (const key of Object.keys(variant.specs)) {
+        if (!fieldsByKey.has(key)) {
+          throw new Error(`کلید مشخصهٔ «${key}» در دستهٔ «${category.slug}» تعریف نشده است؛ محصول ${product.slug}.`);
+        }
+      }
+      const previousProduct = skuOwners.get(variant.sku);
+      if (previousProduct) {
+        throw new Error(`SKU تکراری ${variant.sku} در کاتالوگ برای دو محصول ${previousProduct} و ${product.slug} وجود دارد.`);
+      }
+      skuOwners.set(variant.sku, product.slug);
+
       const skuOwner = await prisma.productVariant.findUnique({
         where: { sku: variant.sku },
         select: { productId: true },
@@ -86,12 +140,18 @@ async function main() {
 
   console.log(JSON.stringify({
     mode: APPLY ? "APPLY" : "DRY_RUN_READ_ONLY",
-    categories: [...categoriesByProductSlug.values()].map((category) => ({ slug: category.slug, active: category.isActive })),
+    databaseTarget,
+    categories: [...categoriesByProductSlug.values()].map((category) => ({
+      slug: category.slug,
+      name: category.name,
+      active: category.isActive,
+      specFields: category.specFields.map((field) => ({ key: field.key, required: field.required })),
+    })),
     products: plan,
   }, null, 2));
 
   if (!APPLY) {
-    console.log("حالت فقط‌خواندنی بود؛ برای ثبت، دستور صریح مستندشده را اجرا کنید.");
+    console.log("حالت فقط‌خواندنی بود؛ برای ثبت، مقصد دیتابیس را دقیقاً از خروجی تأیید کنید.");
     return;
   }
 
