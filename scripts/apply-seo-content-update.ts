@@ -11,6 +11,9 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { createHash } from "node:crypto";
+import dotenv from "dotenv";
+
+dotenv.config();
 import { demoArticles } from "../prisma/seed-data/content";
 import { demoCategories } from "../prisma/seed-data/catalog";
 
@@ -31,6 +34,36 @@ type CategoryAllowedUpdate = {
   seoDescription: string | null;
 };
 
+function validateDatabaseTarget() {
+  const target = (process.env.SEO_TARGET || "").toLowerCase();
+  if (target !== "development" && target !== "production") {
+    throw new Error("Refusing to run: SEO_TARGET must be 'development' or 'production'.");
+  }
+  if (target === "production" && process.env.ALLOW_PRODUCTION_TARGET !== "1") {
+    throw new Error("Refusing to run against production without ALLOW_PRODUCTION_TARGET=1.");
+  }
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_RUNTIME !== "1") {
+    throw new Error("Refusing to run in NODE_ENV=production without ALLOW_PRODUCTION_RUNTIME=1.");
+  }
+  const databaseUrl = process.env.DATABASE_URL || "";
+  if (!databaseUrl) {
+    throw new Error("Refusing to run: DATABASE_URL is missing or empty.");
+  }
+  try {
+    new URL(databaseUrl);
+  } catch {
+    throw new Error("Refusing to run: DATABASE_URL is invalid.");
+  }
+  const expectedDbHash = (process.env.SEO_TARGET_DATABASE_URL_HASH || "").toLowerCase();
+  if (!expectedDbHash) {
+    throw new Error("Refusing to run: SEO_TARGET_DATABASE_URL_HASH is required.");
+  }
+  const actualDbHash = createHash("sha256").update(databaseUrl).digest("hex");
+  if (actualDbHash !== expectedDbHash) {
+    throw new Error("Refusing to run: database connection does not match expected target.");
+  }
+}
+
 async function main() {
   const apply =
     process.argv.includes("--apply") &&
@@ -40,42 +73,15 @@ async function main() {
   console.log(apply ? "MODE: APPLY (changes will be written)" : "MODE: DRY RUN (no changes)");
   console.log("");
 
-  const target = (process.env.SEO_TARGET || "").toLowerCase();
-  if (target !== "development" && target !== "production") {
-    console.error("Refusing to run: SEO_TARGET must be 'development' or 'production'.");
+  try {
+    validateDatabaseTarget();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : "Database target validation failed.");
     process.exitCode = 1;
     await prisma.$disconnect();
     return;
   }
-  if (target === "production" && process.env.ALLOW_PRODUCTION_TARGET !== "1") {
-    console.error("Refusing to run against production without ALLOW_PRODUCTION_TARGET=1.");
-    process.exitCode = 1;
-    await prisma.$disconnect();
-    return;
-  }
-  if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_RUNTIME !== "1") {
-    console.error("Refusing to run in NODE_ENV=production without ALLOW_PRODUCTION_RUNTIME=1.");
-    process.exitCode = 1;
-    await prisma.$disconnect();
-    return;
-  }
-  const expectedDbHash = (process.env.SEO_TARGET_DATABASE_URL_HASH || "").toLowerCase();
-  if (!expectedDbHash) {
-    console.error("Refusing to run: SEO_TARGET_DATABASE_URL_HASH is required.");
-    process.exitCode = 1;
-    await prisma.$disconnect();
-    return;
-  }
-  const actualDbHash = createHash("sha256")
-    .update(process.env.DATABASE_URL || "")
-    .digest("hex");
-  if (actualDbHash !== expectedDbHash) {
-    console.error("Refusing to run: database connection does not match expected target.");
-    process.exitCode = 1;
-    await prisma.$disconnect();
-    return;
-  }
-  console.log(`Target environment label: ${target}`);
+  console.log(`Target environment label: ${(process.env.SEO_TARGET || "").toLowerCase()}`);
 
   // Preflight: load all targets first; abort before any write if any mismatch.
   const articlePlans: { slug: string; current: any; proposed: ArticleAllowedUpdate }[] = [];
