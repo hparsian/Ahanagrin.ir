@@ -10,6 +10,7 @@
  * قیمت، موجودی، شناسه، Slug، تصاویر، وضعیت انتشار و سایر فیلدها دست‌نخورده می‌مانند.
  */
 import { PrismaClient } from "@prisma/client";
+import { createHash } from "node:crypto";
 import { demoArticles } from "../prisma/seed-data/content";
 import { demoCategories } from "../prisma/seed-data/catalog";
 
@@ -54,6 +55,22 @@ async function main() {
   }
   if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_RUNTIME !== "1") {
     console.error("Refusing to run in NODE_ENV=production without ALLOW_PRODUCTION_RUNTIME=1.");
+    process.exitCode = 1;
+    await prisma.$disconnect();
+    return;
+  }
+  const expectedDbHash = (process.env.SEO_TARGET_DATABASE_URL_HASH || "").toLowerCase();
+  if (!expectedDbHash) {
+    console.error("Refusing to run: SEO_TARGET_DATABASE_URL_HASH is required.");
+    process.exitCode = 1;
+    await prisma.$disconnect();
+    return;
+  }
+  const actualDbHash = createHash("sha256")
+    .update(process.env.DATABASE_URL || "")
+    .digest("hex");
+  if (actualDbHash !== expectedDbHash) {
+    console.error("Refusing to run: database connection does not match expected target.");
     process.exitCode = 1;
     await prisma.$disconnect();
     return;
