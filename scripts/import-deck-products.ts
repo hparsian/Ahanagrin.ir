@@ -43,7 +43,8 @@ async function main() {
     return { product: demoProducts[index], index };
   });
 
-  const categoriesByProductSlug = new Map();
+  type CategoryWithSpecFields = Prisma.CategoryGetPayload<{ include: { specFields: true } }>;
+  const categoriesByProductSlug = new Map<string, CategoryWithSpecFields>();
   const plan = [];
   for (const { product, index } of selected) {
     const category = await prisma.category.findUnique({
