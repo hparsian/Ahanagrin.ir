@@ -184,6 +184,34 @@ jobs:
           GZIP=-9 tar -czf "$ARCHIVE" -C "$PACKAGE_DIR" .
           ls -lh "$ARCHIVE"
 
+      - name: Validate release archive operational tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="${RUNNER_TEMP}/ahanagrin-release-${GITHUB_SHA}.tar.gz"
+          VERIFY_DIR="${RUNNER_TEMP}/ahanagrin-release-verify"
+          mkdir -p "$VERIFY_DIR"
+          tar -xzf "$ARCHIVE" -C "$VERIFY_DIR"
+
+          for file in \
+            db-tools/import-deck-products.sh \
+            db-tools/inspect-deck-products.sh \
+            scripts/import-deck-products.ts \
+            scripts/inspect-deck-products.ts \
+            prisma/schema.prisma; do
+            test -s "$VERIFY_DIR/$file" || { echo "Missing release file: $file" >&2; exit 1; }
+          done
+
+          for tool in import-deck-products.sh inspect-deck-products.sh; do
+            test -x "$VERIFY_DIR/db-tools/$tool" || { echo "Not executable: $tool" >&2; exit 1; }
+          done
+
+          test -x "$VERIFY_DIR/db-tools/node_modules/.bin/tsx"
+          test -f "$VERIFY_DIR/db-tools/node_modules/tsx/package.json"
+          test -f "$VERIFY_DIR/db-tools/node_modules/prisma/build/index.js"
+          node -e "require.resolve('@prisma/client', { paths: [process.argv[1]] })" "$VERIFY_DIR"
+          echo "Release archive contains executable catalog tools and Prisma runtime."
+
       - name: Upload release archive
         uses: actions/upload-artifact@v4
         with:
