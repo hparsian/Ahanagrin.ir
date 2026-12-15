@@ -109,17 +109,21 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const ip = resolveClientIpFromHeaders(request.headers);
-  const rate = await consumeRateLimit(
-    `products-integration:${hashIp(ip)}`,
-    10,
+  const ipKey = hashIp(ip);
+
+  // محدودیت مستقل برای تلاش‌های احراز هویت؛ درخواست نامعتبر نباید
+  // سهمیهٔ درخواست‌های معتبر یکپارچه‌سازی را مصرف کند.
+  const authRate = await consumeRateLimit(
+    `products-integration-auth:${ipKey}`,
+    30,
     60,
   );
-  if (!rate.allowed) {
+  if (!authRate.allowed) {
     return Response.json(
-      { ok: false, error: rate.backendUnavailable ? "rate_limit_unavailable" : "rate_limited" },
+      { ok: false, error: authRate.backendUnavailable ? "rate_limit_unavailable" : "authentication_rate_limited" },
       {
-        status: rate.backendUnavailable ? 503 : 429,
-        headers: { ...NO_STORE, "Retry-After": String(rate.retryAfterSeconds) },
+        status: authRate.backendUnavailable ? 503 : 429,
+        headers: { ...NO_STORE, "Retry-After": String(authRate.retryAfterSeconds) },
       },
     );
   }
@@ -132,6 +136,22 @@ export async function POST(request: Request): Promise<Response> {
   const supplied = bearerToken(request.headers.get("authorization"));
   if (!supplied || !safeCompare(supplied, secret)) {
     return json({ ok: false, error: "unauthorized" }, 401);
+  }
+
+  // فقط درخواست‌های احراز هویت‌شده از سهمیهٔ عملیاتی endpoint استفاده می‌کنند.
+  const rate = await consumeRateLimit(
+    `products-integration:${ipKey}`,
+    10,
+    60,
+  );
+  if (!rate.allowed) {
+    return Response.json(
+      { ok: false, error: rate.backendUnavailable ? "rate_limit_unavailable" : "rate_limited" },
+      {
+        status: rate.backendUnavailable ? 503 : 429,
+        headers: { ...NO_STORE, "Retry-After": String(rate.retryAfterSeconds) },
+      },
+    );
   }
 
   const contentType = request.headers.get("content-type") ?? "";
