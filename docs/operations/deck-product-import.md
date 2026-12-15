@@ -27,10 +27,10 @@ npm run db:import-deck-products
 
 ## ثبت با تأیید صریح
 
-فقط پس از بررسی خروجی، پشتیبان‌گیری و تأیید مسئول Production:
+فقط پس از بررسی خروجی، پشتیبان‌گیری، بازبینی و تأیید صحت محتوای دو محصول (فایل کاتالوگ صراحتاً داده‌ها را DEMO معرفی می‌کند) و تأیید مسئول Production:
 
 ```bash
-APP_ENV=production NODE_ENV=production npm run db:import-deck-products -- --apply --confirm-production=ahanagrin.ir
+APP_ENV=production NODE_ENV=production npm run db:import-deck-products -- --apply --confirm-production=ahanagrin.ir --confirm-demo-catalog-content-reviewed=ahanagrin.ir
 ```
 
 این فرمان فقط محصولات مفقود را اضافه می‌کند؛ محصول موجود را ویرایش یا فعال‌سازی نمی‌کند. اگر محصولی از قبل وجود داشته ولی غیرفعال باشد، فعال‌سازی آن باید جداگانه از پنل مدیریت و با تصمیم مدیر انجام شود.
