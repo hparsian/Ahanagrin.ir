@@ -22,6 +22,9 @@ function assertWriteAuthorization() {
   if (!process.argv.includes(CONFIRMATION)) {
     throw new Error(`برای نوشتن باید ${CONFIRMATION} نیز ارسال شود.`);
   }
+  if (!process.argv.includes(CONTENT_CONFIRMATION)) {
+    throw new Error(`چون داده‌های منبع DEMO هستند، برای نوشتن باید ${CONTENT_CONFIRMATION} نیز ارسال شود.`);
+  }
   if (process.env.NODE_ENV !== "production" || process.env.APP_ENV !== "production") {
     throw new Error("نوشتن فقط با NODE_ENV=production و APP_ENV=production مجاز است.");
   }
