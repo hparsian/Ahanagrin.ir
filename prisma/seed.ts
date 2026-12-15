@@ -111,7 +111,7 @@ async function seedCatalog() {
       where: { slug: category.slug },
       select: { imageUrl: true, imageAlt: true },
     });
-    const resolvedCatUrl = resolveStoredMediaUrl(existingCat?.imageUrl, catMedia.src);
+    const resolvedCatUrl = resolveOptionalStoredMediaUrl(existingCat?.imageUrl, catMedia.src);
     const resolvedCatAlt =
       existingCat?.imageAlt && resolvedCatUrl === existingCat?.imageUrl ? existingCat.imageAlt : catMedia.alt;
     const saved = await prisma.category.upsert({
