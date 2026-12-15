@@ -111,6 +111,8 @@ describe("معماری ۵گانهٔ خوشه‌های سئو (SEO Topic Clusters
     expect(studCategoryCtx.clusterDef?.key).toBe("sheet");
     expect(studCategoryCtx.keywords).toContain("قیمت گل‌میخ ۱۹×۱۰۰");
     expect(studCategoryCtx.recommendedLandingSlugs.length).toBeGreaterThanOrEqual(2);
+    expect(SPOKE_KEYWORDS["ورق-گالوانیزه"]).toContain("ورق عرشه فولادی گالوانیزه");
+    expect(SPOKE_KEYWORDS["ورق-گالوانیزه"]).toContain("قیمت ورق عرشه فولادی");
     expect(SPOKE_KEYWORDS["ورق-گالوانیزه"]).not.toContain("گل‌میخ عرشه فولادی");
     expect(blackSheetCatCtx.keywords).toContain("ورق سیاه گرم نورد");
     expect(blackSheetCatCtx.recommendedLandingSlugs).toEqual(
