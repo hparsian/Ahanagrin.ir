@@ -107,6 +107,13 @@ describe("معماری ۵گانهٔ خوشه‌های سئو (SEO Topic Clusters
     // دسته‌بندی ورق سیاه و اولویت‌بندی لندینگ اختصاصی محصولات ورق و پروفیل
     const blackSheetCatCtx = resolveCategoryClusterContext("ورق-سیاه");
     expect(blackSheetCatCtx.clusterDef?.key).toBe("sheet");
+    const studCategoryCtx = resolveCategoryClusterContext("گل-میخ-و-برش-گیر");
+    expect(studCategoryCtx.clusterDef?.key).toBe("sheet");
+    expect(studCategoryCtx.keywords).toContain("قیمت گل‌میخ ۱۹×۱۰۰");
+    expect(studCategoryCtx.recommendedLandingSlugs.length).toBeGreaterThanOrEqual(2);
+    expect(SPOKE_KEYWORDS["ورق-گالوانیزه"]).toContain("ورق عرشه فولادی گالوانیزه");
+    expect(SPOKE_KEYWORDS["ورق-گالوانیزه"]).toContain("قیمت ورق عرشه فولادی");
+    expect(SPOKE_KEYWORDS["ورق-گالوانیزه"]).not.toContain("گل‌میخ عرشه فولادی");
     expect(blackSheetCatCtx.keywords).toContain("ورق سیاه گرم نورد");
     expect(blackSheetCatCtx.recommendedLandingSlugs).toEqual(
       expect.arrayContaining(["خرید-ورق-سیاه", "قیمت-ورق-سیاه"]),

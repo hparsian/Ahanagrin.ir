@@ -19,7 +19,8 @@
     "db:studio": "prisma studio",
     "smoke": "node scripts/smoke.mjs",
     "deploy:vps": "bash scripts/push-to-vps.sh",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:import-deck-products": "tsx scripts/import-deck-products.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.3.1",

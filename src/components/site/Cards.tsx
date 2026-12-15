@@ -3,7 +3,7 @@ import Image from "next/image";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { AVAILABILITY_LABEL } from "@/lib/constants";
 import { displayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
-import { getArticleMedia, getCategoryImage, getProductMedia, resolveStoredMediaUrl } from "@/lib/category-media";
+import { getArticleMedia, getCategoryImage, getProductMedia, resolveOptionalStoredMediaUrl, resolveStoredMediaUrl } from "@/lib/category-media";
 import { getSettings } from "@/lib/settings";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { ProductCardImage } from "./ProductCardImage";
@@ -18,7 +18,7 @@ export function CategoryCard({
   featuredLarge?: boolean;
 }) {
   const fallbackMedia = getCategoryImage(category.iconKey, category.slug);
-  const imageSrc = resolveStoredMediaUrl(category.imageUrl, fallbackMedia.src);
+  const imageSrc = resolveOptionalStoredMediaUrl(category.imageUrl, fallbackMedia.src);
   const imageAlt =
     category.imageUrl && !category.imageUrl.startsWith("/images/") && category.imageAlt?.trim()
       ? category.imageAlt.trim()
@@ -38,14 +38,11 @@ export function CategoryCard({
           featuredLarge ? "aspect-[4/3] md:col-span-6 md:aspect-auto md:min-h-[15rem]" : "h-40"
         }`}
       >
-        <Image
-          src={imageSrc}
-          alt={imageAlt}
-          fill
-          sizes={featuredLarge ? "(max-width: 768px) 100vw, 35vw" : "(max-width: 768px) 50vw, 25vw"}
-          referrerPolicy="no-referrer"
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-        />
+        {imageSrc ? (
+          <Image src={imageSrc} alt={imageAlt} fill sizes={featuredLarge ? "(max-width: 768px) 100vw, 35vw" : "(max-width: 768px) 50vw, 25vw"} referrerPolicy="no-referrer" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        ) : (
+          <TechnicalVisualCard kind={fallbackMedia.visualKind ?? category.iconKey} badge="نقشهٔ فنی" title={category.name} subtitle="ترسیم شماتیک گروه محصول" code={category.iconKey === "weld-stud" ? "STUD" : "STEEL"} className="absolute inset-0" />
+        )}
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111412]/60 via-transparent to-transparent"
           aria-hidden="true"

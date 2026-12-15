@@ -6,6 +6,7 @@ import {
   getProductMedia,
   isLegacySharedImage,
   PAGE_MEDIA,
+  resolveOptionalStoredMediaUrl,
   resolveStoredMediaUrl,
 } from "@/lib/category-media";
 import { urlset, xmlResponse, type SitemapEntry } from "@/lib/sitemap";
@@ -140,19 +141,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
     const entries: SitemapEntry[] = [
       ...categories.map((category) => {
         const fallback = getCategoryImage(category.iconKey, category.slug);
-        const catLoc = resolveStoredMediaUrl(category.imageUrl, fallback.src);
+        const catLoc = resolveOptionalStoredMediaUrl(category.imageUrl, fallback.src);
         return {
           loc: `/products/category/${category.slug}`,
           lastmod: category.updatedAt,
           changefreq: "weekly" as const,
           priority: 0.8,
-          images: [
-            {
-              loc: catLoc,
-              title: category.name,
-              caption: category.imageAlt && catLoc === category.imageUrl ? category.imageAlt : fallback.alt,
-            },
-          ],
+          images: catLoc ? [{ loc: catLoc, title: category.name, caption: category.imageAlt && catLoc === category.imageUrl ? category.imageAlt : fallback.alt }] : [],
         };
       }),
       ...products.map((product) => {

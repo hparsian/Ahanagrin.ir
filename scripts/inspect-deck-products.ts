@@ -1,47 +1,84 @@
 import { PrismaClient } from "@prisma/client";
-import dotenv from "dotenv";
-
-dotenv.config();
-
 const prisma = new PrismaClient();
 
-const TARGET_SLUGS = ["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"] as const;
+const TARGETS = [
+  { productSlug: "ورق-عرشه-فولادی", categorySlug: "ورق-گالوانیزه" },
+  { productSlug: "گل-میخ-عرشه-فولادی", categorySlug: "گل-میخ-و-برش-گیر" },
+] as const;
+
+function getDatabaseTarget(databaseUrl: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(databaseUrl);
+  } catch {
+    throw new Error("DATABASE_URL is invalid; refusing to inspect an unknown target.");
+  }
+  if (!["postgres:", "postgresql:"].includes(parsed.protocol)) {
+    throw new Error("Only PostgreSQL DATABASE_URL is supported.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
+  if (!host || !database) throw new Error("Database host/name could not be determined.");
+  return `${host}:${parsed.port || "5432"}/${database}`;
+}
 
 async function main() {
-  if (!process.env.DATABASE_URL) {
-    console.error("DATABASE_URL is required.");
-    process.exitCode = 1;
-    await prisma.$disconnect();
-    return;
-  }
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
+  const databaseTarget = getDatabaseTarget(process.env.DATABASE_URL);
+  const categorySlugs = [...new Set(TARGETS.map((item) => item.categorySlug))];
 
-  const category = await prisma.category.findUnique({
-    where: { slug: "ورق-گالوانیزه" },
-    select: { id: true, slug: true, name: true, isActive: true },
+  const categories = await prisma.category.findMany({
+    where: { slug: { in: categorySlugs } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      isActive: true,
+      specFields: { select: { key: true, label: true, required: true } },
+    },
   });
-  console.log("CATEGORY:", category);
+  const categoriesBySlug = new Map(categories.map((item) => [item.slug, item]));
 
-  for (const slug of TARGET_SLUGS) {
+  const products = [];
+  for (const target of TARGETS) {
     const product = await prisma.product.findUnique({
-      where: { slug },
+      where: { slug: target.productSlug },
       include: {
         category: { select: { slug: true, name: true } },
-        images: { orderBy: { sortOrder: "asc" } },
-        variants: { orderBy: { sortOrder: "asc" } },
+        images: { orderBy: { sortOrder: "asc" }, select: { url: true, alt: true } },
+        variants: {
+          orderBy: { sortOrder: "asc" },
+          select: {
+            sku: true,
+            displayTitle: true,
+            isActive: true,
+            availability: true,
+            priceMode: true,
+            pricePublished: true,
+            specValues: { select: { key: true, label: true, value: true, unit: true } },
+          },
+        },
       },
     });
-    console.log(`\nPRODUCT ${slug}:`, product ? "FOUND" : "MISSING");
-    if (product) {
-      console.log("  id:", product.id);
-      console.log("  name:", product.name);
-      console.log("  category:", product.category.slug);
-      console.log("  isActive:", product.isActive);
-      console.log("  availability:", product.availability);
-      console.log("  priceMode:", product.priceMode);
-      console.log("  pricePublished:", product.pricePublished);
-      console.log("  images:", product.images.length);
-      console.log("  variants:", product.variants.length);
-    }
+    products.push({
+      requestedSlug: target.productSlug,
+      expectedCategorySlug: target.categorySlug,
+      found: Boolean(product),
+      product: product ? {
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        category: product.category,
+        isActive: product.isActive,
+        availability: product.availability,
+        priceMode: product.priceMode,
+        pricePublished: product.pricePublished,
+        imageCount: product.images.length,
+        images: product.images,
+        variants: product.variants,
+      } : null,
+      category: categoriesBySlug.get(target.categorySlug) ?? null,
+    });
   }
 
   const similar = await prisma.product.findMany({
@@ -54,14 +91,29 @@ async function main() {
       ],
     },
     select: { id: true, slug: true, name: true, isActive: true },
+    orderBy: { name: "asc" },
   });
-  console.log("\nSIMILAR PRODUCTS:", similar.length);
-  for (const p of similar) console.log(" ", p.slug, "|", p.name, "| active:", p.isActive);
 
-  await prisma.$disconnect();
+  console.log(JSON.stringify({
+    readOnly: true,
+    databaseTarget,
+    categories: categorySlugs.map((slug) => ({
+      slug,
+      found: categoriesBySlug.has(slug),
+      active: categoriesBySlug.get(slug)?.isActive ?? null,
+      name: categoriesBySlug.get(slug)?.name ?? null,
+      specFields: categoriesBySlug.get(slug)?.specFields ?? [],
+    })),
+    products,
+    similarProducts: similar,
+  }, null, 2));
 }
 
-main().catch((e) => {
-  console.error("Inspection failed:", e);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error("Inspection failed:", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
