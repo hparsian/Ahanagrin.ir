@@ -16,7 +16,7 @@ afterEach(() => {
     "next/cache",
   ]) vi.doUnmock(id);
   vi.resetModules();
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 async function loadRoute() {
@@ -123,7 +123,7 @@ describe("POST /api/integrations/products", () => {
       images: { create: [{ url: "/assets/sample.jpg" }] },
       variants: { create: [{ sku: "SAMPLE-01", isDefault: true, priceMode: "QUOTE" }] },
     });
-    expect(data).not.toHaveProperty("priceAmount", expect.anything());
+    expect(data.priceAmount).toBeNull();
   });
 
   it("does not overwrite an existing product slug", async () => {
