@@ -13,7 +13,8 @@ import { getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { buildCategoryFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveCategoryClusterContext } from "@/lib/seo-clusters";
-import { getCategoryImage, resolveStoredMediaUrl } from "@/lib/category-media";
+import { getCategoryImage, resolveOptionalStoredMediaUrl } from "@/lib/category-media";
+import { TechnicalVisualCard } from "@/components/site/TechnicalVisualCard";
 import { buildMetadata, collectionPageJsonLd, faqJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
@@ -55,7 +56,7 @@ export async function generateMetadata({
     (category.description ?? "").replace(/\s+/g, " ").trim().slice(0, 300) ||
     `مشاهدهٔ محصولات گروه ${category.name} در آهن آگرین همراه با مشخصات فنی و امکان استعلام قیمت.`;
   const fallbackMedia = getCategoryImage(category.iconKey, category.slug);
-  const resolvedCategoryImage = resolveStoredMediaUrl(category.imageUrl, fallbackMedia.src);
+  const resolvedCategoryImage = resolveOptionalStoredMediaUrl(category.imageUrl, fallbackMedia.src);
   return buildMetadata({
     title: category.seoTitle ?? defaultTitle,
     description: descriptionText,
@@ -161,7 +162,7 @@ export default async function CategoryPage({
 
   const categoryPath = `/products/category/${category.slug}`;
   const fallbackMedia = getCategoryImage(category.iconKey, category.slug);
-  const categoryMediaSrc = resolveStoredMediaUrl(category.imageUrl, fallbackMedia.src);
+  const categoryMediaSrc = resolveOptionalStoredMediaUrl(category.imageUrl, fallbackMedia.src);
   const categoryMediaAlt =
     category.imageAlt && categoryMediaSrc === category.imageUrl
       ? category.imageAlt
@@ -385,15 +386,11 @@ export default async function CategoryPage({
           <div className="sticky top-24 space-y-4">
             <figure className="overflow-hidden rounded-2xl border border-steel-200 bg-white">
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181E1B]">
-                <Image
-                  src={categoryMediaSrc}
-                  alt={categoryMediaAlt}
-                  fill
-                  priority
-                  referrerPolicy="no-referrer"
-                  sizes="(max-width: 1024px) 100vw, 32vw"
-                  className="object-cover"
-                />
+                {categoryMediaSrc ? (
+                  <Image src={categoryMediaSrc} alt={categoryMediaAlt} fill priority referrerPolicy="no-referrer" sizes="(max-width: 1024px) 100vw, 32vw" className="object-cover" />
+                ) : (
+                  <TechnicalVisualCard kind={fallbackMedia.visualKind ?? category.iconKey} badge="نقشهٔ فنی" title={category.name} subtitle="ترسیم شماتیک گروه محصول" code={category.iconKey === "weld-stud" ? "STUD" : "STEEL"} className="absolute inset-0" />
+                )}
               </div>
               <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-steel-600">
                 {categoryMediaAlt}
