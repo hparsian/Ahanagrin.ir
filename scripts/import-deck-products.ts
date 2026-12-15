@@ -43,16 +43,18 @@ async function main() {
     return { product: demoProducts[index], index };
   });
 
-  const category = await prisma.category.findUnique({
-    where: { slug: "ورق-گالوانیزه" },
-    include: { specFields: true },
-  });
-  if (!category || !category.isActive) {
-    throw new Error("دستهٔ فعال «ورق گالوانیزه» در دیتابیس مقصد وجود ندارد؛ هیچ تغییری انجام نشد.");
-  }
-
+  const categoriesByProductSlug = new Map();
   const plan = [];
   for (const { product, index } of selected) {
+    const category = await prisma.category.findUnique({
+      where: { slug: product.categorySlug },
+      include: { specFields: true },
+    });
+    if (!category || !category.isActive) {
+      throw new Error(`دستهٔ فعال «${product.categorySlug}» برای محصول «${product.slug}» در دیتابیس مقصد وجود ندارد؛ هیچ تغییری انجام نشد.`);
+    }
+    categoriesByProductSlug.set(product.slug, category);
+
     const existing = await prisma.product.findUnique({
       where: { slug: product.slug },
       select: { id: true, name: true, isActive: true },
@@ -83,7 +85,7 @@ async function main() {
 
   console.log(JSON.stringify({
     mode: APPLY ? "APPLY" : "DRY_RUN_READ_ONLY",
-    category: { slug: category.slug, active: category.isActive },
+    categories: [...categoriesByProductSlug.values()].map((category) => ({ slug: category.slug, active: category.isActive })),
     products: plan,
   }, null, 2));
 
@@ -94,6 +96,8 @@ async function main() {
 
   await prisma.$transaction(async (tx) => {
     for (const { product, index } of selected) {
+      const category = categoriesByProductSlug.get(product.slug);
+      if (!category) throw new Error(`دستهٔ محصول ${product.slug} در برنامهٔ واردسازی پیدا نشد.`);
       const existing = await tx.product.findUnique({
         where: { slug: product.slug },
         select: { id: true },
