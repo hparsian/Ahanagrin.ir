@@ -4,6 +4,7 @@ const productCreate = vi.fn();
 const categoryFindUnique = vi.fn();
 const productFindUnique = vi.fn();
 const variantFindFirst = vi.fn();
+const consumeRateLimitMock = vi.fn();
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -27,10 +28,11 @@ async function loadRoute() {
       productVariant: { findFirst: variantFindFirst },
     },
   }));
+  consumeRateLimitMock.mockResolvedValue({
+    allowed: true, remaining: 9, retryAfterSeconds: 60,
+  });
   vi.doMock("@/lib/rate-limit", () => ({
-    consumeRateLimit: vi.fn().mockResolvedValue({
-      allowed: true, remaining: 9, retryAfterSeconds: 60,
-    }),
+    consumeRateLimit: consumeRateLimitMock,
   }));
   vi.doMock("@/lib/auth/session", () => ({
     getClientContext: vi.fn().mockResolvedValue({ ip: "203.0.113.10", userAgent: "test" }),
@@ -91,6 +93,8 @@ describe("POST /api/integrations/products", () => {
 
     expect(res.status).toBe(401);
     expect(productCreate).not.toHaveBeenCalled();
+    expect(consumeRateLimitMock).toHaveBeenCalledTimes(1);
+    expect(consumeRateLimitMock.mock.calls[0][0]).toMatch(/^products-integration-auth:/);
   });
 
   it("creates an inactive quote-only draft with nested images and variants", async () => {
@@ -110,6 +114,9 @@ describe("POST /api/integrations/products", () => {
     const body = await res.json();
 
     expect(res.status).toBe(201);
+    expect(consumeRateLimitMock).toHaveBeenCalledTimes(2);
+    expect(consumeRateLimitMock.mock.calls[0][0]).toMatch(/^products-integration-auth:/);
+    expect(consumeRateLimitMock.mock.calls[1][0]).toMatch(/^products-integration:/);
     expect(body).toMatchObject({
       ok: true,
       product: { id: "product-1", status: "DRAFT", imageCount: 1, variantCount: 1 },
