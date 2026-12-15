@@ -2,10 +2,12 @@
  * اعمال ایمن به‌روزرسانی محتوا و SEO برای رکوردهای دقیقاً شناسایی‌شده
  *
  * پیش‌فرض: Dry Run (هیچ تغییری در DB انجام نمی‌شود).
- * برای اجرا: APPLY_SEO_CONTENT=1 npx tsx scripts/apply-seo-content-update.ts --apply
+ * برای اجرا:
+ *   APPLY_SEO_CONTENT=1 SEO_APPLY_ACKNOWLEDGE=I_UNDERSTAND_THIS_WRITES_TO_TARGET_DB \
+ *   npx tsx scripts/apply-seo-content-update.ts --apply
  *
- * فقط فیلدهای مجاز SEO/محتوا تغییر می‌کنند. قیمت، موجودی، شناسه، Slug،
- * تصاویر، وضعیت انتشار و سایر فیلدها دست‌نخورده می‌مانند.
+ * فقط فیلدهای مجاز SEO/محتوا تغییر می‌کنند.
+ * قیمت، موجودی، شناسه، Slug، تصاویر، وضعیت انتشار و سایر فیلدها دست‌نخورده می‌مانند.
  */
 import { PrismaClient } from "@prisma/client";
 import { demoArticles } from "../prisma/seed-data/content";
@@ -13,112 +15,148 @@ import { demoCategories } from "../prisma/seed-data/catalog";
 
 const prisma = new PrismaClient();
 
-const TARGET_ARTICLE_SLUGS = ["پروفیل-چیست-انواع-و-کاربرد"];
-const TARGET_CATEGORY_SLUGS = ["ورق-استیل", "پروفیل-استیل"];
+const TARGET_ARTICLE_SLUGS = ["پروفیل-چیست-انواع-و-کاربرد"] as const;
+const TARGET_CATEGORY_SLUGS = ["ورق-استیل", "پروفیل-استیل"] as const;
+
+type ArticleAllowedUpdate = {
+  title: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  contentMd: string;
+  tags: string[];
+};
+
+type CategoryAllowedUpdate = {
+  seoDescription: string | null;
+};
 
 async function main() {
-  const apply = process.argv.includes("--apply") && process.env.APPLY_SEO_CONTENT === "1";
+  const apply =
+    process.argv.includes("--apply") &&
+    process.env.APPLY_SEO_CONTENT === "1" &&
+    process.env.SEO_APPLY_ACKNOWLEDGE === "I_UNDERSTAND_THIS_WRITES_TO_TARGET_DB";
+
   console.log(apply ? "MODE: APPLY (changes will be written)" : "MODE: DRY RUN (no changes)");
   console.log("");
 
-  let hasMismatch = false;
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_RUNTIME !== "1") {
+    console.error("Refusing to run in NODE_ENV=production without ALLOW_PRODUCTION_RUNTIME=1.");
+    process.exitCode = 1;
+    await prisma.$disconnect();
+    return;
+  }
 
-  // Articles
+  // Preflight: load all targets first; abort before any write if any mismatch.
+  const articlePlans: { slug: string; current: any; proposed: ArticleAllowedUpdate }[] = [];
+  const categoryPlans: { slug: string; current: any; proposed: CategoryAllowedUpdate }[] = [];
+
   for (const slug of TARGET_ARTICLE_SLUGS) {
     const source = demoArticles.find((a) => a.slug === slug);
     if (!source) {
       console.error(`Source article not found in seed data: ${slug}`);
-      hasMismatch = true;
-      continue;
+      process.exitCode = 1;
+      await prisma.$disconnect();
+      return;
     }
-    const existing = await prisma.article.findUnique({ where: { slug } });
-    if (!existing) {
+    const current = await prisma.article.findUnique({ where: { slug } });
+    if (!current) {
       console.error(`Target article not found in DB: ${slug}`);
-      hasMismatch = true;
-      continue;
+      process.exitCode = 1;
+      await prisma.$disconnect();
+      return;
     }
 
-    const allowedUpdate = {
+    const proposed: ArticleAllowedUpdate = {
       title: source.title,
-      excerpt: source.excerpt,
-      contentMd: source.contentMd,
-      cluster: source.cluster,
-      readMinutes: source.readMinutes,
       seoTitle: source.seoTitle,
       seoDescription: source.seoDescription,
+      contentMd: source.contentMd,
       tags: source.tags,
-      relatedProductSlugs: source.relatedProductSlugs,
     };
 
-    console.log(`--- ARTICLE: ${slug} ---`);
-    console.log("Current:", {
-      title: existing.title,
-      seoTitle: existing.seoTitle,
-      seoDescription: existing.seoDescription,
-      readMinutes: existing.readMinutes,
-      tags: existing.tags,
-    });
-    console.log("Proposed:", {
-      title: allowedUpdate.title,
-      seoTitle: allowedUpdate.seoTitle,
-      seoDescription: allowedUpdate.seoDescription,
-      readMinutes: allowedUpdate.readMinutes,
-      tags: allowedUpdate.tags,
-    });
-
-    if (apply) {
-      await prisma.article.update({ where: { slug }, data: allowedUpdate });
-      console.log("Applied article update.");
-    }
+    articlePlans.push({ slug, current, proposed });
   }
 
-  // Categories
   for (const slug of TARGET_CATEGORY_SLUGS) {
     const source = demoCategories.find((c) => c.slug === slug);
     if (!source) {
       console.error(`Source category not found in seed data: ${slug}`);
-      hasMismatch = true;
-      continue;
+      process.exitCode = 1;
+      await prisma.$disconnect();
+      return;
     }
-    const existing = await prisma.category.findUnique({ where: { slug } });
-    if (!existing) {
+    const current = await prisma.category.findUnique({ where: { slug } });
+    if (!current) {
       console.error(`Target category not found in DB: ${slug}`);
-      hasMismatch = true;
-      continue;
+      process.exitCode = 1;
+      await prisma.$disconnect();
+      return;
     }
 
-    const allowedUpdate = {
-      tagline: source.tagline,
-      description: source.description,
-      seoTitle: source.seoTitle,
+    const proposed: CategoryAllowedUpdate = {
       seoDescription: source.seoDescription,
     };
 
-    console.log(`--- CATEGORY: ${slug} ---`);
-    console.log("Current:", {
-      tagline: existing.tagline,
-      seoTitle: existing.seoTitle,
-      seoDescription: existing.seoDescription,
-    });
-    console.log("Proposed:", {
-      tagline: allowedUpdate.tagline,
-      seoTitle: allowedUpdate.seoTitle,
-      seoDescription: allowedUpdate.seoDescription,
-    });
-
-    if (apply) {
-      await prisma.category.update({ where: { slug }, data: allowedUpdate });
-      console.log("Applied category update.");
-    }
+    categoryPlans.push({ slug, current, proposed });
   }
 
-  if (hasMismatch) {
-    console.error("\nMismatch detected. No further action.");
-    process.exitCode = 1;
+  // Report current vs proposed.
+  for (const plan of articlePlans) {
+    console.log(`--- ARTICLE: ${plan.slug} ---`);
+    console.log("Current:", {
+      title: plan.current.title,
+      seoTitle: plan.current.seoTitle,
+      seoDescription: plan.current.seoDescription,
+      tags: plan.current.tags,
+      updatedAt: plan.current.updatedAt,
+    });
+    console.log("Proposed:", plan.proposed);
+    console.log("");
+  }
+
+  for (const plan of categoryPlans) {
+    console.log(`--- CATEGORY: ${plan.slug} ---`);
+    console.log("Current:", {
+      seoTitle: plan.current.seoTitle,
+      seoDescription: plan.current.seoDescription,
+      updatedAt: plan.current.updatedAt,
+    });
+    console.log("Proposed:", plan.proposed);
+    console.log("");
   }
 
   if (!apply) {
-    console.log("\nDry run complete. No changes written.");
+    console.log("Dry run complete. No changes written.");
+    await prisma.$disconnect();
+    return;
+  }
+
+  // Atomic apply with optimistic locking on updatedAt.
+  try {
+    await prisma.$transaction(async (tx) => {
+      for (const plan of articlePlans) {
+        const result = await tx.article.updateMany({
+          where: { slug: plan.slug, updatedAt: plan.current.updatedAt },
+          data: plan.proposed,
+        });
+        if (result.count !== 1) {
+          throw new Error(`Optimistic lock failed or record missing for article ${plan.slug}`);
+        }
+      }
+      for (const plan of categoryPlans) {
+        const result = await tx.category.updateMany({
+          where: { slug: plan.slug, updatedAt: plan.current.updatedAt },
+          data: plan.proposed,
+        });
+        if (result.count !== 1) {
+          throw new Error(`Optimistic lock failed or record missing for category ${plan.slug}`);
+        }
+      }
+    });
+    console.log("Apply complete. All target records updated atomically.");
+  } catch (error) {
+    console.error("Apply failed, transaction rolled back:", error);
+    process.exitCode = 1;
   }
 
   await prisma.$disconnect();
