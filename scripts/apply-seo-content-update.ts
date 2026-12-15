@@ -39,12 +39,26 @@ async function main() {
   console.log(apply ? "MODE: APPLY (changes will be written)" : "MODE: DRY RUN (no changes)");
   console.log("");
 
+  const target = (process.env.SEO_TARGET || "").toLowerCase();
+  if (target !== "development" && target !== "production") {
+    console.error("Refusing to run: SEO_TARGET must be 'development' or 'production'.");
+    process.exitCode = 1;
+    await prisma.$disconnect();
+    return;
+  }
+  if (target === "production" && process.env.ALLOW_PRODUCTION_TARGET !== "1") {
+    console.error("Refusing to run against production without ALLOW_PRODUCTION_TARGET=1.");
+    process.exitCode = 1;
+    await prisma.$disconnect();
+    return;
+  }
   if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_RUNTIME !== "1") {
     console.error("Refusing to run in NODE_ENV=production without ALLOW_PRODUCTION_RUNTIME=1.");
     process.exitCode = 1;
     await prisma.$disconnect();
     return;
   }
+  console.log(`Target environment label: ${target}`);
 
   // Preflight: load all targets first; abort before any write if any mismatch.
   const articlePlans: { slug: string; current: any; proposed: ArticleAllowedUpdate }[] = [];
