@@ -32,7 +32,7 @@
 
 ```bash
 npm run db:import-deck-products
-/var/www/ahanagrin/current/db-tools/inspect-deck-products.sh
+npx tsx scripts/inspect-deck-products.ts
 ```
 
 در بستهٔ Release روی VPS، ابزار `tsx` در مسیر مستقل `db-tools/node_modules` قرار می‌گیرد و دو wrapper همراه Release نصب می‌شوند؛ بنابراین نیازی به نصب یا تغییر بسته‌های سرور نیست. با کاربر سرویس و پس از بارگذاری امن env اجرا کنید:
@@ -66,7 +66,7 @@ APP_ENV=production NODE_ENV=production /var/www/ahanagrin/current/db-tools/impor
 بازبینی فقط‌خواندنی:
 
 ```bash
-npx tsx scripts/inspect-deck-products.ts
+/var/www/ahanagrin/current/db-tools/inspect-deck-products.sh
 ```
 
 سپس URL هر محصول و تصاویرش با درخواست HTTP بررسی شوند. اجرای ابزار یا انتشار کد به‌تنهایی اثبات‌کنندهٔ موفقیت درج در دیتابیس نیست.
