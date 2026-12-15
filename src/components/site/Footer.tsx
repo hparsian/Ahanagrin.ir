@@ -188,15 +188,10 @@ export async function Footer() {
             ))}
             <span className="text-[#858B87]/80">قیمت‌ها بر اساس تاریخ و حجم استعلام تأیید می‌شوند.</span>
           </div>
-          <a
-            referrerPolicy="origin"
-            target="_blank"
-            rel="noopener noreferrer"
-            href="https://trustseal.enamad.ir/?id=9244377&Code=9712EfTrKTvMK2kcdLOjljZCgllfXgBC"
+          <span
             className="inline-flex items-center"
-            aria-label="نماد اعتماد الکترونیکی"
             dangerouslySetInnerHTML={{
-              __html: `<img referrerpolicy='origin' loading='lazy' decoding='async' src='https://trustseal.enamad.ir/logo.aspx?id=9244377&Code=9712EfTrKTvMK2kcdLOjljZCgllfXgBC' alt='' style='cursor:pointer' code='9712EfTrKTvMK2kcdLOjljZCgllfXgBC'>`,
+              __html: `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9244377&Code=9712EfTrKTvMK2kcdLOjljZCgllfXgBC'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9244377&Code=9712EfTrKTvMK2kcdLOjljZCgllfXgBC' alt='' style='cursor:pointer' code='9712EfTrKTvMK2kcdLOjljZCgllfXgBC'></a>`,
             }}
           />
         </div>
