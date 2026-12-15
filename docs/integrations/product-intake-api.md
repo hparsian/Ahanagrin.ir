@@ -18,7 +18,9 @@ The endpoint accepts only `Authorization: Bearer <secret>`. Missing/short config
 - Method: POST
 - Content-Type: application/json
 - Body limit: 32 KB
-- Rate limit: 10 requests per IP per 60 seconds; database failure blocks the request.
+- Authentication-attempt limit: 30 attempts per IP per 60 seconds, applied before token validation to limit brute-force attempts.
+- Authenticated intake limit: 10 requests per IP per 60 seconds, applied only after a valid bearer token; invalid credentials cannot consume this quota.
+- Both limits fail closed when the database-backed limiter is unavailable.
 - Category must already exist and be active.
 - Product slug must be new; duplicates return 409 and are never overwritten.
 - Variant SKUs must be unique.
