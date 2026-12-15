@@ -80,6 +80,22 @@ export async function POST(request: Request): Promise<Response> {
     return json({ ok: false, error: "query_credentials_forbidden" }, 400);
   }
 
+  const ip = resolveClientIpFromHeaders(request.headers);
+  const rate = await consumeRateLimit(
+    `products-integration:${hashIp(ip)}`,
+    10,
+    60,
+  );
+  if (!rate.allowed) {
+    return Response.json(
+      { ok: false, error: rate.backendUnavailable ? "rate_limit_unavailable" : "rate_limited" },
+      {
+        status: rate.backendUnavailable ? 503 : 429,
+        headers: { ...NO_STORE, "Retry-After": String(rate.retryAfterSeconds) },
+      },
+    );
+  }
+
   const secret = process.env.PRODUCTS_INTEGRATION_SECRET ?? "";
   if (secret.length < 32) {
     return json({ ok: false, error: "integration_not_configured" }, 503);
@@ -95,27 +111,19 @@ export async function POST(request: Request): Promise<Response> {
     return json({ ok: false, error: "application_json_required" }, 415);
   }
 
-  const ip = resolveClientIpFromHeaders(request.headers);
-  const rate = await consumeRateLimit(
-    `products-integration:${hashIp(ip)}`,
-    10,
-    60,
-  );
-  if (!rate.allowed) {
-    return json(
-      { ok: false, error: rate.backendUnavailable ? "rate_limit_unavailable" : "rate_limited" },
-      rate.backendUnavailable ? 503 : 429,
-    );
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (declaredLength > MAX_BODY_BYTES) {
+    return json({ ok: false, error: "payload_too_large" }, 413);
   }
 
   let raw: string;
   try {
-    raw = await request.text();
-  } catch {
-    return json({ ok: false, error: "invalid_body" }, 400);
-  }
-  if (Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) {
-    return json({ ok: false, error: "payload_too_large" }, 413);
+    raw = await readBodyLimited(request, MAX_BODY_BYTES);
+  } catch (error) {
+    return json(
+      { ok: false, error: error instanceof Error && error.message === "PAYLOAD_TOO_LARGE" ? "payload_too_large" : "invalid_body" },
+      error instanceof Error && error.message === "PAYLOAD_TOO_LARGE" ? 413 : 400,
+    );
   }
 
   let input: unknown;
