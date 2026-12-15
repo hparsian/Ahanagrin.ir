@@ -70,6 +70,34 @@ function methodNotAllowed(): Response {
   return json({ ok: false, error: "method_not_allowed" }, 405);
 }
 
+async function readBodyLimited(request: Request, maxBytes: number): Promise<string> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("PAYLOAD_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(merged);
+}
+
 /**
  * ماشین‌به‌ماشین: فقط ایجاد محصول جدید؛ هیچ عملیات خواندن عمومی، ویرایش،
  * حذف، قیمت‌گذاری یا فعال‌سازی محصول از این API ارائه نمی‌شود.
@@ -248,8 +276,12 @@ export async function POST(request: Request): Promise<Response> {
       },
     });
 
-    revalidatePath("/products");
-    revalidatePath(`/products/${encodeURIComponent(created.slug)}`);
+    try {
+      revalidatePath("/products");
+      revalidatePath(`/products/${encodeURIComponent(created.slug)}`);
+    } catch {
+      // Cache invalidation failure must not turn a committed create into an ambiguous retry.
+    }
     return json({
       ok: true,
       product: {
