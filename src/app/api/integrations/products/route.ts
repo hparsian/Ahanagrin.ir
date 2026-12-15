@@ -294,6 +294,9 @@ export async function POST(request: Request): Promise<Response> {
       },
     }, 201);
   } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      return json({ ok: false, error: "product_or_variant_identifier_already_exists" }, 409);
+    }
     console.error("[products-integration] create failed:", error instanceof Error ? error.message : "unknown");
     return json({ ok: false, error: "product_creation_failed" }, 500);
   }
