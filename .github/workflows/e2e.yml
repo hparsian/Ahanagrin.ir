@@ -11,6 +11,15 @@ permissions:
   contents: read
 
 jobs:
+  release-package-validation:
+    name: Build & validate production release package (PR only)
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/build-release.yml
+    with:
+      site_url: "https://ahanagrin.ir"
+      app_env: production
+      artifact_suffix: validation
+
   playwright:
     name: CI & Playwright E2E (PostgreSQL 16, Node 22)
     runs-on: ubuntu-22.04
