@@ -14,7 +14,8 @@ type MotifKind =
   | "ibeam"
   | "rebar"
   | "angle-channel"
-  | "pipe";
+  | "pipe"
+  | "weld-stud";
 
 /**
  * ترسیم هندسی فنی مقاطع فولادی — منطبق با هویت بصری آهن آگرین
@@ -202,6 +203,22 @@ export function ProfileVisual({
         </g>
       )}
 
+      {k === "weld-stud" && (
+        <g transform="translate(52 34)" stroke={stroke} strokeWidth="2" fill={`url(#${gradId})`}>
+          <path d="M12 150 H296" stroke={accent} strokeWidth="3" />
+          <path d="M28 150 L48 118 H270 L290 150" stroke={stroke} strokeWidth="2" fill="none" />
+          {[0, 1, 2].map((i) => (
+            <g key={i} transform={`translate(${48 + i * 92} 0)`}>
+              <path d="M0 150 V54" stroke={stroke} strokeWidth="9" />
+              <path d="M-17 54 H17 V40 H-17 Z" fill={`url(#${gradId})`} />
+              <path d="M-11 38 H11" stroke={accent} strokeWidth="2" />
+              <path d="M-22 150 H22" stroke={accent} strokeWidth="1.5" strokeDasharray="4 4" />
+            </g>
+          ))}
+          <path d="M28 174 H290" stroke={accent} strokeWidth="1.5" strokeDasharray="5 5" />
+        </g>
+      )}
+
       {k === "stainless-profile" && (
         <g transform="translate(88 42)">
           <rect x="0" y="0" width="118" height="118" rx="4" fill={`url(#${gradId})`} stroke={stroke} strokeWidth="2" />
@@ -223,7 +240,7 @@ export function ProfileVisual({
       )}
 
       {(k === "profile" ||
-        !["hollow", "stainless-profile", "window-profile", "sheet", "sheet-oiled", "galvanized", "color-sheet", "stainless-sheet", "flashing", "ibeam", "rebar", "angle-channel", "pipe"].includes(k)) && (
+        !["hollow", "stainless-profile", "window-profile", "sheet", "sheet-oiled", "galvanized", "color-sheet", "stainless-sheet", "flashing", "ibeam", "rebar", "angle-channel", "pipe", "weld-stud"].includes(k)) && (
         <g transform="translate(72 46)" stroke={stroke} strokeWidth="2" fill={`url(#${gradId})`}>
           <path d="M0 0 H108 V148 H0 Z" />
           <path d="M22 22 H86 V126 H22 Z" fill="none" />
