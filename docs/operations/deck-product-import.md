@@ -28,12 +28,24 @@
 
 روی محیطی که `DATABASE_URL` به دیتابیس موردنظر اشاره می‌کند:
 
+در محیط توسعه (با وابستگی‌های توسعه نصب‌شده):
+
 ```bash
 npm run db:import-deck-products
-npx tsx scripts/inspect-deck-products.ts
+/var/www/ahanagrin/current/db-tools/inspect-deck-products.sh
 ```
 
-هر دو فرمان فقط‌خواندنی‌اند. گزارش بررسی، دو دسته، وضعیت فعال بودن، محصولات هدف، تصاویر، تنوع‌ها و محصولات مشابه را نشان می‌دهد.
+در بستهٔ Release روی VPS، ابزار `tsx` در مسیر مستقل `db-tools/node_modules` قرار می‌گیرد و دو wrapper همراه Release نصب می‌شوند؛ بنابراین نیازی به نصب یا تغییر بسته‌های سرور نیست. با کاربر سرویس و پس از بارگذاری امن env اجرا کنید:
+
+```bash
+set -a
+. /var/www/ahanagrin/.env
+set +a
+/var/www/ahanagrin/current/db-tools/import-deck-products.sh
+/var/www/ahanagrin/current/db-tools/inspect-deck-products.sh
+```
+
+هر دو فرمان فقط‌خواندنی‌اند، مگر آنکه برای importer تمام گزینه‌های تأیید نوشتن صریحاً ارسال شوند. گزارش بررسی، دو دسته، وضعیت فعال بودن، محصولات هدف، تصاویر، تنوع‌ها و محصولات مشابه را نشان می‌دهد. دستورهای VPS را با کاربر سرویس برنامه اجرا کنید؛ env را چاپ نکنید.
 
 ## ثبت با تأیید صریح
 
@@ -44,7 +56,7 @@ npx tsx scripts/inspect-deck-products.ts
 3. فقط همان مقدار را در گزینهٔ زیر قرار دهید:
 
 ```bash
-APP_ENV=production NODE_ENV=production npm run db:import-deck-products -- --apply --confirm-production=ahanagrin.ir --confirm-demo-catalog-content-reviewed=ahanagrin.ir --confirm-database-target='<EXACT_HOST>:<PORT>/<DATABASE>'
+APP_ENV=production NODE_ENV=production /var/www/ahanagrin/current/db-tools/import-deck-products.sh --apply --confirm-production=ahanagrin.ir --confirm-demo-catalog-content-reviewed=ahanagrin.ir --confirm-database-target='<EXACT_HOST>:<PORT>/<DATABASE>'
 ```
 
 این فرمان فقط محصولات مفقود را اضافه می‌کند؛ محصول موجود را ویرایش یا فعال‌سازی نمی‌کند. اگر محصولی از قبل وجود داشته ولی غیرفعال باشد، فعال‌سازی آن باید جداگانه از پنل مدیریت و با تصمیم مدیر انجام شود.
