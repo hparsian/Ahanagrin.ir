@@ -12,12 +12,10 @@
  * prices, stock claims, or supplier-specific dimensions are created.
  */
 import { Prisma, PrismaClient } from "@prisma/client";
-import dotenv from "dotenv";
 import { existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { demoCategories, demoProducts } from "../prisma/seed-data/catalog";
 
-dotenv.config();
 const prisma = new PrismaClient();
 const TARGET_SLUGS = ["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"] as const;
 const APPLY = process.argv.includes("--apply");
