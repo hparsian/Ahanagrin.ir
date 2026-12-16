@@ -27,7 +27,7 @@ function validateGalleryAssets(product: (typeof demoProducts)[number]) {
     if (!image.url.startsWith("/") || image.url.includes("..")) {
       throw new Error(`مسیر تصویر نامعتبر است: ${image.url} برای محصول ${product.slug}`);
     }
-    const assetPath = resolve(publicRoot, image.url.replace(/^\\/+/, ""));
+    const assetPath = resolve(publicRoot, image.url.replace(/^\/+/, ""));
     if (!assetPath.startsWith(publicRoot + sep) || !existsSync(assetPath)) {
       throw new Error(`فایل تصویر در بستهٔ برنامه پیدا نشد: ${image.url} برای محصول ${product.slug}`);
     }
