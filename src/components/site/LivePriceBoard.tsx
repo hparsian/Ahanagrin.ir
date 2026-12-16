@@ -92,7 +92,7 @@ export function LivePriceBoard({
   const hasFilters = Boolean(query.trim() || selectedCategory || modeFilter !== "all" || sortBy !== "default");
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8" data-testid="live-price-board">
       {/* اطلاعیه شفافیت قیمت */}
       <div className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-5 text-xs leading-7 text-[#343B36]">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -112,7 +112,7 @@ export function LivePriceBoard({
       {/* نوار جست‌وجو و فیلتر زنده */}
       <div className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-4">
         <div className="grid gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-6">
+          <div className="relative min-w-0 md:col-span-6">
             <label htmlFor="live-price-search" className="sr-only">
               جست‌وجوی محصول، سایز یا کد SKU
             </label>
@@ -141,7 +141,7 @@ export function LivePriceBoard({
             ) : null}
           </div>
 
-          <div className="md:col-span-3">
+          <div className="min-w-0 md:col-span-3">
             <label htmlFor="live-price-cat" className="sr-only">
               گروه فولادی
             </label>
@@ -160,7 +160,7 @@ export function LivePriceBoard({
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 md:col-span-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:col-span-3">
             <SlidersHorizontal className="hidden h-4 w-4 shrink-0 text-[#545A56] lg:block" aria-hidden="true" />
             {(
               [
@@ -259,13 +259,13 @@ export function LivePriceBoard({
 
           {filteredPublished.length ? (
             <>
-              <div className="mt-4 grid gap-2.5 md:hidden">
+              <div className="mt-4 grid min-w-0 gap-2.5 lg:hidden" data-testid="published-price-cards">
                 {filteredPublished.map((item) => (
                   <article
                     key={item.id}
-                    className="rounded-md border border-[#CFD2C8] bg-white p-3.5"
+                    className="min-w-0 rounded-md border border-[#CFD2C8] bg-white p-3.5"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
                       <div className="min-w-0">
                         <Link
                           href={
@@ -273,21 +273,21 @@ export function LivePriceBoard({
                               ? `/products/${item.productSlug}?variant=${encodeURIComponent(item.variantSku)}`
                               : `/products/${item.productSlug}`
                           }
-                          className="text-xs font-bold text-[#111412] hover:text-[#2D4831]"
+                          className="break-words text-xs font-bold text-[#111412] hover:text-[#2D4831]"
                         >
                           {item.title}
                         </Link>
-                        {item.subtitle ? <p className="mt-0.5 text-2xs text-[#545A56]">{item.subtitle}</p> : null}
+                        {item.subtitle ? <p className="mt-0.5 break-words text-2xs text-[#545A56]">{item.subtitle}</p> : null}
                       </div>
                       <Link
                         href={`/products/category/${item.categorySlug}`}
-                        className="shrink-0 text-2xs text-[#545A56] hover:text-[#111412]"
+                        className="min-w-0 break-words text-2xs text-[#545A56] hover:text-[#111412]"
                       >
                         {item.categoryName}
                       </Link>
                     </div>
                     <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t border-[#E7E8E1] pt-2.5">
-                      <div className="tabular-nums">
+                      <div className="min-w-0 break-words tabular-nums">
                         <p className="text-sm font-bold text-[#111412]">
                           {item.priceText}
                           {!item.priceText.includes("/") ? (
@@ -296,6 +296,9 @@ export function LivePriceBoard({
                         </p>
                         {item.updatedAtText ? (
                           <p className="mt-0.5 text-[0.7rem] text-[#545A56]">به‌روزرسانی: {item.updatedAtText}</p>
+                        ) : null}
+                        {item.expiresAtText ? (
+                          <p className="mt-0.5 text-[0.7rem] text-[#545A56]">اعتبار تا: {item.expiresAtText}</p>
                         ) : null}
                       </div>
                       <Link
@@ -309,12 +312,28 @@ export function LivePriceBoard({
                         استعلام
                       </Link>
                     </div>
+                    {item.source ? (
+                      <details className="mt-2 border-t border-[#E7E8E1] pt-1.5 text-xs text-[#424744]">
+                        <summary className="min-h-9 cursor-pointer rounded py-2 font-semibold text-[#2D4831] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24382F]">
+                          منبع نرخ
+                        </summary>
+                        <p className="pb-1 break-words">{item.source}</p>
+                      </details>
+                    ) : null}
                   </article>
                 ))}
               </div>
-              <div className="mt-4 hidden overflow-x-auto rounded-md border border-[#CFD2C8] bg-[#F0F0E9] md:block">
-              <table className="w-full min-w-[48rem] text-xs">
+              <div className="mt-4 hidden min-w-0 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] lg:block">
+              <table className="w-full table-fixed break-words text-xs">
                 <caption className="sr-only">جدول قیمت منتشرشدهٔ محصولات و سایزها</caption>
+                <colgroup>
+                  <col className="w-[26%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[9%]" />
+                  <col className="w-[22%]" />
+                  <col className="w-[11%]" />
+                </colgroup>
                 <thead className="border-b border-[#CFD2C8] bg-[#E7E8E1] text-[#343B36]">
                   <tr>
                     <th scope="col" className="px-4 py-3 text-start font-semibold">محصول / سایز</th>
