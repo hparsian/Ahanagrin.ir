@@ -53,7 +53,7 @@ function getDatabaseTarget(databaseUrl: string): string {
   }
   const port = parsed.port || "5432";
   const schema = parsed.searchParams.get("schema") || "public";
-  return `${host}:${port}/${database}?schema=${schema}`;
+  return JSON.stringify([host, port, database, schema]);
 }
 
 function assertWriteAuthorization(databaseTarget: string) {
