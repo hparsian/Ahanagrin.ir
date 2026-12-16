@@ -9,14 +9,16 @@ import { InquiryForm } from "@/components/site/InquiryForm";
 import { ProfileVisual } from "@/components/site/ProfileVisual";
 import { TechnicalVisualCard } from "@/components/site/TechnicalVisualCard";
 import { FaqSection } from "@/components/site/FaqSection";
+import { PurchaseQuickGuide } from "@/components/site/PurchaseQuickGuide";
 import { PriceTrendChart } from "@/components/site/PriceTrendChart";
 import { SheetCalculatorSuite, type SheetToolTab } from "@/components/site/SheetCalculatorSuite";
 import { ProfileCalculatorSuite, type ProfileToolTab } from "@/components/site/ProfileCalculatorSuite";
 import { CompetitiveSpecMatrix } from "@/components/site/CompetitiveSpecMatrix";
 import { Calculator } from "@/components/site/Calculator";
-import { getLandingBySlug, getLandingPages, getPublishedArticles } from "@/lib/content";
+import { getLandingBySlug, getLandingPages, getPublishedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getReferencePriceHistory } from "@/lib/price-history";
+import { getPurchaseIntent, resolvePurchaseCopy, reviewPurchaseFaq } from "@/lib/purchase-intent";
 import { getSettings } from "@/lib/settings";
 import { buildLandingFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveLandingClusterContext } from "@/lib/seo-clusters";
@@ -87,8 +89,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const page = await getLandingBySlug(slug);
-  if (!page) return { title: "صفحه یافت نشد", robots: { index: false, follow: false } };
+  const storedPage = await getLandingBySlug(slug);
+  if (!storedPage) return { title: "صفحه یافت نشد", robots: { index: false, follow: false } };
+  const page = resolvePurchaseCopy(storedPage);
   const clusterCtx = resolveLandingClusterContext({
     slug: page.slug,
     cluster: page.cluster,
@@ -107,9 +110,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function LandingPage({ params }: { params: Promise<{ slug: string }> }) {
   const slug = paramToSlug((await params).slug);
-  const page = await getLandingBySlug(slug);
+  const storedPage = await getLandingBySlug(slug);
 
-  if (!page) {
+  if (!storedPage) {
     // مدیریت ریدایرکت‌های ۳۰۱/۳۰۲ ثبت‌شده در پنل با بررسی ایمنی مقصد
     const rule = await prisma.redirect
       .findFirst({ where: { fromPath: `/${slug}`, isActive: true, statusCode: { not: 410 } } })
@@ -132,11 +135,14 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
 
-  const [categories, articles, allLandings, settings] = await Promise.all([
+  const page = resolvePurchaseCopy(storedPage);
+  const purchaseIntent = getPurchaseIntent(page.slug);
+  const [categories, articles, allLandings, settings, purchaseProducts] = await Promise.all([
     getCategories(),
     getPublishedArticles(20),
     getLandingPages(),
     getSettings(),
+    purchaseIntent?.productSlugs.length ? getRelatedProductsBySlugs(purchaseIntent.productSlugs) : Promise.resolve([]),
   ]);
   const relatedCategories = categories.filter((category) => page.relatedCategorySlugs.includes(category.slug));
   const clusterCtx = resolveLandingClusterContext({
@@ -189,7 +195,15 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       : Promise.resolve(null),
   ]);
 
-  const faqs = buildLandingFaqs({
+  const quickCategory = purchaseIntent?.categorySlug
+    ? categories.find((category) => category.slug === purchaseIntent.categorySlug)
+    : undefined;
+  const quickQuoteHref = page.slug === "پروفیل-سبک" && purchaseProducts.length
+    ? `${PUBLIC_ROUTES.quote}?product=${encodeURIComponent(purchaseProducts[0].slug)}`
+    : quickCategory
+      ? `${PUBLIC_ROUTES.quote}?category=${encodeURIComponent(quickCategory.slug)}`
+      : PUBLIC_ROUTES.quote;
+  const faqs = reviewPurchaseFaq(page.slug, buildLandingFaqs({
     title: page.title,
     summary: page.summary,
     cluster: page.cluster,
@@ -197,7 +211,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     relatedCategories,
     sampleProducts: categoryProducts.items,
     settings,
-  });
+  }));
 
   const landingMedia = getLandingMedia(page);
 
@@ -218,6 +232,22 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <article className="min-w-0 lg:col-span-8">
+          {purchaseIntent ? (
+            <PurchaseQuickGuide
+              heading={purchaseIntent.heading}
+              lead={purchaseIntent.lead}
+              checklist={purchaseIntent.checklist}
+              quoteHref={quickQuoteHref}
+              categoryLink={quickCategory ? {
+                href: `${PUBLIC_ROUTES.products}/category/${quickCategory.slug}`,
+                label: `مشاهدهٔ کالاهای گروه ${quickCategory.name}`,
+              } : undefined}
+              products={purchaseProducts}
+              links={purchaseIntent.related
+                .filter((entry) => landingBySlug.has(entry.slug))
+                .map((entry) => ({ href: `/${entry.slug}`, label: entry.label }))}
+            />
+          ) : null}
           <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#141917]">
             <div className="relative aspect-[16/9] w-full">
               <TechnicalVisualCard

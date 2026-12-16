@@ -10,6 +10,7 @@ import { Prose } from "@/components/ui/Prose";
 import { InquiryForm } from "@/components/site/InquiryForm";
 import { getCategories, getCategoryBySlug, getProducts, type ProductSort } from "@/lib/catalog";
 import { getLandingPages, getPublishedArticles } from "@/lib/content";
+import { sheetCatalogGuide } from "@/lib/purchase-intent";
 import { getSettings } from "@/lib/settings";
 import { buildCategoryFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveCategoryClusterContext } from "@/lib/seo-clusters";
@@ -120,6 +121,7 @@ export default async function CategoryPage({
   // خوشه‌بندی محتوای مرتبط (Topic Cluster Hub Linking) با حفظ اولویت اسلاگ مستقیم و هاب خوشه
   const clusterCtx = resolveCategoryClusterContext(category.slug);
   const landingBySlug = new Map(landings.map((lp) => [lp.slug, lp]));
+  const priceGuide = sheetCatalogGuide.get(category.slug);
   const orderedRecommended = clusterCtx.recommendedLandingSlugs
     .map((s) => landingBySlug.get(s))
     .filter((lp): lp is NonNullable<typeof lp> => Boolean(lp));
@@ -182,6 +184,14 @@ export default async function CategoryPage({
           </div>
         }
       />
+
+      {priceGuide && !hasFacet && landingBySlug.has(priceGuide.slug) ? (
+        <div className="container-page pt-5">
+          <Link className="inline-block text-sm font-semibold text-[#2D4831] underline underline-offset-4" href={`/${priceGuide.slug}`}>
+            {priceGuide.label}
+          </Link>
+        </div>
+      ) : null}
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
