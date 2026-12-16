@@ -109,7 +109,16 @@ async function main() {
         throw new Error(`ساختار مشخصات دستهٔ موجود «${product.categorySlug}» با کاتالوگ هم‌خوان نیست؛ اصلاح خودکار انجام نمی‌شود.`);
       }
     }
-    const specFields = category?.specFields ?? definition.specFields;
+    // Normalize Prisma's nullable database fields to the importer's definition shape.
+    // Prisma returns unit as string | null, while demo definitions use optional string.
+    const specFields = (category?.specFields ?? definition.specFields).map((field) => ({
+      id: "id" in field ? field.id : undefined,
+      key: field.key,
+      label: field.label,
+      ...(field.unit ? { unit: field.unit } : {}),
+      required: field.required ?? false,
+      sortOrder: field.sortOrder,
+    }));
     categoriesByProductSlug.set(product.slug, { category, definition, specFields });
 
     const existing = await prisma.product.findUnique({
