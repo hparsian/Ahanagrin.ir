@@ -10,6 +10,8 @@
  * claims are created.
  */
 import { Prisma, PrismaClient } from "@prisma/client";
+import { existsSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { demoProducts, getDemoVariantsForProduct } from "../prisma/seed-data/catalog";
 
 const prisma = new PrismaClient();
@@ -19,6 +21,18 @@ const CONFIRMATION = "--confirm-production=ahanagrin.ir";
 const CONTENT_CONFIRMATION = "--confirm-demo-catalog-content-reviewed=ahanagrin.ir";
 const DATABASE_TARGET_PREFIX = "--confirm-database-target=";
 
+function validateGalleryAssets(product: (typeof demoProducts)[number]) {
+  const publicRoot = resolve(process.cwd(), "public");
+  for (const image of product.gallery ?? []) {
+    if (!image.url.startsWith("/") || image.url.includes("..")) {
+      throw new Error(`مسیر تصویر نامعتبر است: ${image.url} برای محصول ${product.slug}`);
+    }
+    const assetPath = resolve(publicRoot, image.url.replace(/^\\/+/, ""));
+    if (!assetPath.startsWith(publicRoot + sep) || !existsSync(assetPath)) {
+      throw new Error(`فایل تصویر در بستهٔ برنامه پیدا نشد: ${image.url} برای محصول ${product.slug}`);
+    }
+  }
+}
 function getDatabaseTarget(databaseUrl: string): string {
   let parsed: URL;
   try {
@@ -92,6 +106,7 @@ async function main() {
       select: { id: true, name: true, isActive: true },
     });
     const variants = getDemoVariantsForProduct(product, index);
+    validateGalleryAssets(product);
     const imageCount = product.gallery?.length ?? 0;
     plan.push({
       slug: product.slug,
