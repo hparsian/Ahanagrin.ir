@@ -9,26 +9,26 @@ if [[ ! -f "$APP_ROOT/.env" ]]; then
   exit 1
 fi
 
-export NODE_PATH="$APP_ROOT/node_modules${NODE_PATH:+:$NODE_PATH}"
+export NODE_PATH="$APP_ROOT/node_modules"
 node - "$APP_ROOT/.env" "$SCRIPT_DIR/node_modules/.bin/tsx" "$APP_ROOT/scripts/import-deck-products.ts" <<'NODE'
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const [envPath, executable, scriptPath] = process.argv.slice(2);
 const source = fs.readFileSync(envPath, "utf8");
-for (const rawLine of source.split(/\\r?\\n/)) {
+for (const rawLine of source.split(/\r?\n/)) {
   const line = rawLine.trim();
   if (!line || line.startsWith("#")) continue;
-  const match = line.match(/^(?:export\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.*)$/);
+  const match = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
   if (!match || process.env[match[1]] !== undefined) continue;
   let value = match[2].trim();
   if (value.startsWith('"') && value.lastIndexOf('"') > 0) {
     value = value.slice(1, value.lastIndexOf('"'))
-      .replace(/\\\\n/g, "\\n").replace(/\\\\r/g, "\\r")
-      .replace(/\\\\"/g, '"').replace(/\\\\\\\\/g, "\\\\");
+      .replace(/\\n/g, "\n").replace(/\\r/g, "\r")
+      .replace(/\\"/g, '"').replace(/\\\\/g, "\\");
   } else if (value.startsWith("'") && value.lastIndexOf("'") > 0) {
     value = value.slice(1, value.lastIndexOf("'"));
   } else {
-    value = value.replace(/\\s+#.*$/, "").trim();
+    value = value.replace(/\s+#.*$/, "").trim();
   }
   process.env[match[1]] = value;
 }
