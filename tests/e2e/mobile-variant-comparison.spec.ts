@@ -27,7 +27,9 @@ for (const width of [320, 390, 820]) {
     await expect(chosen).toHaveAttribute("aria-pressed", "true");
     await expect(first).toHaveAttribute("aria-pressed", "false");
     await expect(page).toHaveURL(/[?&]variant=[^&]+/);
-    await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+    const configurator = page.getByRole("radiogroup", { name: "انتخاب تنوع محصول" });
+    await expect(configurator.getByRole("radio", { checked: true })).toHaveCount(1);
+    await expect(configurator.getByRole("radio").last()).toHaveAttribute("aria-checked", "true");
 
     const comparisonOverflow = await comparison.evaluate((region) =>
       [region, ...region.querySelectorAll<HTMLElement>("ul, li, button, dl, dd")].some(
