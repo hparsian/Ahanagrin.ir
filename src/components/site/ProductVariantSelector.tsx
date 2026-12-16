@@ -44,6 +44,18 @@ export type ProductConfiguratorBase = {
   specRows: { key: string; label: string; value: string; unit: string | null }[];
 };
 
+function comparisonDimensions(variant: SerializableVariant) {
+  return variant.dimensions ?? (variant.thicknessMm ? `${formatNumber(Number(variant.thicknessMm), 1)} mm` : "—");
+}
+
+function comparisonWeight(variant: SerializableVariant) {
+  return variant.unitWeightKg ? `${formatNumber(Number(variant.unitWeightKg), 2)} kg` : "—";
+}
+
+function comparisonPrice(variant: SerializableVariant) {
+  return variant.computedPrice.kind === "price" ? variant.computedPrice.text : "استعلام قیمت";
+}
+
 export function ProductVariantSelector({
   product,
   variants,
@@ -177,7 +189,7 @@ export function ProductVariantSelector({
 
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2">
         <ProductMediaViewer
           productName={product.name}
           categoryName={product.categoryName}
@@ -185,7 +197,7 @@ export function ProductVariantSelector({
           images={viewerImages}
         />
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-2xs">
             <span className={`rounded-md px-2.5 py-1 font-medium ring-1 ring-inset ${AVAILABILITY_STYLE[activeAvailability]}`}>
               {AVAILABILITY_LABEL[activeAvailability]}
@@ -195,8 +207,8 @@ export function ProductVariantSelector({
           </div>
 
           {variants.length > 0 ? (
-            <div className="rounded-2xl border border-steel-200 bg-white p-3.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 rounded-2xl border border-steel-200 bg-white p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-2xs font-medium text-steel-600">انتخاب مشخصه / سایز ({formatNumber(variants.length)} تنوع)</p>
                 {selected ? (
                   <button
@@ -219,11 +231,11 @@ export function ProductVariantSelector({
                     ) : (
                       <Copy className="h-3 w-3" aria-hidden="true" />
                     )}
-                    <span>{selected.sku}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{selected.sku}</span>
                   </button>
                 ) : null}
               </div>
-              <div className="mt-2.5 grid gap-2" role="radiogroup" aria-label="انتخاب تنوع محصول">
+              <div className="mt-2.5 grid min-w-0 grid-cols-1 gap-2" role="radiogroup" aria-label="انتخاب تنوع محصول">
                 {variants.map((variant) => {
                   const isActive = selected?.id === variant.id;
                   return (
@@ -233,17 +245,17 @@ export function ProductVariantSelector({
                       role="radio"
                       aria-checked={isActive}
                       onClick={() => handleSelect(variant)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors ${
+                      className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors ${
                         isActive
                           ? "border-ember-500 bg-ember-50/80 text-ink-950"
                           : "border-steel-200 bg-white text-ink-800 hover:border-steel-400 hover:bg-steel-50/70"
                       }`}
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-semibold text-ink-950">
+                        <span className="block [overflow-wrap:anywhere] text-xs font-semibold text-ink-950">
                           {variant.displayTitle}
                         </span>
-                        <span className="mt-0.5 block text-2xs text-steel-500 tabular-nums">
+                        <span className="mt-0.5 block [overflow-wrap:anywhere] text-2xs text-steel-500 tabular-nums">
                           {[
                             variant.dimensions,
                             variant.manufacturer,
@@ -396,8 +408,50 @@ export function ProductVariantSelector({
           <h2 id="variants-matrix" className="text-lg">
             جدول مقایسهٔ تنوع‌ها و سایزهای {product.name}
           </h2>
-          <div className="mt-3 overflow-x-auto rounded-md border border-[#CFD2C8] bg-[#F0F0E9]">
-            <table className="w-full min-w-[34rem] text-xs">
+          <ul className="mt-3 grid min-w-0 gap-2.5 lg:hidden" aria-label="مقایسهٔ تنوع‌ها در نمایشگر باریک">
+            {variants.map((variant) => {
+              const isActive = selected?.id === variant.id;
+              return (
+                <li
+                  key={variant.id}
+                  className={`min-w-0 rounded-md border p-3 ${isActive ? "border-[#3A5A3E] bg-ember-50/70" : "border-[#CFD2C8] bg-[#F0F0E9]"}`}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => handleSelect(variant)}
+                    className="flex min-h-[44px] w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded px-1 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24382F]"
+                  >
+                    <span className="min-w-0 break-words text-sm font-bold text-ink-950">{variant.displayTitle}</span>
+                    <span className="text-xs font-semibold text-[#2D4831]" aria-hidden="true">
+                      {isActive ? "انتخاب شده" : "انتخاب"}
+                    </span>
+                  </button>
+                  <dl className="mt-2 grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 border-t border-[#CFD2C8] px-1 pt-2 text-xs tabular-nums">
+                    <div className="min-w-0">
+                      <dt className="text-steel-600">ابعاد / ضخامت</dt>
+                      <dd className="mt-0.5 break-words text-ink-900">{comparisonDimensions(variant)}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-steel-600">وزن نظری واحد</dt>
+                      <dd className="mt-0.5 break-words text-ink-900">{comparisonWeight(variant)}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-steel-600">وضعیت</dt>
+                      <dd className="mt-0.5 break-words text-ink-900">{AVAILABILITY_LABEL[variant.availability]}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-steel-600">قیمت</dt>
+                      <dd className="mt-0.5 break-words font-semibold text-ink-900">{comparisonPrice(variant)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-3 hidden min-w-0 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] lg:block">
+            <table className="w-full table-fixed break-words text-xs">
               <caption className="sr-only">مقایسهٔ تنوع‌های {product.name}</caption>
               <thead className="border-b border-[#CFD2C8] bg-[#E7E8E1] text-[#343B36]">
                 <tr>
@@ -433,14 +487,14 @@ export function ProductVariantSelector({
                             className={`h-2 w-2 shrink-0 rounded-full ${isActive ? "bg-ember-500" : "bg-steel-300"}`}
                             aria-hidden="true"
                           />
-                          {variant.displayTitle}
+                          <span className="min-w-0 break-words">{variant.displayTitle}</span>
                         </span>
                       </td>
                       <td className="px-3.5 py-2.5 text-steel-600">
-                        {variant.dimensions ?? (variant.thicknessMm ? `${formatNumber(Number(variant.thicknessMm), 1)} mm` : "—")}
+                        {comparisonDimensions(variant)}
                       </td>
                       <td className="px-3.5 py-2.5 text-steel-700">
-                        {variant.unitWeightKg ? `${formatNumber(Number(variant.unitWeightKg), 2)} kg` : "—"}
+                        {comparisonWeight(variant)}
                       </td>
                       <td className="px-3.5 py-2.5">
                         <span className={`inline-flex rounded-md px-2 py-0.5 text-2xs ring-1 ring-inset ${AVAILABILITY_STYLE[variant.availability]}`}>
@@ -448,7 +502,7 @@ export function ProductVariantSelector({
                         </span>
                       </td>
                       <td className="px-3.5 py-2.5 font-medium text-ink-900">
-                        {variant.computedPrice.kind === "price" ? variant.computedPrice.text : "استعلام قیمت"}
+                        {comparisonPrice(variant)}
                       </td>
                     </tr>
                   );
