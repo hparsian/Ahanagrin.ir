@@ -146,32 +146,38 @@ async function seedCatalog() {
       },
     });
 
+    // فیلدهای موجود گروه (مثلاً در سایت زنده) با کلید یا برچسب یکسان بازاستفاده می‌شوند
+    // تا اجرای دوبارهٔ seed فیلد مشخصات تکراری در گروه نسازد.
+    const existingFields = await prisma.specificationField.findMany({
+      where: { categoryId: saved.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    const fieldByKey = new Map(existingFields.map((item) => [item.key, item]));
+    const fieldByLabel = new Map(existingFields.map((item) => [item.label.trim(), item]));
     for (const field of category.specFields) {
-      await prisma.specificationField.upsert({
-        where: { categoryId_key: { categoryId: saved.id, key: field.key } },
-        create: {
-          categoryId: saved.id,
-          key: field.key,
-          label: field.label,
-          unit: field.unit ?? null,
-          type: field.type,
-          options: field.options ?? [],
-          placeholder: field.placeholder ?? null,
-          required: field.required ?? false,
-          sortOrder: field.sortOrder,
-          showInCard: field.showInCard ?? true,
-        },
-        update: {
-          label: field.label,
-          unit: field.unit ?? null,
-          type: field.type,
-          options: field.options ?? [],
-          placeholder: field.placeholder ?? null,
-          required: field.required ?? false,
-          sortOrder: field.sortOrder,
-          showInCard: field.showInCard ?? true,
-        },
-      });
+      const data = {
+        label: field.label,
+        unit: field.unit ?? null,
+        type: field.type,
+        options: field.options ?? [],
+        placeholder: field.placeholder ?? null,
+        required: field.required ?? false,
+        sortOrder: field.sortOrder,
+        showInCard: field.showInCard ?? true,
+      };
+      const matched = fieldByKey.get(field.key) ?? fieldByLabel.get(field.label.trim());
+      if (matched) {
+        // کلید فیلد موجود حفظ می‌شود تا مقادیر مشخصات محصولات به آن وابسته بمانند.
+        const updated = await prisma.specificationField.update({ where: { id: matched.id }, data });
+        fieldByKey.set(updated.key, updated);
+        fieldByLabel.set(updated.label.trim(), updated);
+      } else {
+        const created = await prisma.specificationField.create({
+          data: { categoryId: saved.id, key: field.key, ...data },
+        });
+        fieldByKey.set(created.key, created);
+        fieldByLabel.set(created.label.trim(), created);
+      }
     }
   }
   console.log(`✓ ${demoCategories.length} گروه محصول با الگوی مشخصات`);

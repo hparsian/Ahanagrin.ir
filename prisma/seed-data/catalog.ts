@@ -391,9 +391,9 @@ export const demoCategories: DemoCategory[] = [
     specFields: [
       { key: "stud_diameter", label: "قطر گل‌میخ", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 1, showInCard: true },
       { key: "stud_length", label: "طول گل‌میخ", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 2, showInCard: true },
-      { key: "standard", label: "استاندارد / مشخصات فنی", type: "TEXT", sortOrder: 3, showInCard: true },
-      { key: "ferrule_included", label: "فرول سرامیکی همراه محصول", type: "BOOLEAN", sortOrder: 4 },
-      { key: "welding_method", label: "روش جوشکاری", type: "SELECT", options: ["جوش قوس الکتریکی استاد ولدینگ", "نیازمند بررسی پروژه"], sortOrder: 5 },
+      { key: "material", label: "جنس", type: "TEXT", sortOrder: 3, showInCard: true },
+      { key: "standard", label: "استاندارد تولید", type: "TEXT", sortOrder: 4, showInCard: true },
+      { key: "welding_method", label: "روش جوش", type: "SELECT", options: ["جوش قوس الکتریکی استاد ولدینگ", "نیازمند بررسی پروژه"], sortOrder: 5 },
     ],
   },
   {
@@ -1387,10 +1387,13 @@ export const demoProducts: DemoProduct[] = [
 - پارکینگ‌های طبقاتی و نیم‌طبقه‌های صنعتی
 - سوله‌های چندطبقه و پروژه‌های نیازمند اجرای سریع سقف`,
     specs: {
-      deck_system_reference: "ANSI/SDI SD-2022 + Supplement 1؛ مرجع طراحی سیستم عرشه فولادی",
-      base_sheet_standard: "EN 10346:2026 یا ASTM A653/A653M-25a، طبق سفارش و گواهی ورق پایه",
-      profile_geometry: "طبق نقشه مقطع و برگه فنی سازنده",
-      zinc_coating: "طبق سفارش و گواهی ورق پایه",
+      sheet_thickness: "طبق سفارش و برگه فنی سازنده",
+      effective_width: "طبق نقشه مقطع و برگه فنی سازنده",
+      profile_height: "طبق نقشه مقطع و برگه فنی سازنده",
+      rib_spacing: "طبق نقشه مقطع و برگه فنی سازنده",
+      coating_type: "گالوانیزه؛ جرم پوشش طبق سفارش و گواهی ورق پایه",
+      sheet_length: "طبق سفارش و طول شیت موردنیاز",
+      steel_grade: "طبق گواهی ورق پایه و سفارش",
     },
     tags: [
       "ورق عرشه فولادی",
@@ -1413,6 +1416,8 @@ export const demoProducts: DemoProduct[] = [
         alt: "بتن‌ریزی روی ورق عرشه فولادی همراه با گل‌میخ و آرماتور در سقف کامپوزیت",
       },
     ],
+    // تنوع و SKU ساختگی برای این محصول ساخته نمی‌شود؛ ابعاد و قیمت فقط با استعلام تأمین‌کننده ثبت می‌شود.
+    variants: [],
   },
   {
     slug: "گل-میخ-عرشه-فولادی",
@@ -1439,10 +1444,10 @@ export const demoProducts: DemoProduct[] = [
 - جلوگیری از لغزش طولی و جداشدگی بتن از پروفیل بال
 - جوشکاری قوسی سریع با تفنگ و رکتیفایر استاد ولدینگ`,
     specs: {
-      product_standard: "ISO 13918:2017؛ انطباق نیازمند گواهی یا مدارک آزمون سازنده",
-      welding_code: "AWS D1.1/D1.1M:2025-AMD1؛ در صورت ارجاع در مشخصات پروژه",
-      dimensions: "طبق سفارش و برگه فنی سازنده",
-      ferrule_included: "طبق سفارش؛ هنگام استعلام تأیید شود",
+      stud_diameter: "طبق سفارش و برگه فنی سازنده",
+      stud_length: "طبق سفارش و برگه فنی سازنده",
+      material: "طبق برگه فنی سازنده",
+      standard: "ISO 13918:2017؛ انطباق نیازمند مدارک آزمون سازنده",
       welding_method: "جوش قوسی استادولدینگ؛ مطابق WPS و مشخصات پروژه",
     },
     tags: [
@@ -1469,6 +1474,8 @@ export const demoProducts: DemoProduct[] = [
         alt: "جوشکاری گل‌میخ عرشه فولادی با دستگاه جوش قوس الکتریکی روی سقف",
       },
     ],
+    // تنوع و SKU ساختگی برای این محصول ساخته نمی‌شود؛ قطر و طول فقط با استعلام تأمین‌کننده ثبت می‌شود.
+    variants: [],
   },
 ];
 
@@ -1477,7 +1484,8 @@ export const demoProducts: DemoProduct[] = [
  * همهٔ تنوع‌ها در وضعیت پیش‌فرض QUOTE (نیازمند استعلام) و UNKNOWN قرار می‌گیرند.
  */
 export function getDemoVariantsForProduct(product: DemoProduct, index: number): DemoVariant[] {
-  if (product.variants?.length) return product.variants;
+  // آرایهٔ خالی یعنی محصول عمداً بدون تنوع و SKU است (فقط با استعلام تأمین‌کننده).
+  if (product.variants) return product.variants;
 
   const baseSpecs = { ...product.specs };
   const baseTitleParts = [
