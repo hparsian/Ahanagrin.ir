@@ -1,5 +1,5 @@
 /**
- * نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (دقیقاً ۲۳ فایل غیرتکراری در public/images/).
+ * نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (دقیقاً ۲۵ فایل غیرتکراری در public/images/).
  * هیچ تصویر واقعی در کل صفحات، دسته‌ها، محصولات، مقالات و صفحات فرود بیش از یک‌بار استفاده نمی‌شود.
  * اقلام فرعی بدون تصویر واقعی انحصاری، از ترسیم هندسی فنی (CAD SVG) استفاده می‌کنند.
  */
@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** ۲۳ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
+/** ۲۵ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/cat-industrial-profile.jpg",
@@ -32,6 +32,8 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/cat-steel-pipe.jpg",
   "/images/cat-stainless-sheet.jpg",
   "/images/cat-flashing-sheet.jpg",
+  "/images/category-steel-deck.webp",
+  "/images/category-shear-stud.webp",
   "/images/cat-stainless-profile.jpg",
   "/images/prod-box-40x40-t2.jpg",
   "/images/prod-black-sheet-t10.jpg",
@@ -95,9 +97,9 @@ export const CATEGORY_MEDIA_BY_SLUG: Record<string, OptionalMediaDescriptor> = {
     caption: "پروفیل‌های صنعتی و ساختمانی با ضخامت کنترل‌شده در انبار آهن آگرین",
   },
   "گل-میخ-و-برش-گیر": {
-    src: null,
-    alt: "ترسیم مهندسی گل‌میخ برش‌گیر و اجزای اتصال برشی سقف مرکب فولادی",
-    caption: "نمای فنی دستهٔ گل‌میخ و برش‌گیر؛ تصویر محصول پس از تأیید کالای واقعی افزوده می‌شود",
+    src: "/images/category-shear-stud.webp",
+    alt: "گل‌میخ‌های فولادی سرپهن برش‌گیر مورد استفاده در اتصالات سقف مرکب",
+    caption: "گل‌میخ برش‌گیر؛ قطر، طول و فرول سرامیکی طبق سفارش و برگه فنی سازنده",
     visualKind: "stud",
   },
   "قوطی-پروفیل": {
@@ -119,6 +121,11 @@ export const CATEGORY_MEDIA_BY_SLUG: Record<string, OptionalMediaDescriptor> = {
     src: "/images/cat-galvanized-sheet.jpg",
     alt: "رول و شیت ورق گالوانیزه روی‌اندود مقاوم در برابر زنگ‌زدگی و رطوبت",
     caption: "کویل‌ها و شیت‌های ورق گالوانیزه با پوشش یکنواخت فلز روی",
+  },
+  "ورق-عرشه-فولادی": {
+    src: "/images/category-steel-deck.webp",
+    alt: "ورق‌های عرشه فولادی گالوانیزه ذوزنقه‌ای با فرمینگ برجسته در سالن صنعتی",
+    caption: "ورق عرشه فولادی گالوانیزه برای اجرای سقف مرکب؛ هندسه و ضخامت طبق نقشه و سفارش",
   },
   "ورق-رنگی": {
     src: "/images/cat-color-sheet.jpg",
@@ -168,6 +175,7 @@ const CATEGORY_ICON_TO_SLUG: Record<string, string> = {
   sheet: "ورق-سیاه",
   "sheet-oiled": "ورق-روغنی",
   galvanized: "ورق-گالوانیزه",
+  "steel-deck": "ورق-عرشه-فولادی",
   "color-sheet": "ورق-رنگی",
   ibeam: "تیرآهن",
   rebar: "میلگرد",

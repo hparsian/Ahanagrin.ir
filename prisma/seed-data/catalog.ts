@@ -167,6 +167,33 @@ export const demoCategories: DemoCategory[] = [
     ],
   },
   {
+    slug: "ورق-عرشه-فولادی",
+    name: "ورق عرشه فولادی",
+    shortName: "عرشه فولادی",
+    tagline: "ورق فرم‌شده گالوانیزه برای سیستم سقف مرکب",
+    iconKey: "galvanized",
+    featured: false,
+    sortOrder: 15,
+    description: `ورق عرشه فولادی، ورق فولادی فرم‌شده با مقطع ذوزنقه‌ای یا هندسه اختصاصی سازنده است که در سیستم‌های سقف مرکب به‌عنوان قالب ماندگار و در صورت طراحی و احراز شرایط، بخشی از عملکرد سازه‌ای سقف را بر عهده می‌گیرد.
+
+انتخاب محصول باید بر اساس نقشه و محاسبات پروژه انجام شود. ارتفاع و گام پروفیل، عرض مفید، ضخامت ورق پایه، طول شیت، جرم پوشش روی، دهانه‌های مجاز و جزئیات اتصال باید از برگه فنی همان سازنده دریافت و کنترل شوند؛ این مقادیر بین خطوط فرمینگ و تولیدکنندگان یکسان نیستند.
+
+ANSI/SDI SD-2022 به‌همراه Supplement 1 مرجع طراحی عرشه فولادی است. استاندارد ورق پایه و پوشش گالوانیزه نیز باید مطابق سفارش و گواهی سازنده، از جمله EN 10346 یا ASTM A653/A653M، مشخص شود. درج این مراجع به‌تنهایی گواهی انطباق یک محموله نیست.
+
+برای استعلام، نقشه یا پروفیل موردنظر، ضخامت ورق پایه، طول شیت، متراژ و محل پروژه را ارسال کنید تا مشخصات قابل تأمین بررسی شود.`,
+    seoTitle: "ورق عرشه فولادی | مشخصات فنی، استاندارد و استعلام قیمت",
+    seoDescription: "تأمین ورق عرشه فولادی گالوانیزه برای سقف مرکب؛ بررسی هندسه پروفیل، ضخامت ورق پایه، عرض مفید، پوشش روی و استانداردهای مرجع بر اساس برگه فنی سازنده.",
+    specFields: [
+      { key: "base_sheet_thickness", label: "ضخامت ورق پایه", unit: "میلی‌متر", type: "TEXT", sortOrder: 1, showInCard: true },
+      { key: "profile_geometry", label: "هندسه، ارتفاع و گام پروفیل", type: "TEXT", sortOrder: 2, showInCard: true },
+      { key: "effective_width", label: "عرض مفید", unit: "میلی‌متر", type: "TEXT", sortOrder: 3 },
+      { key: "sheet_length", label: "طول شیت", unit: "میلی‌متر", type: "TEXT", sortOrder: 4 },
+      { key: "zinc_coating", label: "جرم پوشش روی", unit: "g/m²", type: "TEXT", sortOrder: 5 },
+      { key: "base_sheet_standard", label: "استاندارد ورق پایه", type: "TEXT", sortOrder: 6 },
+      { key: "design_reference", label: "مرجع طراحی عرشه", type: "TEXT", sortOrder: 7 },
+    ],
+  },
+  {
     slug: "ورق-رنگی",
     name: "ورق رنگی",
     shortName: "ورق رنگی",
@@ -1337,7 +1364,7 @@ export const demoProducts: DemoProduct[] = [
   {
     slug: "ورق-عرشه-فولادی",
     name: "ورق عرشه فولادی گالوانیزه (سقف کامپوزیت)",
-    categorySlug: "ورق-گالوانیزه",
+    categorySlug: "ورق-عرشه-فولادی",
     dimensions: "ابعاد، ضخامت، ارتفاع و گام پروفیل و عرض مفید طبق سفارش و نقشه فرمینگ",
     // Exact profile dimensions are order-specific; no demo values are published.
     unitOfSale: "متر مربع",
