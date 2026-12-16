@@ -12,7 +12,7 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { demoProducts, getDemoVariantsForProduct } from "../prisma/seed-data/catalog";
+import { demoCategories, demoProducts, getDemoVariantsForProduct } from "../prisma/seed-data/catalog";
 
 const prisma = new PrismaClient();
 const TARGET_SLUGS = ["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"] as const;
@@ -87,19 +87,30 @@ async function main() {
   });
 
   type CategoryWithSpecFields = Prisma.CategoryGetPayload<{ include: { specFields: true } }>;
-  const categoriesByProductSlug = new Map<string, CategoryWithSpecFields>();
+  const categoriesByProductSlug = new Map<string, { category: CategoryWithSpecFields | null; definition: (typeof demoCategories)[number]; specFields: Array<{ id?: string; key: string; label: string; unit?: string; required?: boolean; sortOrder: number }> }>();
   const plan = [];
   const skuOwners = new Map<string, string>();
 
   for (const { product, index } of selected) {
+    const definition = demoCategories.find((item) => item.slug === product.categorySlug);
+    if (!definition) throw new Error(`تعریف دستهٔ «${product.categorySlug}» در کاتالوگ پیدا نشد.`);
+
     const category = await prisma.category.findUnique({
       where: { slug: product.categorySlug },
       include: { specFields: true },
     });
-    if (!category || !category.isActive) {
-      throw new Error(`دستهٔ فعال «${product.categorySlug}» برای محصول «${product.slug}» در دیتابیس مقصد وجود ندارد؛ هیچ تغییری انجام نشد.`);
+    if (category && !category.isActive) {
+      throw new Error(`دستهٔ «${product.categorySlug}» در دیتابیس غیرفعال است؛ هیچ تغییری انجام نشد.`);
     }
-    categoriesByProductSlug.set(product.slug, category);
+    if (category) {
+      const expectedKeys = new Set(definition.specFields.map((field) => field.key));
+      const actualKeys = new Set(category.specFields.map((field) => field.key));
+      if (expectedKeys.size !== actualKeys.size || [...expectedKeys].some((key) => !actualKeys.has(key))) {
+        throw new Error(`ساختار مشخصات دستهٔ موجود «${product.categorySlug}» با کاتالوگ هم‌خوان نیست؛ اصلاح خودکار انجام نمی‌شود.`);
+      }
+    }
+    const specFields = category?.specFields ?? definition.specFields;
+    categoriesByProductSlug.set(product.slug, { category, definition, specFields });
 
     const existing = await prisma.product.findUnique({
       where: { slug: product.slug },
@@ -111,7 +122,7 @@ async function main() {
     plan.push({
       slug: product.slug,
       name: product.name,
-      category: { slug: category.slug, active: category.isActive },
+      category: { slug: product.categorySlug, name: definition.name, action: category ? "REUSE_EXISTING" : "CREATE_NEW" },
       action: existing ? "SKIP_ALREADY_EXISTS" : "CREATE",
       existingId: existing?.id ?? null,
       existingActive: existing?.isActive ?? null,
@@ -121,8 +132,8 @@ async function main() {
 
     if (existing) continue;
 
-    const fieldsByKey = new Map(category.specFields.map((field) => [field.key, field]));
-    for (const field of category.specFields.filter((item) => item.required)) {
+    const fieldsByKey = new Map(specFields.map((field) => [field.key, field]));
+    for (const field of specFields.filter((item) => item.required)) {
       for (const variant of variants) {
         const value = variant.specs[field.key];
         if (value === undefined || value === null || String(value).trim() === "") {
@@ -134,7 +145,7 @@ async function main() {
     for (const variant of variants) {
       for (const key of Object.keys(variant.specs)) {
         if (!fieldsByKey.has(key)) {
-          throw new Error(`کلید مشخصهٔ «${key}» در دستهٔ «${category.slug}» تعریف نشده است؛ محصول ${product.slug}.`);
+          throw new Error(`کلید مشخصهٔ «${key}» در دستهٔ «${product.categorySlug}» تعریف نشده است؛ محصول ${product.slug}.`);
         }
       }
       const previousProduct = skuOwners.get(variant.sku);
@@ -156,12 +167,13 @@ async function main() {
   console.log(JSON.stringify({
     mode: APPLY ? "APPLY" : "DRY_RUN_READ_ONLY",
     databaseTarget,
-    categories: [...categoriesByProductSlug.values()].map((category) => ({
-      slug: category.slug,
-      name: category.name,
-      active: category.isActive,
-      specFields: category.specFields.map((field) => ({ key: field.key, required: field.required })),
-    })),
+    categories: [...new Map([...categoriesByProductSlug.values()].map(({ definition, category, specFields }) => [definition.slug, {
+      slug: definition.slug,
+      name: definition.name,
+      action: category ? "REUSE_EXISTING" : "CREATE_NEW",
+      active: category?.isActive ?? true,
+      specFields: specFields.map((field) => ({ key: field.key, required: field.required ?? false })),
+    }])).values()],
     products: plan,
   }, null, 2));
 
@@ -172,8 +184,45 @@ async function main() {
 
   await prisma.$transaction(async (tx) => {
     for (const { product, index } of selected) {
-      const category = categoriesByProductSlug.get(product.slug);
-      if (!category) throw new Error(`دستهٔ محصول ${product.slug} در برنامهٔ واردسازی پیدا نشد.`);
+      const categoryPlan = categoriesByProductSlug.get(product.slug);
+      if (!categoryPlan) throw new Error(`دستهٔ محصول ${product.slug} در برنامهٔ واردسازی پیدا نشد.`);
+      let category = await tx.category.findUnique({
+        where: { slug: product.categorySlug },
+        include: { specFields: true },
+      });
+      if (!category) {
+        const definition = categoryPlan.definition;
+        category = await tx.category.create({
+          data: {
+            slug: definition.slug,
+            name: definition.name,
+            shortName: definition.shortName,
+            tagline: definition.tagline,
+            description: definition.description,
+            iconKey: definition.iconKey,
+            sortOrder: definition.sortOrder,
+            featured: definition.featured,
+            isActive: true,
+            seoTitle: definition.seoTitle,
+            seoDescription: definition.seoDescription,
+            specFields: {
+              create: definition.specFields.map((field) => ({
+                key: field.key,
+                label: field.label,
+                unit: field.unit ?? null,
+                type: field.type,
+                options: field.options ?? [],
+                placeholder: field.placeholder ?? null,
+                required: field.required ?? false,
+                sortOrder: field.sortOrder,
+                showInCard: field.showInCard ?? true,
+              })),
+            },
+          },
+          include: { specFields: true },
+        });
+      }
+      if (!category.isActive) throw new Error(`دستهٔ «${category.slug}» غیرفعال است؛ تراکنش متوقف شد.`);
       const existing = await tx.product.findUnique({
         where: { slug: product.slug },
         select: { id: true },
