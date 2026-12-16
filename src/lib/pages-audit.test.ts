@@ -324,7 +324,11 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       demoProducts.length +
       demoArticles.length +
       demoLandings.length;
-    expect(galleryImageCount).toBe(7);
+    const productsWithUnverifiedPhotos = new Set(["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"]);
+    for (const product of demoProducts.filter((item) => productsWithUnverifiedPhotos.has(item.slug))) {
+      expect(product.gallery ?? [], `Unverified gallery must remain withheld for ${product.slug}`).toHaveLength(0);
+    }
+    expect(galleryImageCount).toBe(0);
     expect(seenSrcs.size).toBe(23 + galleryImageCount);
     expect(seenHashes.size).toBe(23 + galleryImageCount);
     expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
