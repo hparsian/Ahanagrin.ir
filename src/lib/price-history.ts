@@ -35,16 +35,17 @@ export async function getReferencePriceHistory(
         productId: true,
         variantId: true,
         unit: true,
+        source: true,
         product: { select: { name: true } },
         variant: { select: { displayTitle: true, manufacturer: true } },
       },
     });
-    if (!recent) return null;
+    if (!recent?.source?.trim()) return null;
 
     const entries = await prisma.priceEntry.findMany({
       where: {
         ...sharedWhere,
-        AND: [{ source: { not: "" } }],
+        source: recent.source,
         productId: recent.productId,
         variantId: recent.variantId,
         unit: recent.unit,
