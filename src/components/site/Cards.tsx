@@ -38,14 +38,25 @@ export function CategoryCard({
           featuredLarge ? "aspect-[4/3] md:col-span-6 md:aspect-auto md:min-h-[15rem]" : "h-40"
         }`}
       >
-        <Image
-          src={imageSrc}
-          alt={imageAlt}
-          fill
-          sizes={featuredLarge ? "(max-width: 768px) 100vw, 35vw" : "(max-width: 768px) 50vw, 25vw"}
-          referrerPolicy="no-referrer"
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-        />
+        {imageSrc ? (
+          <Image
+            src={imageSrc}
+            alt={imageAlt}
+            fill
+            sizes={featuredLarge ? "(max-width: 768px) 100vw, 35vw" : "(max-width: 768px) 50vw, 25vw"}
+            referrerPolicy="no-referrer"
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <TechnicalVisualCard
+            kind={fallbackMedia.visualKind}
+            badge="نقشهٔ فنی دسته"
+            title={category.name}
+            subtitle="تصویر محصول پس از تأیید کالای واقعی افزوده می‌شود"
+            tone="dark"
+            className="h-full w-full"
+          />
+        )}
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111412]/60 via-transparent to-transparent"
           aria-hidden="true"
