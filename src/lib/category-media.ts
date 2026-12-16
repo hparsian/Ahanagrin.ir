@@ -66,7 +66,12 @@ export function isLegacySharedImage(url?: string | null): boolean {
   return false;
 }
 
-export function resolveStoredMediaUrl(storedUrl: string | null | undefined, uniqueFallback: string): string {
+export function resolveStoredMediaUrl(storedUrl: string | null | undefined, uniqueFallback: string): string;
+export function resolveStoredMediaUrl(storedUrl: string | null | undefined, uniqueFallback: string | null): string | null;
+export function resolveStoredMediaUrl(
+  storedUrl: string | null | undefined,
+  uniqueFallback: string | null,
+): string | null {
   if (!storedUrl || isLegacySharedImage(storedUrl)) return uniqueFallback;
   return storedUrl;
 }
