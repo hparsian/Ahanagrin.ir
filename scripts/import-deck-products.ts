@@ -3,7 +3,9 @@
  *
  * Default mode is READ ONLY. To write, the operator must first run dry-run,
  * verify the displayed database target, then pass that exact target:
- *   --confirm-database-target=<host>:<port>/<database>?schema=<schema>
+ *   --confirm-database-target=<base64url-token>
+ * The token is base64url(JSON.stringify([host, port, database, schema])) and
+ * contains only shell-safe characters, so it can be pasted without quoting.
  *
  * Existing products are never updated or deleted. Category and product
  * conflicts are checked before the transaction. No variants, synthetic SKUs,
@@ -70,10 +72,11 @@ function assertWriteAuthorization(databaseTarget: string) {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL تنظیم نشده است.");
   }
-  const expectedTarget = `${DATABASE_TARGET_PREFIX}${databaseTarget}`;
+  const confirmationToken = Buffer.from(databaseTarget, "utf8").toString("base64url");
+  const expectedTarget = `${DATABASE_TARGET_PREFIX}${confirmationToken}`;
   if (!process.argv.includes(expectedTarget)) {
     throw new Error(
-      `مقصد دیتابیس تأیید نشده است. ابتدا dry-run را اجرا و مقصد را بررسی کنید؛ سپس دقیقاً این گزینه را اضافه کنید: ${expectedTarget}`,
+      `مقصد دیتابیس تأیید نشده است. ابتدا dry-run را اجرا و مقصد را بررسی کنید؛ سپس این گزینهٔ امن برای Bash را اضافه کنید: ${expectedTarget}`,
     );
   }
 }
