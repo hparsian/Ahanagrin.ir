@@ -128,6 +128,7 @@ jobs:
           fi
 
           test -d "$DB_TOOLS_DIR/node_modules/bcryptjs"
+          test -s "$DB_TOOLS_DIR/node_modules/tsx/dist/cli.mjs"
 
           # Next.js standalone runtime plus its static assets and public files.
           cp -a .next/standalone/. "$PACKAGE_DIR/"
