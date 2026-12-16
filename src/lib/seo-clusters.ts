@@ -78,7 +78,7 @@ export const SEO_CLUSTERS: Record<TopicClusterKey, SeoClusterDefinition> = {
     hubSlug: "قیمت-ورق-فولادی",
     hubHref: "/قیمت-ورق-فولادی",
     calculatorHref: "/tools/sheet-calculator",
-    categorySlugs: ["ورق-سیاه", "ورق-روغنی", "ورق-گالوانیزه", "ورق-رنگی", "ورق-استیل", "ورق-فلاشینگ", "گل-میخ-و-برش-گیر"],
+    categorySlugs: ["ورق-سیاه", "ورق-روغنی", "ورق-گالوانیزه", "ورق-رنگی", "ورق-استیل", "ورق-فلاشینگ", "ورق-عرشه-فولادی", "گل-میخ-و-برش-گیر"],
     landingSlugs: [
       "قیمت-ورق-فولادی",
       "خرید-ورق-سیاه",

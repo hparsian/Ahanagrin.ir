@@ -1,5 +1,5 @@
 /**
- * نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (دقیقاً ۲۵ فایل غیرتکراری در public/images/).
+ * نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (دقیقاً ۳۰ فایل غیرتکراری در public/images/).
  * هیچ تصویر واقعی در کل صفحات، دسته‌ها، محصولات، مقالات و صفحات فرود بیش از یک‌بار استفاده نمی‌شود.
  * اقلام فرعی بدون تصویر واقعی انحصاری، از ترسیم هندسی فنی (CAD SVG) استفاده می‌کنند.
  */
@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** ۲۵ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
+/** ۳۰ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/cat-industrial-profile.jpg",
@@ -41,6 +41,11 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/prod-galv-sheet-t05.jpg",
   "/images/prod-ibeam-ipe140.jpg",
   "/images/prod-door-window-frame.jpg",
+  "/images/prod-deck-roof.jpg",
+  "/images/prod-deck-pour.jpg",
+  "/images/prod-stud-ferrule.jpg",
+  "/images/prod-stud-row.jpg",
+  "/images/prod-stud-welding.jpg",
   "/images/art-box-thickness.jpg",
   "/images/art-sheet-comparison.jpg",
   "/images/art-stahl-scale.jpg",

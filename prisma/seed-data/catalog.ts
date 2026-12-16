@@ -396,6 +396,36 @@ export const demoCategories: DemoCategory[] = [
       { key: "welding_method", label: "روش جوشکاری", type: "SELECT", options: ["جوش قوس الکتریکی استاد ولدینگ", "نیازمند بررسی پروژه"], sortOrder: 5 },
     ],
   },
+  {
+    slug: "ورق-عرشه-فولادی",
+    name: "ورق عرشه فولادی",
+    shortName: "ورق عرشه",
+    tagline: "ورق سقف عرشه فولادی",
+    iconKey: "sheet",
+    featured: true,
+    sortOrder: 15,
+    description: `ورق عرشه فولادی (Steel Deck) ورق فولادی سردشکل‌دهی‌شده‌ای است که در سقف‌های مرکب فولاد و بتن می‌تواند به‌عنوان قالب ماندگار و، در صورت طراحی و احراز شرایط، به‌عنوان آرماتور کششی مثبت عمل کند. هندسه پروفیل، ضخامت، دهانه، بارهای اجرایی و نهایی و جزئیات اتصال باید در محاسبات مهندس سازه کنترل شوند.
+
+**استانداردهای مرجع را باید از هم تفکیک کرد:** ANSI/SDI SD-2022 به‌همراه Supplement 1 مرجع طراحی عرشه‌های فولادی برای کاربردهای سقف و کف است؛ این استاندارد به‌تنهایی گواهی انطباق یک ورق یا پروفیل تجاری خاص نیست. برای ورق گالوانیزه پایه، EN 10346:2026 شرایط تحویل ورق‌های فولادی پوشش‌دار پیوسته به روش غوطه‌وری گرم را مشخص می‌کند و ASTM A653/A653M-25a نیز مشخصات ورق فولادی پوشش‌دار روی یا آلیاژ روی-آهن به روش گرم را پوشش می‌دهد. این دو مرجع به ورق پایه و پوشش مربوط‌اند، نه به‌تنهایی به ظرفیت سازه‌ای پروفیل عرشه.
+
+در استعلام و خرید ورق عرشه فولادی، ضخامت اسمی و ضخامت ورق پایه، گرید فولاد، جرم پوشش روی، عرض خام و عرض مفید، ارتفاع و گام پروفیل، طول برش، وزن واحد سطح و مدارک کنترل کیفیت را در برگه فنی همان سازنده بررسی کنید. مقادیر هندسی و وزن میان خطوط فرمینگ متفاوت‌اند؛ بنابراین عدد ثابتی را نمی‌توان بدون نقشه مقطع و برگه سازنده به همه ورق‌های عرشه تعمیم داد.
+
+ورق عرشه فولادی در کنار [گل‌میخ عرشه فولادی و برش‌گیر](/products/گل-میخ-عرشه-فولادی)، آرماتور و بتن در سیستم سقف مرکب به کار می‌رود. برای استعلام قیمت، نقشه یا مشخصات مقطع، ضخامت درخواستی، متراژ، طول شیت و محل پروژه را ارسال کنید. استاندارد یا گرید اعلامی در پیش‌فاکتور باید با گواهی ورق پایه و مشخصات سازنده تطبیق داده شود.
+
+مراجع: [ANSI/SDI SD-2022 + Supplement 1](https://sdi.org/publications/publications/sdi-standards/ansi-sdi-sd-2022-standard-for-steel-deck-w-s1/) · [EN 10346:2026](https://knowledge.bsigroup.com/products/continuously-hot-dip-coated-steel-flat-products-for-cold-forming-technical-delivery-conditions-1) · [ASTM A653/A653M-25a](https://store.astm.org/a0653_a0653m-25a.html)`,
+    seoTitle: "ورق عرشه فولادی گالوانیزه | مشخصات و استعلام قیمت",
+    seoDescription:
+      "گروه ورق عرشه فولادی گالوانیزه برای سقف کامپوزیت؛ بررسی ضخامت، ارتفاع گام، عرض مفید، استانداردهای ANSI/SDI SD-2022 و EN 10346 و استعلام قیمت.",
+    specFields: [
+      { key: "sheet_thickness", label: "ضخامت ورق", unit: "میلی‌متر", type: "NUMBER", sortOrder: 1, showInCard: true },
+      { key: "effective_width", label: "عرض مفید ورق", unit: "میلی‌متر", type: "NUMBER", sortOrder: 2, showInCard: true },
+      { key: "profile_height", label: "ارتفاع گام", unit: "میلی‌متر", type: "NUMBER", sortOrder: 3, showInCard: true },
+      { key: "rib_spacing", label: "فاصله گام‌ها", unit: "میلی‌متر", type: "NUMBER", sortOrder: 4 },
+      { key: "coating_type", label: "نوع پوشش", type: "TEXT", sortOrder: 5 },
+      { key: "sheet_length", label: "طول ورق", unit: "متر", type: "NUMBER", sortOrder: 6 },
+      { key: "steel_grade", label: "گرید فولاد", type: "TEXT", sortOrder: 7 },
+    ],
+  },
 ];
 
 export type DemoVariant = {
@@ -1337,7 +1367,7 @@ export const demoProducts: DemoProduct[] = [
   {
     slug: "ورق-عرشه-فولادی",
     name: "ورق عرشه فولادی گالوانیزه (سقف کامپوزیت)",
-    categorySlug: "ورق-گالوانیزه",
+    categorySlug: "ورق-عرشه-فولادی",
     dimensions: "ابعاد، ضخامت، ارتفاع و گام پروفیل و عرض مفید طبق سفارش و نقشه فرمینگ",
     // Exact profile dimensions are order-specific; no demo values are published.
     unitOfSale: "متر مربع",
@@ -1373,7 +1403,16 @@ export const demoProducts: DemoProduct[] = [
     seoTitle: "ورق عرشه فولادی | استاندارد، مشخصات و قیمت",
     seoDescription:
       "استاندارد ورق عرشه فولادی و سقف کامپوزیت؛ بررسی ANSI/SDI SD-2022، ورق گالوانیزه EN 10346 یا ASTM A653 و استعلام مشخصات و قیمت.",
-    gallery: [],
+    gallery: [
+      {
+        url: "/images/prod-deck-roof.jpg",
+        alt: "اجرای سقف عرشه فولادی با گل‌میخ‌های جوش‌شده روی ورق گالوانیزه در پروژهٔ ساختمانی",
+      },
+      {
+        url: "/images/prod-deck-pour.jpg",
+        alt: "بتن‌ریزی روی ورق عرشه فولادی همراه با گل‌میخ و آرماتور در سقف کامپوزیت",
+      },
+    ],
   },
   {
     slug: "گل-میخ-عرشه-فولادی",
@@ -1416,7 +1455,20 @@ export const demoProducts: DemoProduct[] = [
     seoTitle: "استاندارد گل‌میخ عرشه فولادی | مشخصات و قیمت",
     seoDescription:
       "استاندارد گل‌میخ عرشه فولادی ISO 13918:2017 و کد جوشکاری AWS D1.1:2025؛ بررسی ابعاد، فرول سرامیکی، مدارک فنی و استعلام قیمت.",
-    gallery: [],
+    gallery: [
+      {
+        url: "/images/prod-stud-ferrule.jpg",
+        alt: "گل‌میخ برش‌گیر فولادی در کنار فرول سرامیکی و سر جوش‌شدهٔ گل‌میخ",
+      },
+      {
+        url: "/images/prod-stud-row.jpg",
+        alt: "ردیف گل‌میخ‌های جوش‌شده روی ورق عرشه فولادی در سقف کامپوزیت",
+      },
+      {
+        url: "/images/prod-stud-welding.jpg",
+        alt: "جوشکاری گل‌میخ عرشه فولادی با دستگاه جوش قوس الکتریکی روی سقف",
+      },
+    ],
   },
 ];
 
