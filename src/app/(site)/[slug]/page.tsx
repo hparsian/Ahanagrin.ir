@@ -16,7 +16,7 @@ import { CompetitiveSpecMatrix } from "@/components/site/CompetitiveSpecMatrix";
 import { Calculator } from "@/components/site/Calculator";
 import { getLandingBySlug, getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
-import { getCategoryPriceHistory } from "@/lib/price-history";
+import { getReferencePriceHistory } from "@/lib/price-history";
 import { getSettings } from "@/lib/settings";
 import { buildLandingFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveLandingClusterContext } from "@/lib/seo-clusters";
@@ -173,17 +173,17 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
   const sheetToolTab = SHEET_CALCULATOR_TAB_BY_SLUG[page.slug] ?? null;
   const profileToolTab = PROFILE_CALCULATOR_TAB_BY_SLUG[page.slug] ?? null;
 
-  const [categoryProducts, galvanizedPriceHistory, profileBuildingHistory, profileHollowHistory] = await Promise.all([
+  const referenceCategories = page.slug === "ورق-گالوانیزه"
+    ? ["ورق-گالوانیزه"]
+    : page.slug === "قیمت-پروفیل" ? ["پروفیل-صنعتی-و-ساختمانی", "قوطی-پروفیل"] : null;
+  const [categoryProducts, referencePriceHistory] = await Promise.all([
     relatedCategories.length
       ? getProducts({ categorySlug: relatedCategories[0].slug, pageSize: 3 })
       : Promise.resolve({ items: [] }),
-    page.slug === "ورق-گالوانیزه" ? getCategoryPriceHistory("ورق-گالوانیزه") : Promise.resolve([]),
-    page.slug === "قیمت-پروفیل" ? getCategoryPriceHistory("پروفیل-صنعتی-و-ساختمانی") : Promise.resolve([]),
-    page.slug === "قیمت-پروفیل" ? getCategoryPriceHistory("قوطی-پروفیل") : Promise.resolve([]),
+    settings.pricesEnabled && referenceCategories
+      ? getReferencePriceHistory(referenceCategories)
+      : Promise.resolve(null),
   ]);
-  const profilePriceHistory = [...profileBuildingHistory, ...profileHollowHistory].sort(
-    (a, b) => new Date(a.effectiveAtIso).getTime() - new Date(b.effectiveAtIso).getTime(),
-  );
 
   const faqs = buildLandingFaqs({
     title: page.title,
@@ -238,7 +238,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           {page.slug === "ورق-گالوانیزه" ? (
             <PriceTrendChart
               title="نمودار روند تغییرات قیمت ورق گالوانیزه"
-              points={galvanizedPriceHistory}
+              series={referencePriceHistory}
               quoteHref="/quote?category=ورق-گالوانیزه"
             />
           ) : null}
@@ -246,7 +246,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           {page.slug === "قیمت-پروفیل" ? (
             <PriceTrendChart
               title="نمودار روند تغییرات قیمت پروفیل و قوطی"
-              points={profilePriceHistory}
+              series={referencePriceHistory}
               quoteHref="/quote?category=پروفیل-صنعتی-و-ساختمانی"
               ctaLabel="دریافت نرخ روز پروفیل ←"
             />

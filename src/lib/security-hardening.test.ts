@@ -250,6 +250,26 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
     );
     expect(lockRes.status).toBe(409);
   });
+  it.each([
+    { total: 0, matched: 0, error: "no_price_rows" },
+    { total: 12, matched: 0, error: "no_matched_price_rows" },
+  ])("returns a retryable failure with diagnostics when $error", async ({ total, matched, error }) => {
+    vi.stubEnv("PRICE_BOT_SECRET", "test-cron-secret");
+    const sources = [{ name: "source", url: "https://example.com/prices", count: total, error: null }];
+    vi.doMock("@/lib/price-bot", () => ({
+      PRICE_BOT_RUN_BUDGET_MS: 90_000,
+      runPriceBot: vi.fn().mockResolvedValue({ runId: "test-run", total, matched, sources }),
+    }));
+    const { POST } = await import("@/app/api/cron/price-bot/route");
+    const result = await POST(new Request("https://ahanagrin.ir/api/cron/price-bot", {
+      method: "POST",
+      headers: { authorization: "Bearer test-cron-secret" },
+    }));
+    expect(result.status).toBe(503);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toMatchObject({ ok: false, error, total, matched, sources });
+  });
+
 });
 
 describe("Price bot publish guards & atomic queue preservation (PB-11)", () => {
@@ -315,6 +335,7 @@ describe("Price bot publish guards & atomic queue preservation (PB-11)", () => {
         update: siteSettingUpdate,
       },
       priceQuote: {
+        findFirst: vi.fn().mockResolvedValue({ batchId: "latest" }),
         findMany: vi.fn().mockResolvedValue(pendingQuotes),
         count: vi.fn().mockResolvedValue(2),
       },
@@ -344,6 +365,9 @@ describe("Price bot publish guards & atomic queue preservation (PB-11)", () => {
 
     // 1) Auto-publish without override: both p1 (2 sources) and p2 (2 sources) blocked!
     const autoRes = await publishPendingQuotes("user-1");
+    expect(prismaMock.priceQuote.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ batchId: "latest" }) }),
+    );
     expect(autoRes.applied).toBe(0);
     expect(autoRes.blocked.insufficientSources).toBe(2);
     expect(siteSettingUpdate).not.toHaveBeenCalled();
