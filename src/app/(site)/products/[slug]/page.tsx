@@ -241,7 +241,7 @@ export default async function ProductPage({
         breadcrumbs={breadcrumbs}
       />
 
-      <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
+      <div className="container-page grid grid-cols-1 gap-10 py-10 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
           <ProductVariantSelector
             product={configuratorProduct}

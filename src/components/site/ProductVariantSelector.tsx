@@ -189,7 +189,7 @@ export function ProductVariantSelector({
 
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2">
         <ProductMediaViewer
           productName={product.name}
           categoryName={product.categoryName}
@@ -197,7 +197,7 @@ export function ProductVariantSelector({
           images={viewerImages}
         />
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-2xs">
             <span className={`rounded-md px-2.5 py-1 font-medium ring-1 ring-inset ${AVAILABILITY_STYLE[activeAvailability]}`}>
               {AVAILABILITY_LABEL[activeAvailability]}
@@ -207,8 +207,8 @@ export function ProductVariantSelector({
           </div>
 
           {variants.length > 0 ? (
-            <div className="rounded-2xl border border-steel-200 bg-white p-3.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 rounded-2xl border border-steel-200 bg-white p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-2xs font-medium text-steel-600">انتخاب مشخصه / سایز ({formatNumber(variants.length)} تنوع)</p>
                 {selected ? (
                   <button
@@ -231,11 +231,11 @@ export function ProductVariantSelector({
                     ) : (
                       <Copy className="h-3 w-3" aria-hidden="true" />
                     )}
-                    <span>{selected.sku}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{selected.sku}</span>
                   </button>
                 ) : null}
               </div>
-              <div className="mt-2.5 grid gap-2" role="radiogroup" aria-label="انتخاب تنوع محصول">
+              <div className="mt-2.5 grid min-w-0 grid-cols-1 gap-2" role="radiogroup" aria-label="انتخاب تنوع محصول">
                 {variants.map((variant) => {
                   const isActive = selected?.id === variant.id;
                   return (
@@ -245,17 +245,17 @@ export function ProductVariantSelector({
                       role="radio"
                       aria-checked={isActive}
                       onClick={() => handleSelect(variant)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors ${
+                      className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors ${
                         isActive
                           ? "border-ember-500 bg-ember-50/80 text-ink-950"
                           : "border-steel-200 bg-white text-ink-800 hover:border-steel-400 hover:bg-steel-50/70"
                       }`}
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-semibold text-ink-950">
+                        <span className="block [overflow-wrap:anywhere] text-xs font-semibold text-ink-950">
                           {variant.displayTitle}
                         </span>
-                        <span className="mt-0.5 block text-2xs text-steel-500 tabular-nums">
+                        <span className="mt-0.5 block [overflow-wrap:anywhere] text-2xs text-steel-500 tabular-nums">
                           {[
                             variant.dimensions,
                             variant.manufacturer,

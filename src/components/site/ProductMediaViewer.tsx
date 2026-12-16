@@ -26,7 +26,7 @@ export function ProductMediaViewer({
 
   return (
     <>
-      <div className="flex flex-col gap-2.5">
+      <div className="flex min-w-0 flex-col gap-2.5">
         <div className="relative flex flex-col justify-between overflow-hidden rounded-md border border-[#CFD2C8] bg-[#E7E8E1]">
           <button
             type="button"
@@ -70,8 +70,8 @@ export function ProductMediaViewer({
             ) : null}
           </button>
 
-          <div className="flex items-center justify-between gap-2 border-t border-[#CFD2C8] bg-[#F0F0E9] px-4 py-2.5 text-2xs text-[#424744]">
-            <span>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-[#CFD2C8] bg-[#F0F0E9] px-4 py-2.5 text-2xs text-[#424744]">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               {activeImage
                 ? activeImage.alt || `تصویر ${productName}`
                 : `ترسیم هندسی و مشخصات فنی مقطع ${productName} (${categoryName})`}
@@ -88,7 +88,7 @@ export function ProductMediaViewer({
         </div>
 
         {hasImages && images.length > 1 ? (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1" role="list" aria-label="گالری تصاویر محصول">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 pb-1" role="list" aria-label="گالری تصاویر محصول">
             {images.map((img, idx) => {
               const isSelected = idx === selectedIndex;
               return (
