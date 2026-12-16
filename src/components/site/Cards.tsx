@@ -3,7 +3,7 @@ import Image from "next/image";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { AVAILABILITY_LABEL } from "@/lib/constants";
 import { displayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
-import { getArticleMedia, getCategoryImage, getProductMedia, resolveStoredMediaUrl } from "@/lib/category-media";
+import { getArticleMedia, getCategoryImage, getProductMedia, resolveCategoryImageAlt, resolveStoredMediaUrl } from "@/lib/category-media";
 import { getSettings } from "@/lib/settings";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { ProductCardImage } from "./ProductCardImage";
@@ -19,12 +19,9 @@ export function CategoryCard({
 }) {
   const fallbackMedia = getCategoryImage(category.iconKey, category.slug);
   const imageSrc = resolveStoredMediaUrl(category.imageUrl, fallbackMedia.src);
-  const imageAlt =
-    category.imageUrl && !category.imageUrl.startsWith("/images/") && category.imageAlt?.trim()
-      ? category.imageAlt.trim()
-      : category.imageAlt?.trim() && imageSrc === category.imageUrl
-        ? category.imageAlt.trim()
-        : `${category.name} — ${fallbackMedia.alt}`;
+  const imageAlt = resolveCategoryImageAlt(
+    imageSrc, category.imageUrl, category.imageAlt, `${category.name} — ${fallbackMedia.alt}`,
+  );
 
   return (
     <Link

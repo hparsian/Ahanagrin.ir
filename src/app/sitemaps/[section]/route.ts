@@ -6,6 +6,7 @@ import {
   getProductMedia,
   isLegacySharedImage,
   PAGE_MEDIA,
+  resolveCategoryImageAlt,
   resolveStoredMediaUrl,
 } from "@/lib/category-media";
 import { urlset, xmlResponse, type SitemapEntry } from "@/lib/sitemap";
@@ -151,7 +152,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
                 {
                   loc: catLoc,
                   title: category.name,
-                  caption: category.imageAlt && catLoc === category.imageUrl ? category.imageAlt : fallback.alt,
+                  caption: resolveCategoryImageAlt(catLoc, category.imageUrl, category.imageAlt, fallback.alt),
                 },
               ]
             : [],

@@ -163,11 +163,8 @@ export function Hero({
               />
               <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
                 <p className="text-xs font-semibold text-[#F0F0E9] sm:text-sm">
-                  تأمین مستقیم پروفیل، ورق و مقاطع سازه‌ای
+                  {PAGE_MEDIA.home.caption}
                 </p>
-                <span className="shrink-0 font-mono text-[0.68rem] tracking-wider text-[#9BBE72] tabular-nums" dir="ltr">
-                  ST37 · ST52 · A3
-                </span>
               </div>
             </div>
 
