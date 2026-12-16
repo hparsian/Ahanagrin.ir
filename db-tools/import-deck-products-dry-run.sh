@@ -19,7 +19,7 @@ for (const rawLine of source.split(/\r?\n/)) {
   const line = rawLine.trim();
   if (!line || line.startsWith("#")) continue;
   const match = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
-  if (!match || process.env[match[1]] !== undefined) continue;
+  if (!match || match[1] === "NODE_OPTIONS" || process.env[match[1]] !== undefined) continue;
   let value = match[2].trim();
   if (value.startsWith('"') && value.lastIndexOf('"') > 0) {
     value = value.slice(1, value.lastIndexOf('"'))
@@ -32,7 +32,10 @@ for (const rawLine of source.split(/\r?\n/)) {
   }
   process.env[match[1]] = value;
 }
-const result = spawnSync(executable, [scriptPath], { stdio: "inherit", env: process.env });
+// Never forward Node's preload/configuration flags from .env or the parent shell.
+const childEnv = { ...process.env };
+delete childEnv.NODE_OPTIONS;
+const result = spawnSync(executable, [scriptPath], { stdio: "inherit", env: childEnv });
 if (result.error) throw result.error;
 process.exit(result.status === null ? 1 : result.status);
 NODE
