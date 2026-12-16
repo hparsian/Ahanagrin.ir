@@ -3,17 +3,19 @@
  *
  * Default mode is READ ONLY. To write, the operator must first run dry-run,
  * verify the displayed database target, then pass that exact target:
- *   --confirm-database-target=<host>:<port>/<database>
+ *   --confirm-database-target=<host>:<port>/<database>?schema=<schema>
  *
  * Existing products are never updated or deleted. Category and product
  * conflicts are checked before the transaction. No variants, synthetic SKUs,
  * prices, stock claims, or supplier-specific dimensions are created.
  */
 import { Prisma, PrismaClient } from "@prisma/client";
+import dotenv from "dotenv";
 import { existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { demoCategories, demoProducts } from "../prisma/seed-data/catalog";
 
+dotenv.config();
 const prisma = new PrismaClient();
 const TARGET_SLUGS = ["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"] as const;
 const APPLY = process.argv.includes("--apply");
@@ -50,7 +52,8 @@ function getDatabaseTarget(databaseUrl: string): string {
     throw new Error("میزبان یا نام دیتابیس از DATABASE_URL قابل تشخیص نیست.");
   }
   const port = parsed.port || "5432";
-  return `${host}:${port}/${database}`;
+  const schema = parsed.searchParams.get("schema") || "public";
+  return `${host}:${port}/${database}?schema=${schema}`;
 }
 
 function assertWriteAuthorization(databaseTarget: string) {
