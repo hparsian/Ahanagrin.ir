@@ -21,6 +21,7 @@ import { JsonLd } from "@/components/ui/JsonLd";
 import { ButtonLink } from "@/components/ui/Button";
 import { FaqSection } from "@/components/site/FaqSection";
 import { CompetitiveSpecMatrix } from "@/components/site/CompetitiveSpecMatrix";
+import { TechnicalVisualCard } from "@/components/site/TechnicalVisualCard";
 
 export const dynamic = "force-dynamic";
 
@@ -385,15 +386,26 @@ export default async function CategoryPage({
           <div className="sticky top-24 space-y-4">
             <figure className="overflow-hidden rounded-2xl border border-steel-200 bg-white">
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181E1B]">
-                <Image
-                  src={categoryMediaSrc}
-                  alt={categoryMediaAlt}
-                  fill
-                  priority
-                  referrerPolicy="no-referrer"
-                  sizes="(max-width: 1024px) 100vw, 32vw"
-                  className="object-cover"
-                />
+                {categoryMediaSrc ? (
+                  <Image
+                    src={categoryMediaSrc}
+                    alt={categoryMediaAlt}
+                    fill
+                    priority
+                    referrerPolicy="no-referrer"
+                    sizes="(max-width: 1024px) 100vw, 32vw"
+                    className="object-cover"
+                  />
+                ) : (
+                  <TechnicalVisualCard
+                    kind={fallbackMedia.visualKind}
+                    badge="نقشهٔ فنی دسته"
+                    title={category.name}
+                    subtitle="تصویر محصول پس از تأیید کالای واقعی افزوده می‌شود"
+                    tone="dark"
+                    className="h-full w-full"
+                  />
+                )}
               </div>
               <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-steel-600">
                 {categoryMediaAlt}

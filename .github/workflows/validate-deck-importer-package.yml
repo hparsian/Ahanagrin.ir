@@ -1,0 +1,21 @@
+name: Validate deck importer release package
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Canonical site URL used for the build only"
+        required: false
+        type: string
+        default: "https://ahanagrin.ir"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and package without deployment
+    uses: ./.github/workflows/build-release.yml
+    with:
+      site_url: ${{ inputs.site_url || 'https://ahanagrin.ir' }}
+      app_env: production
