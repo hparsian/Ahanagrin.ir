@@ -11,11 +11,21 @@ async function main() {
     return;
   }
 
-  const category = await prisma.category.findUnique({
-    where: { slug: "ورق-گالوانیزه" },
-    select: { id: true, slug: true, name: true, isActive: true },
+  const categories = await prisma.category.findMany({
+    where: { slug: { in: ["ورق-گالوانیزه", "گل-میخ-و-برش-گیر"] } },
+    include: { specFields: { orderBy: { sortOrder: "asc" } } },
   });
-  console.log("CATEGORY:", category);
+  console.log("CATEGORIES:", categories.map((category) => ({
+    id: category.id,
+    slug: category.slug,
+    name: category.name,
+    isActive: category.isActive,
+    specFields: category.specFields.map((field) => ({
+      key: field.key,
+      label: field.label,
+      required: field.required,
+    })),
+  })));
 
   for (const slug of TARGET_SLUGS) {
     const product = await prisma.product.findUnique({
