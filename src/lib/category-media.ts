@@ -175,6 +175,7 @@ const CATEGORY_ICON_TO_SLUG: Record<string, string> = {
   sheet: "ورق-سیاه",
   "sheet-oiled": "ورق-روغنی",
   galvanized: "ورق-گالوانیزه",
+  "steel-deck": "ورق-عرشه-فولادی",
   "color-sheet": "ورق-رنگی",
   ibeam: "تیرآهن",
   rebar: "میلگرد",
