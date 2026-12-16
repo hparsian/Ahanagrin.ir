@@ -1,0 +1,25 @@
+name: Validate Linux release package
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-release.yml"
+      - ".github/workflows/validate-release-package.yml"
+      - "deploy/**"
+      - "scripts/import-deck-products.ts"
+      - "prisma/**"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-release:
+    name: Build and package production release (no deployment)
+    uses: ./.github/workflows/build-release.yml
+    with:
+      site_url: "https://ahanagrin.ir"
+      app_env: production
