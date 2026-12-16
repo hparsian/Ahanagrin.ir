@@ -8,10 +8,23 @@ const landings = [
   ["ورق-گالوانیزه", "استعلام ورق گالوانیزه با واحد مشخص"],
 ];
 
-test("priority landing pages expose crawlable quote routes and canonical addresses", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  for (const [slug, heading] of landings) {
-    await page.goto(`/${slug}`);
+test.beforeEach(async ({ page, baseURL }) => {
+  // Judge the server-rendered page and its layout, not remote font/image availability.
+  const appOrigin = new URL(baseURL!).origin;
+  await page.route("**/*", (route) => {
+    const request = route.request();
+    if (new URL(request.url()).origin !== appOrigin || ["image", "font", "media"].includes(request.resourceType())) {
+      return route.abort();
+    }
+    return route.continue();
+  });
+});
+
+for (const [slug, heading] of landings) {
+  test(`quote route and canonical for ${slug}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const response = await page.goto(`/${encodeURIComponent(slug)}`, { waitUntil: "domcontentloaded" });
+    expect(response?.status()).toBe(200);
     const section = page.getByRole("region", { name: heading, exact: true });
     await expect(section).toBeVisible();
     await expect(section.getByRole("link", { name: "درخواست استعلام قیمت" })).toHaveAttribute("href", /^\/quote(\?|$)/);
@@ -19,14 +32,17 @@ test("priority landing pages expose crawlable quote routes and canonical address
     expect(decodeURI(new URL(canonical!).pathname)).toBe(`/${slug}`);
     expect(await section.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     if (slug === "قیمت-ورق-فولادی") {
-      await expect(section.getByRole("link", { name: "راهنمای قیمت ورق روغنی" })).toHaveAttribute("href", "/ورق-روغنی");
+      const link = await section.getByRole("link", { name: "راهنمای قیمت ورق روغنی" }).getAttribute("href");
+      expect(decodeURI(link!)).toBe("/ورق-روغنی");
     }
-  }
-});
+  });
+}
 
 test("sheet catalog provides a price guide without changing catalog canonical", async ({ page }) => {
-  await page.goto("/products/category/ورق-روغنی");
-  await expect(page.getByRole("link", { name: "راهنمای استعلام قیمت ورق روغنی", exact: true })).toHaveAttribute("href", "/ورق-روغنی");
+  const response = await page.goto(`/products/category/${encodeURIComponent("ورق-روغنی")}`, { waitUntil: "domcontentloaded" });
+  expect(response?.status()).toBe(200);
+  const link = await page.getByRole("link", { name: "راهنمای استعلام قیمت ورق روغنی", exact: true }).getAttribute("href");
+  expect(decodeURI(link!)).toBe("/ورق-روغنی");
   const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
   expect(decodeURI(new URL(canonical!).pathname)).toBe("/products/category/ورق-روغنی");
 });
