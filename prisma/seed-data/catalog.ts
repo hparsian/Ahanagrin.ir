@@ -375,6 +375,27 @@ export const demoCategories: DemoCategory[] = [
       { key: "standard", label: "استاندارد", type: "TEXT", placeholder: "ASTM A554 / EN 10296", sortOrder: 6 },
     ],
   },
+  {
+    slug: "گل-میخ-و-برش-گیر",
+    name: "گل‌میخ و برش‌گیر",
+    shortName: "گل‌میخ",
+    tagline: "اتصالات برشی جوشی برای سقف‌های مرکب و سازه‌های فولادی",
+    iconKey: "stud",
+    featured: false,
+    sortOrder: 14,
+    description: `گل‌میخ برش‌گیر (Shear Stud) اتصال فولادی جوشی است که برای انتقال نیروی برشی بین تیر فولادی و دال بتنی در سازه‌های مرکب استفاده می‌شود. انتخاب قطر، طول، نوع گل‌میخ، روش جوشکاری و مدارک انطباق باید با نقشه‌های سازه و مشخصات فنی پروژه تطبیق داده شود.
+
+در استعلام، قطر و طول گل‌میخ، استاندارد مورد درخواست، نوع دستگاه جوش و نیاز به فرول سرامیکی را مشخص کنید. عرضه و موجودی هر سایز پس از بررسی تأمین‌کننده تأیید می‌شود؛ درج این دسته به معنی اعلام موجودی یا تأیید گواهی محصول نیست.`,
+    seoTitle: "گل‌میخ و برش‌گیر عرشه فولادی | مشخصات و استعلام",
+    seoDescription: "مشخصات گل‌میخ برش‌گیر سقف مرکب، قطر و طول، استاندارد، فرول سرامیکی و استعلام تأمین پروژه‌ای از آهن آگرین.",
+    specFields: [
+      { key: "stud_diameter", label: "قطر گل‌میخ", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 1, showInCard: true },
+      { key: "stud_length", label: "طول گل‌میخ", unit: "میلی‌متر", type: "NUMBER", required: true, sortOrder: 2, showInCard: true },
+      { key: "standard", label: "استاندارد / مشخصات فنی", type: "TEXT", sortOrder: 3, showInCard: true },
+      { key: "ferrule_included", label: "فرول سرامیکی همراه محصول", type: "BOOLEAN", sortOrder: 4 },
+      { key: "welding_method", label: "روش جوشکاری", type: "SELECT", options: ["جوش قوس الکتریکی استاد ولدینگ", "نیازمند بررسی پروژه"], sortOrder: 5 },
+    ],
+  },
 ];
 
 export type DemoVariant = {
@@ -1452,7 +1473,7 @@ export const demoProducts: DemoProduct[] = [
   {
     slug: "گل-میخ-عرشه-فولادی",
     name: "گل میخ عرشه فولادی (برش‌گیر با فرول سرامیکی)",
-    categorySlug: "ورق-گالوانیزه",
+    categorySlug: "گل-میخ-و-برش-گیر",
     dimensions: "قطر ۱۹ × ارتفاع ۱۰۰ میلی‌متر",
     thicknessMm: 19,
     lengthMm: 100,
@@ -1469,10 +1490,11 @@ export const demoProducts: DemoProduct[] = [
 - جلوگیری از لغزش طولی و جداشدگی بتن از پروفیل بال
 - جوشکاری قوسی سریع با تفنگ و رکتیفایر استاد ولدینگ`,
     specs: {
-      thickness: "19",
-      sheet_length: "100",
-      coating_type: "سیاه (فولاد کم‌کربن جوش‌پذیر)",
+      stud_diameter: "19",
+      stud_length: "100",
       standard: "ISO 13918",
+      ferrule_included: "true",
+      welding_method: "جوش قوس الکتریکی استاد ولدینگ",
     },
     tags: [
       "گل میخ عرشه فولادی",
@@ -1515,10 +1537,11 @@ export const demoProducts: DemoProduct[] = [
         unitOfSale: "عدد",
         isDefault: true,
         specs: {
-          thickness: "19",
-          sheet_length: "100",
-          coating_type: "سیاه (فولاد کم‌کربن جوش‌پذیر)",
+          stud_diameter: "19",
+          stud_length: "100",
           standard: "ISO 13918",
+          ferrule_included: "true",
+          welding_method: "جوش قوس الکتریکی استاد ولدینگ",
         },
       },
       {
@@ -1532,10 +1555,11 @@ export const demoProducts: DemoProduct[] = [
         unitOfSale: "عدد",
         isDefault: false,
         specs: {
-          thickness: "19",
-          sheet_length: "125",
-          coating_type: "سیاه (فولاد کم‌کربن جوش‌پذیر)",
+          stud_diameter: "19",
+          stud_length: "125",
           standard: "AWS D1.1",
+          ferrule_included: "true",
+          welding_method: "جوش قوس الکتریکی استاد ولدینگ",
         },
       },
       {
@@ -1549,10 +1573,11 @@ export const demoProducts: DemoProduct[] = [
         unitOfSale: "عدد",
         isDefault: false,
         specs: {
-          thickness: "16",
-          sheet_length: "100",
-          coating_type: "سیاه (فولاد کم‌کربن جوش‌پذیر)",
+          stud_diameter: "16",
+          stud_length: "100",
           standard: "ISO 13918",
+          ferrule_included: "true",
+          welding_method: "جوش قوس الکتریکی استاد ولدینگ",
         },
       },
     ],
