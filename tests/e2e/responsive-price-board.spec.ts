@@ -1,9 +1,31 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 
 const narrowWidths = [320, 390, 820];
 const source = "E2E fixture source (not a commercial quote)";
 const sampleProduct = "قوطی-پروفیل-40x40-ضخامت-2";
+
+async function expectViewportFit(page: Page) {
+  const geometry = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const scrollWidth = document.documentElement.scrollWidth;
+    const offenders = scrollWidth > viewport + 1
+      ? [...document.querySelectorAll<HTMLElement>("body *")]
+          .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+          .filter(({ rect }) => rect.width > 0 && (rect.left < -1 || rect.right > viewport + 1))
+          .map(({ element, rect }) => ({
+            tag: element.tagName,
+            id: element.id,
+            className: element.getAttribute("class")?.slice(0, 100),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+          }))
+          .slice(0, 20)
+      : [];
+    return { viewport, scrollWidth, offenders };
+  });
+  expect(geometry.scrollWidth, JSON.stringify(geometry)).toBeLessThanOrEqual(geometry.viewport + 1);
+}
 
 function hasDisposableDatabase() {
   if (process.env.CI !== "true" || process.env.E2E_BASE_URL || !process.env.DATABASE_URL) return false;
@@ -20,14 +42,14 @@ function hasDisposableDatabase() {
 for (const width of narrowWidths) {
   test(`price board fits a ${width}px screen even without published rates`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    const response = await page.goto("/prices");
+    const response = await page.goto("/prices", { waitUntil: "domcontentloaded" });
     expect(response?.ok()).toBe(true);
     const board = page.getByTestId("live-price-board");
     await expect(board.getByRole("textbox", { name: /جست‌وجوی محصول/ })).toBeVisible();
     await expect(board.getByRole("region", { name: "نرخ‌های منتشرشدهٔ فعال" })).toBeVisible();
     await expect(board.getByRole("table", { includeHidden: true })).toBeHidden();
     expect(await board.evaluate((element) => element.scrollWidth > element.clientWidth + 1)).toBe(false);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
+    await expectViewportFit(page);
   });
 }
 
@@ -74,7 +96,7 @@ test("published mobile rate discloses expiry and the same source as desktop", as
     try {
       for (const width of narrowWidths) {
         await page.setViewportSize({ width, height: 900 });
-        const response = await page.goto("/prices");
+        const response = await page.goto("/prices", { waitUntil: "domcontentloaded" });
         expect(response?.ok()).toBe(true);
         const card = page.getByTestId("published-price-cards").getByRole("article").filter({ hasText: sku });
         await expect(card).toBeVisible();
@@ -84,7 +106,7 @@ test("published mobile rate discloses expiry and the same source as desktop", as
         await card.getByText("منبع نرخ", { exact: true }).press("Enter");
         await expect(card.getByText(source, { exact: true })).toBeVisible();
         expect(await card.evaluate((element) => element.scrollWidth > element.clientWidth + 1)).toBe(false);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
+        await expectViewportFit(page);
       }
       await page.setViewportSize({ width: 1280, height: 900 });
       const row = page.getByRole("table", { name: "جدول قیمت منتشرشدهٔ محصولات و سایزها" }).getByRole("row").filter({ hasText: sku });
