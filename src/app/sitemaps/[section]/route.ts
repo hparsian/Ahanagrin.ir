@@ -146,13 +146,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
           lastmod: category.updatedAt,
           changefreq: "weekly" as const,
           priority: 0.8,
-          images: [
-            {
-              loc: catLoc,
-              title: category.name,
-              caption: category.imageAlt && catLoc === category.imageUrl ? category.imageAlt : fallback.alt,
-            },
-          ],
+          images: catLoc
+            ? [
+                {
+                  loc: catLoc,
+                  title: category.name,
+                  caption: category.imageAlt && catLoc === category.imageUrl ? category.imageAlt : fallback.alt,
+                },
+              ]
+            : [],
         };
       }),
       ...products.map((product) => {
