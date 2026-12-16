@@ -37,10 +37,26 @@ for (const width of [320, 390, 820]) {
       ),
     );
     expect(comparisonOverflow).toBe(false);
-    const documentOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-    );
-    expect(documentOverflow).toBe(false);
+    const documentGeometry = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      const scrollWidth = document.documentElement.scrollWidth;
+      const offenders = scrollWidth > viewport + 1
+        ? [...document.querySelectorAll<HTMLElement>("body *")]
+            .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+            .filter(({ rect }) => rect.width > 0 && (rect.left < -1 || rect.right > viewport + 1))
+            .map(({ element, rect }) => ({
+              tag: element.tagName,
+              id: element.id,
+              className: element.getAttribute("class")?.slice(0, 130),
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              width: Math.round(rect.width),
+            }))
+            .slice(0, 25)
+        : [];
+      return { viewport, scrollWidth, offenders };
+    });
+    expect(documentGeometry.scrollWidth, JSON.stringify(documentGeometry)).toBeLessThanOrEqual(documentGeometry.viewport + 1);
   });
 }
 
