@@ -12,6 +12,7 @@ import {
   getLandingMedia,
   getProductMedia,
   PAGE_MEDIA,
+  resolveCategoryImageAlt,
 } from "@/lib/category-media";
 import { buildMetadata } from "@/lib/seo";
 import { SEO_CLUSTERS, resolveLandingClusterContext } from "@/lib/seo-clusters";
@@ -38,6 +39,17 @@ const INDEXABLE_PUBLIC_PAGES = [
 ];
 
 describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساختاری (Pages Audit)", () => {
+  it("uses the current deck photo description without replacing custom alt text", () => {
+    const current = getCategoryImage(null, "ورق-عرشه-فولادی");
+    const legacy = "ورق عرشه فولادی گالوانیزه پروفیل‌دار دسته‌بندی‌شده در خط فرمینگ";
+    expect(resolveCategoryImageAlt(current.src, current.src, legacy, current.alt)).toBe(current.alt);
+    const custom = "عکس سفارشی عرشه فولادی";
+    expect(resolveCategoryImageAlt(current.src, current.src, custom, current.alt)).toBe(custom);
+    const upload = "/uploads/deck-example.jpg";
+    expect(resolveCategoryImageAlt(upload, upload, legacy, current.alt)).toBe(legacy);
+    expect(resolveCategoryImageAlt(current.src, upload, custom, current.alt)).toBe(current.alt);
+  });
+
   it("همهٔ مسیرهای عمومی ایندکس‌پذیر در سایت‌مپ صفحات ثبت شده و robots صفحات غیرعمومی را مسدود می‌کند", async () => {
     const rb = robots();
     const rules = Array.isArray(rb.rules) ? rb.rules : [rb.rules];

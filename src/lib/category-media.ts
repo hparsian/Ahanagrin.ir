@@ -83,6 +83,24 @@ export function resolveStoredMediaUrl(
   return storedUrl;
 }
 
+/**
+ * Retire the pre-replacement description only for the bundled deck photo.
+ * Preserve custom admin descriptions and descriptions for uploaded images.
+ */
+export function resolveCategoryImageAlt(
+  resolvedSrc: string | null,
+  storedSrc: string | null | undefined,
+  storedAlt: string | null | undefined,
+  fallbackAlt: string,
+): string {
+  const alt = storedAlt?.trim();
+  if (!alt || resolvedSrc !== storedSrc || !resolvedSrc) return fallbackAlt;
+  const isLegacyDeckAlt =
+    resolvedSrc === "/images/cat-deck-sheet.jpg" &&
+    alt === "ورق عرشه فولادی گالوانیزه پروفیل‌دار دسته‌بندی‌شده در خط فرمینگ";
+  return isLegacyDeckAlt ? fallbackAlt : alt;
+}
+
 export function resolveOptionalStoredMediaUrl(
   storedUrl: string | null | undefined,
   uniqueFallback: string | null,
@@ -103,7 +121,7 @@ export const CATEGORY_MEDIA_BY_SLUG: Record<string, OptionalMediaDescriptor> = {
   },
   "ورق-عرشه-فولادی": {
     src: "/images/cat-deck-sheet.jpg",
-    alt: "ورق عرشه فولادی گالوانیزه پروفیل‌دار دسته‌بندی‌شده در خط فرمینگ",
+    alt: "ورق‌های عرشه فولادی گالوانیزهٔ ذوزنقه‌ای روی هم چیده شده‌اند",
     caption: "ورق‌های عرشه فولادی گالوانیزه با پروفیل ذوزنقه‌ای برای سقف مرکب",
     visualKind: "sheet",
   },
@@ -358,8 +376,8 @@ export function getLandingMedia(landing: {
 export const PAGE_MEDIA = {
   home: {
     src: "/images/page-home.jpg" as string,
-    alt: "انبار و مقاطع فولادی آهن آگرین — تأمین پروفیل، ورق، تیرآهن و میلگرد",
-    caption: "مرکز تأمین پروفیل، ورق فولادی و مقاطع سازه‌ای آهن آگرین",
+    alt: "مقاطع فولادی چیده‌شده در فضای انبار",
+    caption: "نمایی از مقاطع فولادی",
   },
   homeCoverage: {
     src: null as string | null,

@@ -13,7 +13,7 @@ import { getLandingPages, getPublishedArticles } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { buildCategoryFaqs } from "@/lib/faq";
 import { resolveArticleClusterContext, resolveCategoryClusterContext } from "@/lib/seo-clusters";
-import { getCategoryImage, resolveStoredMediaUrl } from "@/lib/category-media";
+import { getCategoryImage, resolveCategoryImageAlt, resolveStoredMediaUrl } from "@/lib/category-media";
 import { buildMetadata, collectionPageJsonLd, faqJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatNumber } from "@/lib/format";
@@ -62,10 +62,9 @@ export async function generateMetadata({
     description: descriptionText,
     path: `/products/category/${category.slug}`,
     image: resolvedCategoryImage,
-    imageAlt:
-      category.imageAlt && resolvedCategoryImage === category.imageUrl
-        ? category.imageAlt
-        : `${category.name} — ${fallbackMedia.alt}`,
+    imageAlt: resolveCategoryImageAlt(
+      resolvedCategoryImage, category.imageUrl, category.imageAlt, `${category.name} — ${fallbackMedia.alt}`,
+    ),
     noindex: hasFacet,
     keywords: clusterCtx.keywords,
   });
@@ -163,10 +162,9 @@ export default async function CategoryPage({
   const categoryPath = `/products/category/${category.slug}`;
   const fallbackMedia = getCategoryImage(category.iconKey, category.slug);
   const categoryMediaSrc = resolveStoredMediaUrl(category.imageUrl, fallbackMedia.src);
-  const categoryMediaAlt =
-    category.imageAlt && categoryMediaSrc === category.imageUrl
-      ? category.imageAlt
-      : `${category.name} — ${fallbackMedia.alt}`;
+  const categoryMediaAlt = resolveCategoryImageAlt(
+    categoryMediaSrc, category.imageUrl, category.imageAlt, `${category.name} — ${fallbackMedia.alt}`,
+  );
 
   return (
     <>
