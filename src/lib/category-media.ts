@@ -83,11 +83,17 @@ export function resolveOptionalStoredMediaUrl(
   return storedUrl;
 }
 
-export const CATEGORY_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+export const CATEGORY_MEDIA_BY_SLUG: Record<string, OptionalMediaDescriptor> = {
   "پروفیل-صنعتی-و-ساختمانی": {
     src: "/images/cat-industrial-profile.jpg",
     alt: "بندیل پروفیل صنعتی و ساختمانی فولادی در کنار میز برش و کنترل ابعادی آهن آگرین",
     caption: "پروفیل‌های صنعتی و ساختمانی با ضخامت کنترل‌شده در انبار آهن آگرین",
+  },
+  "گل-میخ-و-برش-گیر": {
+    src: null,
+    alt: "ترسیم مهندسی گل‌میخ برش‌گیر و اجزای اتصال برشی سقف مرکب فولادی",
+    caption: "نمای فنی دستهٔ گل‌میخ و برش‌گیر؛ تصویر محصول پس از تأیید کالای واقعی افزوده می‌شود",
+    visualKind: "stud",
   },
   "قوطی-پروفیل": {
     src: "/images/cat-box-profile.jpg",
@@ -165,9 +171,10 @@ const CATEGORY_ICON_TO_SLUG: Record<string, string> = {
   "stainless-sheet": "ورق-استیل",
   flashing: "ورق-فلاشینگ",
   "stainless-profile": "پروفیل-استیل",
+  stud: "گل-میخ-و-برش-گیر",
 };
 
-export function getCategoryImage(iconKey?: string | null, slug?: string | null): MediaDescriptor {
+export function getCategoryImage(iconKey?: string | null, slug?: string | null): OptionalMediaDescriptor {
   if (slug && CATEGORY_MEDIA_BY_SLUG[slug]) {
     return CATEGORY_MEDIA_BY_SLUG[slug];
   }
