@@ -2041,14 +2041,29 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       matched += item.matched;
     }
 
-    // تنها اگر حداقل یک منبع داده برگرداند، صف PENDING به‌صورت اتمیک جایگزین می‌شود؛
-    // در قطعی کامل شبکه یا همهٔ منابع، داده‌های قبلی حفظ می‌شوند.
+    // Refresh only the exact automatic observations seen again. Missing sources,
+    // missing rows and manual matches remain available for review on a partial run.
     if (rows.length > 0) {
       await prisma.$transaction(
         async (tx) => {
-          await tx.priceQuote.deleteMany({ where: { status: "PENDING" } });
-          for (let i = 0; i < rows.length; i += 1000) {
-            await tx.priceQuote.createMany({ data: rows.slice(i, i + 1000) });
+          for (let i = 0; i < rows.length; i += 250) {
+            const chunk = rows.slice(i, i + 250);
+            await tx.priceQuote.updateMany({
+              where: {
+                status: "PENDING",
+                batchId: { not: runId },
+                matchScore: { lt: MANUAL_MATCH_SCORE },
+                OR: chunk.map(({ sourceId, rawLabel, productId, variantId, basis, matchScore }) =>
+                  // Some generic parsers embed the amount in rawLabel; match
+                  // known observations by target rather than price-bearing text.
+                  productId && matchScore >= MIN_MATCH_SCORE
+                    ? { sourceId, productId, variantId, basis }
+                    : { sourceId, rawLabel, productId, variantId, basis, matchScore: { lt: MIN_MATCH_SCORE } },
+                ),
+              },
+              data: { status: "IGNORED" },
+            });
+            await tx.priceQuote.createMany({ data: chunk });
           }
         },
         { maxWait: 10_000, timeout: 30_000 },
@@ -2083,19 +2098,26 @@ export async function publishPendingQuotes(
   blocked: Record<ConsensusBlock, number>;
   slugs: string[];
 }> {
+  // Preserved older batches are review history. Never use them to complete
+  // a consensus from a partially fetched newer batch or republish after it.
+  const batchId = options.batchId ?? (await prisma.priceQuote.findFirst({
+    where: { productId: { not: null }, matchScore: { gte: MIN_MATCH_SCORE } },
+    orderBy: [{ fetchedAt: "desc" }, { id: "desc" }],
+    select: { batchId: true },
+  }))?.batchId;
   const [settingsRow, quotes] = await Promise.all([
     prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { priceStaleHours: true } }).catch(() => null),
-    prisma.priceQuote.findMany({
+    batchId ? prisma.priceQuote.findMany({
       where: {
         status: "PENDING",
         productId: options.productId ? options.productId : { not: null },
         ...(options.variantId !== undefined ? { variantId: options.variantId } : {}),
-        ...(options.batchId ? { batchId: options.batchId } : {}),
+        batchId,
         matchScore: { gte: MIN_MATCH_SCORE },
       },
       orderBy: [{ matchScore: "desc" }, { fetchedAt: "desc" }],
       include: { source: { select: { name: true, url: true } } },
-    }),
+    }) : Promise.resolve([]),
   ]);
 
   const now = new Date();

@@ -43,6 +43,12 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const result = await runPriceBot({ maxDurationMs: PRICE_BOT_RUN_BUDGET_MS });
+    if (result.total <= 0 || result.matched <= 0) {
+      return Response.json(
+        { ok: false, error: result.total <= 0 ? "no_price_rows" : "no_matched_price_rows", ...result },
+        { status: 503, headers: NO_STORE_HEADERS },
+      );
+    }
     return Response.json({ ok: true, ...result }, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
     if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {

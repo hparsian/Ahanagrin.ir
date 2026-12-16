@@ -41,7 +41,8 @@ jobs:
               echo
             fi
 
-            if [ "$curl_rc" -eq 0 ] && [ "$status" = "200" ] && grep -Eq '"ok"[[:space:]]*:[[:space:]]*true' /tmp/price-bot.json; then
+            if [ "$curl_rc" -eq 0 ] && [ "$status" = "200" ] && \
+              jq -e '(.ok == true) and (.total | type == "number" and . > 0) and (.matched | type == "number" and . > 0)' /tmp/price-bot.json >/dev/null; then
               exit 0
             fi
 
