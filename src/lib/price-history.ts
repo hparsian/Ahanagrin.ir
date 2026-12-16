@@ -1,71 +1,75 @@
 import { prisma } from "@/lib/db";
 import { formatJalali } from "@/lib/format";
+import { tehranDay, type PriceHistoryPoint, type PriceHistorySeries } from "@/lib/price-series";
 
-export type PriceHistoryPoint = {
-  id: string;
-  productName: string;
-  amount: number;
-  unit: string;
-  source: string | null;
-  effectiveAtIso: string;
-  effectiveAtLabel: string;
-};
+const DAY_MS = 86_400_000;
+const LOOKBACK_DAYS = 90;
 
-/**
- * دریافت تاریخچهٔ واقعی قیمت‌های منتشرشده برای یک گروه محصول از جدول PriceEntry
- * در نبود رکورد واقعی، آرایهٔ خالی برمی‌گرداند تا هرگز نمودار ساختگی رسم نشود.
- */
-export async function getCategoryPriceHistory(categorySlug: string): Promise<PriceHistoryPoint[]> {
+/** One explicitly labelled reference, never a category average or mixed-unit series. */
+export async function getReferencePriceHistory(
+  categorySlugs: readonly string[],
+  now = new Date(),
+): Promise<PriceHistorySeries | null> {
+  const throughDay = tehranDay(now);
+  // One extra UTC day includes the earliest local day across the offset boundary.
+  const since = new Date(now.getTime() - LOOKBACK_DAYS * DAY_MS);
   try {
-    const category = await prisma.category.findFirst({
-      where: { slug: categorySlug, isActive: true },
-      select: { id: true },
+    const sharedWhere = {
+      published: true,
+      amount: { gt: 0 },
+      source: { not: null },
+      effectiveAt: { gte: since, lte: now },
+    };
+    const recent = await prisma.priceEntry.findFirst({
+      where: {
+        ...sharedWhere,
+        AND: [{ source: { not: "" } }, { unit: { not: "" } }],
+        product: { isActive: true, category: { isActive: true, slug: { in: [...categorySlugs] } } },
+        OR: [
+          { variant: { isActive: true } },
+          { variantId: null, product: { variants: { none: { isActive: true } } } },
+        ],
+      },
+      orderBy: [{ effectiveAt: "desc" }, { id: "desc" }],
+      select: {
+        productId: true,
+        variantId: true,
+        unit: true,
+        product: { select: { name: true } },
+        variant: { select: { displayTitle: true, manufacturer: true } },
+      },
     });
-    if (!category) return [];
-
-    const products = await prisma.product.findMany({
-      where: { categoryId: category.id, isActive: true },
-      select: { id: true, name: true },
-    });
-    if (!products.length) return [];
-
-    const productNameById = new Map(products.map((p) => [p.id, p.name]));
-    const productIds = products.map((p) => p.id);
+    if (!recent) return null;
 
     const entries = await prisma.priceEntry.findMany({
       where: {
-        published: true,
-        productId: { in: productIds },
+        ...sharedWhere,
+        AND: [{ source: { not: "" } }],
+        productId: recent.productId,
+        variantId: recent.variantId,
+        unit: recent.unit,
       },
-      orderBy: { effectiveAt: "asc" },
-      take: 180,
-      select: {
-        id: true,
-        productId: true,
-        amount: true,
-        unit: true,
-        source: true,
-        effectiveAt: true,
-      },
+      orderBy: [{ effectiveAt: "desc" }, { id: "desc" }],
+      take: 1000,
+      select: { id: true, amount: true, effectiveAt: true },
     });
 
-    return entries
-      .map((entry) => {
-        const num = Number(entry.amount.toString());
-        if (!Number.isFinite(num) || num <= 0) return null;
-        const dt = entry.effectiveAt instanceof Date ? entry.effectiveAt : new Date(entry.effectiveAt);
-        return {
-          id: entry.id,
-          productName: productNameById.get(entry.productId) ?? "محصول",
-          amount: num,
-          unit: entry.unit,
-          source: entry.source ?? null,
-          effectiveAtIso: dt.toISOString(),
-          effectiveAtLabel: formatJalali(dt),
-        };
-      })
-      .filter((item): item is PriceHistoryPoint => Boolean(item));
+    const byDay = new Map<number, PriceHistoryPoint>();
+    for (const entry of entries) {
+      const dt = new Date(entry.effectiveAt);
+      const day = tehranDay(dt);
+      const amount = Number(entry.amount);
+      if (day <= throughDay - LOOKBACK_DAYS || byDay.has(day) || !Number.isFinite(amount) || amount <= 0) continue;
+      byDay.set(day, { id: entry.id, amount, day, dateLabel: formatJalali(dt) });
+    }
+    const label = [...new Set([recent.product.name, recent.variant?.displayTitle, recent.variant?.manufacturer].filter(Boolean))].join(" · ");
+    return byDay.size ? {
+      label,
+      unit: recent.unit,
+      throughDay,
+      points: [...byDay.values()].reverse(),
+    } : null;
   } catch {
-    return [];
+    return null;
   }
 }
