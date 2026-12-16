@@ -6,9 +6,9 @@ import { Check, Copy } from "lucide-react";
 import type { AvailabilityStatus } from "@prisma/client";
 import type { ProductVariantDetail } from "@/lib/catalog";
 import { AVAILABILITY_LABEL, AVAILABILITY_STYLE } from "@/lib/constants";
-import { formatNumber, telHref, toEnglishDigits } from "@/lib/format";
+import { formatNumber, toEnglishDigits } from "@/lib/format";
 import { buildInquiryWhatsAppLink, telegramLink, type WhatsAppSettingsLike } from "@/lib/whatsapp";
-import { BaleIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
+import { TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 import { ProductMediaViewer } from "./ProductMediaViewer";
 import { getProductMedia, isLegacySharedImage } from "@/lib/category-media";
 import type { VariantSelectionEventDetail } from "./InquiryForm";
@@ -137,7 +137,6 @@ export function ProductVariantSelector({
     unit: activeUnit,
   });
   const tgHref = telegramLink(whatsappSettings);
-  const balePhone = whatsappSettings.mobile ?? whatsappSettings.whatsapp ?? null;
 
   function handleSelect(variant: SerializableVariant) {
     setSelectedId(variant.id);
@@ -346,7 +345,7 @@ export function ProductVariantSelector({
               >
                 درخواست پیش‌فاکتور
               </Link>
-              {waHref || tgHref || balePhone ? (
+              {waHref || tgHref ? (
                 <div className="flex items-center gap-2">
                   {waHref ? (
                     <a
@@ -372,17 +371,6 @@ export function ProductVariantSelector({
                     >
                       <TelegramIcon className="h-4 w-4 text-[#229ED9]" />
                       <span className="sr-only">تلگرام</span>
-                    </a>
-                  ) : null}
-                  {balePhone ? (
-                    <a
-                      href={telHref(balePhone)}
-                      aria-label={`پیام‌رسان بله: ${balePhone}`}
-                      title={`بله: ${balePhone}`}
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-steel-200 bg-steel-50 transition-colors hover:border-[#00BFA5]/60 hover:bg-[#00BFA5]/10"
-                    >
-                      <BaleIcon className="h-4 w-4 text-[#00BFA5]" />
-                      <span className="sr-only">بله</span>
                     </a>
                   ) : null}
                 </div>

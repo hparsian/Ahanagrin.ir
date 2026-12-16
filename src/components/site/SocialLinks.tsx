@@ -1,12 +1,9 @@
 import { INSTAGRAM_URL } from "@/lib/constants";
-import { telHref } from "@/lib/format";
-import { BaleIcon, InstagramIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
+import { InstagramIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 
 export function SocialLinks({
   whatsappHref,
   telegramHref,
-  balePhone,
-  baleDisplay,
   instagramHref = INSTAGRAM_URL,
   tone = "light",
   size = "md",
@@ -14,15 +11,12 @@ export function SocialLinks({
 }: {
   whatsappHref?: string | null;
   telegramHref?: string | null;
-  balePhone?: string | null;
-  baleDisplay?: string | null;
   instagramHref?: string | null;
   tone?: "light" | "dark";
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const baleHref = balePhone ? telHref(balePhone) : null;
-  if (!whatsappHref && !telegramHref && !baleHref && !instagramHref) return null;
+  if (!whatsappHref && !telegramHref && !instagramHref) return null;
 
   const boxClass =
     size === "sm"
@@ -38,7 +32,6 @@ export function SocialLinks({
       ? "border border-[#343B36] bg-white/[0.06] text-white"
       : "border border-[#CFD2C8] bg-white text-[#111412] shadow-xs";
 
-  const baleLabel = baleDisplay ? `پیام‌رسان بله: ${baleDisplay}` : "پیام‌رسان بله";
 
   return (
     <div className={`inline-flex items-center gap-2 ${className}`}>
@@ -67,18 +60,6 @@ export function SocialLinks({
         >
           <TelegramIcon className={`${iconClass} text-[#229ED9]`} />
           <span className="sr-only">تلگرام</span>
-        </a>
-      ) : null}
-
-      {baleHref ? (
-        <a
-          href={baleHref}
-          aria-label={baleLabel}
-          title={baleLabel}
-          className={`inline-flex shrink-0 items-center justify-center transition-all hover:scale-105 hover:border-[#00BFA5]/70 hover:bg-[#00BFA5]/15 hover:text-[#00BFA5] ${boxClass} ${baseTone}`}
-        >
-          <BaleIcon className={`${iconClass} text-[#00BFA5]`} />
-          <span className="sr-only">بله</span>
         </a>
       ) : null}
 

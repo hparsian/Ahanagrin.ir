@@ -78,8 +78,6 @@ export default async function OrderInquiryPage() {
                 <SocialLinks
                   whatsappHref={wa}
                   telegramHref={tg}
-                  balePhone={settings.mobile ?? settings.whatsapp}
-                  baleDisplay={settings.whatsapp ?? settings.mobile}
                   tone="dark"
                   size="md"
                 />

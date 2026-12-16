@@ -116,18 +116,6 @@ export const productFormSchema = z.object({
   ),
   unitOfSale: z.string().trim().min(1).max(40).default("شاخه"),
   availability: z.enum(["IN_STOCK", "ORDER_ONLY", "OUT_OF_STOCK", "UNKNOWN"]).default("UNKNOWN"),
-  priceMode: z.enum(["QUOTE", "FIXED"]).default("QUOTE"),
-  priceAmount: z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : String(v)),
-    z.string().regex(/^\d{1,15}$/, "قیمت باید عدد صحیح باشد.").optional(),
-  ),
-  priceUnit: optionalText(40),
-  priceSource: optionalText(200),
-  priceExpiresHours: z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
-    z.number().int().min(1).max(720).optional(),
-  ),
-  pricePublished: z.coerce.boolean().default(false),
   seoTitle: optionalText(120),
   seoDescription: optionalText(300),
   featured: z.coerce.boolean().default(false),

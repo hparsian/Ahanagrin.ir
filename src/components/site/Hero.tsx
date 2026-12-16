@@ -136,8 +136,6 @@ export function Hero({
             <SocialLinks
               whatsappHref={whatsappHref}
               telegramHref={telegramHref ?? null}
-              balePhone={settings.mobile ?? settings.whatsapp}
-              baleDisplay={settings.whatsapp ?? settings.mobile}
               tone="light"
               size="sm"
             />

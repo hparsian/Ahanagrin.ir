@@ -78,9 +78,16 @@ test("published mobile rate discloses expiry and the same source as desktop", as
     });
     const { id, sku, ...originalPrice } = variant;
     const validAt = new Date();
-    await db.$transaction([
-      db.siteSetting.update({ where: { id: "singleton" }, data: { pricesEnabled: true, priceStaleHours: 24 } }),
-      db.productVariant.update({
+    const board = page.getByTestId("live-price-board");
+    try {
+      // The public setting is on, but the CI seed has no eligible seller rates.
+      await db.siteSetting.update({ where: { id: "singleton" }, data: { pricesEnabled: true, priceStaleHours: 24 } });
+      const initial = await page.goto("/prices", { waitUntil: "domcontentloaded" });
+      expect(initial?.ok()).toBe(true);
+      await expect(board.getByText("فقط استعلام قیمت", { exact: true })).toBeVisible();
+      await expect(board.getByText(/در حال حاضر نرخ فعالی منتشر نشده است/)).toBeVisible();
+      await expect(board.getByText("نرخ منتشرشده و استعلام", { exact: true })).toHaveCount(0);
+      await db.productVariant.update({
         where: { id },
         data: {
           priceMode: "FIXED",
@@ -91,13 +98,13 @@ test("published mobile rate discloses expiry and the same source as desktop", as
           priceExpiresAt: new Date(validAt.getTime() + 3600000),
           priceSource: source,
         },
-      }),
-    ]);
-    try {
+      });
       for (const width of narrowWidths) {
         await page.setViewportSize({ width, height: 900 });
         const response = await page.goto("/prices", { waitUntil: "domcontentloaded" });
         expect(response?.ok()).toBe(true);
+        await expect(board.getByText("نرخ منتشرشده و استعلام", { exact: true })).toBeVisible();
+        await expect(board.getByText("فقط استعلام قیمت", { exact: true })).toHaveCount(0);
         const card = page.getByTestId("published-price-cards").getByRole("article").filter({ hasText: sku });
         await expect(card).toBeVisible();
         await expect(card.getByText(/^به‌روزرسانی:/)).toBeVisible();

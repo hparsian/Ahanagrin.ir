@@ -18,15 +18,11 @@ export function MobileNavDrawer({
   items,
   whatsappHref,
   telegramHref,
-  balePhone,
-  baleDisplay,
   phone,
 }: {
   items: MobileNavItem[];
   whatsappHref: string | null;
   telegramHref: string | null;
-  balePhone?: string | null;
-  baleDisplay?: string | null;
   phone?: string | null;
 }) {
   const [open, setOpen] = useState(false);
@@ -171,8 +167,6 @@ export function MobileNavDrawer({
               <SocialLinks
                 whatsappHref={whatsappHref}
                 telegramHref={telegramHref}
-                balePhone={balePhone}
-                baleDisplay={baleDisplay}
                 tone="light"
                 size="sm"
               />

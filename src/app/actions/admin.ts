@@ -193,12 +193,6 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     unitWeightKg: formData.get("unitWeightKg"),
     unitOfSale: formData.get("unitOfSale") || "شاخه",
     availability: formData.get("availability") || "UNKNOWN",
-    priceMode: formData.get("priceMode") || "QUOTE",
-    priceAmount: formData.get("priceAmount"),
-    priceUnit: formData.get("priceUnit"),
-    priceSource: formData.get("priceSource"),
-    priceExpiresHours: formData.get("priceExpiresHours"),
-    pricePublished: bool(formData, "pricePublished"),
     seoTitle: formData.get("seoTitle"),
     seoDescription: formData.get("seoDescription"),
     featured: bool(formData, "featured"),
@@ -225,14 +219,9 @@ export async function saveProductAction(formData: FormData): Promise<void> {
   const imageUrl = str(formData, "imageUrl");
   const imageAlt = str(formData, "imageAlt") || data.name;
 
-  const priceAmount = data.priceAmount ? data.priceAmount : null;
-  const pricePublished = data.pricePublished && Boolean(priceAmount);
-  const now = new Date();
-
-  const [variantsCount, settingsRow] = await Promise.all([
-    id ? prisma.productVariant.count({ where: { productId: id, isActive: true } }) : Promise.resolve(0),
-    prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { priceStaleHours: true } }).catch(() => null),
-  ]);
+  const variantsCount = id
+    ? await prisma.productVariant.count({ where: { productId: id, isActive: true } })
+    : 0;
 
   const readiness = evaluateProductPublishReadiness({
     name: data.name,
@@ -247,10 +236,9 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     unitWeightKg: data.unitWeightKg,
     specs,
     variantsCount,
-    priceMode: data.priceMode,
-    pricePublished,
-    priceAmount,
-    priceSource: data.priceSource,
+    // Catalog edits do not validate or mutate independent price records.
+    priceMode: "QUOTE",
+    pricePublished: false,
   });
 
   if (data.isActive && !readiness.ready) {
@@ -260,9 +248,6 @@ export async function saveProductAction(formData: FormData): Promise<void> {
       `امکان انتشار محصول با وضعیت فعال وجود ندارد: ${readiness.errors[0]}`,
     );
   }
-
-  const expiresHours = data.priceExpiresHours ?? settingsRow?.priceStaleHours ?? 24;
-  const priceExpiresAt = pricePublished ? new Date(now.getTime() + expiresHours * 3600 * 1000) : null;
 
   const payload = {
     name: data.name,
@@ -280,13 +265,6 @@ export async function saveProductAction(formData: FormData): Promise<void> {
     unitWeightKg: data.unitWeightKg ?? null,
     unitOfSale: data.unitOfSale,
     availability: data.availability,
-    priceMode: data.priceMode,
-    priceAmount: priceAmount,
-    priceUnit: priceAmount ? (data.priceUnit ?? data.unitOfSale) : null,
-    priceSource: priceAmount ? (data.priceSource ?? null) : null,
-    pricePublished,
-    priceUpdatedAt: pricePublished ? now : null,
-    priceExpiresAt,
     seoTitle: data.seoTitle ?? null,
     seoDescription: data.seoDescription ?? null,
     featured: data.featured,
@@ -297,35 +275,26 @@ export async function saveProductAction(formData: FormData): Promise<void> {
   };
 
   try {
-    const saved = id
-      ? await prisma.product.update({ where: { id }, data: payload })
-      : await prisma.product.create({ data: payload });
+    const saved = await prisma.$transaction(async (tx) => {
+      // Omit all pricing fields, even if a stale browser form submits them.
+      // Product creation uses the database's inquiry-only defaults.
+      const product = id
+        ? await tx.product.update({ where: { id }, data: payload })
+        : await tx.product.create({ data: payload });
 
-    if (imageUrl) {
-      const existing = await prisma.productImage.findFirst({
-        where: { productId: saved.id },
-        orderBy: { sortOrder: "asc" },
-      });
-      if (existing) {
-        await prisma.productImage.update({ where: { id: existing.id }, data: { url: imageUrl, alt: imageAlt } });
-      } else {
-        await prisma.productImage.create({ data: { productId: saved.id, url: imageUrl, alt: imageAlt } });
+      if (imageUrl) {
+        const existing = await tx.productImage.findFirst({
+          where: { productId: product.id },
+          orderBy: { sortOrder: "asc" },
+        });
+        if (existing) {
+          await tx.productImage.update({ where: { id: existing.id }, data: { url: imageUrl, alt: imageAlt } });
+        } else {
+          await tx.productImage.create({ data: { productId: product.id, url: imageUrl, alt: imageAlt } });
+        }
       }
-    }
-
-    if (priceAmount && pricePublished) {
-      await prisma.priceEntry.create({
-        data: {
-          productId: saved.id,
-          amount: priceAmount,
-          unit: data.priceUnit ?? data.unitOfSale,
-          source: data.priceSource ?? "ثبت دستی در پنل",
-          published: true,
-          expiresAt: priceExpiresAt,
-          createdById: user.id,
-        },
-      });
-    }
+      return product;
+    });
 
     await logAudit({
       userId: user.id,
@@ -333,10 +302,10 @@ export async function saveProductAction(formData: FormData): Promise<void> {
       action: id ? "product.update" : "product.create",
       entity: "Product",
       entityId: saved.id,
-      meta: { name: saved.name, publishedPrice: pricePublished, warnings: readiness.warnings.length },
+      meta: { name: saved.name, warnings: readiness.warnings.length },
     });
     revalidatePath("/products");
-    revalidatePath(`/products/${saved.slug}`);
+    revalidatePath(`/products/${encodeURIComponent(saved.slug)}`);
     revalidatePath("/admin/products");
     revalidatePath(`/admin/products/${saved.id}`);
     const successMsg = readiness.warnings.length
@@ -516,7 +485,7 @@ export async function saveVariantAction(formData: FormData): Promise<void> {
       meta: { productId: product.id, sku: saved.sku, displayTitle },
     });
 
-    revalidatePath(`/products/${product.slug}`);
+    revalidatePath(`/products/${encodeURIComponent(product.slug)}`);
     revalidatePath(backPath);
     revalidatePath("/admin/prices");
     flash(backPath, "success", `تنوع «${displayTitle}» ذخیره شد.`);
@@ -638,7 +607,7 @@ export async function savePriceAction(formData: FormData): Promise<void> {
       meta: { amount: data.amount, unit: data.unit, source: data.source, expiresAt: expiresAt.toISOString() },
     });
     revalidatePath("/prices");
-    revalidatePath(`/products/${product.slug}`);
+    revalidatePath(`/products/${encodeURIComponent(product.slug)}`);
     revalidatePath("/admin/prices");
     flash(
       "/admin/prices",
@@ -835,7 +804,7 @@ export async function bulkUpdatePricesAction(formData: FormData): Promise<void> 
   revalidatePath("/prices");
   revalidatePath("/products");
   for (const slug of updatedProducts) {
-    revalidatePath(`/products/${slug}`);
+    revalidatePath(`/products/${encodeURIComponent(slug)}`);
   }
   revalidatePath("/admin/prices");
 

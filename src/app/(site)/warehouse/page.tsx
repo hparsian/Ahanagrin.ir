@@ -145,8 +145,6 @@ export default async function WarehousePage() {
               <SocialLinks
                 whatsappHref={wa}
                 telegramHref={tg}
-                balePhone={settings.mobile ?? settings.whatsapp}
-                baleDisplay={settings.whatsapp ?? settings.mobile}
                 tone="light"
                 size="md"
               />

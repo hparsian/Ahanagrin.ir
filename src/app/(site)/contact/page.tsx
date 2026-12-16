@@ -20,7 +20,7 @@ import {
 import { telHref } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { SocialLinks } from "@/components/site/SocialLinks";
-import { BaleIcon, InstagramIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
+import { InstagramIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,6 @@ export default async function ContactPage() {
   const wa = whatsappLink(settings);
   const tg = telegramLink(settings);
   const phone = settings.phone ?? settings.mobile;
-  const messengerPhone = settings.mobile ?? settings.whatsapp;
   const categoryOptions = categories.map((category) => ({ id: category.id, name: category.name }));
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
@@ -93,11 +92,7 @@ export default async function ContactPage() {
                     {settings.mobile}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-steel-50 px-2.5 py-1.5" aria-hidden="true">
-                  <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
-                  <TelegramIcon className="h-4 w-4 text-[#229ED9]" />
-                  <BaleIcon className="h-4 w-4 text-[#00BFA5]" />
-                </span>
+                <span className="rounded-lg bg-ember-50 px-2.5 py-1 text-2xs text-ember-700">تماس</span>
               </a>
             ) : null}
 
@@ -116,26 +111,15 @@ export default async function ContactPage() {
               </a>
             ) : null}
 
-            {wa || tg || messengerPhone ? (
+            {wa || tg ? (
               <div className="surface flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
                   <p className="text-2xs text-steel-400">پیام‌رسان‌ها و شبکه‌های اجتماعی</p>
                   <p className="mt-1 font-semibold text-ink-950">گفت‌وگوی مستقیم با واحد فروش</p>
-                  {messengerPhone ? (
-                    <a
-                      href={telHref(messengerPhone)}
-                      className="mt-0.5 inline-block text-2xs text-steel-500 tabular-nums hover:text-ink-900"
-                      dir="ltr"
-                    >
-                      {settings.whatsapp ?? messengerPhone}
-                    </a>
-                  ) : null}
                 </div>
                 <SocialLinks
                   whatsappHref={wa}
                   telegramHref={tg}
-                  balePhone={messengerPhone}
-                  baleDisplay={settings.whatsapp ?? messengerPhone}
                   tone="light"
                   size="lg"
                 />
@@ -232,11 +216,10 @@ export default async function ContactPage() {
                 key === "WHATSAPP" ? (
                   <li key={key} className="flex items-center gap-2">
                     <span>•</span>
-                    <span>پیام‌رسان‌ها (واتس‌اپ، تلگرام، بله)</span>
+                    <span>پیام‌رسان‌ها (واتس‌اپ، تلگرام)</span>
                     <span className="inline-flex items-center gap-1.5" aria-hidden="true">
                       <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
                       <TelegramIcon className="h-3.5 w-3.5 text-[#229ED9]" />
-                      <BaleIcon className="h-3.5 w-3.5 text-[#00BFA5]" />
                     </span>
                   </li>
                 ) : (

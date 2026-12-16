@@ -166,8 +166,6 @@ export default async function QuotePage({
                 <SocialLinks
                   whatsappHref={wa}
                   telegramHref={tg}
-                  balePhone={settings.mobile ?? settings.whatsapp}
-                  baleDisplay={settings.whatsapp ?? settings.mobile}
                   tone="dark"
                   size="md"
                 />

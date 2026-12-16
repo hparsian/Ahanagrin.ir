@@ -89,6 +89,7 @@ export function LivePriceBoard({
     return list;
   }, [quoteProducts, selectedCategory, normalizedQ, modeFilter, sortBy]);
 
+  const hasActiveRates = pricesEnabled && publishedRows.length > 0;
   const hasFilters = Boolean(query.trim() || selectedCategory || modeFilter !== "all" || sortBy !== "default");
 
   return (
@@ -98,13 +99,13 @@ export function LivePriceBoard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-bold text-[#111412]">ضوابط اعلام قیمت در آهن آگرین</p>
           <span className="font-mono text-[0.7rem] text-[#2D4831]">
-            {pricesEnabled ? "LIVE RATE + QUOTE" : "QUOTE-BASED DAILY PRICING"}
+            {hasActiveRates ? "نرخ منتشرشده و استعلام" : "فقط استعلام قیمت"}
           </span>
         </div>
         <p className="mt-1.5">{disclaimer}</p>
-        {!pricesEnabled ? (
+        {!hasActiveRates ? (
           <p className="mt-2 font-semibold text-[#24382F]">
-            انتشار مستقیم قیمت در حال حاضر در تنظیمات سایت غیرفعال است؛ همهٔ اقلام به‌صورت استعلام روزانه نرخ‌گذاری می‌شوند.
+            در حال حاضر نرخ فعالی منتشر نشده است. برای دریافت قیمت روز و تأیید موجودی استعلام بگیرید.
           </p>
         ) : null}
       </div>

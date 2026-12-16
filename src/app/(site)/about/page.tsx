@@ -197,8 +197,6 @@ export default async function AboutPage() {
               <SocialLinks
                 whatsappHref={wa}
                 telegramHref={tg}
-                balePhone={settings.mobile ?? settings.whatsapp}
-                baleDisplay={settings.whatsapp ?? settings.mobile}
                 tone="dark"
                 size="sm"
               />

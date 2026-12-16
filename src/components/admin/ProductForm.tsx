@@ -35,12 +35,6 @@ export type ProductFormValues = {
   unitWeightKg?: string | null;
   unitOfSale?: string;
   availability?: string;
-  priceMode?: string;
-  priceAmount?: string | null;
-  priceUnit?: string | null;
-  priceSource?: string | null;
-  priceExpiresHours?: number | null;
-  pricePublished?: boolean;
   seoTitle?: string | null;
   seoDescription?: string | null;
   featured?: boolean;
@@ -60,7 +54,6 @@ export function ProductForm({
   product?: ProductFormValues;
 }) {
   const [categoryId, setCategoryId] = useState(product.categoryId ?? categories[0]?.id ?? "");
-  const [priceMode, setPriceMode] = useState(product.priceMode ?? "QUOTE");
   const activeCategory = categories.find((category) => category.id === categoryId);
 
   return (
@@ -225,55 +218,11 @@ export function ProductForm({
           </Card>
 
           <Card title="قیمت">
-            <div className="space-y-3">
-              <div>
-                <label htmlFor="priceMode" className="mb-1 block text-2xs font-medium text-steel-700">
-                  شیوهٔ قیمت‌گذاری
-                </label>
-                <select
-                  id="priceMode"
-                  name="priceMode"
-                  value={priceMode}
-                  onChange={(event) => setPriceMode(event.target.value)}
-                  className="w-full rounded-lg border border-steel-300 bg-white px-3 py-2 text-xs"
-                >
-                  <option value="QUOTE">استعلامی (پیش‌فرض)</option>
-                  <option value="FIXED">قیمت روز منتشرشده</option>
-                </select>
-              </div>
-              {priceMode === "FIXED" ? (
-                <>
-                  <Field label="مبلغ قیمت (عدد صحیح)" name="priceAmount" defaultValue={product.priceAmount} dir="ltr" />
-                  <Field label="واحد قیمت" name="priceUnit" defaultValue={product.priceUnit} placeholder="تومان / کیلوگرم" />
-                  <Field label="منبع قیمت" name="priceSource" defaultValue={product.priceSource} placeholder="بازار آهن شادآباد — تماس تلفنی" />
-                  <Field
-                    label="مدت اعتبار قیمت (ساعت)"
-                    name="priceExpiresHours"
-                    type="number"
-                    min={1}
-                    max={720}
-                    defaultValue={product.priceExpiresHours ?? 24}
-                    dir="ltr"
-                    hint="پس از پایان این زمان، قیمت به‌طور خودکار به استعلامی برمی‌گردد."
-                  />
-                  <Checkbox
-                    label="انتشار قیمت در سایت"
-                    name="pricePublished"
-                    defaultChecked={product.pricePublished}
-                    hint="قیمت منتشرشده با تاریخ به‌روزرسانی و انقضا نمایش داده می‌شود."
-                  />
-                </>
-              ) : (
-                <p className="rounded-lg bg-steel-50 p-3 text-2xs leading-6 text-steel-500">
-                  در حالت استعلامی هیچ عددی نمایش داده نمی‌شود و دکمهٔ «جهت استعلام قیمت تماس بگیرید» نشان داده
-                  می‌شود. برای ثبت تاریخچهٔ قیمت، از بخش{" "}
-                  <Link href="/admin/prices" className="text-ember-700 underline">
-                    قیمت‌ها
-                  </Link>{" "}
-                  استفاده کنید.
-                </p>
-              )}
-            </div>
+            <p className="rounded-lg bg-steel-50 p-3 text-2xs leading-6 text-steel-600">
+              ذخیرهٔ این فرم تاریخ، اعتبار یا مبلغ قیمت را تغییر نمی‌دهد. برای ثبت، تمدید یا توقف انتشار نرخ به بخش{" "}
+              <Link href="/admin/prices" className="text-ember-700 underline">قیمت‌ها</Link>{" "}
+              بروید.
+            </p>
           </Card>
 
           <Card title="تصویر شاخص">

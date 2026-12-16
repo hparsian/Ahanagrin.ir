@@ -14,25 +14,6 @@ export function TelegramIcon({ className = "h-4 w-4" }: { className?: string }) 
   );
 }
 
-export function BaleIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M12 2.25c-5.38 0-9.75 4.21-9.75 9.41 0 2.09.71 4.02 1.91 5.58-.23 1.49-.84 3.04-1.51 4.16a.45.45 0 0 0 .51.66c1.68-.4 3.49-1.04 4.82-1.69a10.07 10.07 0 0 0 4.02.82c5.38 0 9.75-4.21 9.75-9.53C21.75 6.46 17.38 2.25 12 2.25Z"
-        fill="currentColor"
-      />
-      <path
-        d="M7.6 12.15c1.55 2.38 4.46 3.56 7.36 2.86 1.54-.37 2.82-1.36 3.55-2.71"
-        stroke="white"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      <circle cx="8.9" cy="8.9" r="1.15" fill="white" />
-      <circle cx="15.1" cy="8.9" r="1.15" fill="white" />
-    </svg>
-  );
-}
-
 export function PhoneIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden="true">

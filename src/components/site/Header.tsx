@@ -130,8 +130,6 @@ export async function Header() {
           <SocialLinks
             whatsappHref={wa}
             telegramHref={tg}
-            balePhone={settings.mobile ?? settings.whatsapp}
-            baleDisplay={settings.whatsapp ?? settings.mobile}
             tone="light"
             size="sm"
             className="hidden xl:inline-flex"
@@ -141,8 +139,6 @@ export async function Header() {
             items={allItems}
             whatsappHref={wa}
             telegramHref={tg}
-            balePhone={settings.mobile ?? settings.whatsapp}
-            baleDisplay={settings.whatsapp ?? settings.mobile}
             phone={phone}
           />
         </div>
