@@ -221,11 +221,11 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام ۲۳ تصویر واقعی سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+  it("تمام ۲۵ تصویر واقعی سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
     const imagesDir = path.join(process.cwd(), "public", "images");
     const filesOnDisk = fs.readdirSync(imagesDir).sort();
-    expect(filesOnDisk.length).toBe(23);
-    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(23);
+    expect(filesOnDisk.length).toBe(25);
+    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(25);
     for (const file of filesOnDisk) {
       expect(EXCLUSIVE_PHOTO_SRCS.has(`/images/${file}`), `Unreferenced file on disk: ${file}`).toBe(true);
     }
@@ -329,8 +329,9 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       expect(product.gallery ?? [], `Unverified gallery must remain withheld for ${product.slug}`).toHaveLength(0);
     }
     expect(galleryImageCount).toBe(0);
-    expect(seenSrcs.size).toBe(23 + galleryImageCount);
-    expect(seenHashes.size).toBe(23 + galleryImageCount);
+    // ۲۴ تصویر در دادهٔ نمونه استفاده می‌شود؛ تصویر دستهٔ «ورق عرشه فولادی» فقط روی دیتابیس زنده است.
+    expect(seenSrcs.size).toBe(24 + galleryImageCount);
+    expect(seenHashes.size).toBe(24 + galleryImageCount);
     expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
 
     // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
@@ -393,7 +394,7 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
         sitemapImageLocs.add(m[1]);
       }
     }
-    expect(sitemapImageLocs.size).toBe(23 + galleryImageCount);
+    expect(sitemapImageLocs.size).toBe(24 + galleryImageCount);
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",

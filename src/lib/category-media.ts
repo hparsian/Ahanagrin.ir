@@ -1,5 +1,5 @@
 /**
- * نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (دقیقاً ۲۳ فایل غیرتکراری در public/images/).
+ * نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (دقیقاً ۲۵ فایل غیرتکراری در public/images/).
  * هیچ تصویر واقعی در کل صفحات، دسته‌ها، محصولات، مقالات و صفحات فرود بیش از یک‌بار استفاده نمی‌شود.
  * اقلام فرعی بدون تصویر واقعی انحصاری، از ترسیم هندسی فنی (CAD SVG) استفاده می‌کنند.
  */
@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** ۲۳ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
+/** ۲۵ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/cat-industrial-profile.jpg",
@@ -33,6 +33,8 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/cat-stainless-sheet.jpg",
   "/images/cat-flashing-sheet.jpg",
   "/images/cat-stainless-profile.jpg",
+  "/images/cat-deck-sheet.jpg",
+  "/images/cat-shear-stud.jpg",
   "/images/prod-box-40x40-t2.jpg",
   "/images/prod-black-sheet-t10.jpg",
   "/images/prod-oiled-sheet-t1.jpg",
@@ -94,10 +96,16 @@ export const CATEGORY_MEDIA_BY_SLUG: Record<string, OptionalMediaDescriptor> = {
     alt: "بندیل پروفیل صنعتی و ساختمانی فولادی در کنار میز برش و کنترل ابعادی آهن آگرین",
     caption: "پروفیل‌های صنعتی و ساختمانی با ضخامت کنترل‌شده در انبار آهن آگرین",
   },
+  "ورق-عرشه-فولادی": {
+    src: "/images/cat-deck-sheet.jpg",
+    alt: "ورق عرشه فولادی گالوانیزه پروفیل‌دار دسته‌بندی‌شده در خط فرمینگ",
+    caption: "ورق‌های عرشه فولادی گالوانیزه با پروفیل ذوزنقه‌ای برای سقف مرکب",
+    visualKind: "sheet",
+  },
   "گل-میخ-و-برش-گیر": {
-    src: null,
-    alt: "ترسیم مهندسی گل‌میخ برش‌گیر و اجزای اتصال برشی سقف مرکب فولادی",
-    caption: "نمای فنی دستهٔ گل‌میخ و برش‌گیر؛ تصویر محصول پس از تأیید کالای واقعی افزوده می‌شود",
+    src: "/images/cat-shear-stud.jpg",
+    alt: "گل‌میخ‌های برش‌گیر عرشه فولادی همراه با فرول سرامیکی",
+    caption: "گل‌میخ برش‌گیر (استاد بولت) با فرول سرامیکی برای اتصال برشی سقف مرکب",
     visualKind: "stud",
   },
   "قوطی-پروفیل": {
