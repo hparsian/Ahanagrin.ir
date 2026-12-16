@@ -108,7 +108,7 @@ jobs:
           mkdir -p "$DB_TOOLS_DIR" "$PACKAGE_DIR"
 
           npm install --prefix "$DB_TOOLS_DIR" --no-save --package-lock=false \
-            "prisma@$PRISMA_VERSION" "tsx@$TSX_VERSION" "bcryptjs@$BCRYPTJS_VERSION" --no-audit --no-fund
+            "prisma@$PRISMA_VERSION" "tsx@$TSX_VERSION" "bcryptjs@$BCRYPTJS_VERSION" "dotenv@16.6.1" --no-audit --no-fund
 
           if ! find "$DB_TOOLS_DIR/node_modules/@prisma/engines" -type f \
             \( -name 'schema-engine-debian-openssl-3.0.x' -o -name 'schema-engine-debian-openssl-3.0.x.exe' \) \
