@@ -1,5 +1,5 @@
 /**
- * نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (دقیقاً ۲۳ فایل غیرتکراری در public/images/).
+ * نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (دقیقاً ۲۵ فایل غیرتکراری در public/images/).
  * هیچ تصویر واقعی در کل صفحات، دسته‌ها، محصولات، مقالات و صفحات فرود بیش از یک‌بار استفاده نمی‌شود.
  * اقلام فرعی بدون تصویر واقعی انحصاری، از ترسیم هندسی فنی (CAD SVG) استفاده می‌کنند.
  */
@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** ۲۳ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
+/** ۲۵ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/cat-industrial-profile.jpg",
