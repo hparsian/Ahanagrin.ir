@@ -491,6 +491,8 @@ describe("استخراج‌گرهای تخصصی و کنترل خطاهای تط
       label: "هاش 20 سنگین بنگاه تهران",
       amount: 272_727,
       basis: "KILO",
+      declaredAt: new Date("2026-12-12T12:00:00Z"),
+      declaredDateOnly: true,
       deliveryLocation: "TEHRAN_WAREHOUSE",
     });
     expect(quotes[1]?.amount).toBe(254_545);
@@ -629,5 +631,26 @@ describe("تلاش دوباره برای خطای گذرا (PB-13)", () => {
     expect(isRetryableSourceError(new Error("پاسخ 404 از https://ahanmelal.com/x"))).toBe(false);
     expect(isRetryableSourceError(new Error("نوع محتوای غیرمجاز (application/pdf)"))).toBe(false);
     expect(isRetryableSourceError(new Error("حجم پاسخ منبع بیش از سقف مجاز است"))).toBe(false);
+  });
+});
+
+describe("market source amount integrity", () => {
+  it("does not multiply decimals or parse signed amounts into positive rates", () => {
+    const html = `<table>
+      <tr><td>ورق سیاه ۲ میل</td><td>125000.5</td><td>تومان</td></tr>
+      <tr><td>پروفیل ۲۰×۴۰</td><td>-125000</td><td>تومان</td></tr>
+      <tr><td>ورق روغنی ۲ میل</td><td>۱۲۵٬۰۰۰</td><td>تومان</td></tr>
+    </table>`;
+    expect(extractQuotes(html)).toEqual([expect.objectContaining({ amount: 125000 })]);
+  });
+
+  it("preserves a sheet basis and a row's rial indication instead of defaulting to kilo or toman", () => {
+    const html = `<table>
+      <tr><th>محصول</th><th>قیمت به برگ</th><th>تاریخ</th></tr>
+      <tr><td>ورق سیاه ۲ میل</td><td>9,600,000 ریال</td><td>۱۴۰۵/۰۹/۲۵</td></tr>
+    </table>`;
+    expect(parserFor("https://ahanprice.com/Price/sheet")(html)).toEqual([
+      expect.objectContaining({ amount: 960000, basis: "SHEET", declaredDateOnly: true }),
+    ]);
   });
 });

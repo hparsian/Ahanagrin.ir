@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   productUpdate: vi.fn(),
   productCreate: vi.fn(),
   priceEntryCreate: vi.fn(),
+  priceSettings: vi.fn(),
   requirePermission: vi.fn(),
 }));
 class TestRedirect extends Error {}
@@ -55,9 +56,11 @@ describe("admin catalogue and price writes are separate", () => {
     mocks.requirePermission.mockResolvedValue({ id: "u", email: "fixture@example.com" });
     mocks.productUpdate.mockResolvedValue({ id: "p1", slug: "ورق-سیاه", name: productFields.name });
     mocks.productCreate.mockResolvedValue({ id: "p1", slug: "ورق-سیاه", name: productFields.name });
+    mocks.priceSettings.mockResolvedValue({ currency: "TOMAN" });
     mocks.transaction.mockImplementation((cb) => cb({
       product: { update: mocks.productUpdate, create: mocks.productCreate },
       priceEntry: { create: mocks.priceEntryCreate },
+      siteSetting: { findUnique: mocks.priceSettings },
     }));
   });
 
@@ -74,17 +77,35 @@ describe("admin catalogue and price writes are separate", () => {
 
   it("still records history and updates current price in the dedicated action", async () => {
     await expect(savePriceAction(form({
-      productId: "p1", amount: "85000", unit: "کیلوگرم", source: "تأیید تلفنی تأمین‌کننده",
+      productId: "p1", amount: "۸۵۰۰۰", unit: "کیلوگرم", source: "تأیید تلفنی تأمین‌کننده",
       expiresHours: "24", published: "on",
     }))).rejects.toThrow("?success=");
     expect(mocks.requirePermission).toHaveBeenCalledWith("prices.manage");
     expect(revalidatePath).toHaveBeenCalledWith(`/products/${encodeURIComponent(productFields.slug)}`);
     expect(mocks.transaction).toHaveBeenCalledTimes(1);
     expect(mocks.priceEntryCreate.mock.calls[0][0].data).toMatchObject({
-      amount: expect.anything(), source: "تأیید تلفنی تأمین‌کننده", published: true,
+      amount: "85000", origin: "SELLER", currency: "TOMAN", effectiveAt: expect.any(Date), source: "تأیید تلفنی تأمین‌کننده", published: true,
     });
     const data = mocks.productUpdate.mock.calls[0][0].data;
     expect(data).toMatchObject({ pricePublished: true, priceUpdatedAt: expect.any(Date), priceExpiresAt: expect.any(Date) });
     expect(data.priceExpiresAt).toEqual(mocks.priceEntryCreate.mock.calls[0][0].data.expiresAt);
+    expect(data.priceUpdatedAt).toEqual(mocks.priceEntryCreate.mock.calls[0][0].data.effectiveAt);
+  });
+
+  it("does not relabel an already-open toman form after a currency settings change", async () => {
+    mocks.priceSettings.mockResolvedValue({ currency: "RIAL" });
+    await expect(savePriceAction(form({
+      productId: "p1", amount: "85000", unit: "کیلوگرم", source: "تأیید تلفنی تأمین‌کننده",
+      expiresHours: "24", published: "on", viewedCurrency: "TOMAN",
+    }))).rejects.toThrow("?error=");
+    expect(mocks.priceEntryCreate).not.toHaveBeenCalled();
+    expect(mocks.productUpdate).not.toHaveBeenCalled();
+  });
+
+  it.each(["0", "100000000000000"])("rejects amounts PostgreSQL cannot publish as a positive valid rate: %s", async (amount) => {
+    await expect(savePriceAction(form({
+      productId: "p1", amount, unit: "کیلوگرم", source: "تأیید تلفنی تأمین‌کننده", published: "on",
+    }))).rejects.toThrow("?error=");
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 });

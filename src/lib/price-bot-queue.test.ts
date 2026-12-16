@@ -66,13 +66,13 @@ describe("price bot queue refresh", () => {
     )));
 
     const result = await runPriceBot();
-    expect(result).toMatchObject({ total: 1, matched: 1 });
+    expect(result).toMatchObject({ total: 1, matched: 1, matchedFocus: 1, datedFocus: 0 });
     expect(result.sources).toEqual(expect.arrayContaining([expect.objectContaining({ count: 0, error: expect.any(String) })]));
     expect(pending.map(({ id, status }) => [id, status])).toEqual([
       ["superseded", "IGNORED"], ["manual", "PENDING"], ["missing-source", "PENDING"], ["unseen-row", "PENDING"],
     ]);
     expect(mocks.createQuotes).toHaveBeenCalledWith(expect.objectContaining({ data: [
-      expect.objectContaining({ ...seen, amount: 98000, batchId: result.runId }),
+      expect.objectContaining({ ...seen, amount: 98000, declaredAt: null, declaredDateOnly: false, batchId: result.runId }),
     ] }));
     expect(mocks.createPrices).not.toHaveBeenCalled();
   });

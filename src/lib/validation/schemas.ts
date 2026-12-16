@@ -179,8 +179,8 @@ export const priceFormSchema = z.object({
   productId: z.string().min(1, "محصول الزامی است."),
   variantId: optionalText(40),
   amount: z.preprocess(
-    (v) => String(v ?? ""),
-    z.string().regex(/^\d{1,15}$/, "قیمت باید عدد صحیح و بدون جداکننده باشد."),
+    (v) => toEnglishDigits(String(v ?? "").trim()),
+    z.string().regex(/^[1-9]\d{0,13}$/, "قیمت باید عدد صحیحِ مثبت، بدون جداکننده و حداکثر ۱۴ رقم باشد."),
   ),
   unit: z.string().trim().min(1, "واحد الزامی است.").max(40),
   source: z.string().trim().min(2, "منبع قیمت الزامی است.").max(200),
@@ -200,14 +200,14 @@ export const bulkPriceFormSchema = z.object({
     .min(1, "حداقل یک محصول یا تنوع را برای به‌روزرسانی انتخاب کنید.")
     .max(200, "در هر مرحله حداکثر ۲۰۰ مورد قابل به‌روزرسانی است."),
   amount: z.preprocess(
-    (v) => String(v ?? ""),
-    z.string().regex(/^\d{1,15}$/, "قیمت باید عدد صحیح و بدون جداکننده باشد."),
+    (v) => toEnglishDigits(String(v ?? "").trim()),
+    z.string().regex(/^[1-9]\d{0,13}$/, "قیمت باید عدد صحیحِ مثبت، بدون جداکننده و حداکثر ۱۴ رقم باشد."),
   ),
   unit: z.string().trim().min(1, "واحد الزامی است.").max(40),
   source: z.string().trim().min(2, "منبع قیمت الزامی است.").max(200),
   expiresHours: z.coerce.number().int().min(1).max(720).default(24),
   note: optionalText(300),
-  published: z.coerce.boolean().default(true),
+  published: z.coerce.boolean().default(false),
 });
 
 export const variantFormSchema = z.object({

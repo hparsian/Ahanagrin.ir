@@ -354,3 +354,40 @@ describe("consensusForProductTarget و خوشه‌بندی محل تحویل", (
   });
 });
 
+
+describe("source-declared market freshness", () => {
+  const now = new Date("2026-12-17T07:00:00Z");
+  const opts = { now, requireCurrentTehranDay: true, minSources: 1 };
+  const makeQuote = (values: Partial<ConsensusQuote> = {}): ConsensusQuote => ({
+    id: "market-sample",
+    sourceName: "sample",
+    sourceUrl: "https://example.com/steel",
+    amount: 85_000,
+    matchScore: 8,
+    basis: "KILO",
+    taxStatus: "EXCLUDED",
+    deliveryLocation: "TEHRAN_WAREHOUSE",
+    fetchedAt: "2026-12-17T06:50:00Z",
+    ...values,
+  });
+
+  it.each([
+    { declaredAt: null },
+    { declaredAt: "invalid" },
+    { declaredAt: "2026-12-16T20:29:59Z" }, // previous Tehran date, despite recent fetch
+    { declaredAt: "2026-12-17T08:00:00Z" }, // source time in future
+    { declaredAt: "2026-12-17T06:55:00Z" }, // source time after fetch
+    { declaredAt: "2026-12-18T12:00:00Z", declaredDateOnly: true },
+    { declaredAt: null, matchScore: 99 }, // linking a quote is not confirming a sales rate
+  ])("rejects unverified dates: %o", (values) => {
+    expect(consensusFor([makeQuote(values)], "کیلوگرم", opts)).toMatchObject({ ok: false, reason: "staleQuote" });
+  });
+
+  it("accepts a source date on the Tehran day even when UTC date differs", () => {
+    expect(consensusFor([makeQuote({ declaredAt: "2026-12-16T20:30:00Z" })], "کیلوگرم", opts).ok).toBe(true);
+  });
+
+  it("accepts an explicitly date-only row without interpreting its anchor as a claimed time", () => {
+    expect(consensusFor([makeQuote({ declaredAt: "2026-12-17T12:00:00Z", declaredDateOnly: true })], "کیلوگرم", opts).ok).toBe(true);
+  });
+});

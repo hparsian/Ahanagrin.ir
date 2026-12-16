@@ -134,28 +134,26 @@ export default async function AdminPricesPage({
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-xs font-semibold text-[#111412]">
               <RefreshCw className="h-4 w-4 text-[#24382F]" aria-hidden="true" />
-              به‌روزرسانی قیمت‌ها از منابع معتبر
+              بررسی نرخ‌های مرجع بازار
             </p>
             <p className="mt-1.5 text-2xs leading-6 text-[#545A56]">
-              منابع را می‌خواند و اقلام دارای اجماع حداقل ۳ مرجع مستقل را ثبت و منتشر می‌کند؛ فعال یا غیرفعال‌بودن نمایش
-              عمومی قیمت‌ها فقط از «تنظیمات قیمت روز» کنترل می‌شود.
+              این دکمه فقط نرخ منابع بازار را برای بررسی جمع می‌کند. قیمت قابل فروش آهن آگرین را جداگانه در فرم ثبت قیمت وارد کنید.
             </p>
             <p className="mt-1.5 text-[0.68rem] text-[#545A56] tabular-nums">
               {activeSources ? `${formatNumber(activeSources)} منبع فعال` : "هنوز منبعی فعال نیست"}
               {failingSources ? ` · ${formatNumber(failingSources)} منبع خطا دارد` : ""}
               {" · "}آخرین بررسی: {lastBotRun ? formatJalali(lastBotRun, true) : "هنوز اجرا نشده"}
               {" · "}
-              <span className="font-medium text-[#24382F]">{formatNumber(readyQuotes)} قیمت آمادهٔ انتشار</span>
+              <span className="font-medium text-[#24382F]">{formatNumber(readyQuotes)} پیشنهاد متصل بازار</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <PriceBotRunnerButton
               intent="refresh"
               returnPath="/admin/prices"
-              label="به‌روزرسانی قیمت‌ها"
+              label="بررسی منابع بازار"
               variant="primary"
               size="md"
-              confirm="منابع بررسی و قیمت‌های تطبیق‌خورده روی سایت زنده منتشر شوند؟"
             />
             <Link
               href="/admin/price-bot"
@@ -195,14 +193,14 @@ export default async function AdminPricesPage({
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">
           <Card title="ثبت قیمت تکی (محصول یا تنوع مشخص)">
-            <AdminPriceForm products={productOptions} />
+            <AdminPriceForm products={productOptions} currency={settings.currency} />
           </Card>
 
           <Card
             title="به‌روزرسانی گروهی قیمت‌ها"
             description="اعمال یک نرخ، منبع و تاریخ انقضا روی چند محصول یا سایز به‌صورت هم‌زمان"
           >
-            <BulkPriceUpdater products={productOptions} />
+            <BulkPriceUpdater products={productOptions} currency={settings.currency} />
           </Card>
 
           <Card title="تاریخچهٔ قیمت‌ها" description="بیست‌وپنج رکورد آخر همراه با تاریخ انقضا">

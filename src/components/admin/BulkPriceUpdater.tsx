@@ -18,7 +18,7 @@ type SelectableTarget = {
   categoryName: string;
 };
 
-export function BulkPriceUpdater({ products }: { products: PriceFormProductOption[] }) {
+export function BulkPriceUpdater({ products, currency }: { products: PriceFormProductOption[]; currency: string }) {
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
@@ -98,6 +98,7 @@ export function BulkPriceUpdater({ products }: { products: PriceFormProductOptio
 
   return (
     <form action={bulkUpdatePricesAction} className="space-y-4">
+      <input type="hidden" name="viewedCurrency" value={currency} />
       <input type="hidden" name="targetsJson" value={JSON.stringify(selectedPayload)} />
 
       <div className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9]/60 p-3">
@@ -186,18 +187,14 @@ export function BulkPriceUpdater({ products }: { products: PriceFormProductOptio
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="مبلغ یکسان (عدد صحیح، بدون جداکننده)" name="amount" required dir="ltr" placeholder="48500000" />
+        <Field label={`مبلغ یکسان به ${currency === "RIAL" ? "ریال" : "تومان"} (عدد صحیح)`} name="amount" required dir="ltr" placeholder="48500000" />
         <Select
           label="واحد قیمت"
           name="unit"
           options={[
             ...UNITS.map((unit) => ({ value: unit, label: unit })),
-            { value: "تومان / کیلوگرم", label: "تومان / کیلوگرم" },
-            { value: "تومان / شاخه", label: "تومان / شاخه" },
-            { value: "تومان / برگ", label: "تومان / برگ" },
-            { value: "تومان / تن", label: "تومان / تن" },
           ]}
-          defaultValue="تومان / کیلوگرم"
+          defaultValue="کیلوگرم"
         />
         <Field
           label="منبع قیمت"
@@ -223,9 +220,8 @@ export function BulkPriceUpdater({ products }: { products: PriceFormProductOptio
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-3">
         <Checkbox
-          label="انتشار فوری در سایت"
+          label="تأیید قیمت فروش و انتشار در سایت"
           name="published"
-          defaultChecked
           hint="در صورت غیرفعال بودن، قیمت‌ها فقط به‌صورت پیش‌نویس در تاریخچه ثبت می‌شوند."
         />
         <SubmitButton>

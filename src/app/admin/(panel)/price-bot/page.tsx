@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bot, CircleAlert, CircleCheck, Upload } from "lucide-react";
+import { Bot, CircleAlert, CircleCheck } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader, AdminTable, Card } from "@/components/admin/form";
@@ -41,7 +41,7 @@ export default async function AdminPriceBotPage({
   await requirePermission("prices.manage");
   const flash = await searchParams;
 
-  const [sources, pending, pendingTotal, pendingMatched, recent, settings, products] = await Promise.all([
+  const [sources, pending, pendingTotal, pendingMatched, recent, settings, products, latestRun] = await Promise.all([
     prisma.priceSource.findMany({ orderBy: { createdAt: "asc" } }),
     prisma.priceQuote.findMany({
       where: { status: "PENDING" },
@@ -73,6 +73,11 @@ export default async function AdminPriceBotPage({
         },
       },
     }),
+    prisma.auditLog.findFirst({
+      where: { entity: "PriceQuote", action: "price_bot.run", entityId: { not: null } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { entityId: true, createdAt: true },
+    }),
   ]);
 
   const sourceNameById = new Map(sources.map((source) => [source.id, source.name]));
@@ -85,8 +90,18 @@ export default async function AdminPriceBotPage({
   }
 
   const unmatchedCount = pendingTotal - pendingMatched;
-  const matchedQuotes = pending.filter((quote) => quote.productId && quote.matchScore >= MIN_MATCH_SCORE);
-  const lastRunAt = latestRunAt(sources);
+  // Only a completed collection batch can contribute evidence to this preview.
+  // Empty or partial latest runs never fall back to older pending quotes.
+  const matchedQuotes = latestRun?.entityId ? await prisma.priceQuote.findMany({
+    where: {
+      batchId: latestRun.entityId, status: "PENDING", productId: { not: null },
+      matchScore: { gte: MIN_MATCH_SCORE }, source: { isActive: true },
+    },
+    orderBy: [{ matchScore: "desc" }, { fetchedAt: "desc" }, { id: "desc" }],
+    take: 2000,
+    include: { source: { select: { name: true, url: true } } },
+  }) : [];
+  const lastRunAt = latestRun?.createdAt ?? latestRunAt(sources);
   const staleHours = settings?.priceStaleHours ?? 48;
 
   const productInfoById = new Map(products.map((product) => [product.id, product]));
@@ -122,10 +137,12 @@ export default async function AdminPriceBotPage({
             deliveryLocation:
               rowDelivery !== "UNKNOWN" ? rowDelivery : (defaults?.defaultDeliveryLocation ?? "UNKNOWN"),
             fetchedAt: quote.fetchedAt,
+            declaredAt: quote.declaredAt,
+            declaredDateOnly: quote.declaredDateOnly,
           };
         }),
         unitOfSale,
-        { maxAgeHours: staleHours, productName: targetName },
+        { maxAgeHours: staleHours, productName: targetName, requireCurrentTehranDay: true },
       );
       return { key, productId, variantId, name: targetName, decision };
     })
@@ -140,7 +157,7 @@ export default async function AdminPriceBotPage({
     <>
       <AdminPageHeader
         title="ربات قیمت روز"
-        description={`ربات منابع را با حداقل ${formatNumber(MIN_SOURCES)} دامنهٔ مستقل و میانگین وزن‌دار بررسی می‌کند و در صف انتظار می‌گذارد. هیچ قیمتی خودکار منتشر نمی‌شود.`}
+        description={`ربات منابع را با حداقل ${formatNumber(MIN_SOURCES)} دامنهٔ مستقل و میانگین وزن‌دار بررسی می‌کند و در صف انتظار می‌گذارد. نرخ بازار از قیمت فروش آهن آگرین جداست.`}
       />
       <Flash success={flash.success} error={flash.error} />
 
@@ -177,31 +194,19 @@ export default async function AdminPriceBotPage({
           </div>
         </Card>
 
-        <Card title="انتشار گروهی اجماع">
+        <Card title="صف بررسی نرخ بازار">
           <div className="space-y-3">
             <p className="text-2xs leading-6 text-[#343B36]">
-              <strong className="tabular-nums">{formatNumber(pendingMatched)}</strong> قیمت متصل
+              <strong className="tabular-nums">{formatNumber(pendingMatched)}</strong> پیشنهاد متصل
               {unmatchedCount > 0 ? (
                 <span className="text-[#545A56]">
                   {" "}
-                  · {formatNumber(unmatchedCount)} پیشنهاد بدون تطبیق (منتشر نمی‌شوند)
+                  · {formatNumber(unmatchedCount)} پیشنهاد بدون تطبیق
                 </span>
               ) : null}
             </p>
-            <PriceBotApiForm
-              action="publish_all"
-              submitVariant="primary"
-              submitSize="md"
-              confirm={`فقط اقلامی که حداقل ${MIN_SOURCES} منبع مستقل هم‌خوان دارند ثبت می‌شوند. ادامه می‌دهید؟`}
-              submitLabel={
-                <>
-                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  انتشار قیمت‌های دارای اجماع
-                </>
-              }
-            />
-            <p className="text-[0.65rem] leading-5 text-[#545A56]">
-              وضعیت نمایش عمومی در <Link href="/admin/settings" className="underline">تنظیمات سایت</Link> کنترل می‌شود و خودکار تغییر نمی‌کند.
+            <p className="text-[0.7rem] leading-5 text-[#545A56]">
+              قیمت قابل فروش را پس از تأیید در <Link href="/admin/prices" className="font-semibold underline">مدیریت قیمت‌ها</Link> ثبت کنید. نتایج ربات نرخ مرجع بازار هستند.
             </p>
           </div>
         </Card>
@@ -218,10 +223,10 @@ export default async function AdminPriceBotPage({
       <div className="space-y-4">
         <Card
           title="اجماع وزن‌دار چند مرجع مستقل (حداقل ۳ دامنه)"
-          description="هر محصول یا تنوع تنها در صورت توافق حداقل ۳ دامنهٔ مستقل با واحد، مالیات و محل تحویل سازگار منتشر می‌شود. برای اصلاح دستی مبلغ، ذکر علت الزامی است."
+          description="فقط نتایج آخرین بررسی با تاریخ اعلام معتبر تهران در نظر گرفته می‌شوند. توافق منابع مستقل، نرخ مرجع بازار است؛ نه قیمت فروش آهن آگرین."
         >
           {consensusRows.length ? (
-            <AdminTable head={["محصول / تنوع", "منابع و وزن‌ها", "نتیجه اجماع", "ثبت / ویرایش دستی"]}>
+            <AdminTable head={["محصول / تنوع", "منابع و وزن‌ها", "نتیجه اجماع", "ثبت قیمت فروش"]}>
               {consensusRows.map((row) => (
                 <tr key={row.key} className="hover:bg-[#F0F0E9]/50">
                   <td className="px-3.5 py-2.5 text-2xs font-medium text-[#111412]">
@@ -265,45 +270,20 @@ export default async function AdminPriceBotPage({
                         </span>
                       </>
                     ) : (
-                      <span className="text-[0.62rem] text-amber-700">مسدود برای انتشار خودکار</span>
+                      <span className="text-[0.62rem] text-amber-700">پیشنهاد معتبر بازار ندارد</span>
                     )}
                   </td>
                   <td className="px-3.5 py-2.5">
-                    <PriceBotApiForm
-                      action="publish_one"
-                      submitLabel="انتشار"
-                      submitVariant="outline"
-                      submitSize="sm"
-                      className="flex flex-wrap items-end gap-1.5"
-                    >
-                      <input type="hidden" name="productId" value={row.productId} />
-                      {row.variantId ? <input type="hidden" name="variantId" value={row.variantId} /> : null}
-                      <label className="text-[0.6rem] text-[#545A56]">
-                        مبلغ دلخواه
-                        <input
-                          name="amount"
-                          inputMode="numeric"
-                          dir="ltr"
-                          placeholder={row.decision.ok ? String(row.decision.amount) : "مثلاً 160000"}
-                          className="mt-0.5 block w-24 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] tabular-nums focus:border-[#24382F] focus:outline-none"
-                        />
-                      </label>
-                      <label className="text-[0.6rem] text-[#545A56]">
-                        علت تغییر دستی
-                        <input
-                          name="overrideReason"
-                          placeholder="مثلاً استعلام تلفنی انبار"
-                          className="mt-0.5 block w-36 rounded-md border border-[#CFD2C8] px-1.5 py-1 text-[0.65rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
-                        />
-                      </label>
-                    </PriceBotApiForm>
+                    <Link href="/admin/prices" className="text-[0.7rem] font-semibold underline">
+                      مدیریت قیمت‌ها
+                    </Link>
                   </td>
                 </tr>
               ))}
             </AdminTable>
           ) : (
             <p className="text-2xs text-[#545A56]">
-              هنوز قیمتی برای اجماع آماده نیست؛ «بررسی منابع الان» را بزنید.
+              برای آخرین بررسی دادهٔ قابل مقایسه‌ای پیدا نشد. نرخ‌های قدیمی به‌جای نتیجهٔ امروز نشان داده نمی‌شوند.
             </p>
           )}
           <p className="mt-2 text-[0.65rem] leading-5 text-[#545A56]">
@@ -431,7 +411,7 @@ export default async function AdminPriceBotPage({
           description={`ردیف‌های بدون تطبیق را می‌توانید دستی به محصول یا تنوع مشخص وصل کنید.${pendingTotal > pending.length ? ` (${formatNumber(pending.length)} ردیف نخست از ${formatNumber(pendingTotal)} ردیف در صف)` : ""}`}
         >
           {pending.length ? (
-            <AdminTable head={["منبع", "ردیف منبع", "مبلغ پیشنهادی", "مبنا", "محصول / تنوع سایت", "امتیاز", ""]}>
+            <AdminTable head={["منبع", "ردیف منبع", "تاریخ اعلام / دریافت", "مبلغ پیشنهادی", "مبنا", "محصول / تنوع سایت", "امتیاز", ""]}>
               {pending.map((quote) => (
                 <tr key={quote.id} className="hover:bg-[#F0F0E9]/50">
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56]">
@@ -441,6 +421,10 @@ export default async function AdminPriceBotPage({
                     <span className="block truncate" title={quote.rawLabel}>
                       {quote.rawLabel}
                     </span>
+                  </td>
+                  <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs tabular-nums">
+                    <div>اعلام: {quote.declaredAt ? formatJalali(quote.declaredAt, !quote.declaredDateOnly) : "نامشخص"}</div>
+                    <div className="text-[#545A56]">دریافت: {formatJalali(quote.fetchedAt, true)}</div>
                   </td>
                   <td className="whitespace-nowrap px-3.5 py-2.5 text-xs font-semibold text-[#111412] tabular-nums">
                     {formatNumber(Number(quote.amount))}{" "}

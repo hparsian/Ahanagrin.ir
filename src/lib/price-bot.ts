@@ -2,13 +2,10 @@ import { lookup as dnsLookupNative } from "node:dns/promises";
 import { isIP } from "node:net";
 import { prisma } from "@/lib/db";
 import { toEnglishDigits } from "@/lib/format";
+import { tehranDay } from "@/lib/price-series";
 import {
   asUnitBasis,
-  consensusForProductTarget,
-  consensusSourceLabel,
   isFocusProduct,
-  type ConsensusBlock,
-  type ConsensusQuote,
   type DeliveryLocation,
   type PriceUnitBasis,
   type TaxStatus,
@@ -20,7 +17,7 @@ import {
  * ۱) منابع فعال با آدرس امن عمومی را (با حفاظت SSRF و محدودیت اندازه/تغییرمسیر) می‌خواند،
  * ۲) ردیف‌های قیمت + متادیتای واحد/مالیات/محل تحویل را استخراج می‌کند،
  * ۳) با تطبیق چندشاخصه روی محصول و تنوع (ضخامت، ابعاد، پوشش، کارخانه، استاندارد) امتیاز می‌دهد،
- * ۴) به‌صورت غیرمخرب در صف `PENDING` ذخیره می‌کند و تنها با تأیید صریح و پس از اجماع ۳ مرجع مستقل منتشر می‌کند.
+ * ۴) به‌صورت غیرمخرب در صف `PENDING` برای تحلیل بازار ذخیره می‌کند؛ قیمت فروش را نمی‌نویسد.
  */
 
 export type PriceBasis = PriceUnitBasis;
@@ -33,6 +30,7 @@ export type ExtractedQuote = {
   deliveryLocation: DeliveryLocation;
   parserVersion: string;
   declaredAt?: Date | null;
+  declaredDateOnly?: boolean;
 };
 
 export type BotProduct = {
@@ -58,6 +56,8 @@ export type BotRunResult = {
   runId: string;
   total: number;
   matched: number;
+  matchedFocus: number;
+  datedFocus: number;
   sources: BotSourceResult[];
 };
 
@@ -437,11 +437,12 @@ function hasKeyword(label: string): boolean {
 }
 
 function parseAmount(raw: string): number | null {
-  const digits = toEnglishDigits(raw).replace(/[^\d]/g, "");
-  if (!digits) return null;
-  const value = Number(digits);
-  if (!Number.isFinite(value) || value <= 0) return null;
-  return value;
+  const clean = toEnglishDigits(raw).trim();
+  // Only an integer or standard thousands grouping is a valid toman amount.
+  // Never delete decimal separators, signs or arbitrary characters.
+  if (!/^\d+$/.test(clean) && !/^\d{1,3}([,٬])\d{3}(?:\1\d{3})*$/.test(clean)) return null;
+  const value = Number(clean.replace(/[,٬]/g, ""));
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
 /** تبدیل دقیق تاریخ شمسی (مثلاً 1405/09/18) به Date میلادی برای پالایش ردیف‌های قدیمی */
@@ -481,7 +482,14 @@ export function jalaliToDate(raw: string): Date | null {
   for (gm = 1; gm <= 12 && gd > salA[gm]; gm += 1) {
     gd -= salA[gm];
   }
-  return new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0));
+  // Date-only sources are stored as an anchor in the named market day, not
+  // as an attested clock time. Round trip rejects impossible Jalali dates.
+  const day = new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0));
+  const parts = new Intl.DateTimeFormat("en-u-ca-persian", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "numeric", day: "numeric",
+  }).formatToParts(day);
+  const number = (type: "year" | "month" | "day") => Number(parts.find((part) => part.type === type)?.value);
+  return number("year") === jy && number("month") === jm && number("day") === jd ? day : null;
 }
 
 const KILO_BASIS_WORDS = ["کیلو", "کیلوگرم", "کیلویی", "kg"];
@@ -582,6 +590,7 @@ function pushQuote(
     taxStatus?: TaxStatus;
     deliveryLocation?: DeliveryLocation;
     declaredAt?: Date | null;
+    declaredDateOnly?: boolean;
   } = {},
 ) {
   if (out.length >= MAX_QUOTES_PER_SOURCE) return;
@@ -606,6 +615,7 @@ function pushQuote(
     deliveryLocation: overrides.deliveryLocation ?? detectDeliveryLocation(rowText),
     parserVersion,
     declaredAt: overrides.declaredAt ?? null,
+    declaredDateOnly: overrides.declaredDateOnly ?? false,
   });
 }
 
@@ -626,7 +636,7 @@ function amountFromLine(line: string): string | null {
   const withoutStandardsAndPhones = toEnglishDigits(line)
     .replace(/\b(?:en|din|astm|isiri|api)\s*\d{4,6}\b/gi, " ")
     .replace(/\b0(?:21|9\d)\d{4,9}\b/g, " ");
-  const amounts = [...withoutStandardsAndPhones.matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
+  const amounts = [...withoutStandardsAndPhones.matchAll(/(?<![\d.,٬٫\-+])(?:\d{1,3}(?:[,٬]\d{3})+|\d{5,})(?![\d.,٬٫])/g)];
   if (!amounts.length) return null;
   return amounts[amounts.length - 1][0];
 }
@@ -753,6 +763,7 @@ function parseAhanOnline(html: string): ExtractedQuote[] {
         taxStatus: "EXCLUDED",
         deliveryLocation,
         declaredAt,
+        declaredDateOnly: Boolean(declaredAt),
       });
     }
     if (out.length > 0) return out;
@@ -813,6 +824,7 @@ function parseAhanMelal(html: string): ExtractedQuote[] {
       taxStatus: "EXCLUDED",
       deliveryLocation: detectDeliveryLocation(cells.join(" ")),
       declaredAt,
+      declaredDateOnly: Boolean(declaredAt),
     });
   }
 
@@ -906,7 +918,7 @@ function parseAhanPrice(html: string): ExtractedQuote[] {
   const parsedRows: {
     label: string;
     rawAmount: string;
-    basis: PriceBasis;
+    basis: PriceBasis | null;
     declaredAt: Date | null;
     rowText: string;
   }[] = [];
@@ -933,11 +945,14 @@ function parseAhanPrice(html: string): ExtractedQuote[] {
       const dateIdx = headers.findIndex((h) => h.includes("تاریخ"));
       if (priceIdx < 0 || !cells[priceIdx]) continue;
 
-      const priceAmounts = [...toEnglishDigits(cells[priceIdx]).matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
+      const priceAmounts = [...toEnglishDigits(cells[priceIdx]).matchAll(/(?<![\d.,٬٫\-+])(?:\d{1,3}(?:[,٬]\d{3})+|\d{5,})(?![\d.,٬٫])/g)];
       if (!priceAmounts.length) continue;
 
       const priceHeader = headers[priceIdx] ?? "";
-      const basis: PriceBasis = /شاخه/.test(priceHeader) ? "BRANCH" : "KILO";
+      const basis = detectBasis(priceHeader);
+      const currencyText = `${priceHeader} ${cells[priceIdx]}`;
+      const currency = /ریال/.test(currencyText) ? "ریال" : /تومان/.test(currencyText) ? "تومان" : "";
+      if (/ریال/.test(currencyText) && /تومان/.test(currencyText)) continue;
       const specText = specIdx >= 0 ? cells[specIdx] ?? "" : cells.slice(0, priceIdx).join(" ");
       const stdText = stdIdx >= 0 ? cells[stdIdx] ?? "" : "";
       const baseLabel = [specText, stdText].filter(Boolean).join(" ").replace(/^قیمت\s+/, "");
@@ -954,7 +969,7 @@ function parseAhanPrice(html: string): ExtractedQuote[] {
         rawAmount: priceAmounts[0][0],
         basis,
         declaredAt,
-        rowText: `${label} ${priceHeader}`,
+        rowText: `${label} ${currency} ${priceHeader}`,
       });
     }
   }
@@ -970,6 +985,7 @@ function parseAhanPrice(html: string): ExtractedQuote[] {
       taxStatus: "EXCLUDED",
       deliveryLocation: detectDeliveryLocation(row.rowText),
       declaredAt: row.declaredAt,
+      declaredDateOnly: Boolean(row.declaredAt),
     });
   }
 
@@ -979,8 +995,6 @@ function parseAhanPrice(html: string): ExtractedQuote[] {
 function parseAhanBazar(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
-  const timeMatch = html.match(/dateTime\\":\\"(\d{4}-\d{2}-\d{2}T[^"\\]+)/);
-  const declaredAt = timeMatch ? new Date(timeMatch[1]) : null;
 
   for (const row of html.matchAll(/<tr[^>]*data-sprice="([^"]*)"[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)) {
     if (out.length >= MAX_QUOTES_PER_SOURCE) break;
@@ -990,11 +1004,11 @@ function parseAhanBazar(html: string): ExtractedQuote[] {
     const cells = [...row[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => stripTags(m[1]));
     const label = pname || cells.slice(0, 6).join(" ");
     const unitCell = cells.find((c) => /کیلو|شاخه|برگ/.test(c)) ?? "";
+    // The page timestamp does not establish when this offer row was declared.
     pushQuote(out, seen, label, rawSprice, `${label} ${unitCell}`, "ahanbazar-v1", {
       basis: unitCell ? detectBasis(unitCell) : undefined,
       taxStatus: "EXCLUDED",
       deliveryLocation: detectDeliveryLocation(label),
-      declaredAt: declaredAt && Number.isFinite(declaredAt.getTime()) ? declaredAt : null,
     });
   }
 
@@ -1928,10 +1942,15 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       basis: PriceBasis | null;
       matchScore: number;
       batchId: string;
+      declaredAt: Date | null;
+      declaredDateOnly: boolean;
     };
     const results: BotSourceResult[] = [];
     const rows: QuoteRow[] = [];
     let matched = 0;
+    let matchedFocus = 0;
+    let datedFocus = 0;
+    const collectionDay = tehranDay(new Date(runId));
 
     let completedCount = 0;
     const hostFailures = new Map<string, number>();
@@ -1964,7 +1983,15 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         for (const item of items) {
           const match = bestMatch(item.label, targets);
           // فقط تطبیق معتبر (امتیاز حداقل MIN_MATCH_SCORE) «متصل» شمرده می‌شود تا با عدد صفحهٔ ربات یکی باشد
-          if (match && match.score >= MIN_MATCH_SCORE) localMatched += 1;
+          if (match && match.score >= MIN_MATCH_SCORE) {
+            localMatched += 1;
+            if (isFocusProduct(match.product.categoryName ?? "") || isFocusProduct(match.product.name)) {
+              matchedFocus += 1;
+              const declared = item.declaredAt;
+              if (declared && tehranDay(declared) === collectionDay &&
+                  (item.declaredDateOnly || declared.getTime() <= Date.now())) datedFocus += 1;
+            }
+          }
           const basis = basisForSource(source.url, item.basis, pageBasis ?? defaults?.basis ?? null, item.amount);
           localRows.push({
             sourceId: source.id,
@@ -1976,6 +2003,8 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
             basis,
             matchScore: match?.score ?? 0,
             batchId: runId,
+            declaredAt: item.declaredAt ?? null,
+            declaredDateOnly: item.declaredDateOnly ?? false,
           });
         }
         const emptyNote = items.length === 0 ? "هیچ ردیف قیمتی پیدا نشد؛ ساختار صفحه تغییر کرده است؟" : null;
@@ -2070,237 +2099,9 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       );
     }
 
-    return { runId, total: rows.length, matched, sources: results };
+    return { runId, total: rows.length, matched, matchedFocus, datedFocus, sources: results };
   } finally {
     globalForBotLock.__ahanagrinBotRunning = false;
     globalForBotLock.__ahanagrinBotStartedAt = 0;
   }
-}
-
-export type PublishBlock = ConsensusBlock;
-
-/**
- * انتشار قیمت‌های تأییدشده برای محصولات/تنوع‌های دارای اجماع ۳ مرجع مستقل.
- * نکته مهم: هرگز وضعیت `SiteSetting.pricesEnabled` را به‌صورت خودکار تغییر نمی‌دهد.
- */
-export async function publishPendingQuotes(
-  userId: string | null,
-  options: {
-    productId?: string;
-    variantId?: string | null;
-    batchId?: string;
-    overrideAmount?: number;
-    overrideReason?: string;
-  } = {},
-): Promise<{
-  applied: number;
-  unmatched: number;
-  blocked: Record<ConsensusBlock, number>;
-  slugs: string[];
-}> {
-  // Preserved older batches are review history. Never use them to complete
-  // a consensus from a partially fetched newer batch or republish after it.
-  const batchId = options.batchId ?? (await prisma.priceQuote.findFirst({
-    where: { productId: { not: null }, matchScore: { gte: MIN_MATCH_SCORE } },
-    orderBy: [{ fetchedAt: "desc" }, { id: "desc" }],
-    select: { batchId: true },
-  }))?.batchId;
-  const [settingsRow, quotes] = await Promise.all([
-    prisma.siteSetting.findUnique({ where: { id: "singleton" }, select: { priceStaleHours: true } }).catch(() => null),
-    batchId ? prisma.priceQuote.findMany({
-      where: {
-        status: "PENDING",
-        productId: options.productId ? options.productId : { not: null },
-        ...(options.variantId !== undefined ? { variantId: options.variantId } : {}),
-        batchId,
-        matchScore: { gte: MIN_MATCH_SCORE },
-      },
-      orderBy: [{ matchScore: "desc" }, { fetchedAt: "desc" }],
-      include: { source: { select: { name: true, url: true } } },
-    }) : Promise.resolve([]),
-  ]);
-
-  const now = new Date();
-  const hours = settingsRow?.priceStaleHours && settingsRow.priceStaleHours > 0 ? settingsRow.priceStaleHours : 24;
-  const expiresAt = new Date(now.getTime() + hours * 3600 * 1000);
-
-  const grouped = new Map<string, typeof quotes>();
-  for (const quote of quotes) {
-    const key = `${quote.productId}::${quote.variantId ?? ""}`;
-    const list = grouped.get(key) ?? [];
-    list.push(quote);
-    grouped.set(key, list);
-  }
-
-  const productIds = [...new Set(quotes.map((q) => q.productId).filter(Boolean) as string[])];
-  const variantIds = [...new Set(quotes.map((q) => q.variantId).filter(Boolean) as string[])];
-
-  const [productRows, variantRows] = await Promise.all([
-    prisma.product.findMany({
-      where: { id: { in: productIds } },
-      select: { id: true, slug: true, name: true, unitOfSale: true },
-    }),
-    variantIds.length
-      ? prisma.productVariant.findMany({
-          where: { id: { in: variantIds } },
-          select: { id: true, displayTitle: true, unitOfSale: true },
-        })
-      : Promise.resolve([]),
-  ]);
-
-  const productById = new Map(productRows.map((product) => [product.id, product]));
-  const variantById = new Map(variantRows.map((variant) => [variant.id, variant]));
-
-  const order = [...grouped.keys()].sort((left, right) => {
-    const leftName = productById.get(left.split("::")[0])?.name ?? "";
-    const rightName = productById.get(right.split("::")[0])?.name ?? "";
-    return Number(isFocusProduct(rightName)) - Number(isFocusProduct(leftName));
-  });
-
-  let applied = 0;
-  const blocked: Record<ConsensusBlock, number> = {
-    noSources: 0,
-    unclearBasis: 0,
-    unitMismatch: 0,
-    insufficientSources: 0,
-    unclearTax: 0,
-    deliveryMismatch: 0,
-    staleQuote: 0,
-    noAgreement: 0,
-  };
-  const slugs: string[] = [];
-
-  for (const key of order) {
-    const [productId, rawVariantId] = key.split("::");
-    const variantId = rawVariantId || null;
-    const group = grouped.get(key) ?? [];
-    const product = productById.get(productId);
-    const variant = variantId ? variantById.get(variantId) : null;
-    const unitOfSale = (variant?.unitOfSale ?? product?.unitOfSale)?.trim() || "شاخه";
-    const targetName = variant?.displayTitle ?? product?.name ?? "";
-
-    const decision = consensusForProductTarget(
-      group.map<ConsensusQuote>((quote) => {
-        const defaults = sourceDefaultsFor(quote.source.url);
-        const rowTax = detectTaxStatus(quote.rawLabel);
-        const rowDelivery = detectDeliveryLocation(quote.rawLabel);
-        return {
-          id: quote.id,
-          sourceName: quote.source.name,
-          sourceUrl: quote.source.url,
-          amount: Number(quote.amount),
-          matchScore: quote.matchScore,
-          basis: quote.basis,
-          taxStatus: rowTax !== "UNKNOWN" ? rowTax : (defaults?.defaultTaxStatus ?? "UNKNOWN"),
-          deliveryLocation:
-            rowDelivery !== "UNKNOWN" ? rowDelivery : (defaults?.defaultDeliveryLocation ?? "UNKNOWN"),
-          fetchedAt: quote.fetchedAt,
-        };
-      }),
-      unitOfSale,
-      { maxAgeHours: hours, now, productName: targetName },
-    );
-
-    const hasExplicitOverride =
-      Boolean(options.overrideAmount && options.overrideAmount > 0) &&
-      options.productId === productId &&
-      (options.variantId === undefined || options.variantId === variantId);
-
-    if (!decision.ok && !hasExplicitOverride) {
-      blocked[decision.reason] += 1;
-      continue;
-    }
-
-    const publishedUnit = decision.ok ? decision.resolvedUnit : unitOfSale;
-    const consensusAmount = decision.ok ? decision.amount : 0;
-    const amount = hasExplicitOverride ? (options.overrideAmount as number) : consensusAmount;
-    const edited = !decision.ok || amount !== consensusAmount;
-    const reasonSuffix = options.overrideReason ? ` (علت: ${options.overrideReason})` : "";
-
-    const label = edited
-      ? `ویرایش دستی مدیر${decision.ok ? ` — اجماع ${decision.used.length} منبع` : ""}`
-      : consensusSourceLabel(decision as Extract<typeof decision, { ok: true }>);
-
-    const note = edited
-      ? `${decision.ok ? `اجماع ${decision.amount} تومان بود؛ ` : "انتشار دستی مدیر؛ "}مبلغ نهایی ${amount} تومان${reasonSuffix}`.slice(
-          0,
-          280,
-        )
-      : (decision as Extract<typeof decision, { ok: true }>).used
-          .map((item) => `${item.sourceName}(w=${item.weight}): ${item.amount}`)
-          .join(" | ")
-          .slice(0, 280);
-
-    const usedIds = new Set<string>();
-    if (decision.ok) {
-      for (const item of decision.used) {
-        const found = group.find(
-          (quote) => quote.source.name === item.sourceName && Number(quote.amount) === item.amount,
-        );
-        if (found) usedIds.add(found.id);
-      }
-    }
-
-    try {
-      await prisma.$transaction(async (tx) => {
-        await tx.priceEntry.create({
-          data: {
-            productId,
-            variantId,
-            amount,
-            unit: publishedUnit,
-            source: label,
-            note: note || null,
-            published: true,
-            expiresAt,
-            createdById: userId,
-          },
-        });
-        if (variantId) {
-          await tx.productVariant.update({
-            where: { id: variantId },
-            data: {
-              priceMode: "FIXED",
-              priceAmount: amount,
-              priceUnit: publishedUnit,
-              priceSource: label,
-              pricePublished: true,
-              priceUpdatedAt: now,
-              priceExpiresAt: expiresAt,
-            },
-          });
-        } else {
-          await tx.product.update({
-            where: { id: productId },
-            data: {
-              priceMode: "FIXED",
-              priceAmount: amount,
-              priceUnit: publishedUnit,
-              priceSource: label,
-              pricePublished: true,
-              priceUpdatedAt: now,
-              priceExpiresAt: expiresAt,
-            },
-          });
-        }
-        if (usedIds.size) {
-          await tx.priceQuote.updateMany({
-            where: { id: { in: [...usedIds] } },
-            data: { status: "APPLIED", appliedAt: now },
-          });
-        }
-        const rest = group.filter((quote) => !usedIds.has(quote.id)).map((quote) => quote.id);
-        if (rest.length) {
-          await tx.priceQuote.updateMany({ where: { id: { in: rest } }, data: { status: "IGNORED" } });
-        }
-      });
-      applied += 1;
-      if (product?.slug) slugs.push(product.slug);
-    } catch (error) {
-      console.error("[price-bot] publish failed", productId, variantId, error);
-    }
-  }
-
-  const unmatched = await prisma.priceQuote.count({ where: { status: "PENDING" } });
-  return { applied, unmatched, blocked, slugs };
 }

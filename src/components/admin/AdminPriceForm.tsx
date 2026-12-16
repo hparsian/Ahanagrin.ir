@@ -13,12 +13,13 @@ export type PriceFormProductOption = {
   variants: { id: string; sku: string; displayTitle: string }[];
 };
 
-export function AdminPriceForm({ products }: { products: PriceFormProductOption[] }) {
+export function AdminPriceForm({ products, currency }: { products: PriceFormProductOption[]; currency: string }) {
   const [selectedProductId, setSelectedProductId] = useState("");
   const activeProduct = products.find((p) => p.id === selectedProductId);
 
   return (
     <form action={savePriceAction} className="grid gap-3 sm:grid-cols-2">
+      <input type="hidden" name="viewedCurrency" value={currency} />
       <div className="sm:col-span-2">
         <label htmlFor="productId" className="mb-1 block text-2xs font-medium text-steel-700">
           محصول <span className="text-ember-600">*</span>
@@ -61,18 +62,14 @@ export function AdminPriceForm({ products }: { products: PriceFormProductOption[
         </div>
       ) : null}
 
-      <Field label="مبلغ (عدد صحیح، بدون جداکننده)" name="amount" required dir="ltr" placeholder="48500000" />
+      <Field label={`مبلغ به ${currency === "RIAL" ? "ریال" : "تومان"} (عدد صحیح)`} name="amount" required dir="ltr" placeholder="48500000" />
       <Select
         label="واحد قیمت"
         name="unit"
         options={[
           ...UNITS.map((unit) => ({ value: unit, label: unit })),
-          { value: "تومان / کیلوگرم", label: "تومان / کیلوگرم" },
-          { value: "تومان / شاخه", label: "تومان / شاخه" },
-          { value: "تومان / برگ", label: "تومان / برگ" },
-          { value: "تومان / تن", label: "تومان / تن" },
         ]}
-        defaultValue="تومان / شاخه"
+        defaultValue="شاخه"
       />
       <Field
         label="منبع قیمت"
@@ -97,7 +94,7 @@ export function AdminPriceForm({ products }: { products: PriceFormProductOption[
       </div>
       <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-steel-50 p-3">
         <Checkbox
-          label="انتشار فوری در سایت"
+          label="تأیید قیمت فروش و انتشار در سایت"
           name="published"
           hint="اگر تیک نخورد، قیمت فقط به‌صورت پیش‌نویس ثبت می‌شود."
         />

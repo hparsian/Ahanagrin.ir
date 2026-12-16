@@ -10,6 +10,7 @@ afterEach(() => {
   vi.doUnmock("@/lib/rate-limit");
   vi.doUnmock("@/lib/error-log");
   vi.doUnmock("@/lib/price-bot");
+  vi.doUnmock("@/lib/audit");
   vi.doUnmock("next/headers");
   vi.doUnmock("next/navigation");
   vi.resetModules();
@@ -213,6 +214,8 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
       runPriceBot: runMock,
     }));
 
+    const audit = vi.fn();
+    vi.doMock("@/lib/audit", () => ({ logAudit: audit }));
     const cronRoute = await import("@/app/api/cron/price-bot/route");
 
     const getRes = await cronRoute.GET();
@@ -241,6 +244,9 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
     );
     expect(okRes.status).toBe(200);
     expect(await okRes.json()).toMatchObject({ ok: true, runId: "r1" });
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({
+      action: "price_bot.run", entityId: "r1", meta: expect.objectContaining({ matched: 4, intent: "scheduled" }),
+    }));
 
     const lockRes = await cronRoute.POST(
       new Request("https://ahanagrin.ir/api/cron/price-bot", {
@@ -260,6 +266,8 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
       PRICE_BOT_RUN_BUDGET_MS: 90_000,
       runPriceBot: vi.fn().mockResolvedValue({ runId: "test-run", total, matched, sources }),
     }));
+    const audit = vi.fn();
+    vi.doMock("@/lib/audit", () => ({ logAudit: audit }));
     const { POST } = await import("@/app/api/cron/price-bot/route");
     const result = await POST(new Request("https://ahanagrin.ir/api/cron/price-bot", {
       method: "POST",
@@ -268,133 +276,14 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
     expect(result.status).toBe(503);
     expect(result.headers.get("cache-control")).toBe("no-store");
     expect(await result.json()).toMatchObject({ ok: false, error, total, matched, sources });
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({
+      entityId: "test-run", meta: expect.objectContaining({ total, matched }),
+    }));
   });
 
 });
 
-describe("Price bot publish guards & atomic queue preservation (PB-11)", () => {
-  it("never toggles SiteSetting.pricesEnabled, requires 3 sources for auto-publish, records overrideReason, and targets ProductVariant", async () => {
-    const txPriceEntryCreate = vi.fn().mockResolvedValue({});
-    const txVariantUpdate = vi.fn().mockResolvedValue({});
-    const txProductUpdate = vi.fn().mockResolvedValue({});
-    const txQuoteUpdateMany = vi.fn().mockResolvedValue({});
-    const siteSettingUpdate = vi.fn();
-
-    const now = new Date();
-    const pendingQuotes = [
-      {
-        id: "q1",
-        productId: "p1",
-        variantId: "v1",
-        rawLabel: "ورق سیاه ۲ میل انبار تهران",
-        amount: 150000,
-        basis: "KILO",
-        matchScore: 8,
-        fetchedAt: now,
-        source: { name: "آهن آنلاین", url: "https://ahanonline.com/sheet" },
-      },
-      {
-        id: "q2",
-        productId: "p1",
-        variantId: "v1",
-        rawLabel: "ورق سیاه ۲ میل انبار تهران",
-        amount: 154000,
-        basis: "KILO",
-        matchScore: 8,
-        fetchedAt: now,
-        source: { name: "پیوان", url: "https://pivan.co/sheet" },
-      },
-      // Product p2 only has 2 sources -> must be blocked as insufficientSources
-      {
-        id: "q3",
-        productId: "p2",
-        variantId: null,
-        rawLabel: "قوطی ۴۰×۴۰ ضخامت ۲",
-        amount: 180000,
-        basis: "KILO",
-        matchScore: 8,
-        fetchedAt: now,
-        source: { name: "آهن آنلاین", url: "https://ahanonline.com/profile" },
-      },
-      {
-        id: "q4",
-        productId: "p2",
-        variantId: null,
-        rawLabel: "قوطی ۴۰×۴۰ ضخامت ۲",
-        amount: 182000,
-        basis: "KILO",
-        matchScore: 8,
-        fetchedAt: now,
-        source: { name: "پیوان", url: "https://pivan.co/profile" },
-      },
-    ];
-
-    const prismaMock = {
-      siteSetting: {
-        findUnique: vi.fn().mockResolvedValue({ priceStaleHours: 24 }),
-        update: siteSettingUpdate,
-      },
-      priceQuote: {
-        findFirst: vi.fn().mockResolvedValue({ batchId: "latest" }),
-        findMany: vi.fn().mockResolvedValue(pendingQuotes),
-        count: vi.fn().mockResolvedValue(2),
-      },
-      product: {
-        findMany: vi.fn().mockResolvedValue([
-          { id: "p1", slug: "black-sheet", name: "ورق سیاه", unitOfSale: "کیلوگرم" },
-          { id: "p2", slug: "profile-40", name: "پروفیل ۴۰×۴۰", unitOfSale: "کیلوگرم" },
-        ]),
-      },
-      productVariant: {
-        findMany: vi.fn().mockResolvedValue([
-          { id: "v1", displayTitle: "ورق سیاه ۲ میل", unitOfSale: "کیلوگرم" },
-        ]),
-      },
-      $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
-        cb({
-          priceEntry: { create: txPriceEntryCreate },
-          productVariant: { update: txVariantUpdate },
-          product: { update: txProductUpdate },
-          priceQuote: { updateMany: txQuoteUpdateMany },
-        }),
-      ),
-    };
-
-    vi.doMock("@/lib/db", () => ({ prisma: prismaMock }));
-    const { publishPendingQuotes } = await import("@/lib/price-bot");
-
-    // 1) Auto-publish without override: both p1 (2 sources) and p2 (2 sources) blocked!
-    const autoRes = await publishPendingQuotes("user-1");
-    expect(prismaMock.priceQuote.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ batchId: "latest" }) }),
-    );
-    expect(autoRes.applied).toBe(0);
-    expect(autoRes.blocked.insufficientSources).toBe(2);
-    expect(siteSettingUpdate).not.toHaveBeenCalled();
-
-    // 2) Explicit manual override on variant v1 with overrideReason
-    const overrideRes = await publishPendingQuotes("user-1", {
-      productId: "p1",
-      variantId: "v1",
-      overrideAmount: 151500,
-      overrideReason: "استعلام تلفنی انبار شادآباد",
-    });
-    expect(overrideRes.applied).toBe(1);
-    expect(txVariantUpdate).toHaveBeenCalledTimes(1);
-    expect(txProductUpdate).not.toHaveBeenCalled();
-    expect(txPriceEntryCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          productId: "p1",
-          variantId: "v1",
-          amount: 151500,
-          note: expect.stringContaining("استعلام تلفنی انبار شادآباد"),
-        }),
-      }),
-    );
-    expect(siteSettingUpdate).not.toHaveBeenCalled();
-  });
-
+describe("Price bot atomic queue preservation (PB-11)", () => {
   it("runPriceBot preserves prior PENDING quotes when all fetched sources fail", async () => {
     const deleteMany = vi.fn();
     const prismaMock = {

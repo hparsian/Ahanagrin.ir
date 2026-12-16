@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import Link from "next/link";
-import { TrendingUp, Calendar, Info } from "lucide-react";
+import { TrendingUp, Calendar } from "lucide-react";
 import { splitPriceGaps, type PriceHistorySeries } from "@/lib/price-series";
 import { formatNumber } from "@/lib/format";
 import { PUBLIC_ROUTES } from "@/lib/constants";
@@ -18,17 +18,16 @@ const RANGES: { key: RangeKey; label: string; days: number }[] = [
 export function PriceTrendChart({
   title,
   series,
-  currencyLabel = "تومان",
   quoteHref = PUBLIC_ROUTES.quote,
   ctaLabel = "دریافت نرخ روز محصول ←",
 }: {
   title: string;
   series: PriceHistorySeries | null;
-  currencyLabel?: string;
   quoteHref?: string;
   ctaLabel?: string;
 }) {
   const [range, setRange] = useState<RangeKey>("30d");
+  const headingId = useId();
 
   const days = RANGES.find((r) => r.key === range)?.days ?? 30;
   const lastDay = series?.throughDay ?? 0;
@@ -38,41 +37,9 @@ export function PriceTrendChart({
     [series, firstDay, lastDay],
   );
 
-  // بدون دادهٔ تاریخی واقعی، هیچ نمودار ساختگی تولید نمی‌شود
-  if (!series?.points.length) {
-    return (
-      <section
-        aria-labelledby="price-trend-heading"
-        className="mt-10 rounded-xl border border-steel-200 bg-white p-5 sm:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="price-trend-heading" className="flex items-center gap-2 text-base font-bold text-ink-950">
-            <TrendingUp className="h-4 w-4 text-[#24382F]" />
-            {title}
-          </h2>
-          <span className="font-mono text-[0.68rem] text-steel-500">VERIFIED PRICE ARCHIVE</span>
-        </div>
-        <div className="mt-3 flex items-start gap-3 rounded-lg border border-steel-200 bg-[#F0F0E9] p-4 text-xs leading-6 text-[#343B36]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#24382F]" />
-          <div>
-            <p className="font-semibold text-[#111412]">
-              برای رسم نمودار، دادهٔ تاریخی منتشرشده‌ای در بازهٔ اخیر در دسترس نیست.
-            </p>
-            <p className="mt-1">
-              به‌محض انتشار و بایگانی نرخ‌های روز در سامانه، روند نوسانات قیمت با تاریخ و واحد دقیق در همین بخش نمایش
-              داده می‌شود. برای دریافت نرخ لحظه‌ای امروز از طریق فرم استعلام اقدام کنید.
-            </p>
-            <Link
-              href={quoteHref}
-              className="mt-2.5 inline-block font-bold text-[#2D4831] underline hover:text-[#111412]"
-            >
-              {ctaLabel}
-            </Link>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  // No chart or fabricated trace when the archive cannot substantiate it.
+  if (!series || series.points.length < 2) return null;
+  const currencyLabel = series.currencyLabel;
 
   const amounts = filteredPoints.map((p) => p.amount);
   const minAmount = amounts.length ? Math.min(...amounts) : 0;
@@ -94,20 +61,21 @@ export function PriceTrendChart({
 
   return (
     <section
-      aria-labelledby="price-trend-heading"
+      aria-labelledby={headingId}
       className="mt-10 rounded-xl border border-steel-200 bg-white p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="price-trend-heading" className="flex items-center gap-2 text-base font-bold text-ink-950">
+          <h2 id={headingId} className="flex items-center gap-2 text-base font-bold text-ink-950">
             <TrendingUp className="h-4 w-4 text-[#24382F]" />
             {title}
           </h2>
-          <p className="mt-1 text-xs text-steel-500">
+          <p className="mt-1 break-words text-xs text-steel-500">
             محصول مرجع: {series.label} · واحد مبنا: {currencyLabel} / {series.unit}
           </p>
+          <p className="mt-1 [overflow-wrap:anywhere] text-xs text-steel-500">منبع ثبت‌شده: {series.source}</p>
           <p className="mt-1 text-xs text-steel-500">
-            این نمودار نرخ‌های بایگانی‌شدهٔ همین محصول با یک منبع ثبت‌شده را نشان می‌دهد، نه قیمت فروش امروز. مالیات و محل تحویل جداگانه ثبت نشده‌اند. فاصله‌ها یعنی در آن روز نرخی برای این سری ثبت نشده است.
+            نرخ‌های فروش ثبت‌شده برای همین محصول‌اند، نه قیمت امروز. مالیات و محل تحویل جداگانه نمایش داده نمی‌شوند. فاصله یعنی برای آن روز در این سری نرخ ثبت نشده است.
           </p>
         </div>
 
@@ -159,6 +127,9 @@ export function PriceTrendChart({
               </p>
             </div>
           </div>
+          {filteredPoints.length === 1 ? (
+            <p className="mt-3 text-xs text-steel-600">فقط یک نرخ در این بازه ثبت شده است؛ روند قابل محاسبه نیست.</p>
+          ) : null}
           <div className="mt-4 overflow-hidden rounded-lg border border-steel-100 bg-[#FAFBF7] p-3" dir="ltr">
             <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full" role="img" aria-label={title}>
               {[padY, height / 2, height - padY].map((line) => (
@@ -191,7 +162,7 @@ export function PriceTrendChart({
           در این بازه نرخ ثبت‌شده‌ای وجود ندارد. بازهٔ دیگری انتخاب کنید.
         </p>
       )}
-
+      <Link href={quoteHref} className="mt-4 inline-block text-xs font-semibold text-[#2D4831] underline">{ctaLabel}</Link>
     </section>
   );
 }

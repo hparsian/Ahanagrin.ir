@@ -175,7 +175,11 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
   const referenceCategories = page.slug === "ورق-گالوانیزه"
     ? ["ورق-گالوانیزه"]
-    : page.slug === "قیمت-پروفیل" ? ["پروفیل-صنعتی-و-ساختمانی", "قوطی-پروفیل"] : null;
+    : page.slug === "قیمت-پروفیل"
+      ? ["پروفیل-صنعتی-و-ساختمانی", "قوطی-پروفیل"]
+      : page.slug === "قیمت-ورق-فولادی"
+        ? ["ورق-سیاه", "ورق-روغنی", "ورق-گالوانیزه", "ورق-رنگی", "ورق-استیل"]
+        : null;
   const [categoryProducts, referencePriceHistory] = await Promise.all([
     relatedCategories.length
       ? getProducts({ categorySlug: relatedCategories[0].slug, pageSize: 3 })
@@ -235,7 +239,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
           <CompetitiveSpecMatrix slug={page.slug} />
 
-          {page.slug === "ورق-گالوانیزه" ? (
+          {page.slug === "ورق-گالوانیزه" && referencePriceHistory ? (
             <PriceTrendChart
               title="نمودار روند تغییرات قیمت ورق گالوانیزه"
               series={referencePriceHistory}
@@ -243,12 +247,20 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             />
           ) : null}
 
-          {page.slug === "قیمت-پروفیل" ? (
+          {page.slug === "قیمت-پروفیل" && referencePriceHistory ? (
             <PriceTrendChart
               title="نمودار روند تغییرات قیمت پروفیل و قوطی"
               series={referencePriceHistory}
               quoteHref="/quote?category=پروفیل-صنعتی-و-ساختمانی"
               ctaLabel="دریافت نرخ روز پروفیل ←"
+            />
+          ) : null}
+
+          {page.slug === "قیمت-ورق-فولادی" && referencePriceHistory ? (
+            <PriceTrendChart
+              title="نمودار نرخ‌های ثبت‌شدهٔ ورق فولادی"
+              series={referencePriceHistory}
+              quoteHref={quoteHref}
             />
           ) : null}
 

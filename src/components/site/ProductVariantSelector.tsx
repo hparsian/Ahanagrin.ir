@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Check, Copy } from "lucide-react";
 import type { AvailabilityStatus } from "@prisma/client";
 import type { ProductVariantDetail } from "@/lib/catalog";
@@ -12,6 +13,9 @@ import { TelegramIcon, WhatsAppIcon } from "@/components/ui/SocialIcons";
 import { ProductMediaViewer } from "./ProductMediaViewer";
 import { getProductMedia, isLegacySharedImage } from "@/lib/category-media";
 import type { VariantSelectionEventDetail } from "./InquiryForm";
+import type { PriceHistorySeries } from "@/lib/price-series";
+
+const PriceTrendChart = dynamic(() => import("./PriceTrendChart").then((module) => module.PriceTrendChart));
 
 export type ComputedPriceSummary = {
   kind: "price" | "stale" | "quote";
@@ -60,11 +64,13 @@ export function ProductVariantSelector({
   product,
   variants,
   initialVariantId,
+  priceHistories,
   whatsappSettings,
 }: {
   product: ProductConfiguratorBase;
   variants: SerializableVariant[];
   initialVariantId?: string;
+  priceHistories: { variantId: string | null; series: PriceHistorySeries }[];
   whatsappSettings: WhatsAppSettingsLike;
 }) {
   const defaultVariant =
@@ -78,6 +84,7 @@ export function ProductVariantSelector({
   const [copiedSku, setCopiedSku] = useState(false);
   const selected = variants.find((v) => v.id === selectedId) ?? defaultVariant;
 
+  const activeHistory = priceHistories.find((history) => history.variantId === (selected?.id ?? null));
   const activePrice = selected ? selected.computedPrice : product.computedPrice;
   const activeAvailability = selected ? selected.availability : product.availability;
   const activeStandard = selected?.standard || product.standard;
@@ -499,6 +506,15 @@ export function ProductVariantSelector({
             </table>
           </div>
         </section>
+      ) : null}
+
+      {activeHistory ? (
+        <PriceTrendChart
+          key={activeHistory.variantId ?? product.id}
+          title="نمودار نرخ‌های ثبت‌شدهٔ این محصول"
+          series={activeHistory.series}
+          quoteHref={`/quote?product=${encodeURIComponent(product.slug)}${variantQuery}`}
+        />
       ) : null}
 
       <section className="mt-8" aria-labelledby="specs">

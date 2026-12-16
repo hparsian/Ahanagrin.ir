@@ -1,5 +1,6 @@
 import { PRICE_BOT_RUN_BUDGET_MS, runPriceBot } from "@/lib/price-bot";
 import { errorToReport, reportError } from "@/lib/error-log";
+import { logAudit } from "@/lib/audit";
 import { safeCompare } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,20 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const result = await runPriceBot({ maxDurationMs: PRICE_BOT_RUN_BUDGET_MS });
+    await logAudit({
+      action: "price_bot.run",
+      entity: "PriceQuote",
+      entityId: result.runId,
+      meta: {
+        intent: "scheduled",
+        total: result.total,
+        matched: result.matched,
+        matchedFocus: result.matchedFocus,
+        datedFocus: result.datedFocus,
+        sourceCount: result.sources.length,
+        failed: result.sources.filter((source) => source.error).length,
+      },
+    });
     if (result.total <= 0 || result.matched <= 0) {
       return Response.json(
         { ok: false, error: result.total <= 0 ? "no_price_rows" : "no_matched_price_rows", ...result },

@@ -2,12 +2,17 @@ name: Daily price bot
 
 on:
   schedule:
-    # هر روز ۰۲:۳۰ UTC = ۰۶:۰۰ به وقت تهران
-    - cron: "30 2 * * *"
+    # دریافت نرخ مرجع بازار، بدون انتشار قیمت فروش
+    - cron: "30 10 * * *"
+      timezone: Asia/Tehran
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ahanagrin-production-market-collection
+  cancel-in-progress: false
 
 jobs:
   run:
@@ -43,6 +48,9 @@ jobs:
 
             if [ "$curl_rc" -eq 0 ] && [ "$status" = "200" ] && \
               jq -e '(.ok == true) and (.total | type == "number" and . > 0) and (.matched | type == "number" and . > 0)' /tmp/price-bot.json >/dev/null; then
+              if jq -e '(.datedFocus // 0) <= 0' /tmp/price-bot.json >/dev/null; then
+                echo "::warning::Collection succeeded, but no matched profile or sheet observation had today's declared Tehran date."
+              fi
               exit 0
             fi
 

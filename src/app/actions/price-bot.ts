@@ -6,13 +6,10 @@ import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/session";
 import { assertSameOrigin, sanitizeText } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
-import { MANUAL_MATCH_SCORE, normalizeSourceUrl, publishPendingQuotes } from "@/lib/price-bot";
-import { noPublishReason } from "@/lib/price-bot-messages";
-import { toEnglishDigits } from "@/lib/format";
 import { rethrowNextControlError } from "@/lib/error-log";
+import { MANUAL_MATCH_SCORE, normalizeSourceUrl } from "@/lib/price-bot";
 
 const BOT_PAGE = "/admin/price-bot";
-const PRICES_PAGE = "/admin/prices";
 
 function flashTo(path: string, key: "success" | "error", message: string): never {
   redirect(`${path}?${key}=${encodeURIComponent(message)}`);
@@ -30,79 +27,6 @@ async function guard(backPath: string = BOT_PAGE) {
 
 function str(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
-}
-
-function revalidatePrices(slugs: string[]): void {
-  revalidatePath("/");
-  revalidatePath("/prices");
-  revalidatePath("/products");
-  revalidatePath(PRICES_PAGE);
-  revalidatePath(BOT_PAGE);
-  for (const slug of slugs) {
-    revalidatePath(`/products/${encodeURIComponent(slug)}`);
-  }
-}
-
-export async function publishProductPriceAction(formData: FormData): Promise<void> {
-  const user = await guard();
-  const productId = str(formData, "productId");
-  const variantIdRaw = str(formData, "variantId");
-  const variantId = variantIdRaw ? variantIdRaw : null;
-  const overrideReason = sanitizeText(str(formData, "overrideReason"), 200);
-  if (!productId) flashTo(BOT_PAGE, "error", "محصول انتخاب نشده است.");
-
-  const rawAmount = toEnglishDigits(str(formData, "amount")).replace(/[^\d]/g, "");
-  let overrideAmount: number | undefined;
-  if (rawAmount) {
-    const parsed = Number(rawAmount);
-    if (!Number.isFinite(parsed) || parsed < 1_000 || parsed > 100_000_000_000) {
-      flashTo(BOT_PAGE, "error", "مبلغ واردشده معتبر نیست.");
-    }
-    if (overrideReason.length < 3) {
-      flashTo(BOT_PAGE, "error", "برای ثبت یا ویرایش دستی مبلغ، وارد کردن علت (حداقل ۳ کاراکتر) الزامی است.");
-    }
-    overrideAmount = parsed;
-  }
-
-  try {
-    const published = await publishPendingQuotes(user.id, {
-      productId,
-      variantId,
-      overrideAmount,
-      overrideReason: overrideAmount ? overrideReason : undefined,
-    });
-    await logAudit({
-      userId: user.id,
-      actorEmail: user.email,
-      action: overrideAmount ? "price_bot.publish_edited" : "price_bot.publish_one",
-      entity: variantId ? "ProductVariant" : "Product",
-      entityId: variantId ?? productId,
-      meta: {
-        productId,
-        variantId,
-        applied: published.applied,
-        overrideAmount: overrideAmount ?? null,
-        overrideReason: overrideAmount ? overrideReason : null,
-        blocked: published.blocked,
-      },
-    });
-    revalidatePrices(published.slugs);
-
-    if (!published.applied) {
-      flashTo(BOT_PAGE, "error", noPublishReason(published));
-    }
-    flashTo(
-      BOT_PAGE,
-      "success",
-      overrideAmount
-        ? `${published.applied} قیمت با مبلغ ویرایش‌شده و ثبت علت در ممیزی منتشر شد.`
-        : `${published.applied} قیمت اجماع وزن‌دار چند منبع منتشر شد.`,
-    );
-  } catch (error) {
-    rethrowNextControlError(error);
-    console.error(error);
-    flashTo(BOT_PAGE, "error", "انتشار قیمت ناموفق بود؛ لاگ سرور را ببینید.");
-  }
 }
 
 export async function ignoreQuoteAction(formData: FormData): Promise<void> {
@@ -175,7 +99,7 @@ export async function confirmQuoteAction(formData: FormData): Promise<void> {
     meta: { productId: quote.productId, variantId: quote.variantId },
   });
   revalidatePath(BOT_PAGE);
-  flashTo(BOT_PAGE, "success", "تطبیق تأیید شد و در انتشار بعدی اعمال می‌شود.");
+  flashTo(BOT_PAGE, "success", "تطبیق برای بررسی نرخ بازار تأیید شد. قیمت فروش تغییری نکرد.");
 }
 
 export async function savePriceSourceAction(formData: FormData): Promise<void> {

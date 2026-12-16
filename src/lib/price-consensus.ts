@@ -9,6 +9,8 @@
  * ۵) انتخاب دستی مدیر (امتیاز ۹۹) با ثبت دلیل معتبر در AuditLog اعمال می‌شود.
  */
 
+import { tehranDay } from "@/lib/price-series";
+
 export type TaxStatus = "INCLUDED" | "EXCLUDED" | "UNKNOWN";
 export type DeliveryLocation = "FACTORY" | "TEHRAN_WAREHOUSE" | "DESTINATION" | "UNKNOWN";
 export type PriceUnitBasis = "KILO" | "TON" | "SHEET" | "BRANCH" | "METER" | "UNIT";
@@ -25,6 +27,7 @@ export type ConsensusQuote = {
   deliveryLocation?: DeliveryLocation;
   fetchedAt?: Date | string;
   declaredAt?: Date | string | null;
+  declaredDateOnly?: boolean;
 };
 
 export type ConsensusUse = {
@@ -252,6 +255,7 @@ export type ConsensusOptions = {
   now?: Date;
   productName?: string;
   requireKnownTax?: boolean;
+  requireCurrentTehranDay?: boolean;
 };
 
 /**
@@ -270,7 +274,7 @@ export function consensusFor(
   const group = options.productName ? detectProductGroup(options.productName) : "general";
 
   // انتخاب دستی مدیر بر اجماع خودکار اولویت دارد (مشروط به هم‌خوانی واحد)
-  const manual = quotes.find((quote) => quote.matchScore >= MANUAL_SCORE);
+  const manual = options.requireCurrentTehranDay ? undefined : quotes.find((quote) => quote.matchScore >= MANUAL_SCORE);
   if (manual && manual.amount > 0) {
     const basis = asUnitBasis(manual.basis);
     if (basis && !basisMatches(basis, unitOfSale)) {
@@ -317,18 +321,25 @@ export function consensusFor(
   const freshRaw: ConsensusQuote[] = [];
   const dropped: ConsensusDropped[] = [];
   for (const quote of basisMatchedRaw) {
-    const refTime = quote.declaredAt ?? quote.fetchedAt;
-    if (refTime) {
-      const ts = new Date(refTime).getTime();
-      if (Number.isFinite(ts) && nowMs - ts > maxAgeHours * 3600_000) {
-        dropped.push({
-          sourceName: quote.sourceName,
-          domain: siteKeyOf(quote.sourceUrl),
-          amount: quote.amount,
-          reason: "stale",
-        });
-        continue;
-      }
+    const maxAgeMs = maxAgeHours * 3600_000;
+    const sourceMs = quote.declaredAt == null ? NaN : new Date(quote.declaredAt).getTime();
+    const fetchedMs = quote.fetchedAt == null ? NaN : new Date(quote.fetchedAt).getTime();
+    const inWindow = (ts: number) => Number.isFinite(ts) && ts <= nowMs && nowMs - ts <= maxAgeMs;
+    const fallbackMs = Number.isFinite(sourceMs) ? sourceMs : fetchedMs;
+    const stale = options.requireCurrentTehranDay
+      ? !inWindow(fetchedMs) ||
+        !Number.isFinite(sourceMs) ||
+        tehranDay(new Date(sourceMs)) !== tehranDay(new Date(nowMs)) ||
+        (!quote.declaredDateOnly && (!inWindow(sourceMs) || sourceMs > fetchedMs))
+      : Number.isFinite(fallbackMs) && nowMs - fallbackMs > maxAgeMs;
+    if (stale) {
+      dropped.push({
+        sourceName: quote.sourceName,
+        domain: siteKeyOf(quote.sourceUrl),
+        amount: quote.amount,
+        reason: "stale",
+      });
+      continue;
     }
     freshRaw.push(quote);
   }
@@ -526,7 +537,7 @@ export const CONSENSUS_BLOCK_LABEL: Record<ConsensusBlock, string> = {
   insufficientSources: "حداقل ۳ منبع مستقل معتبر یافت نشد",
   unclearTax: "وضعیت مالیات ارزش افزوده بین منابع نامشخص یا ناهمخوان است",
   deliveryMismatch: "محل تحویل (کارخانه / انبار تهران) بین منابع یکسان نیست",
-  staleQuote: "داده‌های استخراج‌شده منقضی یا قدیمی هستند",
+  staleQuote: "تاریخ اعلام منبع برای امروز تهران معتبر نیست یا ثبت نشده است",
   noAgreement: "قیمت مراجع با هم اختلاف بیش از حد مجاز دارد",
 };
 

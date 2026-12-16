@@ -5,10 +5,8 @@ import { getCurrentUser, resolveClientIpFromHeaders } from "@/lib/auth/session";
 import { can } from "@/lib/permissions";
 import { sanitizeText, verifySameOriginHeaders } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
-import { MANUAL_MATCH_SCORE, normalizeSourceUrl, publishPendingQuotes } from "@/lib/price-bot";
-import { noPublishReason } from "@/lib/price-bot-messages";
-import { getPriceBotJobStatus, startPriceBotJob, startPublishQuotesJob } from "@/lib/price-bot-jobs";
-import { toEnglishDigits } from "@/lib/format";
+import { MANUAL_MATCH_SCORE, normalizeSourceUrl } from "@/lib/price-bot";
+import { getPriceBotJobStatus, startPriceBotJob } from "@/lib/price-bot-jobs";
 
 export const dynamic = "force-dynamic";
 
@@ -172,84 +170,13 @@ export async function POST(request: Request): Promise<Response> {
       return jsonResponse({ ok: true, async: true, job: result.job }, 202);
     }
 
-    case "publish_all": {
-      const result = startPublishQuotesJob({
-        userId: user.id,
-        actorEmail: user.email,
-        ip: clientIp,
-      });
-      if (!result.started) {
-        return jsonResponse(
-          {
-            ok: false,
-            kind: "error",
-            alreadyRunning: true,
-            message: "عملیات دیگری در حال اجرا است؛ لطفاً چند لحظه صبر کنید.",
-            job: result.job,
-          },
-          409,
-        );
-      }
-      return jsonResponse({ ok: true, async: true, job: result.job }, 202);
-    }
-
-    case "publish_one": {
-      const variantId = data.variantId?.trim() || null;
-      const overrideReason = sanitizeText(data.overrideReason ?? "", 200);
-      const rawAmount = toEnglishDigits(String(data.amount ?? "")).replace(/[^\d]/g, "");
-      let overrideAmount: number | undefined;
-      if (rawAmount) {
-        const parsedAmount = Number(rawAmount);
-        if (!Number.isFinite(parsedAmount) || parsedAmount < 1_000 || parsedAmount > 100_000_000_000) {
-          return jsonResponse({ ok: false, kind: "error", message: "مبلغ واردشده معتبر نیست." }, 400);
-        }
-        if (overrideReason.length < 3) {
-          return jsonResponse(
-            {
-              ok: false,
-              kind: "error",
-              message: "برای ثبت یا ویرایش دستی مبلغ، وارد کردن علت (حداقل ۳ کاراکتر) الزامی است.",
-            },
-            400,
-          );
-        }
-        overrideAmount = parsedAmount;
-      }
-
-      const published = await publishPendingQuotes(user.id, {
-        productId: data.productId,
-        variantId,
-        overrideAmount,
-        overrideReason: overrideAmount ? overrideReason : undefined,
-      });
-      await logAudit({
-        userId: user.id,
-        actorEmail: user.email,
-        ip: clientIp,
-        action: overrideAmount ? "price_bot.publish_edited" : "price_bot.publish_one",
-        entity: variantId ? "ProductVariant" : "Product",
-        entityId: variantId ?? data.productId,
-        meta: {
-          productId: data.productId,
-          variantId,
-          applied: published.applied,
-          overrideAmount: overrideAmount ?? null,
-          overrideReason: overrideAmount ? overrideReason : null,
-          blocked: published.blocked,
-        },
-      });
-      revalidatePrices(published.slugs);
-      if (!published.applied) {
-        return jsonResponse({ ok: false, kind: "error", message: noPublishReason(published) });
-      }
+    case "publish_all":
+    case "publish_one":
       return jsonResponse({
-        ok: true,
-        kind: "success",
-        message: overrideAmount
-          ? `${published.applied} قیمت با مبلغ ویرایش‌شده و ثبت علت در ممیزی منتشر شد.`
-          : `${published.applied} قیمت اجماع وزن‌دار چند منبع منتشر شد.`,
-      });
-    }
+        ok: false,
+        kind: "error",
+        message: "پیشنهاد بازار قیمت فروش نیست. قیمت تأییدشدهٔ آهن آگرین را در بخش «قیمت‌ها» ثبت کنید.",
+      }, 409);
 
     case "ignore_quote": {
       await prisma.priceQuote.update({ where: { id: data.id }, data: { status: "IGNORED" } }).catch(() => null);
@@ -329,7 +256,7 @@ export async function POST(request: Request): Promise<Response> {
         meta: { productId: quote.productId, variantId: quote.variantId },
       });
       revalidatePrices([]);
-      return jsonResponse({ ok: true, kind: "success", message: "تطبیق تأیید شد و در انتشار بعدی اعمال می‌شود." });
+      return jsonResponse({ ok: true, kind: "success", message: "تطبیق برای بررسی نرخ بازار تأیید شد. قیمت فروش تغییری نکرد." });
     }
 
     case "save_source": {

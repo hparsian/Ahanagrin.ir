@@ -24,6 +24,8 @@ export type PriceHistoryPoint = {
 export type PriceHistorySeries = {
   label: string;
   unit: string;
+  currencyLabel: "ریال" | "تومان";
+  source: string;
   throughDay: number;
   points: PriceHistoryPoint[];
 };

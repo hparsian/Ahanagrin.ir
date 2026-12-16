@@ -23,6 +23,7 @@ import { getProductMedia, isLegacySharedImage } from "@/lib/category-media";
 import { buildMetadata, faqJsonLd, productJsonLd, webPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, truncate } from "@/lib/format";
+import { getProductPriceHistories } from "@/lib/price-history";
 
 export const dynamic = "force-dynamic";
 
@@ -136,6 +137,13 @@ export default async function ProductPage({
     serializableVariants[0] ??
     null;
 
+  const priceHistories = settings.pricesEnabled
+    ? await getProductPriceHistories(product.id, [
+        ...(initialVariant ? [initialVariant.id] : []),
+        ...serializableVariants.filter((variant) => variant.id !== initialVariant?.id).map((variant) => variant.id),
+      ])
+    : [];
+
   const fallbackMedia = getProductMedia(product);
   const filteredImages = product.images.filter((img) => img.url && !isLegacySharedImage(img.url));
   const resolvedProductImages = filteredImages.length
@@ -246,6 +254,7 @@ export default async function ProductPage({
           <ProductVariantSelector
             product={configuratorProduct}
             variants={serializableVariants}
+            priceHistories={priceHistories}
             initialVariantId={initialVariant?.id}
             whatsappSettings={{
               brandName: settings.brandName,

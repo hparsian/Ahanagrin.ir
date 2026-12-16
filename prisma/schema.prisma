@@ -334,6 +334,9 @@ model PriceEntry {
   variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   amount      Decimal         @db.Decimal(14, 0)
   unit        String
+  /// Only explicitly recorded seller prices are eligible for seller history.
+  origin      String?
+  currency    String?
   source      String?
   note        String?
   published   Boolean         @default(false)
@@ -583,6 +586,9 @@ model PriceQuote {
   matchScore Int             @default(0)
   status     QuoteStatus     @default(PENDING)
   batchId    String
+  /// Timestamp (or calendar-day anchor) declared by the source, never the scrape time.
+  declaredAt DateTime?
+  declaredDateOnly Boolean @default(false)
   fetchedAt  DateTime        @default(now())
   appliedAt  DateTime?
 

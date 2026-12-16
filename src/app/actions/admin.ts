@@ -524,6 +524,22 @@ export async function deleteVariantAction(formData: FormData): Promise<void> {
 
 /* ————————————— قیمت‌ها ————————————— */
 
+async function sellerPriceTerms(tx: Prisma.TransactionClient, inputUnit: string, viewedCurrency: string) {
+  const settings = await tx.siteSetting.findUnique({
+    where: { id: "singleton" },
+    select: { currency: true },
+  });
+  const currency = settings?.currency === "RIAL" ? "RIAL" : "TOMAN";
+  // Older forms included a currency prefix in the unit. Do not
+  // silently relabel a submitted toman amount as rial (or vice versa).
+  const supplied = /^(تومان|ریال)\s*[/／]\s*(.+)$/.exec(inputUnit.trim());
+  if ((viewedCurrency && viewedCurrency !== currency) ||
+      (supplied && supplied[1] !== (currency === "RIAL" ? "ریال" : "تومان"))) {
+    flash("/admin/prices", "error", "ارز مبلغ با تنظیمات فعلی سایت هم‌خوان نیست؛ صفحه را تازه کنید.");
+  }
+  return { currency, unit: supplied?.[2].trim() ?? inputUnit };
+}
+
 export async function savePriceAction(formData: FormData): Promise<void> {
   const user = await guard("prices.manage");
   const parsed = priceFormSchema.safeParse({
@@ -555,12 +571,16 @@ export async function savePriceAction(formData: FormData): Promise<void> {
 
   try {
     await prisma.$transaction(async (tx) => {
+      const { unit, currency } = await sellerPriceTerms(tx, data.unit, str(formData, "viewedCurrency"));
       await tx.priceEntry.create({
         data: {
           productId: data.productId,
           variantId: variant?.id ?? null,
           amount: data.amount,
-          unit: data.unit,
+          unit,
+          currency,
+          origin: "SELLER",
+          effectiveAt: now,
           source: data.source,
           note: data.note ?? null,
           published: data.published,
@@ -575,7 +595,7 @@ export async function savePriceAction(formData: FormData): Promise<void> {
             data: {
               priceMode: "FIXED",
               priceAmount: data.amount,
-              priceUnit: data.unit,
+              priceUnit: unit,
               priceSource: data.source,
               pricePublished: true,
               priceUpdatedAt: now,
@@ -588,7 +608,7 @@ export async function savePriceAction(formData: FormData): Promise<void> {
             data: {
               priceMode: "FIXED",
               priceAmount: data.amount,
-              priceUnit: data.unit,
+              priceUnit: unit,
               priceSource: data.source,
               pricePublished: true,
               priceUpdatedAt: now,
@@ -710,6 +730,7 @@ export async function bulkUpdatePricesAction(formData: FormData): Promise<void> 
 
   try {
     await prisma.$transaction(async (tx) => {
+      const { unit, currency } = await sellerPriceTerms(tx, data.unit, str(formData, "viewedCurrency"));
       for (const target of uniqueTargets) {
         const product = await tx.product.findUnique({
           where: { id: target.productId },
@@ -732,7 +753,10 @@ export async function bulkUpdatePricesAction(formData: FormData): Promise<void> 
             productId: product.id,
             variantId: validVariantId,
             amount: data.amount,
-            unit: data.unit,
+            unit,
+            currency,
+            origin: "SELLER",
+            effectiveAt: now,
             source: data.source,
             note: data.note ?? null,
             published: data.published,
@@ -748,7 +772,7 @@ export async function bulkUpdatePricesAction(formData: FormData): Promise<void> 
               data: {
                 priceMode: "FIXED",
                 priceAmount: data.amount,
-                priceUnit: data.unit,
+                priceUnit: unit,
                 priceSource: data.source,
                 pricePublished: true,
                 priceUpdatedAt: now,
@@ -761,7 +785,7 @@ export async function bulkUpdatePricesAction(formData: FormData): Promise<void> 
               data: {
                 priceMode: "FIXED",
                 priceAmount: data.amount,
-                priceUnit: data.unit,
+                priceUnit: unit,
                 priceSource: data.source,
                 pricePublished: true,
                 priceUpdatedAt: now,
@@ -776,6 +800,7 @@ export async function bulkUpdatePricesAction(formData: FormData): Promise<void> 
       }
     });
   } catch (error) {
+    unstable_rethrow(error);
     console.error(error);
     flash("/admin/prices", "error", "به‌روزرسانی گروهی قیمت ناموفق بود.");
   }
