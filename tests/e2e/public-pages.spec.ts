@@ -129,7 +129,7 @@ test.describe("صفحات عمومی", () => {
     }
   });
 
-  test("ابزارهای محاسبه‌گر تخصصی ورق و نمودار واقعی ورق گالوانیزه کار می‌کنند", async ({ page }) => {
+  test("محاسبه‌گرهای ورق بدون نمودار ساختگی در محیط نمونه کار می‌کنند", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const toolRes = await page.goto("/tools/sheet-calculator");
     expect(toolRes?.status()).toBe(200);
@@ -151,7 +151,10 @@ test.describe("صفحات عمومی", () => {
 
     // بررسی صفحه ورق گالوانیزه و نمودار قیمت بدون عددسازی
     await page.goto("/ورق-گالوانیزه");
-    await expect(page.locator("#price-trend-heading")).toBeVisible();
+    if (process.env.CI === "true" && !process.env.E2E_BASE_URL) {
+      // The isolated seed intentionally contains no recorded seller series.
+      await expect(page.getByRole("group", { name: "انتخاب بازه زمانی نمودار" })).toHaveCount(0);
+    }
     await expect(page.locator("#embedded-sheet-calculator")).toBeVisible();
   });
 
@@ -210,7 +213,7 @@ test.describe("صفحات عمومی", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("۳۰۴");
   });
 
-  test("ابزار محاسبه‌گر تخصصی پروفیل در موبایل و نمودار قیمت پروفیل کار می‌کنند", async ({ page }) => {
+  test("محاسبه‌گر تخصصی پروفیل در موبایل بدون نمودار ساختگی کار می‌کند", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const toolRes = await page.goto("/tools/profile-calculator");
     expect(toolRes?.status()).toBe(200);
@@ -239,7 +242,10 @@ test.describe("صفحات عمومی", () => {
 
     // بررسی صفحه قیمت پروفیل (نمودار واقعی + ماشین‌حساب تعبیه‌شده + ماتریس مشخصات)
     await page.goto("/قیمت-پروفیل");
-    await expect(page.locator("#price-trend-heading")).toBeVisible();
+    if (process.env.CI === "true" && !process.env.E2E_BASE_URL) {
+      // The isolated seed intentionally contains no recorded seller series.
+      await expect(page.getByRole("group", { name: "انتخاب بازه زمانی نمودار" })).toHaveCount(0);
+    }
     await expect(page.locator("#embedded-profile-calculator")).toBeVisible();
     await expect(page.locator("#profile-box-matrix")).toBeVisible();
     const matrixOverflow = await page.evaluate(
