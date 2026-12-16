@@ -31,14 +31,18 @@
 npm run db:import-deck-products
 ```
 
-در Release روی VPS، با کاربر سرویس برنامه و پس از بارگذاری امن env:
+در Release روی VPS، ابتدا با کاربر سرویس برنامه env را به‌شکل امن بارگذاری کنید. سپس ابزارهای Inspection و Import از بستهٔ آفلاین اجرا می‌شوند:
 
 ```bash
 set -a
 . /var/www/ahanagrin/.env
 set +a
-/var/www/ahanagrin/current/db-tools/import-deck-products.sh
+cd /var/www/ahanagrin/current
+./db-tools/inspect-deck-products.sh
+./db-tools/import-deck-products.sh
 ```
+
+هر دو فرمان بالا فقط اطلاعات را می‌خوانند؛ Importer به‌صورت پیش‌فرض dry-run است. فایل‌های اجرایی از CLI مستقل `tsx` داخل `db-tools/node_modules` استفاده می‌کنند و به نصب npm روی VPS نیاز ندارند.
 
 ابتدا خروجی `databaseTarget`، دسته‌ها، محصولات، SKUها، تعداد تنوع‌ها و تصاویر را بررسی کنید.
 
