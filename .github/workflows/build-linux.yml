@@ -263,11 +263,11 @@ jobs:
           ARCHIVE="$RUNNER_TEMP/ahanagrin-linux-x64-${GITHUB_SHA}.tar.gz"
           tar -czf "$ARCHIVE" -C "$PACKAGE_DIR" .
           test -s "$ARCHIVE"
-          tar -tzf "$ARCHIVE" | grep -Fxq "./scripts/import-deck-products.ts"
-          tar -tzf "$ARCHIVE" | grep -Fxq "./scripts/inspect-deck-products.ts"
-          tar -tzf "$ARCHIVE" | grep -Fxq "./db-tools/import-deck-products.sh"
-          tar -tzf "$ARCHIVE" | grep -Fxq "./db-tools/inspect-deck-products.sh"
-          tar -tzf "$ARCHIVE" | grep -Fxq "./prisma/seed-data/catalog.ts"
+          tar -tzf "$ARCHIVE" | grep -Fx "./scripts/import-deck-products.ts"
+          tar -tzf "$ARCHIVE" | grep -Fx "./scripts/inspect-deck-products.ts"
+          tar -tzf "$ARCHIVE" | grep -Fx "./db-tools/import-deck-products.sh"
+          tar -tzf "$ARCHIVE" | grep -Fx "./db-tools/inspect-deck-products.sh"
+          tar -tzf "$ARCHIVE" | grep -Fx "./prisma/seed-data/catalog.ts"
           ls -lh "$ARCHIVE"
 
       - name: Upload single offline Linux package
