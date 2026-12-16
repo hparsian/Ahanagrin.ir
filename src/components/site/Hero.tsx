@@ -1,10 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { PublicSettings } from "@/lib/settings";
 import type { HomeContent } from "@/lib/home";
 import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
-import { PAGE_MEDIA } from "@/lib/category-media";
 import { formatJalali, formatNumber, telHref } from "@/lib/format";
+import { HomeProductBanner } from "./HomeProductBanner";
 import { SocialLinks } from "./SocialLinks";
 import { ArrowIcon } from "@/components/ui/Icons";
 import { PhoneIcon } from "@/components/ui/SocialIcons";
@@ -92,6 +91,14 @@ export function Hero({
                 مشاهدهٔ تابلوی قیمت روز
               </Link>
             </div>
+            <nav aria-label="گروه‌های تخصصی آهن آگرین" className="mt-5 grid grid-cols-2 gap-2 sm:gap-3">
+              <Link href="/قیمت-پروفیل" className="flex min-h-11 min-w-0 items-center justify-between gap-1.5 rounded-md border border-[#B5BCB0] px-2 py-2 text-xs font-bold leading-5 hover:border-[#24382F] hover:bg-[#F0F0E9] sm:px-3 sm:text-sm">
+                پروفیل و قوطی <ArrowIcon className="h-4 w-4 shrink-0" />
+              </Link>
+              <Link href="/قیمت-ورق-فولادی" className="flex min-h-11 min-w-0 items-center justify-between gap-1.5 rounded-md border border-[#B5BCB0] px-2 py-2 text-xs font-bold leading-5 hover:border-[#24382F] hover:bg-[#F0F0E9] sm:px-3 sm:text-sm">
+                ورق فولادی <ArrowIcon className="h-4 w-4 shrink-0" />
+              </Link>
+            </nav>
           </div>
 
           {/* میز فروش مستقیم و شبکه‌های ارتباطی */}
@@ -142,29 +149,10 @@ export function Hero({
           </div>
         </div>
 
-        {/* ستون چپ: قاب معماری انبار فولاد + برش زندهٔ تابلوی نرخ */}
+        {/* ستون چپ: معرفی گروه‌های فولادی و برش زندهٔ تابلوی نرخ */}
         <div className="min-w-0 lg:col-span-6">
           <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#343B36] bg-[#111412] text-[#F0F0E9] shadow-lift">
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181E1B]">
-              <Image
-                src={PAGE_MEDIA.home.src}
-                alt={PAGE_MEDIA.home.alt}
-                fill
-                priority
-                referrerPolicy="no-referrer"
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover object-center"
-              />
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111412] via-[#111412]/30 to-transparent"
-                aria-hidden="true"
-              />
-              <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
-                <p className="text-xs font-semibold text-[#F0F0E9] sm:text-sm">
-                  {PAGE_MEDIA.home.caption}
-                </p>
-              </div>
-            </div>
+            <HomeProductBanner />
 
             <div className="flex flex-1 flex-col justify-between border-t border-[#262D29] bg-[#141917]">
               <div>
@@ -172,7 +160,7 @@ export function Hero({
                   <span className="font-semibold text-[#CFD2C8]">برش زندهٔ تابلوی قیمت و کاتالوگ</span>
                   <Link
                     href={PUBLIC_ROUTES.prices}
-                    className="whitespace-nowrap font-semibold text-[#9BBE72] hover:underline tabular-nums"
+                    className="text-end font-semibold text-[#9BBE72] hover:underline tabular-nums"
                   >
                     {publishedPriceCount > 0
                       ? `${formatNumber(publishedPriceCount)} نرخ فعال امروز ←`
