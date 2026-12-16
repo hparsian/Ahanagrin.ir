@@ -32,9 +32,12 @@ for (const rawLine of source.split(/\r?\n/)) {
   }
   process.env[match[1]] = value;
 }
-// Never forward Node's preload/configuration flags from .env or the parent shell.
+// Do not pass Node or dynamic-loader overrides to the importer process.
 const childEnv = { ...process.env };
 delete childEnv.NODE_OPTIONS;
+for (const key of Object.keys(childEnv)) {
+  if (key.startsWith("LD_") || key.startsWith("DYLD_")) delete childEnv[key];
+}
 const result = spawnSync(executable, [scriptPath], { stdio: "inherit", env: childEnv });
 if (result.error) throw result.error;
 process.exit(result.status === null ? 1 : result.status);
