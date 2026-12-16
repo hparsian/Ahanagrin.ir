@@ -5,7 +5,7 @@ const productPath = "/products/" + encodeURIComponent("قوطی-پروفیل-40x
 for (const width of [320, 390, 820]) {
   test(`variant comparison fits at ${width}px and remains keyboard-operable`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    const response = await page.goto(productPath);
+    const response = await page.goto(productPath, { waitUntil: "domcontentloaded" });
     expect(response?.ok()).toBe(true);
     const comparison = page.getByRole("region", { name: /جدول مقایسهٔ تنوع‌ها/ });
     const cards = comparison.getByRole("list", { name: "مقایسهٔ تنوع‌ها در نمایشگر باریک" });
@@ -46,7 +46,7 @@ for (const width of [320, 390, 820]) {
 
 test("desktop keeps a semantic comparison table", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const response = await page.goto(productPath);
+  const response = await page.goto(productPath, { waitUntil: "domcontentloaded" });
   expect(response?.ok()).toBe(true);
   const comparison = page.getByRole("region", { name: /جدول مقایسهٔ تنوع‌ها/ });
   await expect(comparison.getByRole("table")).toBeVisible();
