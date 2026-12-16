@@ -444,20 +444,20 @@ export function LivePriceBoard({
             </Link>
           </div>
           {filteredQuote.length ? (
-            <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-4 grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredQuote.slice(0, 42).map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] px-4 py-3 transition-colors hover:border-[#24382F]"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] px-4 py-3 transition-colors hover:border-[#24382F]"
                 >
                   <div className="min-w-0">
                     <Link
                       href={`/products/${item.slug}`}
-                      className="block truncate text-xs font-bold text-[#111412] hover:text-[#2D4831]"
+                      className="block [overflow-wrap:anywhere] text-xs font-bold text-[#111412] hover:text-[#2D4831]"
                     >
                       {item.name}
                     </Link>
-                    <p className="mt-0.5 truncate text-2xs text-[#545A56] tabular-nums">
+                    <p className="mt-0.5 [overflow-wrap:anywhere] text-2xs text-[#545A56] tabular-nums">
                       {[
                         item.categoryName,
                         item.dimensions,
