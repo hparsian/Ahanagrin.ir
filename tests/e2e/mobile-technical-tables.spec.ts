@@ -37,3 +37,13 @@ for (const { path, selector } of pages) {
     });
   }
 }
+
+test("desktop keeps a semantic technical specifications table", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const response = await page.goto(encodeURI(pages[1].path), { waitUntil: "domcontentloaded" });
+  expect(response?.ok()).toBe(true);
+  const table = page.locator(pages[1].selector);
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("rowheader").first()).toBeVisible();
+  await expect(table.getByRole("cell").first()).toBeVisible();
+});
