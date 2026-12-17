@@ -30,6 +30,12 @@ describe("purchase-intent landing text", () => {
     expect(reviewPurchaseFaq("پروفیل-مبلی", items)).toEqual(items);
   });
 
+  it.each(["قیمت-ورق-فولادی", "قیمت-ورق-سیاه"])("links %s to the pickled sheet buying guide once", (slug) => {
+    const links = getPurchaseIntent(slug)!.related.filter((link) => link.slug === "ورق-اسیدشویی");
+    expect(links).toHaveLength(1);
+    expect(links[0].label).toContain("ورق اسیدشویی");
+  });
+
   it("links each catalog family to a distinct existing guide, not a duplicate price page", () => {
     expect([...sheetCatalogGuide.values()].map(({ slug }) => slug)).toEqual(tracked.slice(2));
   });

@@ -523,15 +523,15 @@ export function ProductVariantSelector({
         </h2>
         {activeSpecRows.length ? (
           <div className="mt-3 overflow-hidden rounded-xl border border-steel-200 bg-white">
-            <table className="w-full text-xs">
+            <table className="w-full text-xs max-sm:table-fixed">
               <caption className="sr-only">جدول مشخصات فنی {product.name}</caption>
               <tbody className="divide-y divide-steel-100">
                 {activeSpecRows.map((row) => (
                   <tr key={row.key} className="odd:bg-steel-50/50">
-                    <th scope="row" className="w-1/2 px-4 py-2.5 text-start font-medium text-steel-600">
+                    <th scope="row" className="w-1/2 px-4 py-2.5 text-start font-medium text-steel-600 max-sm:px-2 max-sm:[overflow-wrap:anywhere]">
                       {row.label}
                     </th>
-                    <td className="px-4 py-2.5 text-ink-900 tabular-nums">
+                    <td className="px-4 py-2.5 text-ink-900 tabular-nums max-sm:px-2 max-sm:[overflow-wrap:anywhere]">
                       {row.value}
                       {row.unit ? <span className="ms-1 text-steel-400">{row.unit}</span> : null}
                     </td>
