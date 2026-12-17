@@ -405,7 +405,9 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
         sitemapImageLocs.add(m[1]);
       }
     }
-    expect(sitemapImageLocs.size).toBe(25 + galleryImageCount);
+    const diagrams = [...sitemapImageLocs].filter((loc) => new URL(loc).pathname.startsWith("/editorial-diagrams/"));
+    expect(diagrams).toHaveLength(5);
+    expect(sitemapImageLocs.size - diagrams.length).toBe(25 + galleryImageCount);
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",
