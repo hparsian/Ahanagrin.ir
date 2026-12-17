@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getStaticEditorial } from "@/lib/editorial-static";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
@@ -246,6 +248,10 @@ export default async function ContactPage() {
           />
         </div>
       </div>
+      <div className="container-page">
+        <EditorialGuide guide={getStaticEditorial("/contact")} headingId="page-editorial-guide" />
+      </div>
+
       <JsonLd
         data={contactPageJsonLd(
           "راه‌های تماس با واحد فروش آهن آگرین، دفتر مرکزی تهران صادقیه و دو انبار شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه).",

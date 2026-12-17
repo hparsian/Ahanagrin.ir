@@ -1,3 +1,6 @@
+import { reviewProductSnippet } from "@/lib/editorial-review";
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getProductEditorial } from "@/lib/editorial-catalog";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -44,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const productMedia = getProductMedia(product);
   return buildMetadata({
     title: product.seoTitle ?? defaultTitle,
-    description: product.seoDescription ?? truncate(product.description, 160),
+    description: reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160)),
     path: `/products/${product.slug}`,
     image: productMedia.src,
     imageAlt: productMedia.alt,
@@ -282,6 +285,8 @@ export default async function ProductPage({
             ) : null}
           </section>
 
+          <EditorialGuide guide={getProductEditorial(slug, product.category.slug)} headingId="page-editorial-guide" />
+
           {product.related.length ? (
             <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="related">
               <h2 id="related" className="text-lg">
@@ -394,7 +399,7 @@ export default async function ProductPage({
           data={webPageJsonLd({
             type: "ItemPage",
             name: product.name,
-            description: product.seoDescription ?? truncate(product.description, 160),
+            description: reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160)),
             path: `/products/${product.slug}`,
             image: primaryProductImage?.url ?? null,
             imageAlt: primaryProductImage?.alt ?? fallbackMedia.alt,

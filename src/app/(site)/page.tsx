@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getStaticEditorial } from "@/lib/editorial-static";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, BadgeCheck, FileSpreadsheet, Mail, MapPin } from "lucide-react";
@@ -771,7 +773,6 @@ export default async function HomePage() {
                 اعلام قیمت آهن آلات به تاریخ استعلام، مقدار، مقطع و مقصد تحویل وابسته است. فرم استعلام یا تماس
                 تلفنی، سریع‌ترین مسیر برای دریافت پاسخ دقیق است.
               </p>
-              <p className="mt-2 text-2xs text-[#545A56]">تاریخ امروز: {formatJalali(new Date())}</p>
             </div>
             <div className="flex flex-wrap gap-2.5">
               <ButtonLink href={PUBLIC_ROUTES.quote} variant="secondary" size="lg">
@@ -784,6 +785,10 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      <div className="container-page">
+        <EditorialGuide guide={getStaticEditorial("/")} headingId="page-editorial-guide" />
+      </div>
+
     </>
   );
 }
