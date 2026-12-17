@@ -922,16 +922,36 @@ function findPivanTableHeading(html: string, tableIndex: number): string {
   return "";
 }
 
+// The provider places the update timestamp in the header of each price table,
+// not in the dated SEO summary. Never carry it over into another table.
+function pivanTableDeclaredAt(leadIn: string): Date | null {
+  const marker = [...leadIn.matchAll(/<div\b[^>]*\bdata-table-name="[^"]+"[^>]*>/gi)].at(-1);
+  if (!marker) return null;
+  const header = leadIn.slice((marker.index ?? 0) + marker[0].length);
+  const clocks = [...header.matchAll(/<time\b[^>]*\bdatetime="([^"]+)"[^>]*>([\s\S]*?)<\/time>/gi)];
+  if (clocks.length !== 1 || !/بروزرسانی|به[\s‌]*روزرسانی/.test(stripTags(clocks[0][2]))) return null;
+  const iso = clocks[0][1].replace(/\+00:00$/, "Z");
+  if (!/^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(iso)) return null;
+  const time = new Date(iso);
+  return Number.isFinite(time.getTime()) && time.toISOString() === iso.replace(/Z$/, ".000Z") ? time : null;
+}
+
 function parsePivan(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
   const pageSubtype = detectPageProductContext(html);
 
-  for (const tableMatch of html.matchAll(/<table[^>]*>([\s\S]*?)<\/table>/gi)) {
+  let previousTableEnd = 0;
+  for (const tableMatch of html.matchAll(/<table\b([^>]*)>([\s\S]*?)<\/table>/gi)) {
     if (out.length >= MAX_QUOTES_PER_SOURCE) break;
     const tableIndex = tableMatch.index ?? 0;
+    const datedPriceTable = /\bclass="[^"]*\btablePrice\b/.test(tableMatch[1]);
+    const tableDate = datedPriceTable
+      ? pivanTableDeclaredAt(html.slice(Math.max(previousTableEnd, tableIndex - 5000), tableIndex))
+      : null;
+    previousTableEnd = tableIndex + tableMatch[0].length;
     const tableHeading = findPivanTableHeading(html, tableIndex);
-    const rows = [...tableMatch[1].matchAll(/<tr[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)];
+    const rows = [...tableMatch[2].matchAll(/<tr[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)];
     if (rows.length < 2) continue;
 
     let headers: string[] = [];
@@ -948,17 +968,18 @@ function parsePivan(html: string): ExtractedQuote[] {
       const cells = rawCells.map((raw) => stripTags(raw));
       if (cells.some((c) => c === "واحد" || c === "قیمت (تومان)" || c === "قیمت(تومان)")) continue;
 
-      const priceColIdx = headers.findIndex((h) => h.includes("قیمت"));
+      const priceColIdx = headers.findIndex((h) => /^قیمت\s*\(\s*تومان\s*\)$/.test(h));
       const unitColIdx = headers.findIndex((h) => h.includes("واحد"));
       const deliveryColIdx = headers.findIndex((h) => h.includes("تحویل"));
 
       // حذف قیمت با مالیات پنهان (display:none) در ستون قیمت پیوان
-      const priceRawHtml = priceColIdx >= 0 && rawCells[priceColIdx] ? rawCells[priceColIdx] : row[1];
+      const priceRawHtml = rawCells[priceColIdx];
+      if (!priceRawHtml) continue;
+      const taxFree = [...priceRawHtml.matchAll(/<span\b[^>]*\bclass="[^"]*\bex-tax\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi)];
+      if (taxFree.length > 1 || (!taxFree.length && /\bin-tax\b/.test(priceRawHtml))) continue;
       const visiblePriceHtml = priceRawHtml.replace(/<[^>]*display\s*:\s*none[^>]*>[\s\S]*?<\/[^>]+>/gi, " ");
-      const visiblePriceText = stripTags(visiblePriceHtml);
-      const amounts = [...toEnglishDigits(visiblePriceText).matchAll(/\d{1,3}(?:[,٬]\d{3})+|\d{5,}/g)];
-      if (amounts.length === 0) continue;
-      const rawAmount = amounts[amounts.length - 1][0];
+      const rawAmount = toEnglishDigits(stripTags(taxFree[0]?.[1] ?? visiblePriceHtml)).trim();
+      if (!/^(?:\d{1,3}(?:[,٬]\d{3})+|\d{5,})$/.test(rawAmount)) continue;
 
       const descriptiveCells = cells.filter((_, idx) => {
         if (idx === priceColIdx) return false;
@@ -975,10 +996,12 @@ function parsePivan(html: string): ExtractedQuote[] {
       const rowUnitText = unitColIdx >= 0 ? cells[unitColIdx] ?? "" : "";
       const rowDeliveryText = deliveryColIdx >= 0 ? cells[deliveryColIdx] ?? "" : cells.join(" ");
 
-      pushQuote(out, seen, fullLabel, rawAmount, `${fullLabel} ${rowUnitText} ${rowDeliveryText}`, "pivan-v3", {
-        basis: rowUnitText ? detectBasis(rowUnitText) : undefined,
-        taxStatus: "EXCLUDED",
+      const basis = rowUnitText ? detectBasis(rowUnitText) : null;
+      pushQuote(out, seen, fullLabel, rawAmount, `${fullLabel} ${rowUnitText} ${rowDeliveryText}`, "pivan-v4", {
+        basis,
+        taxStatus: taxFree.length ? "EXCLUDED" : "UNKNOWN",
         deliveryLocation: detectDeliveryLocation(rowDeliveryText),
+        declaredAt: taxFree.length && basis ? tableDate : null,
       });
     }
   }

@@ -369,6 +369,21 @@ describe("parserFor / استخراج‌گر پیوان", () => {
     expect(quotes[0].label).toContain("ورق");
     expect(quotes[1]?.amount).toBe(175900);
   });
+
+  it("keeps explicit before-tax rates and only the date of their own price table", () => {
+    const table = (name: string, price: string) => `<table class="tablePrice"><tr><th>عنوان کالا</th><th>محل تحویل</th><th>واحد</th><th>قیمت (تومان)</th></tr><tr><td>ورق سیاه ${name}</td><td>انبار تهران</td><td>کیلوگرم</td><td>${price}</td></tr></table>`;
+    const wrapper = (iso: string, content: string) => `<div data-table-name="ورق سیاه"><div><time datetime="${iso}"><span>آخرین</span> <span>بروزرسانی:</span> ۲۶ آذر ۱۴۰۵</time></div>${content}</div>`;
+    const exTax = '<span class="in-tax" style="display: none">۱۹۴,۴۳۰</span><span class="ex-tax">۱۷۶,۸۰۰</span>';
+    const parse = parserFor("https://pivan.co/product-category/sheet/st37-sheet/st37-size-2mm/");
+    const quotes = parse(`<time datetime="2026-12-17T09:00:00Z">بروزرسانی:</time>${wrapper("2026-12-16T08:29:08+00:00", table("الف", exTax))}${wrapper("2026-12-17T08:29:07+00:00", table("ب", exTax))}${table("پ", exTax)}${wrapper("2026-02-31T08:29:08Z", table("ت", exTax))}${wrapper("2026-12-17T08:29:07Z", table("ث", '<span class="in-tax">۱۹۴,۴۳۰</span>'))}${wrapper("2026-12-17T08:29:07Z", table("ج", 'تماس بگیرید'))}`);
+    expect(quotes).toHaveLength(4);
+    expect(quotes.map((q) => [q.amount, q.declaredAt?.toISOString() ?? null, q.taxStatus, q.basis])).toEqual([
+      [176800, "2026-12-16T08:29:08.000Z", "EXCLUDED", "KILO"],
+      [176800, "2026-12-17T08:29:07.000Z", "EXCLUDED", "KILO"],
+      [176800, null, "EXCLUDED", "KILO"],
+      [176800, null, "EXCLUDED", "KILO"],
+    ]);
+  });
 });
 
 describe("SSRF Protection / normalizeSourceUrl & fetchSourceHtml (PB-10)", () => {
