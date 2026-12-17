@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { ArrowDownLeft, ArrowLeft, Layers3, SquareDashed } from "lucide-react";
 import type { PublicSettings } from "@/lib/settings";
 import type { HomeContent } from "@/lib/home";
 import { PUBLIC_ROUTES, SECONDARY_MOBILE } from "@/lib/constants";
-import { formatJalali, formatNumber, telHref } from "@/lib/format";
+import { formatNumber, telHref } from "@/lib/format";
 import { HomeProductBanner } from "./HomeProductBanner";
 import { SocialLinks } from "./SocialLinks";
 import { ArrowIcon } from "@/components/ui/Icons";
@@ -40,130 +41,102 @@ export function Hero({
 }) {
   const phone = settings.phone ?? settings.mobile;
   const previewRows = boardRows.slice(0, 3);
-  const todayLabel = formatJalali(new Date());
 
   return (
     <section
-      className="relative overflow-hidden border-b border-[#CFD2C8] bg-[#E7E8E1] text-[#111412]"
+      className="relative border-b border-[#d6dfd0] bg-[#f3f6ef] text-[#12251f]"
       aria-labelledby="hero-title"
     >
-      <div className="blueprint-light pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#F0F0E9]/85 to-transparent"
-        aria-hidden="true"
-      />
-
-      <div className="container-page relative grid items-stretch gap-8 py-10 sm:py-14 lg:grid-cols-12 lg:gap-10 lg:py-16">
-        {/* ستون راست: جایگاه ادیتوریال و فراخوان اصلی استعلام */}
-        <div className="flex min-w-0 flex-col justify-between gap-8 lg:col-span-6">
-          <div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-              <span className="inline-flex items-center gap-2.5 font-bold tracking-wide text-[#2D4831]">
-                <span className="inline-block h-[2px] w-7 bg-[#24382F]" aria-hidden="true" />
-                {content.eyebrow}
-              </span>
-              <span className="h-3.5 w-px bg-[#B9BFB4]" aria-hidden="true" />
-              <span className="text-2xs font-medium text-[#545A56] tabular-nums">{todayLabel}</span>
-            </div>
-
-            <h1
-              id="hero-title"
-              className="mt-5 text-[2rem] font-extrabold leading-[1.2] tracking-tight text-[#111412] sm:text-[2.7rem] lg:text-[3.15rem] lg:leading-[1.15]"
-            >
-              {content.title}
-              <span className="mt-2 block text-[#24382F]">{content.highlight}</span>
-            </h1>
-
-            <p className="mt-5 max-w-[54ch] text-[0.95rem] leading-8 text-[#343B36]">{content.subtitle}</p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href={PUBLIC_ROUTES.quote}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2.5 whitespace-nowrap rounded-md bg-[#24382F] px-6 py-3 text-sm font-bold text-[#F0F0E9] shadow-card transition-colors hover:bg-[#111412]"
-              >
-                {content.primaryCta}
-                <ArrowIcon className="h-4 w-4 text-[#9BBE72]" />
-              </Link>
-              <Link
-                href={PUBLIC_ROUTES.prices}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#B5BCB0] bg-[#F0F0E9] px-5 py-3 text-sm font-semibold text-[#111412] transition-colors hover:border-[#24382F] hover:bg-white"
-              >
-                مشاهدهٔ تابلوی قیمت روز
-              </Link>
-            </div>
-            <nav aria-label="گروه‌های تخصصی آهن آگرین" className="mt-5 grid grid-cols-2 gap-2 sm:gap-3">
-              <Link href="/قیمت-پروفیل" className="flex min-h-11 min-w-0 items-center justify-between gap-1.5 rounded-md border border-[#B5BCB0] px-2 py-2 text-xs font-bold leading-5 hover:border-[#24382F] hover:bg-[#F0F0E9] sm:px-3 sm:text-sm">
-                پروفیل و قوطی <ArrowIcon className="h-4 w-4 shrink-0" />
-              </Link>
-              <Link href="/قیمت-ورق-فولادی" className="flex min-h-11 min-w-0 items-center justify-between gap-1.5 rounded-md border border-[#B5BCB0] px-2 py-2 text-xs font-bold leading-5 hover:border-[#24382F] hover:bg-[#F0F0E9] sm:px-3 sm:text-sm">
-                ورق فولادی <ArrowIcon className="h-4 w-4 shrink-0" />
-              </Link>
-            </nav>
+      <div className="container-page relative grid items-center gap-x-6 gap-y-4 pb-5 pt-6 sm:gap-x-8 sm:pt-10 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-x-12 lg:gap-y-6 lg:pt-12">
+        <div className="min-w-0">
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#d6dfd0] bg-white/70 px-3 py-1.5 text-xs font-bold text-[#264c3b]">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4b8d5c]" aria-hidden="true" />
+            {content.eyebrow}
           </div>
-
-          {/* میز فروش مستقیم و شبکه‌های ارتباطی */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#CFD2C8] pt-5 text-xs">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {phone ? (
-                <a
-                  href={telHref(phone)}
-                  className="inline-flex min-h-[36px] items-center gap-2 text-[#111412] transition-colors hover:text-[#2D4831]"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#CFD2C8] bg-[#F0F0E9] text-[#24382F]">
-                    <PhoneIcon className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="text-[#545A56]">واحد فروش:</span>
-                  <span dir="ltr" className="font-bold tabular-nums">
-                    {phone}
-                  </span>
-                </a>
-              ) : (
-                <span className="text-[#545A56]">ثبت آنلاین استعلام با کد رهگیری فوری</span>
-              )}
-              {settings.mobile && settings.mobile !== phone ? (
-                <a
-                  href={telHref(settings.mobile)}
-                  className="font-medium text-[#343B36] tabular-nums transition-colors hover:text-[#24382F]"
-                  dir="ltr"
-                >
-                  {settings.mobile}
-                </a>
-              ) : null}
-              {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
-                <a
-                  href={telHref(SECONDARY_MOBILE)}
-                  className="font-medium text-[#343B36] tabular-nums transition-colors hover:text-[#24382F]"
-                  dir="ltr"
-                >
-                  {SECONDARY_MOBILE}
-                </a>
-              ) : null}
-            </div>
-
-            <SocialLinks
-              whatsappHref={whatsappHref}
-              telegramHref={telegramHref ?? null}
-              tone="light"
-              size="sm"
-            />
+          <h1 id="hero-title" className="mt-4 text-[clamp(1.85rem,4vw,3.55rem)] font-extrabold leading-[1.19] tracking-tight text-[#12251f] sm:mt-6">
+            {content.title}
+            <span className="mt-1 block text-[#38634c]">{content.highlight}</span>
+          </h1>
+          <p className="mt-3 max-w-[50ch] text-sm leading-[1.8] text-[#3d5147] sm:mt-5 sm:text-base sm:leading-8">{content.subtitle}</p>
+          <nav aria-label="گروه‌های تخصصی آهن آگرین" className="mt-4 grid grid-cols-2 gap-2 sm:mt-7 sm:gap-3">
+            <Link href="/قیمت-پروفیل" className="group flex min-h-14 min-w-0 items-center gap-2 rounded-xl bg-[#214739] px-2.5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#122d23] sm:px-4 sm:text-sm">
+              <SquareDashed aria-hidden="true" className="h-5 w-5 shrink-0 text-[#cae9af]" />
+              <span>قیمت پروفیل و قوطی</span>
+              <ArrowLeft aria-hidden="true" className="ms-auto hidden h-4 w-4 shrink-0 sm:block" />
+            </Link>
+            <Link href="/قیمت-ورق-فولادی" className="group flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-[#c2d2c4] bg-white/80 px-2.5 py-2.5 text-xs font-bold text-[#214739] transition-colors hover:bg-white sm:px-4 sm:text-sm">
+              <Layers3 aria-hidden="true" className="h-5 w-5 shrink-0" />
+              <span>قیمت ورق فولادی</span>
+              <ArrowLeft aria-hidden="true" className="ms-auto hidden h-4 w-4 shrink-0 sm:block" />
+            </Link>
+          </nav>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link href={PUBLIC_ROUTES.quote} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#214739] hover:underline">
+              {content.primaryCta}<ArrowDownLeft aria-hidden="true" className="h-4 w-4" />
+            </Link>
           </div>
         </div>
 
-        {/* ستون چپ: معرفی گروه‌های فولادی و برش زندهٔ تابلوی نرخ */}
-        <div className="min-w-0 lg:col-span-6">
-          <div className="flex h-full flex-col overflow-hidden rounded-lg border border-[#343B36] bg-[#111412] text-[#F0F0E9] shadow-lift">
-            <HomeProductBanner />
+        <HomeProductBanner />
+        {/* میز فروش مستقیم و شبکه‌های ارتباطی */}
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d6dfd0] bg-white/65 px-3 py-2 text-xs lg:col-span-2 sm:px-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {phone ? (
+              <a
+                href={telHref(phone)}
+                className="inline-flex min-h-[36px] items-center gap-2 text-[#111412] transition-colors hover:text-[#2D4831]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#CFD2C8] bg-[#F0F0E9] text-[#24382F]">
+                  <PhoneIcon className="h-3.5 w-3.5" />
+                </span>
+                <span className="text-[#545A56]">واحد فروش:</span>
+                <span dir="ltr" className="font-bold tabular-nums">
+                  {phone}
+                </span>
+              </a>
+            ) : (
+              <span className="text-[#545A56]">ثبت آنلاین استعلام با کد رهگیری فوری</span>
+            )}
+            {settings.mobile && settings.mobile !== phone ? (
+              <a
+                href={telHref(settings.mobile)}
+                className="font-medium text-[#343B36] tabular-nums transition-colors hover:text-[#24382F]"
+                dir="ltr"
+              >
+                {settings.mobile}
+              </a>
+            ) : null}
+            {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
+              <a
+                href={telHref(SECONDARY_MOBILE)}
+                className="font-medium text-[#343B36] tabular-nums transition-colors hover:text-[#24382F]"
+                dir="ltr"
+              >
+                {SECONDARY_MOBILE}
+              </a>
+            ) : null}
+          </div>
 
-            <div className="flex flex-1 flex-col justify-between border-t border-[#262D29] bg-[#141917]">
+          <SocialLinks
+            whatsappHref={whatsappHref}
+            telegramHref={telegramHref ?? null}
+            tone="light"
+            size="sm"
+          />
+        </div>
+      </div>
+      <div className="container-page pb-8" aria-labelledby="home-price-board-title">
+        <div className="overflow-hidden rounded-xl border border-[#d6dfd0] bg-white text-[#172a21]">
+            <div className="flex flex-col">
               <div>
-                <div className="flex items-center justify-between gap-3 border-b border-[#262D29] px-4 py-2.5 text-2xs">
-                  <span className="font-semibold text-[#CFD2C8]">برش زندهٔ تابلوی قیمت و کاتالوگ</span>
+                <div className="flex items-center justify-between gap-3 border-b border-[#e2e8de] px-4 py-3.5 text-sm">
+                  <h2 id="home-price-board-title" className="font-bold text-[#172a21]">تابلوی قیمت و استعلام</h2>
                   <Link
                     href={PUBLIC_ROUTES.prices}
-                    className="text-end font-semibold text-[#9BBE72] hover:underline tabular-nums"
+                    className="text-end text-xs font-bold text-[#366b4b] hover:underline tabular-nums"
                   >
                     {publishedPriceCount > 0
-                      ? `${formatNumber(publishedPriceCount)} نرخ فعال امروز ←`
+                      ? `${formatNumber(publishedPriceCount)} نرخ فروش معتبر ←`
                       : productCount > 0
                         ? `${formatNumber(productCount)} قلم کاتالوگ ←`
                         : "مشاهدهٔ کامل تابلو ←"}
@@ -171,7 +144,7 @@ export function Hero({
                 </div>
 
                 {previewRows.length ? (
-                  <ul className="divide-y divide-[#262D29]">
+                  <ul className="divide-y divide-[#e2e8de]">
                     {previewRows.map((row) => {
                       const rowHref = row.variantSku
                         ? `/quote?product=${row.slug}&variant=${encodeURIComponent(row.variantSku)}`
@@ -181,13 +154,13 @@ export function Hero({
                         <li key={row.id}>
                           <Link
                             href={rowHref}
-                            className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#1B221F]"
+                            className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#f1f6ee]"
                           >
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold text-[#F0F0E9] transition-colors group-hover:text-[#9BBE72]">
+                              <p className="truncate text-xs font-semibold text-[#172a21] transition-colors group-hover:text-[#366b4b]">
                                 {row.name}
                               </p>
-                              <p className="mt-0.5 truncate text-[0.7rem] text-[#A2A8A3]">
+                              <p className="mt-0.5 truncate text-[0.7rem] text-[#55675a]">
                                 {row.categoryName} · واحد: {row.unit}
                               </p>
                             </div>
@@ -195,13 +168,13 @@ export function Hero({
                               <span
                                 className={
                                   row.isPublishedPrice
-                                    ? "text-xs font-bold text-[#9BBE72]"
-                                    : "text-2xs font-medium text-[#CFD2C8]"
+                                    ? "text-xs font-bold text-[#366b4b]"
+                                    : "text-2xs font-medium text-[#43584b]"
                                 }
                               >
                                 {row.priceText}
                               </span>
-                              <ArrowIcon className="h-3.5 w-3.5 text-[#A2A8A3] transition-transform group-hover:-translate-x-0.5 group-hover:text-[#9BBE72]" />
+                              <ArrowIcon className="h-3.5 w-3.5 text-[#55675a] transition-transform group-hover:-translate-x-0.5 group-hover:text-[#366b4b]" />
                             </span>
                           </Link>
                         </li>
@@ -209,16 +182,16 @@ export function Hero({
                     })}
                   </ul>
                 ) : (
-                  <div className="grid grid-cols-2 divide-x divide-x-reverse divide-[#262D29] text-xs">
+                  <div className="grid grid-cols-2 divide-x divide-x-reverse divide-[#e2e8de] text-xs">
                     <Link
                       href={PUBLIC_ROUTES.products}
-                      className="px-4 py-3.5 text-[#F0F0E9] transition-colors hover:bg-[#1B221F] hover:text-[#9BBE72]"
+                      className="px-4 py-3.5 text-[#172a21] transition-colors hover:bg-[#f1f6ee] hover:text-[#366b4b]"
                     >
                       پروفیل صنعتی و قوطی ←
                     </Link>
                     <Link
                       href={PUBLIC_ROUTES.products}
-                      className="px-4 py-3.5 text-[#F0F0E9] transition-colors hover:bg-[#1B221F] hover:text-[#9BBE72]"
+                      className="px-4 py-3.5 text-[#172a21] transition-colors hover:bg-[#f1f6ee] hover:text-[#366b4b]"
                     >
                       انواع ورق و مقاطع سازه‌ای ←
                     </Link>
@@ -226,28 +199,27 @@ export function Hero({
                 )}
               </div>
 
-              <div className="grid grid-cols-3 divide-x divide-x-reverse divide-[#262D29] border-t border-[#262D29] bg-[#0F1311]">
+              <div className="grid grid-cols-3 divide-x divide-x-reverse divide-[#e2e8de] border-t border-[#e2e8de] bg-[#f3f6ef]">
                 <Link
                   href={PUBLIC_ROUTES.products}
-                  className="min-w-0 truncate px-2 py-3 text-center text-[0.7rem] font-medium text-[#CFD2C8] transition-colors hover:bg-[#181E1B] hover:text-[#9BBE72] sm:px-3 sm:text-2xs"
+                  className="min-w-0 truncate px-2 py-3 text-center text-[0.7rem] font-medium text-[#43584b] transition-colors hover:bg-[#e6efe2] hover:text-[#366b4b] sm:px-3 sm:text-2xs"
                 >
                   {categoryCount ? `کاتالوگ (${formatNumber(categoryCount)} گروه)` : "کاتالوگ محصولات"}
                 </Link>
                 <Link
                   href={PUBLIC_ROUTES.calculator}
-                  className="min-w-0 truncate px-2 py-3 text-center text-[0.7rem] font-medium text-[#CFD2C8] transition-colors hover:bg-[#181E1B] hover:text-[#9BBE72] sm:px-3 sm:text-2xs"
+                  className="min-w-0 truncate px-2 py-3 text-center text-[0.7rem] font-medium text-[#43584b] transition-colors hover:bg-[#e6efe2] hover:text-[#366b4b] sm:px-3 sm:text-2xs"
                 >
                   محاسبه‌گر وزن
                 </Link>
                 <Link
                   href={PUBLIC_ROUTES.orderInquiry}
-                  className="min-w-0 truncate px-2 py-3 text-center text-[0.7rem] font-medium text-[#CFD2C8] transition-colors hover:bg-[#181E1B] hover:text-[#9BBE72] sm:px-3 sm:text-2xs"
+                  className="min-w-0 truncate px-2 py-3 text-center text-[0.7rem] font-medium text-[#43584b] transition-colors hover:bg-[#e6efe2] hover:text-[#366b4b] sm:px-3 sm:text-2xs"
                 >
                   پیگیری استعلام
                 </Link>
               </div>
             </div>
-          </div>
         </div>
       </div>
     </section>
