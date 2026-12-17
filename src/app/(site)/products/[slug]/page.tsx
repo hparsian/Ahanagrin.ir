@@ -22,7 +22,7 @@ import { resolveProductClusterContext } from "@/lib/seo-clusters";
 import { getProductMedia, isLegacySharedImage } from "@/lib/category-media";
 import { buildMetadata, faqJsonLd, productJsonLd, webPageJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
-import { formatJalali, truncate } from "@/lib/format";
+import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { getProductPriceHistories } from "@/lib/price-history";
 
 export const dynamic = "force-dynamic";
@@ -137,6 +137,9 @@ export default async function ProductPage({
     serializableVariants[0] ??
     null;
 
+  const marketReferences = process.env.PUBLIC_CATALOG_MARKET_KEYS
+    ? await (await import("@/lib/public-market-reference")).getPublicMarketReferences(product.id, product.slug)
+    : [];
   const priceHistories = settings.pricesEnabled
     ? await getProductPriceHistories(product.id, [
         ...(initialVariant ? [initialVariant.id] : []),
@@ -264,6 +267,31 @@ export default async function ProductPage({
               whatsappMessageTemplate: settings.whatsappMessageTemplate,
             }}
           />
+
+          {marketReferences.length > 0 ? (
+            <section aria-labelledby="market-reference-title" className="mt-8 rounded-xl border border-steel-200 bg-steel-50/50 p-4 sm:p-5">
+              <h2 id="market-reference-title" className="text-lg">نرخ مرجع بازار</h2>
+              <p className="mt-2 text-sm leading-7 text-steel-700">
+                برآورد منابع مستقل، بدون مالیات ارزش افزوده. این ارقام قیمت فروش، موجودی یا تعهد فروش آهن آگرین نیستند.
+              </p>
+              <ul className="mt-4 divide-y divide-steel-200">
+                {marketReferences.map((row) => (
+                  <li key={row.key} className="min-w-0 break-words py-3">
+                    <p className="font-semibold">{row.label}</p>
+                    <p className="mt-1 text-sm font-bold">{formatNumber(row.amount)} تومان / {row.unit}</p>
+                    <p className="mt-1 text-xs leading-6 text-steel-700">
+                      بررسی ربات: {formatJalali(row.checkedAt, true)} · {formatNumber(row.sourceDomains.length)} منبع مستقل ·
+                      {" "}{row.delivery === "FACTORY" ? "تحویل کارخانه" : row.delivery === "TEHRAN_WAREHOUSE" ? "تحویل انبار تهران" :
+                        row.delivery === "DESTINATION" ? "تحویل مقصد" : "شرایط تحویل اعلام نشده"}
+                    </p>
+                    <ul aria-label="دامنهٔ منابع" className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-steel-700">
+                      {row.sourceDomains.map((domain) => <li key={domain}><bdi>{domain}</bdi></li>)}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section className="mt-8" aria-labelledby="description">
             <h2 id="description" className="text-lg">
