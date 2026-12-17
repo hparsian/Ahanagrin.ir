@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getCategoryEditorial } from "@/lib/editorial-catalog";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -382,6 +384,8 @@ export default async function CategoryPage({
               </div>
             </section>
           ) : null}
+
+          <EditorialGuide guide={getCategoryEditorial(slug)} headingId="page-editorial-guide" />
 
           <FaqSection
             items={categoryFaqs}

@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getStaticEditorial } from "@/lib/editorial-static";
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Prose } from "@/components/ui/Prose";
@@ -65,6 +67,10 @@ export default function TermsPage() {
         <Prose content={content} />
         <p className="mt-8 text-2xs text-steel-400">آخرین بازنگری قوانین و مقررات: آذر ۱۴۰۵</p>
       </div>
+      <div className="container-page">
+        <EditorialGuide guide={getStaticEditorial("/terms")} headingId="page-editorial-guide" />
+      </div>
+
       <JsonLd
         id="terms-webpage-schema"
         data={webPageJsonLd({

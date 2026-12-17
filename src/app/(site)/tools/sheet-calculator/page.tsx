@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getToolEditorial } from "@/lib/editorial-articles";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
@@ -187,6 +189,10 @@ export default async function SheetCalculatorPage({
             <FaqSection items={faqs} headingId="sheet-calc-faq" title="سوالات متداول محاسبه وزن و قیمت ورق" />
           </div>
         </div>
+      </div>
+
+      <div className="container-page">
+        <EditorialGuide guide={getToolEditorial("sheet-calculator")} headingId="page-editorial-guide" />
       </div>
 
       <JsonLd

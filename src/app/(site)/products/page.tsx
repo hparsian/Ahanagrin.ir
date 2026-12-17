@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getStaticEditorial } from "@/lib/editorial-static";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { AvailabilityStatus } from "@prisma/client";
@@ -311,6 +313,10 @@ export default async function ProductsPage({
           {settings.priceDisclaimer ??
             "قیمت محصولات فولادی به تاریخ، مقدار سفارش، کارخانهٔ تولید و مقصد تحویل وابسته است. اعداد اعلام‌شده در این سایت مبنای قطعی فروش نیستند و پس از استعلام تأیید می‌شوند."}
         </p>
+      </div>
+
+      <div className="container-page">
+        <EditorialGuide guide={getStaticEditorial("/products")} headingId="page-editorial-guide" />
       </div>
 
       <JsonLd

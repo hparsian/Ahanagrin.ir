@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { demoArticles, demoLandings } from "../../prisma/seed-data/content";
+import { demoCategories, demoProducts } from "../../prisma/seed-data/catalog";
+import { getLandingEditorial } from "./editorial-landing";
+
+const dormantDemoLandings = new Set(["قیمت-تیرآهن", "قیمت-میلگرد", "نبشی-و-ناودانی", "لوله-فولادی"]);
+const liveSlugs = demoLandings.map(({ slug }) => slug).filter((slug) => !dormantDemoLandings.has(slug));
+
+const validDestinations = new Set([
+  ...liveSlugs.map((slug) => `/${slug}`),
+  ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
+  ...demoProducts.map(({ slug }) => `/products/${slug}`),
+  ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/pre-invoice",
+  "/tools/weight-calculator",
+  "/tools/profile-calculator",
+  "/tools/sheet-calculator",
+]);
+
+describe("landing editorial", () => {
+  it("adds a distinct practical guide to each active landing page", () => {
+    expect(liveSlugs).toHaveLength(29);
+    const guides = liveSlugs.map((slug) => {
+      const guide = getLandingEditorial(slug);
+      expect(guide, slug).toBeDefined();
+      expect(guide?.intro.length, slug).toBeGreaterThan(100);
+      expect(guide?.checks, slug).toHaveLength(2);
+      expect(guide?.links.length, slug).toBeGreaterThanOrEqual(2);
+      return guide;
+    });
+    expect(new Set(guides.map((guide) => guide?.heading)).size).toBe(29);
+    expect(new Set(guides.map((guide) => guide?.intro)).size).toBe(29);
+  });
+
+  it("links only to known useful on-site destinations, never to itself or an arbitrary path", () => {
+    for (const slug of liveSlugs) {
+      const guide = getLandingEditorial(slug);
+      const hrefs = (guide?.links ?? []).map(({ href }) => href);
+      expect(new Set(hrefs).size, slug).toBe(hrefs.length);
+      expect(hrefs, slug).not.toContain(`/${slug}`);
+      for (const href of hrefs) expect(validDestinations.has(href), href).toBe(true);
+    }
+    expect(getLandingEditorial("unknown-page")).toBeUndefined();
+    expect(getLandingEditorial("toString")).toBeUndefined();
+  });
+
+  it("links to both new catalog groups and both products from relevant project content", () => {
+    const relevantSlugs = ["قیمت-ورق-فولادی", "ورق-گالوانیزه", "راهنمای-خرید-آهن-آلات"];
+    const hrefs = relevantSlugs.flatMap((slug) => getLandingEditorial(slug)?.links.map(({ href }) => href) ?? []);
+    expect(hrefs).toEqual(expect.arrayContaining([
+      "/products/category/ورق-عرشه-فولادی",
+      "/products/category/گل-میخ-و-برش-گیر",
+      "/products/ورق-عرشه-فولادی",
+      "/products/گل-میخ-عرشه-فولادی",
+    ]));
+  });
+});

@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getStaticEditorial } from "@/lib/editorial-static";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
@@ -156,6 +158,10 @@ export default async function BlogPage({
             </Link>
           </div>
         )}
+      </div>
+
+      <div className="container-page">
+        <EditorialGuide guide={getStaticEditorial("/blog")} headingId="page-editorial-guide" />
       </div>
 
       <JsonLd

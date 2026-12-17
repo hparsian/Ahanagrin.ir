@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getToolEditorial } from "@/lib/editorial-articles";
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site/PageHero";
 import { Calculator } from "@/components/site/Calculator";
@@ -186,6 +188,10 @@ export default function CalculatorPage() {
             </div>
           </aside>
         </div>
+      </div>
+
+      <div className="container-page">
+        <EditorialGuide guide={getToolEditorial("weight-calculator")} headingId="page-editorial-guide" />
       </div>
 
       <JsonLd

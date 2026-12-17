@@ -1,3 +1,6 @@
+import { reviewLandingEditorial } from "@/lib/editorial-review";
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getLandingEditorial } from "@/lib/editorial-landing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
@@ -91,7 +94,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const slug = paramToSlug((await params).slug);
   const storedPage = await getLandingBySlug(slug);
   if (!storedPage) return { title: "صفحه یافت نشد", robots: { index: false, follow: false } };
-  const page = resolvePurchaseCopy(storedPage);
+  const page = reviewLandingEditorial(resolvePurchaseCopy(storedPage));
   const clusterCtx = resolveLandingClusterContext({
     slug: page.slug,
     cluster: page.cluster,
@@ -135,7 +138,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
 
-  const page = resolvePurchaseCopy(storedPage);
+  const page = reviewLandingEditorial(resolvePurchaseCopy(storedPage));
   const purchaseIntent = getPurchaseIntent(page.slug);
   const [categories, articles, allLandings, settings, purchaseProducts] = await Promise.all([
     getCategories(),
@@ -383,6 +386,8 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
               <Calculator compact />
             </section>
           ) : null}
+
+          <EditorialGuide guide={getLandingEditorial(slug)} headingId="page-editorial-guide" />
 
           <FaqSection items={faqs} headingId="faq-heading" title="پرسش‌های متداول" />
 

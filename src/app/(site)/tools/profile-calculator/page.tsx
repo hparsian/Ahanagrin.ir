@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getToolEditorial } from "@/lib/editorial-articles";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
@@ -161,6 +163,10 @@ export default async function ProfileCalculatorPage({
             <FaqSection items={faqs} headingId="profile-calc-faq" title="سوالات متداول محاسبه وزن و قیمت پروفیل" />
           </div>
         </div>
+      </div>
+
+      <div className="container-page">
+        <EditorialGuide guide={getToolEditorial("profile-calculator")} headingId="page-editorial-guide" />
       </div>
 
       <JsonLd

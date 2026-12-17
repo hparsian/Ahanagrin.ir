@@ -1,3 +1,5 @@
+import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { getArticleEditorial } from "@/lib/editorial-articles";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -205,6 +207,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               </ButtonLink>
             </div>
           </div>
+
+          <EditorialGuide guide={getArticleEditorial(slug)} headingId="page-editorial-guide" />
 
           {related.length ? (
             <section className="mt-10" aria-labelledby="related-articles">
