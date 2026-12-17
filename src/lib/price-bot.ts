@@ -728,27 +728,41 @@ function detectPageProductContext(html: string): string {
 function parseAhanOnline(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
-  const trs = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)];
+  const trs = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
 
   if (trs.length > 0) {
+    let dateColumn = -1;
+    let previousRowEnd = 0;
     for (let i = 0; i < trs.length; i += 1) {
       if (out.length >= MAX_QUOTES_PER_SOURCE) break;
-      const trHtml = trs[i][1];
+      const row = trs[i];
+      const rowStart = row.index ?? 0;
+      if (/<\/?table\b/i.test(html.slice(previousRowEnd, rowStart))) dateColumn = -1;
+      previousRowEnd = rowStart + row[0].length;
+      const trHtml = row[1];
+      const cells = [...trHtml.matchAll(/<t([dh])\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)];
+      if (cells.some((cell) => cell[1].toLowerCase() === "h")) {
+        const dates = cells.flatMap((cell, index) =>
+          cell[1].toLowerCase() === "h" &&
+          /^(?:تاریخ|زمان)\s*(?:به[\s‌]*روز|بروز)[\s‌]*رسانی$/.test(stripTags(cell[2]))
+            ? [index] : [],
+        );
+        dateColumn = dates.length === 1 ? dates[0] : -1;
+      }
       const priceMatch = trHtml.match(/data-price="\d+"[^>]*>\s*([\d۰-۹,٬.]{3,})\s*</);
       if (!priceMatch) continue;
 
-      // در صفحهٔ زندهٔ آهن آنلاین، نام کامل محصول (data-name) در ردیف جزئیات بلافاصله بعدی قرار دارد؛
-      // در ساختارهای قدیمی‌تر یا تست، ممکن است درون همان <tr> باشد.
+      // Prefer the current row; the legacy markup puts the name in the following detail row.
       const sameRowName = trHtml.match(/data-name="([^"]{2,160})"/)?.[1];
-      const nextTrHtml = trs[i + 1]?.[1] ?? "";
-      const nextIsDetailRow = nextTrHtml && !/data-price="\d+"/.test(nextTrHtml);
+      const nextRow = trs[i + 1];
+      const nextTrHtml = nextRow && !/<\/?table\b/i.test(html.slice(previousRowEnd, nextRow.index))
+        ? nextRow[1] : "";
+      const nextIsDetailRow = Boolean(nextTrHtml && !/data-price="\d+"/.test(nextTrHtml));
       const nextRowName = nextIsDetailRow ? nextTrHtml.match(/data-name="([^"]{2,160})"/)?.[1] : undefined;
       const productName = (sameRowName ?? nextRowName ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
       if (!productName) continue;
 
-      const cellTexts = [...trHtml.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)]
-        .map((c) => stripTags(c[1]))
-        .filter(Boolean);
+      const cellTexts = cells.map((cell) => stripTags(cell[2]));
       const unitCell = cellTexts.find((c) => /^(?:کیلوگرم|کیلو|شاخه|برگ|متر|تن|عدد)$/.test(c));
       const rowBasis = unitCell ? detectBasis(unitCell) : null;
 
@@ -756,7 +770,17 @@ function parseAhanOnline(html: string): ExtractedQuote[] {
       const cellDelivery = detectDeliveryLocation(cellsJoined);
       const deliveryLocation =
         cellDelivery !== "UNKNOWN" ? cellDelivery : detectDeliveryLocation(productName);
-      const declaredAt = nextIsDetailRow ? jalaliToDate(nextTrHtml) : null;
+      // The new table puts the declaration in a dedicated column on the price row.
+      // Keep blank cells in the column offsets. Never infer freshness from the page title.
+      const currentDate = cellTexts[dateColumn] ?? "";
+      const dateOnly = /^(1[34]\d{2}[/-]\d{1,2}[/-]\d{1,2})(?:\s*\((?:امروز|دیروز)\))?$/;
+      const inlineDate = dateOnly.exec(toEnglishDigits(currentDate))?.[1];
+      const linkedDetail = nextRowName && (!sameRowName || sameRowName === nextRowName);
+      const legacyDate = linkedDetail
+        ? /(?:به[\s‌]*روز|بروز)[\s‌]*رسانی\s*[:：]\s*(1[34]\d{2}[/-]\d{1,2}[/-]\d{1,2})\b/
+          .exec(toEnglishDigits(stripTags(nextTrHtml)))?.[1]
+        : undefined;
+      const declaredAt = jalaliToDate((dateColumn >= 0 ? inlineDate : legacyDate) ?? "");
 
       pushQuote(out, seen, productName, priceMatch[1], `${productName} | ${cellsJoined}`, "ahanonline-v3", {
         basis: rowBasis,
@@ -786,13 +810,57 @@ function parseAhanOnline(html: string): ExtractedQuote[] {
   return out;
 }
 
+// Extract the physical grid columns, including empty cells and secondary CSS classes.
+function ahanMelalGridCells(html: string, token: "td" | "th"): string[] {
+  return [...html.matchAll(/<div\b[^>]*\bclass="([^"]*)"[^>]*>([\s\S]*?)<\/div>/gi)]
+    .filter((match) => match[1].split(/\s+/).includes(token))
+    .map((match) => stripTags(match[2]));
+}
+
+function matchingGridDivEnd(html: string, from: number): number | null {
+  const divs = /<\/?div\b[^>]*>/gi;
+  divs.lastIndex = from;
+  let depth = 1;
+  for (let tag = divs.exec(html); tag; tag = divs.exec(html)) {
+    depth += tag[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return tag.index;
+  }
+  return null;
+}
+
 function parseAhanMelal(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
   const pageContext = detectPageProductContext(html);
-  const chunks = html.split(/class="tr trbody[^"]*"/).slice(1);
+  const rows = [...html.matchAll(/<div\b[^>]*\bclass="tr trbody[^"]*"[^>]*>/gi)];
+  const groups = [...html.matchAll(/<div\b[^>]*\bdata-table-title="[^"]*"[^>]*>/gi)];
+  let groupIndex = -1;
+  let groupDate: Date | null = null;
+  let groupEnd = -1;
+  let dateColumn = -1;
 
-  for (const chunk of chunks) {
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    const rowOffset = row.index ?? 0;
+    while ((groups[groupIndex + 1]?.index ?? Infinity) < rowOffset) {
+      groupIndex += 1;
+      const group = groups[groupIndex];
+      const start = (group.index ?? 0) + group[0].length;
+      groupEnd = matchingGridDivEnd(html, start) ?? -1;
+      const preamble = rowOffset < groupEnd ? html.slice(start, rowOffset) : "";
+      const dateLabel = preamble.match(/<p\b[^>]*\bclass="updatedate"[^>]*>([\s\S]*?)<\/p>/i)?.[1];
+      const datedHeader = dateLabel && toEnglishDigits(stripTags(dateLabel))
+        .match(/^آخرین\s+(?:به[\s‌]*روز|بروز)[\s‌]*رسانی\s*[:：]\s*(1[34]\d{2}\/\d{1,2}\/\d{1,2})(?:\s+ساعت\s+\d{1,2}:\d{2}(?::\d{2})?)?$/)?.[1];
+      groupDate = datedHeader ? jalaliToDate(datedHeader) : null;
+      const header = preamble.split(/<div\b[^>]*\bclass="tr gridHeader"[^>]*>/i)[1] ?? "";
+      const dateColumns = ahanMelalGridCells(header, "th").flatMap((title, col) =>
+        /^(?:تاریخ\s*)?(?:به[\s‌]*روز|بروز)[\s‌]*رسانی$/.test(title) ? [col] : [],
+      );
+      dateColumn = dateColumns.length === 1 ? dateColumns[0] : -1;
+    }
+    const rowContent = rowOffset + row[0].length;
+    const nextBoundary = Math.min(rows[index + 1]?.index ?? html.length, groups[groupIndex + 1]?.index ?? html.length);
+    const chunk = html.slice(rowContent, Math.min(matchingGridDivEnd(html, rowContent) ?? nextBoundary, nextBoundary));
     if (out.length >= MAX_QUOTES_PER_SOURCE) break;
     const price = chunk.match(/priceText"?[^>]*>\s*([\d۰-۹,٬.]+)\s*</);
     if (!price) continue;
@@ -816,8 +884,16 @@ function parseAhanMelal(html: string): ExtractedQuote[] {
     }
 
     const unitCell = cells.find((c) => /^(?:کیلوگرم|کیلو|شاخه|برگ|متر|تن|عدد)$/.test(c));
-    const dateCell = cells.find((c) => /1[34]\d{2}\/\d{1,2}\/\d{1,2}/.test(toEnglishDigits(c)));
-    const declaredAt = dateCell ? jalaliToDate(dateCell) : null;
+    const inGroup = rowOffset < groupEnd;
+    const dateCell = groupIndex >= 0
+      ? (inGroup ? ahanMelalGridCells(chunk, "td")[dateColumn] ?? "" : "")
+      : cells.find((cell) => /^1[34]\d{2}\/\d{1,2}\/\d{1,2}$/.test(toEnglishDigits(cell))) ?? "";
+    // The relative label is resolved only against this table's absolute declaration;
+    // a cached page saying «امروز» can therefore never become current by itself.
+    const normalizedDate = toEnglishDigits(dateCell);
+    const declaredAt = inGroup && dateColumn >= 0 && normalizedDate === "امروز"
+      ? groupDate
+      : /^1[34]\d{2}\/\d{1,2}\/\d{1,2}$/.test(normalizedDate) ? jalaliToDate(normalizedDate) : null;
 
     pushQuote(out, seen, label, price[1], `${label} ${chunk}`, "ahanmelal-v3", {
       basis: unitCell ? detectBasis(unitCell) : undefined,

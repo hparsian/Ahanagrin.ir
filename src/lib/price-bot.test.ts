@@ -221,6 +221,35 @@ describe("parserFor / استخراج‌گر آهن آنلاین", () => {
     expect(quotes[1]?.amount).toBe(110180);
   });
 
+  it("تاریخ را از ستون به‌روزرسانی همان ردیف آهن آنلاین می‌خواند", () => {
+    const row = (name: string, extraDate: string, date: string) => `
+      <tr>
+        <td>۴۰×۴۰</td><td>کیلوگرم</td><td>کارخانه</td><td>${extraDate}</td>
+        <td><div class="product-price" data-price="1709090">170,910</div></td>
+        <td>${date}</td><td><div data-name="${name}"></div></td>
+        <td class="price-v2-detail-cell">نام کالا</td>
+      </tr>`;
+    const html = `
+      <title>قیمت امروز ۱۴۰۵/۹/۲۶</title>
+      <table><thead><tr><th>سایز</th><th>واحد</th><th>محل تحویل</th><th>تاریخ تولید</th>
+        <th>قیمت (تومان)</th><th>تاریخ بروزرسانی</th><th>نمودار</th></tr></thead><tbody>
+        ${row("پروفیل ۴۰×۴۰ ضخامت ۲ اطلس", "", "<span>۱۴۰۵/۹/۲۶<span class='sr-only'> (امروز)</span></span>")}
+        ${row("پروفیل ۴۰×۴۰ ضخامت ۲ تهران", "۱۴۰۵/۹/۲۶", "۱۴۰۵/۹/۲۵")}
+        ${row("پروفیل ۴۰×۴۰ ضخامت ۲ اصفهان", "۱۴۰۵/۹/۲۶", "")}
+        ${row("پروفیل ۴۰×۴۰ ضخامت ۲ تبریز", "", "۱۴۰۵/۷/۳۱")}
+      </tbody></table>
+      <table><tbody>${row("پروفیل ۴۰×۴۰ ضخامت ۲ کاشان", "", "۱۴۰۵/۹/۲۶")}</tbody></table>`;
+    const quotes = parserFor("https://ahanonline.com/product-category/profile/")(html);
+    expect(quotes).toHaveLength(5);
+    expect(quotes[0]).toMatchObject({
+      declaredAt: new Date("2026-12-17T12:00:00Z"),
+      declaredDateOnly: true, amount: 170_910, basis: "KILO",
+      deliveryLocation: "FACTORY", taxStatus: "EXCLUDED",
+    });
+    expect(quotes[1]?.declaredAt).toEqual(new Date("2026-12-16T12:00:00Z"));
+    expect(quotes.slice(2).map((quote) => quote.declaredAt)).toEqual([null, null, null]);
+  });
+
   it("برای منابع ناشناس استخراج عمومی به‌کار می‌رود", () => {
     expect(parserFor("https://example.com")).toBe(extractQuotes);
     expect(parserFor("https://example.com")(AHANONLINE_FIXTURE)).toHaveLength(0);
@@ -232,6 +261,31 @@ describe("parserFor / استخراج‌گر آهن آنلاین", () => {
     );
     expect(parserFor("not a url")).toBe(extractQuotes);
   });
+});
+
+it("آهن ملل تاریخ امروز را فقط از تاریخ صریح همان جدول و ردیف تأیید می‌کند", () => {
+  const headers = `<div class="tr gridHeader">
+    <div class="th">ردیف</div><div class="th">نوع قوطی</div><div class="th">واحد</div>
+    <div class="th">نمودار</div><div class="th">به روز رسانی</div><div class="th">قیمت (تومان)</div>
+  </div>`;
+  const row = (n: number, label: string) => `<div class="tr trbody">
+    <div class="td">1</div><div class="td">قوطی ${n} × ${n} فولاد مبارکه</div>
+    <div class="td">کیلوگرم</div><div class="td"></div><div class="td">${label}</div>
+    <div class="priceText td">167,273</div>
+  </div>`;
+  const group = (date: string, html: string) => `<div data-table-title="قوطی" class="box-table-price filterTable">
+    ${date ? `<p class="updatedate">آخرین بروزرسانی: <span>${date}</span> <span>ساعت ۱۱:۰۵:۰۶</span></p>` : ""}
+    <div class="table grid">${headers}${html}</div></div>`;
+  const html = `<title>۱۴۰۵/۹/۲۶</title>
+    ${group("۱۴۰۵/۹/۲۶", row(40, "امروز") + row(41, "۱۴۰۵/۹/۲۵") + row(42, "دیروز"))}
+    ${group("۱۴۰۵/۹/۲۴", row(50, "امروز"))}
+    ${group("", row(60, "امروز"))}
+    ${row(70, "امروز")}`;
+  const quotes = parserFor("https://ahanmelal.com/steel-profile-square-tube")(html);
+  expect(quotes).toHaveLength(6);
+  expect(quotes.map((quote) => quote.declaredAt?.toISOString().slice(0, 10) ?? null))
+    .toEqual(["2026-12-17", "2026-12-16", null, "2026-12-15", null, null]);
+  expect(quotes[0]).toMatchObject({ amount: 167_273, basis: "KILO", declaredDateOnly: true });
 });
 
 const AHANMELAL_FIXTURE = `
