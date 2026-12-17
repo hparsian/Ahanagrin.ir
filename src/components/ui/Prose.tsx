@@ -102,12 +102,12 @@ export function Prose({ content, className = "" }: { content: string; className?
     if (!table || table.length === 0) return;
     const [head, ...rows] = table;
     blocks.push(
-      <div key={`table-${blocks.length}`} className="w-full max-w-full overflow-x-auto">
-        <table>
+      <div key={`table-${blocks.length}`} className="w-full max-w-full sm:overflow-x-auto">
+        <table className="max-sm:table-fixed max-sm:text-xs">
           <thead>
             <tr>
               {head.map((cell, idx) => (
-                <th key={idx}>{inline(cell, `th-${idx}`)}</th>
+                <th key={idx} scope="col" className="max-sm:px-1.5 max-sm:[overflow-wrap:anywhere]">{inline(cell, `th-${idx}`)}</th>
               ))}
             </tr>
           </thead>
@@ -115,7 +115,7 @@ export function Prose({ content, className = "" }: { content: string; className?
             {rows.map((row, rIdx) => (
               <tr key={rIdx}>
                 {row.map((cell, cIdx) => (
-                  <td key={cIdx}>{inline(cell, `td-${rIdx}-${cIdx}`)}</td>
+                  <td key={cIdx} className="max-sm:px-1.5 max-sm:[overflow-wrap:anywhere]">{inline(cell, `td-${rIdx}-${cIdx}`)}</td>
                 ))}
               </tr>
             ))}
