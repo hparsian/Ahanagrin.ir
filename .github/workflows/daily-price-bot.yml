@@ -29,6 +29,8 @@ jobs:
             exit 1
           fi
 
+          echo "Collection attempt started at $(TZ=Asia/Tehran date +'%Y-%m-%d %H:%M:%S %Z') (Tehran target: 10:30)."
+
           for attempt in 1 2 3 4; do
             rm -f /tmp/price-bot.json
             curl_rc=0
@@ -42,8 +44,15 @@ jobs:
 
             echo "تلاش $attempt: curl_rc=$curl_rc HTTP=${status:-none}"
             if [ -s /tmp/price-bot.json ]; then
-              head -c 2000 /tmp/price-bot.json
-              echo
+              # Keep the run counters visible regardless of the size of the source list.
+              jq -ce '
+                select(type == "object") | {
+                  ok, runId, total, matched, matchedFocus, datedFocus,
+                  sourceCount: ((.sources // []) | length),
+                  failedSourceCount: ([.sources[]? | select(.error != null)] | length),
+                  error
+                }
+              ' /tmp/price-bot.json || echo "::warning::Price collector did not return a readable JSON object."
             fi
 
             if [ "$curl_rc" -eq 0 ] && [ "$status" = "200" ] && \
