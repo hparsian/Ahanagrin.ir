@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { getArticleEditorialDiagram, getArticleEditorialModifiedAt } from "@/lib/article-editorial";
 import {
   getArticleMedia,
   getCategoryImage,
@@ -214,10 +215,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
       return unavailable();
     }
     const entries: SitemapEntry[] = articles.map((article) => {
-      const media = getArticleMedia(article);
+      const baseMedia = getArticleMedia(article);
+      const media = !baseMedia.src ? getArticleEditorialDiagram(article.slug) ?? baseMedia : baseMedia;
       return {
         loc: `/blog/${article.slug}`,
-        lastmod: article.updatedAt,
+        lastmod: getArticleEditorialModifiedAt(article.slug, article.updatedAt),
         changefreq: "monthly" as const,
         priority: 0.6,
         images: media.src ? [{ loc: media.src, title: article.title, caption: media.alt }] : [],

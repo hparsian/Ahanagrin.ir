@@ -196,3 +196,11 @@
   from { opacity: 0.3; transform: translateX(5px); }
   to { opacity: 1; transform: translateX(0); }
 }
+
+@media (max-width: 639px) {
+  .article-prose table { table-layout: fixed; font-size: .75rem; }
+  .article-prose th, .article-prose td {
+    overflow-wrap: anywhere;
+    padding: .45rem .35rem;
+  }
+}

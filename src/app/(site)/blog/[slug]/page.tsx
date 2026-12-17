@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Prose, extractMarkdownHeadings } from "@/components/ui/Prose";
+import { ArticleEditorialChart } from "@/components/ui/ArticleEditorialChart";
+import { applyArticleEditorialCorrections, getArticleEditorialDiagram, getArticleEditorialGuide, getArticleEditorialModifiedAt, resolveArticleEditorialSnippet } from "@/lib/article-editorial";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { ArticleCard } from "@/components/site/Cards";
 import { TechnicalVisualCard } from "@/components/site/TechnicalVisualCard";
@@ -28,16 +30,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     tags: article.tags,
     title: article.title,
   });
-  const media = getArticleMedia(article);
+  const baseMedia = getArticleMedia(article);
+  const diagram = !baseMedia.src ? getArticleEditorialDiagram(article.slug) : null;
+  const media = { ...baseMedia, ...diagram };
+  const updatedAt = getArticleEditorialModifiedAt(article.slug, article.updatedAt);
+  const snippet = resolveArticleEditorialSnippet(article);
   return buildMetadata({
-    title: article.seoTitle ?? article.title,
-    description: article.seoDescription ?? article.excerpt,
+    title: snippet.title,
+    description: snippet.description,
     path: `/blog/${article.slug}`,
     image: media.src,
     imageAlt: media.alt,
     type: "article",
     publishedTime: article.publishedAt?.toISOString() ?? null,
-    modifiedTime: article.updatedAt.toISOString(),
+    modifiedTime: updatedAt.toISOString(),
     keywords: clusterCtx.keywords,
   });
 }
@@ -72,10 +78,17 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const recommendedCategorySet = new Set(clusterCtx.recommendedCategorySlugs);
   const clusterCategories = categories.filter((c) => recommendedCategorySet.has(c.slug));
 
-  const headings = extractMarkdownHeadings(article.contentMd);
-  const wordCount = article.contentMd.trim().split(/\s+/).filter(Boolean).length;
+  const editorial = getArticleEditorialGuide(article.slug);
+  const originalContent = applyArticleEditorialCorrections(article.slug, article.contentMd);
+  const articleContent = editorial ? `${originalContent}\n\n${editorial.content}` : originalContent;
+  const headings = extractMarkdownHeadings(articleContent);
+  const wordCount = articleContent.trim().split(/\s+/).filter(Boolean).length;
+  const readMinutes = editorial ? Math.max(article.readMinutes, Math.ceil(wordCount / 190)) : article.readMinutes;
   const calculatorHref = clusterCtx.clusterDef?.calculatorHref ?? PUBLIC_ROUTES.calculator;
-  const media = getArticleMedia(article);
+  const baseMedia = getArticleMedia(article);
+  const diagram = !baseMedia.src ? getArticleEditorialDiagram(article.slug) : null;
+  const media = { ...baseMedia, ...diagram };
+  const updatedAt = getArticleEditorialModifiedAt(article.slug, article.updatedAt);
 
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
@@ -100,7 +113,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 <span aria-hidden="true">·</span>
               </>
             ) : null}
-            <span>{formatNumber(article.readMinutes)} دقیقه مطالعه</span>
+            <span>{formatNumber(readMinutes)} دقیقه مطالعه</span>
             <span>· {formatNumber(wordCount)} کلمه</span>
             {article.publishedAt ? <span>· {formatJalali(article.publishedAt)}</span> : null}
             <span>· نویسنده: {article.author?.name ?? article.authorName ?? "تحریریهٔ آهن آگرین"}</span>
@@ -120,6 +133,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                   alt={media.alt}
                   fill
                   priority
+                  unoptimized={Boolean(diagram)}
                   referrerPolicy="no-referrer"
                   sizes="(max-width: 1024px) 100vw, 66vw"
                   className="object-cover"
@@ -128,7 +142,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 <TechnicalVisualCard
                   kind={media.visualKind}
                   badge={article.cluster ?? "دانش فنی"}
-                  code={`${formatNumber(article.readMinutes)}′`}
+                  code={`${formatNumber(readMinutes)}′`}
                   title={article.title}
                   subtitle={truncate(article.excerpt, 90)}
                   tone="dark"
@@ -159,7 +173,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               </nav>
             ) : null}
 
-            <Prose content={article.contentMd} className="max-w-none" />
+            <Prose content={articleContent} className="article-prose max-w-none" />
+            {editorial ? <ArticleEditorialChart chart={editorial.chart} /> : null}
 
             {article.tags.length ? (
               <div className="mt-8 flex flex-wrap gap-1.5 border-t border-steel-200 pt-5">
@@ -226,7 +241,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 کارخانه و استاندارد متفاوت باشد؛ پیش از سفارش، مشخصات را تأیید کنید.
               </p>
               <p className="mt-2 text-2xs text-steel-400">
-                آخرین ویرایش: {formatJalali(article.updatedAt)}
+                آخرین ویرایش: {formatJalali(updatedAt)}
               </p>
             </div>
             <div className="surface p-5">
@@ -293,16 +308,16 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <JsonLd
         data={articleJsonLd({
           title: article.title,
-          description: article.seoDescription ?? article.excerpt,
+          description: resolveArticleEditorialSnippet(article).description,
           slug: article.slug,
           publishedAt: article.publishedAt,
-          updatedAt: article.updatedAt,
+          updatedAt,
           image: media.src,
           authorName: article.author?.name ?? article.authorName,
           cluster: article.cluster,
           tags: article.tags,
           wordCount,
-          readMinutes: article.readMinutes,
+          readMinutes,
         })}
       />
       <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
