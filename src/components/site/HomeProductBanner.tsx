@@ -1,10 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 const panels = [
-  { title: "پروفیل و قوطی فولادی", description: "سبک، صنعتی و ساختمانی", detail: "ضخامت، ابعاد مقطع و طول شاخه", kind: "profile" },
-  { title: "ورق فولادی", description: "سیاه، روغنی و گالوانیزه", detail: "نوع ورق، ضخامت و ابعاد", kind: "sheet" },
+  { title: "پروفیل و قوطی فولادی", description: "سبک، صنعتی و ساختمانی", detail: "ضخامت، ابعاد مقطع و طول شاخه", imageAlt: "تصویر نمایشی چند شاخه قوطی فولادی توخالی با مقطع مربع", kind: "profile" },
+  { title: "ورق فولادی", description: "سیاه، روغنی و گالوانیزه", detail: "نوع ورق، ضخامت و ابعاد", imageAlt: "تصویر نمایشی چند ورق فولادی تخت روی هم", kind: "sheet" },
 ] as const;
 
 export function HomeProductBanner() {
@@ -49,14 +50,20 @@ export function HomeProductBanner() {
           <p className="mt-1 text-xl font-extrabold leading-snug sm:text-3xl">{panel.title}</p>
           <p className="mt-2 text-xs leading-5 text-[#C8D1C7] sm:text-sm">{panel.detail}</p>
         </div>
-        <svg key={panel.kind} aria-hidden="true" viewBox="0 0 170 130" className="h-auto w-full max-w-[10rem] justify-self-end text-[#BFD999] motion-safe:animate-[home-diagram-in_280ms_ease-out_both]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-          <path d="M10 109h149M20 118h126M27 21v81M141 21v81" opacity=".22" strokeDasharray="3 5" />
-          {panel.kind === "profile" ? (
-            <path d="M41 60h51v43H41z M49 68h35v27H49z M41 60l55-35h51v43l-55 35 M92 60l55-35 M84 68l51-32 M84 95l51-32V36" />
-          ) : (
-            <path d="m25 58 56 24 65-42-55-23z M25 58v10l56 24 65-42V40 M81 82v10 M25 77v9l56 24 65-42v-9 M25 77l56 24 65-42 M81 101v9" />
-          )}
-        </svg>
+        <figure className="w-full max-w-[9rem] justify-self-end">
+          <Image
+            key={panel.kind}
+            src={`/home-illustrations/${panel.kind}.webp`}
+            alt={panel.imageAlt}
+            width={384}
+            height={384}
+            unoptimized
+            className="aspect-square h-auto w-full rounded-md border border-[#617568]/60 object-cover motion-safe:animate-[home-diagram-in_280ms_ease-out_both]"
+          />
+          <figcaption className="mt-1 text-center text-xs leading-5 text-[#C8D1C7]">
+            تصویر نمایشی
+          </figcaption>
+        </figure>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
         {panels.map(({ kind, title }, index) => (

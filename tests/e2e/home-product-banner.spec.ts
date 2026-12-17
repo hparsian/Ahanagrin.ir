@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  // The homepage banners use inline vectors, so unrelated photography cannot block these checks.
-  await page.route(/\.(?:png|jpg|webp)(?:\?|$)|\/_next\/image/, (route) => route.abort());
+  // Keep banner illustrations in scope; unrelated photography cannot block these checks.
+  await page.route(/\.(?:png|jpg|webp)(?:\?|$)|\/_next\/image/, (route) => new URL(route.request().url()).pathname.startsWith("/home-illustrations/") ? route.continue() : route.abort());
 });
 
 test("mobile banner fits the viewport and keeps the two buying routes visible", async ({ page }) => {
@@ -20,6 +20,10 @@ test("mobile banner fits the viewport and keeps the two buying routes visible", 
   await page.keyboard.press("Enter");
   await expect(banner.getByRole("button", { name: "ورق فولادی" })).toHaveAttribute("aria-pressed", "true");
   await expect(banner.getByText("سیاه، روغنی و گالوانیزه")).toBeVisible();
+  await expect(banner.getByText("تصویر نمایشی", { exact: true })).toBeVisible();
+  const illustration = banner.getByRole("img", { name: "تصویر نمایشی چند ورق فولادی تخت روی هم" });
+  await expect(illustration).toBeVisible();
+  await expect.poll(() => illustration.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(384);
   expect(await banner.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   const box = await banner.boundingBox();
   expect(box && box.x >= 0 && box.x + box.width <= 320).toBeTruthy();
