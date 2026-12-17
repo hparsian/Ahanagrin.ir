@@ -47,39 +47,39 @@ export function Hero({
       className="relative border-b border-[#d6dfd0] bg-[#f3f6ef] text-[#12251f]"
       aria-labelledby="hero-title"
     >
-      <div className="container-page relative grid items-center gap-x-6 gap-y-4 pb-5 pt-6 sm:gap-x-8 sm:pt-10 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-x-12 lg:gap-y-6 lg:pt-12">
-        <div className="min-w-0">
-          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#d6dfd0] bg-white/70 px-3 py-1.5 text-xs font-bold text-[#264c3b]">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4b8d5c]" aria-hidden="true" />
-            {content.eyebrow}
-          </div>
-          <h1 id="hero-title" className="mt-4 text-[clamp(1.85rem,4vw,3.55rem)] font-extrabold leading-[1.19] tracking-tight text-[#12251f] sm:mt-6">
-            {content.title}
-            <span className="mt-1 block text-[#38634c]">{content.highlight}</span>
-          </h1>
-          <p className="mt-3 max-w-[50ch] text-sm leading-[1.8] text-[#3d5147] sm:mt-5 sm:text-base sm:leading-8">{content.subtitle}</p>
-          <nav aria-label="گروه‌های تخصصی آهن آگرین" className="mt-4 grid grid-cols-2 gap-2 sm:mt-7 sm:gap-3">
-            <Link href="/قیمت-پروفیل" className="group flex min-h-14 min-w-0 items-center gap-2 rounded-xl bg-[#214739] px-2.5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#122d23] sm:px-4 sm:text-sm">
-              <SquareDashed aria-hidden="true" className="h-5 w-5 shrink-0 text-[#cae9af]" />
-              <span>قیمت پروفیل و قوطی</span>
-              <ArrowLeft aria-hidden="true" className="ms-auto hidden h-4 w-4 shrink-0 sm:block" />
-            </Link>
-            <Link href="/قیمت-ورق-فولادی" className="group flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-[#c2d2c4] bg-white/80 px-2.5 py-2.5 text-xs font-bold text-[#214739] transition-colors hover:bg-white sm:px-4 sm:text-sm">
-              <Layers3 aria-hidden="true" className="h-5 w-5 shrink-0" />
-              <span>قیمت ورق فولادی</span>
-              <ArrowLeft aria-hidden="true" className="ms-auto hidden h-4 w-4 shrink-0 sm:block" />
-            </Link>
-          </nav>
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-            <Link href={PUBLIC_ROUTES.quote} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#214739] hover:underline">
+      <div className="container-page pb-4 pt-3 sm:pb-5 sm:pt-6 lg:pt-8">
+        <div className="grid overflow-hidden rounded-[1.4rem] border border-[#263b31] bg-[#12231d] shadow-[0_18px_48px_-36px_#12251fa0] lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)]">
+          <div className="relative min-w-0 bg-[radial-gradient(ellipse_at_top_right,#263d31,transparent_72%)] p-4 text-white sm:p-8 lg:flex lg:flex-col lg:justify-center lg:p-9 xl:p-11">
+            <div className="flex items-center gap-2 text-[0.7rem] font-bold text-[#eec888] sm:text-xs">
+              <span className="h-px w-5 shrink-0 bg-[#eec888]" aria-hidden="true" />
+              {content.eyebrow}
+            </div>
+            <h1 id="hero-title" className="mt-2 text-[clamp(1.48rem,4.1vw,3rem)] font-extrabold leading-[1.35] text-white sm:mt-4">
+              {content.title}
+              <span className="mt-1 block text-[0.65em] font-bold leading-relaxed text-[#d3dfd1]">{content.highlight}</span>
+            </h1>
+            <p className="mt-2 max-w-[50ch] text-xs leading-[1.9] text-[#c2d0c7] sm:mt-4 sm:text-sm sm:leading-7">{content.subtitle}</p>
+            <nav aria-label="گروه‌های تخصصی آهن آگرین" className="mt-4 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-3">
+              <Link href="/قیمت-پروفیل" className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg bg-[#f0cb8b] px-2.5 py-2 text-xs font-extrabold text-[#202b23] transition-colors hover:bg-[#ffdb9a] sm:px-4 sm:py-3 sm:text-sm">
+                <SquareDashed aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>قیمت پروفیل و قوطی</span>
+                <ArrowLeft aria-hidden="true" className="ms-auto hidden h-4 w-4 shrink-0 xl:block" />
+              </Link>
+              <Link href="/قیمت-ورق-فولادی" className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-[#84988a] px-2.5 py-2 text-xs font-bold text-white transition-colors hover:bg-white/10 sm:px-4 sm:py-3 sm:text-sm">
+                <Layers3 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#eec888]" />
+                <span>قیمت ورق فولادی</span>
+                <ArrowLeft aria-hidden="true" className="ms-auto hidden h-4 w-4 shrink-0 xl:block" />
+              </Link>
+            </nav>
+            <Link href={PUBLIC_ROUTES.quote} className="mt-1 inline-flex min-h-11 w-fit items-center gap-2 text-xs font-bold text-[#e1eade] underline-offset-4 hover:underline sm:mt-2 sm:text-sm">
               {content.primaryCta}<ArrowDownLeft aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>
+          <HomeProductBanner />
         </div>
 
-        <HomeProductBanner />
         {/* میز فروش مستقیم و شبکه‌های ارتباطی */}
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d6dfd0] bg-white/65 px-3 py-2 text-xs lg:col-span-2 sm:px-4">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 mt-3 rounded-xl border border-[#d6dfd0] bg-white/65 px-3 py-2 text-xs sm:mt-4 sm:px-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {phone ? (
               <a
