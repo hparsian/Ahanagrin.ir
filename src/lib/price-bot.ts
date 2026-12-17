@@ -1448,6 +1448,41 @@ export function scoreTargetMatch(label: string, target: BotProduct): number {
   return score;
 }
 
+/**
+ * Public reference evidence is stricter than the operator's candidate queue:
+ * catalog identifiers must be positively supported, not just free of a conflict.
+ */
+export function isExactMarketTarget(label: string, target: BotProduct): boolean {
+  if (scoreTargetMatch(label, target) < MIN_MATCH_SCORE) return false;
+  const stated = extractAttributes(label);
+  const known = extractAttributes(target.name, target);
+  const same = (value: number | null, expected: number | null, tolerance: number) =>
+    expected === null || (value !== null && Math.abs(value - expected) <= tolerance);
+  if (!same(stated.thicknessMm, known.thicknessMm, 0.05)) return false;
+  if (!same(stated.nominalSize, known.nominalSize, 0.05)) return false;
+  if (!same(stated.lengthM, known.lengthM, 0.05)) return false;
+  if ([...known.coatings].some((type) => !stated.coatings.has(type))) return false;
+  if (known.dimensions.some((dimension) => !stated.dimensions.includes(dimension))) return false;
+  if ([...known.standards].some((standard) => !stated.standards.has(standard))) return false;
+  const statedText = ` ${normalizeFa(label)} `;
+  for (const maker of [target.manufacturer, target.brand]) {
+    const normalized = maker ? normalizeFa(maker) : "";
+    if (normalized && !statedText.includes(` ${normalized} `) &&
+      !(known.manufacturer && known.manufacturer === stated.manufacturer && extractAttributes(maker ?? "").manufacturer === known.manufacturer)) {
+      return false;
+    }
+  }
+
+  // Width can be printed as a full sheet dimension or as an explicit width for a coil.
+  const width = Number(target.widthMm);
+  if (Number.isFinite(width) && width > 0) {
+    const explicitWidth = statedText.match(/ عرض\s+(\d+(?:\.\d+)?)(?:\s|$)/)?.[1];
+    if (explicitWidth !== String(width) && !stated.dimensions.some((dimension) => dimension.split("x").includes(String(width)))) return false;
+  }
+
+  return known.thicknessMm !== null || known.nominalSize !== null || known.dimensions.length > 0 || (Number.isFinite(width) && width > 0);
+}
+
 export function scoreMatch(label: string, productName: string): number {
   return scoreTargetMatch(label, { id: "inline", slug: "inline", name: productName });
 }
