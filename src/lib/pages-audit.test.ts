@@ -16,6 +16,7 @@ import {
 } from "@/lib/category-media";
 import { buildMetadata } from "@/lib/seo";
 import { SEO_CLUSTERS, resolveLandingClusterContext } from "@/lib/seo-clusters";
+import { withEditorialLastmod } from "@/lib/sitemap";
 import { GET as getSitemapSection } from "@/app/sitemaps/[section]/route";
 import robots from "@/app/robots";
 import { demoCategories, demoProducts } from "../../prisma/seed-data/catalog";
@@ -82,6 +83,34 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     // صفحات جست‌وجو و پیگیری سفارش که noindex هستند نباید در سایت‌مپ صفحات باشند
     expect(xml).not.toContain("/search</loc>");
     expect(xml).not.toContain("/order-inquiry</loc>");
+  });
+
+  it("reports the editorial release only for revised sitemap URLs and preserves newer dates", async () => {
+    const revision = "2026-12-17T13:07:56.000Z";
+    const old = new Date("2026-12-02T09:00:00Z");
+    const newer = new Date("2026-12-18T09:00:00Z");
+    expect(withEditorialLastmod(old, false)).toBe(old);
+    expect(withEditorialLastmod(undefined, false)).toBeUndefined();
+    expect(withEditorialLastmod(newer, true)).toBe(newer);
+    expect(withEditorialLastmod(old, true)?.toISOString()).toBe(revision);
+
+    const groups = {
+      pages: ["/ورق-روغنی", "/ورق-اسیدشویی", "/tools/weight-calculator"],
+      catalog: ["/products/قوطی-پروفیل-80x40-ضخامت-3", "/products/ورق-سیاه-ضخامت-2-عرض-1250"],
+      content: ["/blog/تفاوت-ورق-سیاه-روغنی-و-گالوانیزه"],
+    };
+    for (const [section, paths] of Object.entries(groups)) {
+      const response = await getSitemapSection(new Request(`https://ahanagrin.ir/sitemaps/${section}`), {
+        params: Promise.resolve({ section }),
+      });
+      const xml = await response.text();
+      for (const path of paths) {
+        const entry = xml.split("<url>").find((item) => item.includes(`${encodeURI(path)}</loc>`));
+        const stamp = entry?.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
+        expect(stamp, path).toBeDefined();
+        expect(Date.parse(stamp!), path).toBeGreaterThanOrEqual(Date.parse(revision));
+      }
+    }
   });
 
   it("سایت‌مپ‌های catalog و content همهٔ دسته‌ها، محصولات و مقالات را با تگ image:image تولید می‌کنند", async () => {
