@@ -13,6 +13,16 @@ describe("purchase-intent landing text", () => {
     expect(intent.after.metaDescription).not.toContain("نمودار");
   });
 
+  it("frames Shadabad as a price comparison, not guaranteed fulfillment", () => {
+    const slug = "پروفیل-سبک";
+    const intent = getPurchaseIntent(slug)!;
+    const updated = resolvePurchaseCopy({ ...intent.before, slug });
+    expect(updated.metaTitle).toContain("شادآباد");
+    expect(updated.metaDescription).toContain("مقایسه قیمت");
+    expect(updated.metaDescription).not.toContain("تحویل انبار");
+    expect(intent.lead).toContain("محل بارگیری را برای همان سفارش استعلام کنید");
+  });
+
   it("preserves individually edited fields and unrelated pages", () => {
     const slug = "پروفیل-سبک";
     const intent = getPurchaseIntent(slug)!;
