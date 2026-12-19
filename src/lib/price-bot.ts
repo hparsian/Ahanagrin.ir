@@ -730,9 +730,14 @@ function parseAhanOnline(html: string): ExtractedQuote[] {
 }
 
 // Extract the physical grid columns, including empty cells and secondary CSS classes.
+// The markup mixes quoted and unquoted class attributes (class="th" and class=th).
 function ahanMelalGridCells(html: string, token: "td" | "th"): string[] {
-  return [...html.matchAll(/<div\b[^>]*\bclass="([^"]*)"[^>]*>([\s\S]*?)<\/div>/gi)]
-    .filter((match) => match[1].split(/\s+/).includes(token))
+  return [...html.matchAll(/<div\b([^>]*)>([\s\S]*?)<\/div>/gi)]
+    .filter((match) => {
+      const classValue = match[1].match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const classes = (classValue?.[1] ?? classValue?.[2] ?? classValue?.[3] ?? "").split(/\s+/);
+      return classes.includes(token);
+    })
     .map((match) => stripTags(match[2]));
 }
 
@@ -767,7 +772,7 @@ function parseAhanMelal(html: string): ExtractedQuote[] {
       const start = (group.index ?? 0) + group[0].length;
       groupEnd = matchingGridDivEnd(html, start) ?? -1;
       const preamble = rowOffset < groupEnd ? html.slice(start, rowOffset) : "";
-      const dateLabel = preamble.match(/<p\b[^>]*\bclass="updatedate"[^>]*>([\s\S]*?)<\/p>/i)?.[1];
+      const dateLabel = preamble.match(/<p\b[^>]*\bclass\s*=\s*(?:"updatedate"|'updatedate'|updatedate)[^>]*>([\s\S]*?)<\/p>/i)?.[1];
       const datedHeader = dateLabel && toEnglishDigits(stripTags(dateLabel))
         .match(/^آخرین\s+(?:به[\s‌]*روز|بروز)[\s‌]*رسانی\s*[:：]\s*(1[34]\d{2}\/\d{1,2}\/\d{1,2})(?:\s+ساعت\s+\d{1,2}:\d{2}(?::\d{2})?)?$/)?.[1];
       groupDate = datedHeader ? jalaliToDate(datedHeader) : null;
@@ -1014,19 +1019,30 @@ function parseAhanBazar(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
 
+  // The list page declares its market day once in a visible chip labeled «قیمت امروز».
+  // Read only that explicit declaration; a cached page with an older date stays undated.
+  const todayChip = html.match(
+    /قیمت\s+امروز\s*<time\b[^>]*\bdateTime\s*=\s*["'](20\d{2}-\d{2}-\d{2})["'][^>]*>/i,
+  )?.[1];
+  const pageDeclaredAt = todayChip && /^\d{4}-\d{2}-\d{2}$/.test(todayChip)
+    ? new Date(`${todayChip}T12:00:00Z`)
+    : null;
+
   for (const row of html.matchAll(/<tr[^>]*data-sprice="([^"]*)"[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)) {
     if (out.length >= MAX_QUOTES_PER_SOURCE) break;
     const rawSprice = row[1].trim();
     if (!rawSprice) continue;
+    const queryLabel = row[2].match(/data-q="([^"]+)"/)?.[1] ?? "";
     const pname = row[2].match(/data-pname="([^"]+)"/)?.[1] ?? "";
     const cells = [...row[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => stripTags(m[1]));
-    const label = pname || cells.slice(0, 6).join(" ");
+    const label = queryLabel || pname || cells.slice(0, 6).join(" ");
     const unitCell = cells.find((c) => /کیلو|شاخه|برگ/.test(c)) ?? "";
-    // The page timestamp does not establish when this offer row was declared.
-    pushQuote(out, seen, label, rawSprice, `${label} ${unitCell}`, "ahanbazar-v1", {
+    pushQuote(out, seen, label, rawSprice, `${label} ${unitCell}`, "ahanbazar-v2", {
       basis: unitCell ? detectBasis(unitCell) : undefined,
       taxStatus: "EXCLUDED",
       deliveryLocation: detectDeliveryLocation(label),
+      declaredAt: pageDeclaredAt,
+      declaredDateOnly: Boolean(pageDeclaredAt),
     });
   }
 
@@ -1267,6 +1283,11 @@ function extractLengthM(rawText: string, normalized: string): number | null {
   if (m) return Number(m[1] ?? m[2]);
   if (/شاخه\s*12/.test(rawText)) return 12;
   if (/شاخه\s*6/.test(rawText)) return 6;
+  // Table rows such as «قوطی 40x40 مبارکه | 2 | 6 | 14 | کیلوگرم»: thickness then length column.
+  const tableProfile = normalized.match(
+    /(?:پروفیل|قوطی)\s+\d+(?:\.\d+)?x\d+(?:\.\d+)?(?:\s+[^\d\s]{1,15}){0,5}\s+\d+(?:\.\d+)?\s+(6|12)(?=\s|$)/,
+  );
+  if (tableProfile) return Number(tableProfile[1]);
   return null;
 }
 
@@ -1479,27 +1500,45 @@ export function comparablePublicationKey(label: string, target: BotProduct): str
   const spec = extractAttributes(target.name, target);
   const text = normalizeFa(label);
   if (!row.thicknessMm || !spec.thicknessMm || Math.abs(row.thicknessMm - spec.thicknessMm) > 0.05) return null;
-  if (target.standard?.trim() && !text.includes(normalizeFa(target.standard)) &&
+  // A catalogue standard code (e.g. EN 10219) is not always printed in market tables.
+  // Absent grade on the source stays allowed; an explicit different grade is rejected.
+  const targetStandard = target.standard ? normalizeFa(target.standard) : "";
+  if (targetStandard && !text.includes(targetStandard) && row.standards.size > 0 &&
       ![...spec.standards].some((grade) => row.standards.has(grade))) return null;
   const factory = row.manufacturer;
-  if (!factory || (spec.manufacturer && spec.manufacturer !== factory)) return null;
+  // Known catalogue factory must be declared by the source; labels without any factory
+  // stay in the explicit "unknown" bucket so they never mix with named factories.
+  if (spec.manufacturer && spec.manufacturer !== factory) return null;
   for (const raw of [target.manufacturer, target.brand]) {
     if (raw?.trim() && !extractAttributes(raw).manufacturer && !text.includes(normalizeFa(raw))) return null;
   }
+  const factoryKey = factory ?? "unknown";
   const dimension = spec.dimensions.find((value) => row.dimensions.includes(value));
   const width = Number(target.widthMm);
   const explicitWidth = text.match(/(?:^|\s)عرض\s+(\d+(?:\.\d+)?)(?=\s|$)/)?.[1];
-  if (!dimension && !(sheet && width > 0 && (Number(explicitWidth) === width ||
-      (width >= 100 && Number(explicitWidth) * 10 === width)))) return null;
+  // Width may be written in millimetres (1250), centimetres (125) or metres (1.25).
+  const widthNumber = Number(explicitWidth);
+  const widthMatches = sheet && width > 0 && explicitWidth != null &&
+    (widthNumber === width || (width >= 100 && widthNumber * 10 === width) ||
+      (width >= 1000 && widthNumber * 1000 === width));
+  if (!dimension && !widthMatches) return null;
   if (!sheet && (!spec.lengthM || !row.lengthM || Math.abs(spec.lengthM - row.lengthM) > 0.01)) return null;
   const sheetForm = (value: string) => {
     const coil = /(?:^|\s)(?:رول|کویل)(?=\s|$)/.test(value);
-    const cut = /(?:^|\s)(?:شیت|برش|فابریک)(?=\s|$)/.test(value);
+    const cut = /(?:^|\s)(?:شیت|برش(?:ی|خورده)?|فابریک)(?=\s|$)/.test(value);
     return coil === cut ? null : coil ? "coil" : "cut";
   };
-  if (sheet && (!sheetForm(text) || (sheetForm(name) && sheetForm(text) !== sheetForm(name)))) return null;
-  if (sheet && sheetForm(text) === "cut" && !dimension) return null;
-  return JSON.stringify([factory, [...row.standards].sort(), sheet ? sheetForm(text) : row.lengthM]);
+  let rowForm = sheetForm(text);
+  if (sheet && !rowForm) {
+    // Explicit full dimensions mean a cut sheet; a width-only label (e.g. «عرض 1250»)
+    // is a coil listing, the same form as rows that say «رول».
+    if (dimension) rowForm = "cut";
+    else if (widthMatches) rowForm = "coil";
+  }
+  const specForm = sheetForm(name);
+  if (sheet && (!rowForm || (specForm && rowForm !== specForm))) return null;
+  if (sheet && rowForm === "cut" && !dimension) return null;
+  return JSON.stringify([factoryKey, [...row.standards].sort(), sheet ? rowForm : row.lengthM]);
 }
 
 export function scoreMatch(label: string, productName: string): number {

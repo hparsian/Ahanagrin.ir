@@ -7,14 +7,26 @@ describe("public price matching", () => {
     thicknessMm: 2, lengthMm: 6000, manufacturer: "سپاهان", standard: "EN 10219",
   };
   const full = "قوطی پروفیل 40x40 ضخامت 2 میل 6 متری سپاهان EN 10219";
-  it("only accepts profile observations with explicit matching measurements, factory and standard", () => {
+  it("accepts profile observations with explicit matching measurements and factory", () => {
     expect(comparablePublicationKey(full, target)).not.toBeNull();
+    // Catalogue standard code is not always printed in market tables.
+    expect(comparablePublicationKey(full.replace("EN 10219", ""), target)).not.toBeNull();
     for (const bad of [
       full.replace("6 متری", ""), full.replace("6 متری", "12 متری"),
       full.replace("سپاهان", "تهران شرق"), full.replace("سپاهان", ""),
-      full.replace("EN 10219", ""), full.replace("ضخامت 2 میل", "ضخامت 1.5 میل"),
+      full.replace("EN 10219", "ST52"), full.replace("ضخامت 2 میل", "ضخامت 1.5 میل"),
       full.replace("40x40", "30x40"),
     ]) expect(comparablePublicationKey(bad, target), bad).toBeNull();
+  });
+  it("groups generic catalogue products without a factory separately from named factories", () => {
+    const generic = { id: "g", slug: "g", name: "قوطی پروفیل ۴۰×۴۰ ضخامت ۲", thicknessMm: 2, lengthMm: 6000 };
+    const withFactory = "پروفیل 40x40 ضخامت 2 میل تهران شاخه 6 متری";
+    const mobarakeh = "پروفیل 40x40 ضخامت 2 میل مبارکه شاخه 6 متری";
+    const keyA = comparablePublicationKey(withFactory, generic);
+    const keyB = comparablePublicationKey(mobarakeh, generic);
+    expect(keyA).not.toBeNull();
+    expect(keyB).not.toBeNull();
+    expect(keyA).not.toBe(keyB);
   });
   it("doesn't read 'not including' as tax included", () => {
     expect(detectTaxStatus("غیرشامل ارزش افزوده")).toBe("EXCLUDED");

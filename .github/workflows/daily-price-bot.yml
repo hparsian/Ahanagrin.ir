@@ -2,9 +2,9 @@ name: Daily price bot
 
 on:
   schedule:
-    # دریافت نرخ مرجع بازار و به‌روزرسانی خودکار قیمت‌های واجد شرایط اجماع، هر روز ساعت ۱۰:۰۰ تهران
-    - cron: "0 10 * * *"
-      timezone: Asia/Tehran
+    # دریافت نرخ مرجع بازار و به‌روزرسانی خودکار قیمت‌های واجد شرایط اجماع، هر روز ساعت ۱۰:۰۰ تهران.
+    # GitHub Actions زمان‌بندی را همیشه UTC اجرا می‌کند؛ 06:30 UTC = 10:00 Asia/Tehran (UTC+3:30).
+    - cron: "30 6 * * *"
   workflow_dispatch:
 
 permissions:
