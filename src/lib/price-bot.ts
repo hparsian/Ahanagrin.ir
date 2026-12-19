@@ -1733,9 +1733,9 @@ export async function fetchSourceHtml(
     try {
       response = await fetchFn(currentUrl, {
         headers: {
-          "user-agent": "Mozilla/5.0 (compatible; AhanAgrinPriceBot/2.0; +https://ahanagrin.ir)",
-          accept: "text/html,application/xhtml+xml",
-          "accept-language": "fa-IR,fa;q=0.9",
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+          accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "accept-language": "fa-IR,fa;q=0.9,en;q=0.8",
         },
         signal: AbortSignal.timeout(remainingMs),
         cache: "no-store",
@@ -2097,7 +2097,9 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
             amount: item.amount,
             unit: "تومان",
             basis,
-            observedBasis: item.basis ?? sanitizeBasisWithAmount(pageBasis, item.amount),
+            // مبنای ثبت‌شده باید با مبنای حل‌شدهٔ همین منبع (از جمله پیش‌فرض دامنه) یکی باشد؛
+            // وگرنه متنی عمومی در صفحه (مثلاً «قیمت هر متر») مبنای اشتباه به ردیف‌های کیلویی می‌دهد.
+            observedBasis: basis,
             observedTax: item.taxStatus === "UNKNOWN" ? null : item.taxStatus,
             observedDelivery: item.deliveryLocation === "UNKNOWN" ? null : item.deliveryLocation,
             matchScore: match?.score ?? 0,
