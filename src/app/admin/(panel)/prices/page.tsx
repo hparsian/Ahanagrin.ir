@@ -137,7 +137,7 @@ export default async function AdminPricesPage({
               بررسی نرخ‌های مرجع بازار
             </p>
             <p className="mt-1.5 text-2xs leading-6 text-[#545A56]">
-              این دکمه فقط نرخ منابع بازار را برای بررسی جمع می‌کند. قیمت قابل فروش آهن آگرین را جداگانه در فرم ثبت قیمت وارد کنید.
+              بررسی منابع، قیمت‌ها را تغییر نمی‌دهد. پس از بررسی می‌توانید موارد معتبر امروز را یک‌جا منتشر کنید یا قیمت دستی ثبت کنید.
             </p>
             <p className="mt-1.5 text-[0.68rem] text-[#545A56] tabular-nums">
               {activeSources ? `${formatNumber(activeSources)} منبع فعال` : "هنوز منبعی فعال نیست"}
@@ -156,10 +156,10 @@ export default async function AdminPricesPage({
               size="md"
             />
             <Link
-              href="/admin/price-bot"
+              href="/admin/price-bot#publish-today"
               className="rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"
             >
-              مدیریت منابع و پیشنهادها
+              انتشار قیمت‌های امروز
             </Link>
           </div>
         </div>
