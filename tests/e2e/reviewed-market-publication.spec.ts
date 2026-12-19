@@ -81,8 +81,10 @@ test("one reviewed click publishes today's comparable quotes, rejects stale prev
     expect(Number(entry.amount)).toBe(170000);
     expect(await post(token)).toBe(409);
     expect(await db.auditLog.count({ where: { action: "price.publish_reviewed_market", entityId: batchId } })).toBe(1);
-    await page.goto("/prices");
-    await expect(page.locator("body")).toContainText(/۱۷۰[٬,]۰۰۰/);
+    // Assert the public server response without waiting on third-party media/analytics.
+    const board = await page.request.get("/prices", { timeout: 15_000 });
+    expect(board.ok()).toBe(true);
+    expect(await board.text()).toMatch(/۱۷۰[٬,]۰۰۰/);
   } finally {
     await db.$transaction([
       db.product.update({ where: { id: variant.productId }, data: basePrice }),
