@@ -28,6 +28,7 @@ describe("market-only price bot jobs", () => {
       runId: "batch",
       total: 14,
       matched: 2,
+      datedFocus: 1,
       sources: [
         { name: "Profile", count: 14, error: null },
         { name: "Sheet", count: 0, error: "timeout" },
@@ -43,6 +44,16 @@ describe("market-only price bot jobs", () => {
     expect(getPriceBotJobStatus()).toMatchObject({
       status: "done", flashMessage: expect.stringContaining("قیمت فروش تغییری نکرد"),
     });
+  });
+
+  it("does not report success for matched prices without a current source declaration", async () => {
+    mocks.run.mockResolvedValue({ runId: "undated", total: 14, matched: 2, datedFocus: 0, sources: [] });
+    expect(startPriceBotJob({ ...actor, intent: "refresh" }).started).toBe(true);
+    await mocks.after.mock.calls[0][0]();
+    expect(getPriceBotJobStatus()).toMatchObject({
+      status: "error", flashMessage: expect.stringContaining("تاریخ اعلام امروز ندارد"),
+    });
+    expect(mocks.publish).not.toHaveBeenCalled();
   });
 
   it("reports zero matches, not a successful price update", async () => {
