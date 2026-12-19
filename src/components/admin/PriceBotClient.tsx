@@ -257,6 +257,7 @@ export function PriceBotApiForm({
   children,
 }: {
   action:
+    | "publish_reviewed_today"
     | "ignore_quote"
     | "link_quote"
     | "confirm_quote"

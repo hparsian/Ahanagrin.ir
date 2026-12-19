@@ -20,6 +20,7 @@ import {
   MIN_SOURCES,
   type ConsensusQuote,
 } from "@/lib/price-consensus";
+import { reviewedMarketPreview } from "@/lib/reviewed-market-publication";
 import { formatJalali, formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export default async function AdminPriceBotPage({
   await requirePermission("prices.manage");
   const flash = await searchParams;
 
-  const [sources, pending, pendingTotal, pendingMatched, recent, settings, products, latestRun] = await Promise.all([
+  const [sources, pending, pendingTotal, pendingMatched, recent, settings, products, latestRun, publication] = await Promise.all([
     prisma.priceSource.findMany({ orderBy: { createdAt: "asc" } }),
     prisma.priceQuote.findMany({
       where: { status: "PENDING" },
@@ -78,6 +79,7 @@ export default async function AdminPriceBotPage({
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: { entityId: true, createdAt: true },
     }),
+    reviewedMarketPreview(),
   ]);
 
   const sourceNameById = new Map(sources.map((source) => [source.id, source.name]));
@@ -160,6 +162,39 @@ export default async function AdminPriceBotPage({
         description={`ربات منابع را با حداقل ${formatNumber(MIN_SOURCES)} دامنهٔ مستقل و میانگین وزن‌دار بررسی می‌کند و در صف انتظار می‌گذارد. نرخ بازار از قیمت فروش آهن آگرین جداست.`}
       />
       <Flash success={flash.success} error={flash.error} />
+
+      <section id="publish-today" className="mb-5">
+        <Card title="انتشار یک‌کلیکی قیمت امروز" description="با زدن دکمه، همین فهرست به عنوان قیمت سایت منتشر می‌شود. قیمت‌های دستیِ معتبر عوض نمی‌شوند.">
+          {publication ? (
+            <div className="space-y-3">
+              <ul className="grid gap-2 sm:grid-cols-2" aria-label="قیمت‌های آمادهٔ انتشار">
+                {publication.rows.map((row) => (
+                  <li key={row.variantId ?? row.productId} className="min-w-0 break-words rounded-lg border p-3 text-2xs leading-6">
+                    <strong className="block">{row.name}</strong>
+                    <span>{formatNumber(row.amount)} تومان / {row.unit}</span>
+                    <span className="block text-[#545A56]">
+                      {formatNumber(row.domains.length)} منبع مستقل · {row.tax === "INCLUDED" ? "با مالیات" : "بدون مالیات"} · {row.delivery === "FACTORY" ? "تحویل کارخانه" : "تحویل انبار تهران"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <PriceBotApiForm
+                action="publish_reviewed_today"
+                submitLabel={`انتشار ${formatNumber(publication.rows.length)} قیمت روی سایت`}
+                submitVariant="primary"
+                submitSize="md"
+              >
+                <input type="hidden" name="token" value={publication.token} />
+              </PriceBotApiForm>
+            </div>
+          ) : (
+            <p className="text-2xs leading-6 text-[#545A56]">
+              قیمت جدیدِ آمادهٔ انتشار وجود ندارد. اگر نمایش عمومی قیمت فعال است، «بررسی منابع الان» را بزنید.
+              فقط قیمت‌ امروز از دست‌کم سه منبع مستقل با مشخصات، واحد، مالیات و محل تحویل یکسان آماده می‌شود.
+            </p>
+          )}
+        </Card>
+      </section>
 
       <div className="mb-5 grid gap-4 lg:grid-cols-3">
         <Card title="وضعیت ربات">

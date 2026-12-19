@@ -6,6 +6,7 @@ import { can } from "@/lib/permissions";
 import { sanitizeText, verifySameOriginHeaders } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
 import { MANUAL_MATCH_SCORE, normalizeSourceUrl } from "@/lib/price-bot";
+import { publishReviewedMarketPrices } from "@/lib/reviewed-market-publication";
 import { getPriceBotJobStatus, startPriceBotJob } from "@/lib/price-bot-jobs";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ const payloadSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("run") }),
   z.object({ action: z.literal("refresh") }),
   z.object({ action: z.literal("publish_all") }),
+  z.object({ action: z.literal("publish_reviewed_today"), token: z.string().regex(/^[a-f0-9]{64}$/) }),
   z.object({
     action: z.literal("publish_one"),
     productId: z.string().trim().min(1).max(120),
@@ -168,6 +170,26 @@ export async function POST(request: Request): Promise<Response> {
         );
       }
       return jsonResponse({ ok: true, async: true, job: result.job }, 202);
+    }
+
+    case "publish_reviewed_today": {
+      if (getPriceBotJobStatus().status === "running") {
+        return jsonResponse({ ok: false, kind: "error", message: "بررسی منابع هنوز در جریان است؛ پس از اتمام، فهرست را دوباره ببینید." }, 409);
+      }
+      try {
+        const published = await publishReviewedMarketPrices(data.token, { userId: user.id, actorEmail: user.email, ip: clientIp });
+        if (!published) {
+          return jsonResponse({ ok: false, kind: "error", message: "فهرست تغییر کرده یا دیگر قیمت واجد شرایطی ندارد. هیچ قیمتی تغییر نکرد؛ فهرست تازه را بررسی کنید." }, 409);
+        }
+        try { revalidatePath("/", "layout"); } catch { /* route cache refresh is best-effort */ }
+        revalidatePrices(published.slugs);
+        return jsonResponse({
+          ok: true, kind: "success",
+          message: `${published.count.toLocaleString("fa-IR")} قیمت روی سایت منتشر شد.`,
+        });
+      } catch {
+        return jsonResponse({ ok: false, kind: "error", message: "انتشار کامل نشد. فهرست و وضعیت انتشار را دوباره بررسی کنید." }, 409);
+      }
     }
 
     case "publish_all":
