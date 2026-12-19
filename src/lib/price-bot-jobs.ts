@@ -143,12 +143,16 @@ export function startPriceBotJob(input: JobActor & { intent: PriceBotJobIntent }
         : "هیچ نرخ بازاری با کاتالوگ تطبیق نداشت. قیمت فروش تغییری نکرد.");
       return;
     }
+    if (result.datedFocus === 0) {
+      finishJob(job, "error", "تطبیق انجام شد، اما هیچ ردیف پروفیل یا ورق تاریخ اعلام امروز ندارد. قیمت فروش تغییری نکرد.");
+      return;
+    }
     const failed = result.sources.filter((source) => source.error).length;
     const failedNote = failed ? ` (${failed} منبع خطا داد)` : "";
     finishJob(
       job,
       "success",
-      `نرخ بازار: ${result.total} ردیف از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد تطبیق یافت؛ ${result.datedFocus ?? 0} ردیف پروفیل یا ورق تاریخ اعلام امروز داشت. قیمت فروش تغییری نکرد.`,
+      `نرخ بازار: ${result.total} ردیف از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد تطبیق یافت؛ ${result.datedFocus} ردیف پروفیل یا ورق تاریخ اعلام امروز داشت. قیمت فروش تغییری نکرد.`,
     );
   });
 }
