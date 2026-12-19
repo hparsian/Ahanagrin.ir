@@ -10,6 +10,7 @@ afterEach(() => {
   vi.doUnmock("@/lib/rate-limit");
   vi.doUnmock("@/lib/error-log");
   vi.doUnmock("@/lib/price-bot");
+  vi.doUnmock("@/lib/price-bot-daily");
   vi.doUnmock("@/lib/audit");
   vi.doUnmock("next/headers");
   vi.doUnmock("next/navigation");
@@ -206,12 +207,18 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
     vi.stubEnv("PRICE_BOT_SECRET", "super-secret-cron-token-123");
     const runMock = vi
       .fn()
-      .mockResolvedValueOnce({ runId: "r1", total: 10, matched: 4, sources: [] })
+      .mockResolvedValueOnce({ runId: "r1", total: 10, matched: 4, datedFocus: 2, sources: [] })
       .mockRejectedValueOnce(new Error("PRICE_BOT_ALREADY_RUNNING"));
 
     vi.doMock("@/lib/price-bot", () => ({
       PRICE_BOT_RUN_BUDGET_MS: 90_000,
       runPriceBot: runMock,
+    }));
+    const autoPublish = vi.fn().mockResolvedValue({ attempted: true, published: 5, slugs: ["p1"], reason: null });
+    vi.doMock("@/lib/price-bot-daily", () => ({
+      isAutoPublishEligible: (result: { total: number; matched: number; datedFocus?: number }) =>
+        result.total > 0 && result.matched > 0 && (result.datedFocus ?? 0) > 0,
+      autoPublishReviewedMarket: autoPublish,
     }));
 
     const audit = vi.fn();
@@ -243,10 +250,11 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
       }),
     );
     expect(okRes.status).toBe(200);
-    expect(await okRes.json()).toMatchObject({ ok: true, runId: "r1" });
+    expect(await okRes.json()).toMatchObject({ ok: true, runId: "r1", published: 5, publishedSlugs: ["p1"] });
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({
       action: "price_bot.run", entityId: "r1", meta: expect.objectContaining({ matched: 4, intent: "scheduled" }),
     }));
+    expect(autoPublish).toHaveBeenCalledWith(expect.objectContaining({ result: expect.objectContaining({ datedFocus: 2 }) }));
 
     const lockRes = await cronRoute.POST(
       new Request("https://ahanagrin.ir/api/cron/price-bot", {
@@ -265,6 +273,11 @@ describe("Cron endpoint security & lock handling (PB-12)", () => {
     vi.doMock("@/lib/price-bot", () => ({
       PRICE_BOT_RUN_BUDGET_MS: 90_000,
       runPriceBot: vi.fn().mockResolvedValue({ runId: "test-run", total, matched, sources }),
+    }));
+    const autoPublish = vi.fn();
+    vi.doMock("@/lib/price-bot-daily", () => ({
+      isAutoPublishEligible: () => false,
+      autoPublishReviewedMarket: autoPublish,
     }));
     const audit = vi.fn();
     vi.doMock("@/lib/audit", () => ({ logAudit: audit }));

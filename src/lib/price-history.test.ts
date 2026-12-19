@@ -81,6 +81,27 @@ describe("seller price history", () => {
       .toEqual([["v1", ["v1-older", "v1-latest"]]]);
   });
 
+  it("merges automatic and admin-reviewed market prices into one continuous daily series", async () => {
+    prismaMocks.findMany.mockResolvedValue([
+      row("auto-day2", "2026-12-16T09:00:00Z", {
+        amount: 120,
+        source: "میانگین وزن‌دار منابع مستقل بازار — به‌روزرسانی خودکار ربات",
+      }),
+      row("reviewed-day1", "2026-12-15T09:00:00Z", {
+        amount: 115,
+        source: "نرخ روز بازار، تأیید مدیر آهن آگرین",
+      }),
+      row("seller-day1", "2026-12-15T08:00:00Z", { amount: 130, source: "واحد فروش آهن آگرین" }),
+    ]);
+    const result = await getProductPriceHistories("p1", ["v1"], now);
+    expect(result).toHaveLength(1);
+    expect(result[0].series.source).toBe("نرخ روز بازار آهن آگرین (اجماع منابع معتبر)");
+    expect(result[0].series.points.map((point) => [point.id, point.amount])).toEqual([
+      ["reviewed-day1", 115],
+      ["auto-day2", 120],
+    ]);
+  });
+
   it("does not make up a chart when no eligible archive exists or the DB is temporarily unavailable", async () => {
     prismaMocks.findMany.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("db offline"));
     expect(await getReferencePriceHistory(["قوطی"], now)).toBeNull();

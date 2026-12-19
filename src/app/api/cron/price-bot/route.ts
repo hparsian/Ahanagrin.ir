@@ -1,4 +1,5 @@
 import { PRICE_BOT_RUN_BUDGET_MS, runPriceBot } from "@/lib/price-bot";
+import { autoPublishReviewedMarket, isAutoPublishEligible } from "@/lib/price-bot-daily";
 import { errorToReport, reportError } from "@/lib/error-log";
 import { logAudit } from "@/lib/audit";
 import { safeCompare } from "@/lib/security";
@@ -64,7 +65,20 @@ export async function POST(request: Request): Promise<Response> {
         { status: 503, headers: NO_STORE_HEADERS },
       );
     }
-    return Response.json({ ok: true, ...result }, { status: 200, headers: NO_STORE_HEADERS });
+    // انتشار خودکار فقط برای قیمت‌های واجد شرایط اجماع (حداقل ۳ منبع مستقل هم‌روز).
+    const publication = isAutoPublishEligible(result)
+      ? await autoPublishReviewedMarket({ result, reportPath: "/api/cron/price-bot" })
+      : { attempted: false, published: 0, slugs: [], reason: "not_eligible_run" as const };
+    return Response.json(
+      {
+        ok: true,
+        ...result,
+        published: publication.published,
+        publishedSlugs: publication.slugs,
+        publishSkippedReason: publication.reason,
+      },
+      { status: 200, headers: NO_STORE_HEADERS },
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") {
       return Response.json(

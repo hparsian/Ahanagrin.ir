@@ -144,7 +144,13 @@ export default async function AdminPriceBotPage({
           };
         }),
         unitOfSale,
-        { maxAgeHours: staleHours, productName: targetName, requireCurrentTehranDay: true },
+        {
+          maxAgeHours: Math.min(24, Math.max(1, staleHours)),
+          productName: targetName,
+          requireCurrentTehranDay: true,
+          requireKnownTax: true,
+          allowManual: false,
+        },
       );
       return { key, productId, variantId, name: targetName, decision };
     })
@@ -159,12 +165,12 @@ export default async function AdminPriceBotPage({
     <>
       <AdminPageHeader
         title="ربات قیمت روز"
-        description={`ربات منابع را با حداقل ${formatNumber(MIN_SOURCES)} دامنهٔ مستقل و میانگین وزن‌دار بررسی می‌کند و در صف انتظار می‌گذارد. نرخ بازار از قیمت فروش آهن آگرین جداست.`}
+        description={`ربات هر روز ساعت ۱۰:۰۰ به وقت تهران منابع را با حداقل ${formatNumber(MIN_SOURCES)} دامنهٔ مستقل و میانگین وزن‌دار بررسی می‌کند و قیمت‌های واجد شرایط اجماع را خودکار روی سایت به‌روز می‌کند. قیمت‌های دستیِ معتبر فروش حفظ می‌شوند.`}
       />
       <Flash success={flash.success} error={flash.error} />
 
       <section id="publish-today" className="mb-5">
-        <Card title="انتشار یک‌کلیکی قیمت امروز" description="با زدن دکمه، همین فهرست به عنوان قیمت سایت منتشر می‌شود. قیمت‌های دستیِ معتبر عوض نمی‌شوند.">
+        <Card title="انتشار یک‌کلیکی قیمت امروز" description="ربات هر روز ساعت ۱۰:۰۰ همین فهرست را خودکار روی سایت منتشر می‌کند. با دکمهٔ زیر هم می‌توانید همین حالا منتشر کنید. قیمت‌های دستیِ معتبر عوض نمی‌شوند.">
           {publication ? (
             <div className="space-y-3">
               <ul className="grid gap-2 sm:grid-cols-2" aria-label="قیمت‌های آمادهٔ انتشار">
@@ -248,9 +254,9 @@ export default async function AdminPriceBotPage({
 
         <Card title="اجرای روزانه (Cron امن)">
           <p className="text-2xs leading-6 text-[#343B36]">
-            گردش‌کار <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">Daily price bot</code> فقط با متد{" "}
+            گردش‌کار <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">Daily price bot</code> هر روز ساعت ۱۰:۰۰ به وقت تهران و فقط با متد{" "}
             <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">POST</code> و هدر{" "}
-            <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">x-price-bot-secret</code> فراخوانی می‌شود.
+            <code className="rounded bg-[#F0F0E9] px-1 py-0.5 text-[0.65rem]">x-price-bot-secret</code> فراخوانی می‌شود و قیمت‌های واجد شرایط اجماع را روی سایت به‌روز می‌کند.
           </p>
         </Card>
       </div>
@@ -258,7 +264,7 @@ export default async function AdminPriceBotPage({
       <div className="space-y-4">
         <Card
           title="اجماع وزن‌دار چند مرجع مستقل (حداقل ۳ دامنه)"
-          description="فقط نتایج آخرین بررسی با تاریخ اعلام معتبر تهران در نظر گرفته می‌شوند. توافق منابع مستقل، نرخ مرجع بازار است؛ نه قیمت فروش آهن آگرین."
+          description="میانگین وزندار حداقل ۳ دامنهٔ مستقل با تاریخ اعلام امروز به وقت تهران و مالیات مشخص محاسبه می‌شود. مبلغ منتشرشده بدون مالیات ارزش افزوده است و کلید مالیات ۱۰٪ فقط برای همین قیمت‌های بازار در صفحهٔ محصول نمایش داده می‌شود."
         >
           {consensusRows.length ? (
             <AdminTable head={["محصول / تنوع", "منابع و وزن‌ها", "نتیجه اجماع", "ثبت قیمت فروش"]}>

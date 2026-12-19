@@ -69,7 +69,9 @@ function revalidatePrices(slugs: string[]): void {
     revalidatePath(PRICES_PAGE);
     revalidatePath(BOT_PAGE);
     for (const slug of slugs) {
-      revalidatePath(`/products/${encodeURIComponent(slug)}`);
+      const encoded = encodeURIComponent(slug);
+      revalidatePath(`/products/${encoded}`);
+      revalidatePath(`/products/${encoded}/specifications`);
     }
   } catch {
     // در تست‌های واحد خارج از چرخهٔ درخواست Next نادیده گرفته می‌شود

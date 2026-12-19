@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { logAudit } from "@/lib/audit";
 import { errorToReport, reportError } from "@/lib/error-log";
 import { PRICE_BOT_RUN_BUDGET_MS, runPriceBot } from "@/lib/price-bot";
+import { autoPublishReviewedMarket, isAutoPublishEligible } from "@/lib/price-bot-daily";
 
 export type PriceBotJobIntent = "run" | "refresh";
 export type PriceBotJobState = "idle" | "running" | "done" | "error";
@@ -113,7 +114,12 @@ function startJob(intent: PriceBotJobIntent, actor: JobActor, run: (job: PriceBo
   return { started: true, alreadyRunning: false, job: { ...job } };
 }
 
-/** Both panel entry points collect market evidence only. */
+/**
+ * هر دو دکمهٔ پنل منابع را بررسی می‌کنند و سپس قیمت‌های واجد شرایط اجماع
+ * (میانگین وزندار حداقل ۳ دامنهٔ مستقل با تاریخ اعلام امروز تهران و مالیات مشخص)
+ * را همان لحظه روی سایت به‌روز می‌کنند.
+ * قیمت‌های دستیِ معتبر فروش و تنظیم pricesEnabled هرگز تغییر نمی‌کنند.
+ */
 export function startPriceBotJob(input: JobActor & { intent: PriceBotJobIntent }): JobStart {
   return startJob(input.intent, input, async (job) => {
     const result = await runPriceBot({
@@ -143,16 +149,28 @@ export function startPriceBotJob(input: JobActor & { intent: PriceBotJobIntent }
         : "هیچ نرخ بازاری با کاتالوگ تطبیق نداشت. قیمت فروش تغییری نکرد.");
       return;
     }
-    if (result.datedFocus === 0) {
-      finishJob(job, "error", "تطبیق انجام شد، اما هیچ ردیف پروفیل یا ورق تاریخ اعلام امروز ندارد. قیمت فروش تغییری نکرد.");
-      return;
-    }
+    const publication = isAutoPublishEligible(result)
+      ? await autoPublishReviewedMarket({
+          actor: { userId: input.userId, actorEmail: input.actorEmail, ip: input.ip },
+          result,
+          reportPath: JOB_FAILURE[input.intent].path,
+        })
+      : { attempted: false, published: 0, slugs: [], reason: "not_eligible_run" as const };
     const failed = result.sources.filter((source) => source.error).length;
     const failedNote = failed ? ` (${failed} منبع خطا داد)` : "";
-    finishJob(
-      job,
-      "success",
-      `نرخ بازار: ${result.total} ردیف از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد تطبیق یافت؛ ${result.datedFocus} ردیف پروفیل یا ورق تاریخ اعلام امروز داشت. قیمت فروش تغییری نکرد.`,
-    );
+    const datedNote = result.datedFocus > 0 ? `؛ ${result.datedFocus} ردیف با تاریخ اعلام امروز` : "";
+    const summary = `نرخ بازار: ${result.total} ردیف از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد تطبیق یافت${datedNote}.`;
+    if (publication.published > 0) {
+      finishJob(
+        job,
+        "success",
+        `${summary} ${publication.published} قیمت واجد شرایط اجماع روی سایت به‌روز شد؛ قیمت‌های دستی معتبر حفظ شدند.`,
+      );
+      return;
+    }
+    const why = publication.reason === "publish_error"
+      ? "انتشار خودکار ناموفق بود؛ وضعیت را در لاگ بررسی کنید."
+      : "قیمت واجد شرایط انتشار پیدا نشد (حداقل ۳ منبع مستقل هم‌روز با مالیات و تحویل یکسان لازم است یا نمایش عمومی قیمت غیرفعال است).";
+    finishJob(job, "success", `${summary} ${why} قیمت فروش تغییری نکرد.`);
   });
 }

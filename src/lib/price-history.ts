@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { formatJalali } from "@/lib/format";
+import { isMarketPriceSource, MARKET_SERIES_LABEL } from "@/lib/market-price-labels";
 import { tehranDay, type PriceHistoryPoint, type PriceHistorySeries } from "@/lib/price-series";
 
 const DAY_MS = 86_400_000;
@@ -84,11 +85,16 @@ function collectSeries(rows: readonly ArchiveRow[], now: Date) {
 
     const amount = Number(row.amount);
     if (!Number.isSafeInteger(amount) || amount <= 0) continue;
-    const key = JSON.stringify([row.productId, row.variantId, basis.currencyLabel, basis.unit, source]);
+    // قیمت خودکار ربات و قیمت تأییدشدهٔ مدیر یک سری روزانهٔ پیوستهٔ بازار می‌سازند
+    // تا نمودار روزهای متوالی با تغییر برچسب انتشار قطع نشود.
+    const marketRow = isMarketPriceSource(source);
+    const sourceKey = marketRow ? "MARKET" : source;
+    const sourceLabel = marketRow ? MARKET_SERIES_LABEL : source;
+    const key = JSON.stringify([row.productId, row.variantId, basis.currencyLabel, basis.unit, sourceKey]);
     let group = groups.get(key);
     if (!group) {
       const label = [...new Set([row.product.name, row.variant?.displayTitle, row.variant?.manufacturer].filter(Boolean))].join(" · ");
-      group = { variantId: row.variantId, series: { label, source, throughDay, ...basis }, points: new Map() };
+      group = { variantId: row.variantId, series: { label, source: sourceLabel, throughDay, ...basis }, points: new Map() };
       groups.set(key, group);
     }
     if (!group.points.has(day)) group.points.set(day, { id: row.id, amount, day, dateLabel: formatJalali(dt) });

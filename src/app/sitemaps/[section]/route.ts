@@ -188,14 +188,23 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
           : fallback.src
             ? [{ loc: fallback.src, title: product.name, caption: fallback.alt }]
             : [];
-        return {
-          loc: `/products/${product.slug}`,
-          lastmod: withEditorialLastmod(product.updatedAt, Boolean(getProductEditorial(product.slug))),
-          changefreq: "weekly" as const,
-          priority: 0.7,
-          images: imgs,
-        };
-      }),
+        return [
+          {
+            loc: `/products/${product.slug}`,
+            lastmod: withEditorialLastmod(product.updatedAt, Boolean(getProductEditorial(product.slug))),
+            changefreq: "weekly" as const,
+            priority: 0.7,
+            images: imgs,
+          },
+          {
+            // صفحهٔ خواص هر محصول؛ بدون تصویر تا تصاویر در نقشهٔ سایت تکرار نشوند.
+            loc: `/products/${product.slug}/specifications`,
+            lastmod: withEditorialLastmod(product.updatedAt, Boolean(getProductEditorial(product.slug))),
+            changefreq: "weekly" as const,
+            priority: 0.5,
+          },
+        ];
+      }).flat(),
     ];
     return xmlResponse(urlset(entries));
   }

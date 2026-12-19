@@ -4,12 +4,13 @@
  * اصول:
  * ۱) حداقل ۳ دامنهٔ مستقل و معتبر برای انتشار خودکار لازم است (MIN_SOURCES = 3).
  * ۲) وزن مراجع بر پایهٔ دسته‌بندی (ورق / پروفیل / عمومی) و اعتبار منبع تعریف و در لحظه نرمال می‌شود.
- * ۳) واحد فروش، وضعیت مالیات (ارزش افزوده)، تازگی داده و محل تحویل نباید با هم مخلوط شوند.
+ * ۳) واحد فروش و تازگی داده (تاریخ اعلام امروز تهران برای انتشار) نباید مخلوط شوند؛ مالیات ۱۰٪ به مبنای بدون مالیات تبدیل و محل تحویل اکثریت ثبت می‌شود.
  * ۴) مقادیر پرت بر پایهٔ میانه (Median) حذف و علت آن ثبت می‌شود.
  * ۵) انتخاب دستی مدیر (امتیاز ۹۹) با ثبت دلیل معتبر در AuditLog اعمال می‌شود.
  */
 
 import { tehranDay } from "@/lib/price-series";
+import { removeVat } from "@/lib/vat";
 
 export type TaxStatus = "INCLUDED" | "EXCLUDED" | "UNKNOWN";
 export type DeliveryLocation = "FACTORY" | "TEHRAN_WAREHOUSE" | "DESTINATION" | "UNKNOWN";
@@ -256,6 +257,8 @@ export type ConsensusOptions = {
   productName?: string;
   requireKnownTax?: boolean;
   requireCurrentTehranDay?: boolean;
+  /** انتخاب دستی مدیر؛ برای انتشار خودکار ربات غیرفعال می‌شود */
+  allowManual?: boolean;
 };
 
 /**
@@ -274,7 +277,9 @@ export function consensusFor(
   const group = options.productName ? detectProductGroup(options.productName) : "general";
 
   // انتخاب دستی مدیر بر اجماع خودکار اولویت دارد (مشروط به هم‌خوانی واحد)
-  const manual = options.requireCurrentTehranDay ? undefined : quotes.find((quote) => quote.matchScore >= MANUAL_SCORE);
+  const manual = !options.requireCurrentTehranDay && options.allowManual !== false
+    ? quotes.find((quote) => quote.matchScore >= MANUAL_SCORE)
+    : undefined;
   if (manual && manual.amount > 0) {
     const basis = asUnitBasis(manual.basis);
     if (basis && !basisMatches(basis, unitOfSale)) {
@@ -349,96 +354,50 @@ export function consensusFor(
     return { ok: false, reason: "staleQuote", sourceCount: 0, dropped };
   }
 
-  // کنترل سازگاری وضعیت مالیات (ارزش افزوده) با انتخاب بزرگ‌ترین خوشهٔ معتبر
-  const explicitTaxes = new Set(
-    freshRaw.map((q) => q.taxStatus).filter((t): t is TaxStatus => Boolean(t && t !== "UNKNOWN")),
-  );
-  let taxPool = freshRaw;
-  let resolvedTax: TaxStatus = explicitTaxes.size === 1 ? [...explicitTaxes][0] : "UNKNOWN";
-
-  if (options.requireKnownTax && explicitTaxes.size === 0) {
-    return { ok: false, reason: "unclearTax", sourceCount: freshSiteCount, dropped };
-  }
-
-  if (explicitTaxes.size > 1 || (options.requireKnownTax && freshRaw.some((q) => !q.taxStatus || q.taxStatus === "UNKNOWN"))) {
-    const taxCandidates: TaxStatus[] = ["EXCLUDED", "INCLUDED"];
-    let chosenTax: TaxStatus | null = null;
-    let chosenPool: ConsensusQuote[] = [];
-    for (const candidate of taxCandidates) {
-      const subset = options.requireKnownTax
-        ? freshRaw.filter((q) => q.taxStatus === candidate)
-        : freshRaw.filter((q) => q.taxStatus === candidate || !q.taxStatus || q.taxStatus === "UNKNOWN");
-      if (distinctSiteCount(subset) >= minSources && distinctSiteCount(subset) > distinctSiteCount(chosenPool)) {
-        chosenTax = candidate;
-        chosenPool = subset;
-      }
+  // مالیات: هر منبع بر پایهٔ قیمت «بدون مالیات» یکسان‌سازی می‌شود.
+  // منبعی که قیمت را با مالیات ۱۰٪ اعلام کرده باشد، با کسر مالیات به مبنای بدون مالیات
+  // تبدیل می‌شود تا میانگین سه منبع مستقل حتی با اعلام متفاوت مالیات قابل محاسبه باشد.
+  let taxPool: ConsensusQuote[] = freshRaw;
+  if (options.requireKnownTax) {
+    taxPool = freshRaw.filter((q) => q.taxStatus === "INCLUDED" || q.taxStatus === "EXCLUDED");
+    for (const q of freshRaw) {
+      if (taxPool.includes(q)) continue;
+      dropped.push({
+        sourceName: q.sourceName,
+        domain: siteKeyOf(q.sourceUrl),
+        amount: q.amount,
+        reason: "tax",
+      });
     }
-    if (!chosenTax) {
+    if (distinctSiteCount(taxPool) === 0) {
       return { ok: false, reason: "unclearTax", sourceCount: freshSiteCount, dropped };
     }
-    for (const q of freshRaw) {
-      if (!chosenPool.includes(q)) {
-        dropped.push({
-          sourceName: q.sourceName,
-          domain: siteKeyOf(q.sourceUrl),
-          amount: q.amount,
-          reason: "tax",
-        });
-      }
-    }
-    taxPool = chosenPool;
-    resolvedTax = chosenTax;
   }
+  // خروجی اجماع همیشه مبلغ «بدون مالیات ارزش افزوده» است؛ نمایش با مالیات با کلید ۱۰٪ در سایت انجام می‌شود.
+  const normalized: ConsensusQuote[] = taxPool.map((q) => ({
+    ...q,
+    amount: q.taxStatus === "INCLUDED" ? removeVat(q.amount) : q.amount,
+  }));
+  const resolvedTax: TaxStatus = options.requireKnownTax
+    ? "EXCLUDED"
+    : freshRaw.some((q) => !q.taxStatus || q.taxStatus === "UNKNOWN")
+      ? "UNKNOWN"
+      : "EXCLUDED";
 
-  // کنترل سازگاری محل تحویل (انبار تهران / کارخانه / مقصد) روی ردیف‌های هر سایت
-  const explicitDeliveries = new Set(
-    taxPool
-      .map((q) => q.deliveryLocation)
-      .filter((d): d is DeliveryLocation => Boolean(d && d !== "UNKNOWN")),
-  );
-  let deliveryPool = taxPool;
-  let resolvedDelivery: DeliveryLocation =
-    explicitDeliveries.size === 1 ? [...explicitDeliveries][0] : "UNKNOWN";
-
-  if (explicitDeliveries.size > 1) {
-    const deliveryPreference: DeliveryLocation[] = ["TEHRAN_WAREHOUSE", "FACTORY", "DESTINATION"];
-    let chosenDelivery: DeliveryLocation | null = null;
-    let chosenSubset: ConsensusQuote[] = [];
-    let chosenExplicitCount = 0;
-    for (const loc of deliveryPreference) {
-      const subset = taxPool.filter((q) => q.deliveryLocation === loc || !q.deliveryLocation || q.deliveryLocation === "UNKNOWN");
-      const count = distinctSiteCount(subset);
-      const explicitCount = distinctSiteCount(subset.filter((q) => q.deliveryLocation === loc));
-      const bestCount = distinctSiteCount(chosenSubset);
-      if (
-        explicitCount > 0 &&
-        count >= minSources &&
-        (count > bestCount || (count === bestCount && explicitCount > chosenExplicitCount))
-      ) {
-        chosenDelivery = loc;
-        chosenSubset = subset;
-        chosenExplicitCount = explicitCount;
-      }
-    }
-    if (!chosenDelivery) {
-      return { ok: false, reason: "deliveryMismatch", sourceCount: distinctSiteCount(taxPool), dropped };
-    }
-    const chosenDomains = new Set(chosenSubset.map((q) => siteKeyOf(q.sourceUrl)));
-    for (const q of taxPool) {
-      if (!chosenDomains.has(siteKeyOf(q.sourceUrl))) {
-        dropped.push({
-          sourceName: q.sourceName,
-          domain: siteKeyOf(q.sourceUrl),
-          amount: q.amount,
-          reason: "delivery",
-        });
-      }
-    }
-    deliveryPool = chosenSubset;
-    resolvedDelivery = chosenDelivery;
+  // محل تحویل: فقط برای اطلاع و یادداشت نمایش داده می‌شود؛ تفاوت کارخانه/انبار تهران
+  // مانع میانگین‌گیری نیست. اکثریت منابع انتخاب می‌شود و در تساوی، انبار تهران اولویت دارد.
+  const deliveryCounts = new Map<DeliveryLocation, number>();
+  for (const q of normalized) {
+    if (!q.deliveryLocation || q.deliveryLocation === "UNKNOWN") continue;
+    deliveryCounts.set(q.deliveryLocation, (deliveryCounts.get(q.deliveryLocation) ?? 0) + 1);
   }
+  const rankedDeliveries = (["TEHRAN_WAREHOUSE", "FACTORY", "DESTINATION"] as DeliveryLocation[])
+    .map((loc, index) => ({ loc, index, count: deliveryCounts.get(loc) ?? 0 }))
+    .filter((item) => item.count > 0)
+    .sort((a, b) => b.count - a.count || a.index - b.index);
+  const resolvedDelivery: DeliveryLocation = rankedDeliveries[0]?.loc ?? "UNKNOWN";
 
-  const strong = bestPerSite(deliveryPool);
+  const strong = bestPerSite(normalized);
   if (strong.length < minSources) {
     return { ok: false, reason: "insufficientSources", sourceCount: strong.length, dropped };
   }

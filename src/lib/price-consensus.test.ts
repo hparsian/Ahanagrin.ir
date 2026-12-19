@@ -203,7 +203,7 @@ describe("consensusFor / اجماع وزن‌دار حداقل ۳ مرجع مس�
     expect(sheetMatch).toMatchObject({ ok: true });
   });
 
-  it("داده‌های قدیمی، مالیات ناهمخوان و محل تحویل ناهمسان را مسدود می‌کند (PB-07)", () => {
+  it("داده‌های قدیمی را مسدود و مالیات و محل تحویل متفاوت را برای میانگین یکسان‌سازی می‌کند (PB-07)", () => {
     const now = new Date("2026-12-09T12:00:00Z");
     const staleDate = new Date("2026-12-01T12:00:00Z");
 
@@ -219,17 +219,23 @@ describe("consensusFor / اجماع وزن‌دار حداقل ۳ مرجع مس�
       ),
     ).toMatchObject({ ok: false, reason: "staleQuote", sourceCount: 0 });
 
-    expect(
-      consensusFor(
-        [
-          quote("آهن ملل", "https://ahanmelal.com/a", 150000, { taxStatus: "EXCLUDED" }),
-          quote("آهن آنلاین", "https://ahanonline.com/b", 165000, { taxStatus: "INCLUDED" }),
-          quote("پیوان", "https://pivan.co/c", 152000, { taxStatus: "EXCLUDED" }),
-        ],
-        "کیلوگرم",
-      ),
-    ).toMatchObject({ ok: false, reason: "unclearTax" });
+    // منبع با مالیات ۱۰٪ به مبنای بدون مالیات تبدیل می‌شود و میانگین سه منبع محاسبه می‌شود.
+    const mixedTax = consensusFor(
+      [
+        quote("آهن ملل", "https://ahanmelal.com/a", 150000, { taxStatus: "EXCLUDED" }),
+        quote("آهن آنلاین", "https://ahanonline.com/b", 165000, { taxStatus: "INCLUDED" }),
+        quote("پیوان", "https://pivan.co/c", 152000, { taxStatus: "EXCLUDED" }),
+      ],
+      "کیلوگرم",
+      { requireKnownTax: true },
+    );
+    expect(mixedTax).toMatchObject({ ok: true, taxStatus: "EXCLUDED" });
+    if (mixedTax.ok) {
+      expect(mixedTax.used).toHaveLength(3);
+      expect(mixedTax.amount).toBe(150700);
+    }
 
+    // تفاوت محل تحویل مانع میانگین‌گیری نیست؛ محل تحویل اکثریت ثبت می‌شود.
     expect(
       consensusFor(
         [
@@ -239,7 +245,9 @@ describe("consensusFor / اجماع وزن‌دار حداقل ۳ مرجع مس�
         ],
         "کیلوگرم",
       ),
-    ).toMatchObject({ ok: false, reason: "deliveryMismatch" });
+    ).toMatchObject({ ok: true, deliveryLocation: "FACTORY", used: expect.arrayContaining([
+      expect.objectContaining({ domain: "ahanonline.com" }),
+    ]) });
   });
 
   it("انتخاب دستی مدیر بر همه مراجع اولویت دارد", () => {
@@ -327,7 +335,7 @@ describe("consensusForProductTarget و خوشه‌بندی محل تحویل", (
     });
   });
 
-  it("در صورت وجود خوشهٔ معتبر انبار تهران (حداقل ۳ منبع با احتساب نامشخص) ردیف کارخانه را کنار می‌گذارد و اجماع می‌سازد", () => {
+  it("همهٔ منابع مستقل را میانگین می‌گیرد و محل تحویل اکثریت را ثبت می‌کند", () => {
     const result = consensusFor(
       [
         quote("آهن آنلاین", "https://ahanonline.com/p", 173_000, { deliveryLocation: "TEHRAN_WAREHOUSE" }),
@@ -343,12 +351,7 @@ describe("consensusForProductTarget و خوشه‌بندی محل تحویل", (
     });
     if (result.ok) {
       expect(result.used.map((u) => u.domain)).toEqual(
-        expect.arrayContaining(["ahanonline.com", "pivan.co", "ahanmelal.com"]),
-      );
-      expect(result.dropped).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ domain: "ahanprice.com", reason: "delivery" }),
-        ]),
+        expect.arrayContaining(["ahanonline.com", "pivan.co", "ahanmelal.com", "ahanprice.com"]),
       );
     }
   });
@@ -389,5 +392,13 @@ describe("source-declared market freshness", () => {
 
   it("accepts an explicitly date-only row without interpreting its anchor as a claimed time", () => {
     expect(consensusFor([makeQuote({ declaredAt: "2026-12-17T12:00:00Z", declaredDateOnly: true })], "کیلوگرم", opts).ok).toBe(true);
+  });
+
+  it("rejects yesterday's declared date even when it is within 48 hours and fetched today", () => {
+    const strict = { now, maxAgeHours: 48, minSources: 1, requireCurrentTehranDay: true, requireKnownTax: true, allowManual: false };
+    expect(consensusFor([makeQuote({ declaredAt: "2026-12-16T10:00:00Z" })], "کیلوگرم", strict)).toMatchObject({ ok: false, reason: "staleQuote" });
+    expect(consensusFor([makeQuote({ declaredAt: null })], "کیلوگرم", strict)).toMatchObject({ ok: false, reason: "staleQuote" });
+    expect(consensusFor([makeQuote({ declaredAt: "2026-12-17T06:50:00Z", taxStatus: "UNKNOWN" })], "کیلوگرم", strict)).toMatchObject({ ok: false, reason: "unclearTax" });
+    expect(consensusFor([makeQuote({ declaredAt: "2026-12-17T06:50:00Z" })], "کیلوگرم", strict).ok).toBe(true);
   });
 });

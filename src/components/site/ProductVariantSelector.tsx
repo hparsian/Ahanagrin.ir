@@ -14,6 +14,8 @@ import { ProductMediaViewer } from "./ProductMediaViewer";
 import { getProductMedia, isLegacySharedImage } from "@/lib/category-media";
 import type { VariantSelectionEventDetail } from "./InquiryForm";
 import type { PriceHistorySeries } from "@/lib/price-series";
+import { VatPriceToggle } from "@/components/ui/VatPriceToggle";
+import { isMarketPriceSource } from "@/lib/market-price-labels";
 
 const PriceTrendChart = dynamic(() => import("./PriceTrendChart").then((module) => module.PriceTrendChart));
 
@@ -43,6 +45,9 @@ export type ProductConfiguratorBase = {
   categoryIconKey: string | null;
   image: { url: string; alt: string } | null;
   images: { url: string; alt: string }[];
+  priceAmount: string | null;
+  priceUnit: string | null;
+  priceSource: string | null;
   computedPrice: ComputedPriceSummary;
   formattedDimensions: { label: string; value: string }[];
   specRows: { key: string; label: string; value: string; unit: string | null }[];
@@ -66,12 +71,14 @@ export function ProductVariantSelector({
   initialVariantId,
   priceHistories,
   whatsappSettings,
+  currency = "TOMAN",
 }: {
   product: ProductConfiguratorBase;
   variants: SerializableVariant[];
   initialVariantId?: string;
   priceHistories: { variantId: string | null; series: PriceHistorySeries }[];
   whatsappSettings: WhatsAppSettingsLike;
+  currency?: string;
 }) {
   const defaultVariant =
     (initialVariantId ? variants.find((v) => v.id === initialVariantId || v.sku === initialVariantId) : null) ??
@@ -86,6 +93,11 @@ export function ProductVariantSelector({
 
   const activeHistory = priceHistories.find((history) => history.variantId === (selected?.id ?? null));
   const activePrice = selected ? selected.computedPrice : product.computedPrice;
+  const activeAmountRaw = selected ? selected.priceAmount : product.priceAmount;
+  const activeAmount = activeAmountRaw != null && Number(activeAmountRaw) > 0 ? Number(activeAmountRaw) : null;
+  const activePriceUnit = (selected ? selected.priceUnit : product.priceUnit) ?? (selected?.unitOfSale || product.unitOfSale);
+  const activePriceSource = selected ? selected.priceSource : product.priceSource;
+  const showVatToggle = isMarketPriceSource(activePriceSource);
   const activeAvailability = selected ? selected.availability : product.availability;
   const activeStandard = selected?.standard || product.standard;
   const activeBrand = selected?.manufacturer || product.brand;
@@ -291,7 +303,15 @@ export function ProductVariantSelector({
             <p className="text-2xs text-steel-500">
               قیمت و شرایط {selected ? `(${selected.displayTitle})` : ""}
             </p>
-            {activePrice.kind === "price" ? (
+            {activePrice.kind === "price" && activeAmount !== null && showVatToggle ? (
+              <VatPriceToggle
+                className="mt-1"
+                amount={activeAmount}
+                currency={currency}
+                unit={activePriceUnit}
+                updatedAtText={activePrice.updatedAtText ?? "—"}
+              />
+            ) : activePrice.kind === "price" ? (
               <>
                 <p className="mt-1 text-xl font-bold text-ink-950 tabular-nums">{activePrice.text}</p>
                 <p className="mt-1 text-2xs text-steel-500">

@@ -4,16 +4,32 @@ import { prisma } from "@/lib/db";
 import {
   comparablePublicationKey, MANUAL_MATCH_SCORE, MIN_MATCH_SCORE,
 } from "@/lib/price-bot";
-import { consensusForProductTarget, MIN_SOURCES, type ConsensusQuote } from "@/lib/price-consensus";
+import {
+  consensusForProductTarget,
+  MIN_SOURCES,
+  type ConsensusQuote,
+  type DeliveryLocation,
+} from "@/lib/price-consensus";
+import {
+  AUTO_MARKET_SOURCE,
+  isMarketPriceSource,
+  MARKET_SOURCE,
+} from "@/lib/market-price-labels";
 
-const MAX_PRICES = 15;
-const MARKET_SOURCE = "نرخ روز بازار، تأیید مدیر آهن آگرین";
+export { AUTO_MARKET_SOURCE, MARKET_SOURCE };
+
+const MAX_PRICES = 50;
 const ACTION = "price.publish_reviewed_market";
+
+/** هر دو نوع قیمت بازار با اجرای بعدی ربات به‌روز می‌شوند؛ قیمت دستی فروش هرگز بازنویسی نمی‌شود. */
+export function isMarketSource(source: string | null | undefined): boolean {
+  return isMarketPriceSource(source);
+}
 
 function hasActiveManualPrice(target: {
   pricePublished: boolean; priceSource: string | null; priceExpiresAt: Date | null;
 }, now: Date): boolean {
-  return target.pricePublished && target.priceSource !== MARKET_SOURCE &&
+  return target.pricePublished && !isMarketSource(target.priceSource) &&
     (!target.priceExpiresAt || target.priceExpiresAt > now);
 }
 const targetFields = {
@@ -21,7 +37,7 @@ const targetFields = {
   thicknessMm: true, widthMm: true, lengthMm: true, unitOfSale: true, pricePublished: true,
   priceExpiresAt: true, priceSource: true,
 } as const;
-type Actor = { userId: string; actorEmail: string; ip?: string | null };
+type Actor = { userId: string | null; actorEmail: string; ip?: string | null };
 
 export async function reviewedMarketPreview(db: Prisma.TransactionClient = prisma, now = new Date()) {
   const [settings, latest] = await Promise.all([
@@ -81,14 +97,14 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
     });
     if (!key || !target.unitOfSale.trim()) continue;
     const taxStatus = o.observedTax;
-    const deliveryLocation = o.observedDelivery;
-    if (!o.observedBasis || (taxStatus !== "INCLUDED" && taxStatus !== "EXCLUDED") ||
-        (deliveryLocation !== "FACTORY" && deliveryLocation !== "TEHRAN_WAREHOUSE")) continue;
+    // برای یکسان‌سازی مالیات، وضعیت مالیات باید مشخص باشد؛ تفاوت مالیات و محل تحویل مانع میانگین نیست.
+    if (!o.observedBasis || (taxStatus !== "INCLUDED" && taxStatus !== "EXCLUDED")) continue;
+    const deliveryLocation = (o.observedDelivery ?? "UNKNOWN") as DeliveryLocation;
     const item = targets.get(target.id) ?? {
       productId: product.id, variantId: variant?.id ?? null, slug: product.slug, name,
       updatedAt: JSON.stringify([product.updatedAt, target.updatedAt]), groups: new Map<string, ConsensusQuote[]>(), unit: target.unitOfSale,
     };
-    const terms = JSON.stringify([key, taxStatus, deliveryLocation]);
+    const terms = JSON.stringify([key]);
     const evidence = item.groups.get(terms) ?? [];
     evidence.push({
       id: o.id, sourceName: o.source.name, sourceUrl: o.source.url, amount: Number(o.amount),
@@ -98,12 +114,14 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
     item.groups.set(terms, evidence);
     targets.set(target.id, item);
   }
+  // تاریخ اعلام منبع باید دقیقاً همان روز تقویمی تهران باشد.
   const maxAgeHours = Math.min(24, settings.priceStaleHours);
   if (maxAgeHours <= 0) return null;
   const rows = [...targets.values()].flatMap(({ groups, unit, ...target }) => {
     const decisions = [...groups.entries()].flatMap(([terms, evidence]) => {
       const result = consensusForProductTarget(evidence, unit, {
-        now, maxAgeHours, productName: target.name, requireCurrentTehranDay: true, requireKnownTax: true,
+        now, maxAgeHours, productName: target.name,
+        requireCurrentTehranDay: true, requireKnownTax: true, allowManual: false,
       });
       if (!result.ok || result.manual || result.used.length < MIN_SOURCES ||
           !Number.isSafeInteger(result.amount) || result.amount <= 0 || result.amount >= 1e14 ||
@@ -123,19 +141,23 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
   return { batchId, rows, token, maxAgeHours };
 }
 
-export async function publishReviewedMarketPrices(token: string, actor: Actor) {
+export async function publishReviewedMarketPrices(
+  token: string,
+  actor: Actor,
+  options: { automatic?: boolean } = {},
+) {
+  const automatic = options.automatic === true;
+  const sourceLabel = automatic ? AUTO_MARKET_SOURCE : MARKET_SOURCE;
   return prisma.$transaction(async (tx) => {
     const now = new Date();
     const reviewed = await reviewedMarketPreview(tx, now);
     if (!reviewed || reviewed.token !== token) return null;
-    // Iran standard time is UTC+03:30; close the listing at the end of today's market date.
+    // اعتبار قیمت تا اجرای بعدی ربات + ۲ ساعت مهلت؛ اگر اجرای فردا خطا دهد قیمت منقضی و استعلامی می‌شود.
     const hourMs = 3600_000;
-    const offsetMs = 3.5 * hourMs;
-    const nextMidnight = (Math.floor((now.getTime() + offsetMs) / 86_400_000) + 1) * 86_400_000 - offsetMs;
-    const expiresAt = new Date(Math.min(nextMidnight, now.getTime() + reviewed.maxAgeHours * hourMs));
+    const expiresAt = new Date(now.getTime() + Math.min(reviewed.maxAgeHours + 2, 48) * hourMs);
     for (const row of reviewed.rows) {
       const data = {
-        priceMode: "FIXED" as const, priceAmount: row.amount, priceUnit: row.unit, priceSource: MARKET_SOURCE,
+        priceMode: "FIXED" as const, priceAmount: row.amount, priceUnit: row.unit, priceSource: sourceLabel,
         pricePublished: true, priceUpdatedAt: now, priceExpiresAt: expiresAt,
       };
       if (row.variantId) await tx.productVariant.update({ where: { id: row.variantId }, data });
@@ -143,7 +165,7 @@ export async function publishReviewedMarketPrices(token: string, actor: Actor) {
       await tx.priceEntry.create({
         data: {
           productId: row.productId, variantId: row.variantId, amount: row.amount, unit: row.unit, currency: "TOMAN",
-          origin: "SELLER", published: true, source: MARKET_SOURCE, createdById: actor.userId,
+          origin: "SELLER", published: true, source: sourceLabel, createdById: actor.userId ?? null,
           effectiveAt: now, expiresAt, note: `${row.tax} / ${row.delivery} / ${row.domains.join(", ")}`,
         },
       });
@@ -151,7 +173,7 @@ export async function publishReviewedMarketPrices(token: string, actor: Actor) {
     await tx.auditLog.create({
       data: {
         ...actor, action: ACTION, entity: "PriceQuote", entityId: reviewed.batchId,
-        meta: { rows: reviewed.rows.map(({ productId, variantId, amount, unit, tax, delivery, domains, evidence }) =>
+        meta: { automatic, rows: reviewed.rows.map(({ productId, variantId, amount, unit, tax, delivery, domains, evidence }) =>
           ({ productId, variantId, amount, unit, tax, delivery, domains, quoteIds: evidence.map((q) => q.id) })) },
       },
     });

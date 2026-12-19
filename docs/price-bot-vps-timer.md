@@ -1,9 +1,10 @@
 # Optional VPS timer for collecting market observations
 
 This package does not change the active GitHub schedule or install/enable a
-timer automatically. The job writes only market observations through the
-existing authenticated endpoint. It does not publish an Agrin offer, change
-the public price switch, or make undated data eligible for display.
+timer automatically. The job calls the existing authenticated endpoint, which collects market
+observations and publishes only consensus-verified prices (3+ independent
+sources, dated today in Tehran, known tax and delivery). It never changes the
+public price switch or makes undated data eligible for display.
 
 ## Review and preflight
 
@@ -17,7 +18,7 @@ the public price switch, or make undated data eligible for display.
   script at `/usr/local/lib/ahanagrin/price-bot-local.mjs`, units in
   `/etc/systemd/system/`. Keep the activation marker absent and the timer
   disabled during preflight. Use `systemd-analyze verify` for both unit files
-  and `systemd-analyze calendar '*-*-* 10:30:00 Asia/Tehran'`.
+  and `systemd-analyze calendar '*-*-* 10:00:00 Asia/Tehran'`.
 - To verify traffic without collecting, check the loopback health endpoint
   and verify that GET on the cron endpoint is 405. A GET is not a bot run.
 

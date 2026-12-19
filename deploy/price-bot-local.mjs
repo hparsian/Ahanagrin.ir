@@ -6,7 +6,7 @@ const maxResponseBytes = 256 * 1024;
 const nonnegativeInt = (value) => Number.isSafeInteger(value) && value >= 0;
 
 // The only caller-selectable target component is the port (for local tests).
-export function collectOnce({ secret, port = 3000, timeoutMs = 110_000 } = {}) {
+export function collectOnce({ secret, port = 3000, timeoutMs = 140_000 } = {}) {
   if (typeof secret !== "string" || !secret || !/^[\x21-\x7e]+$/.test(secret)) {
     return Promise.reject(new Error("Missing or invalid PRICE_BOT_SECRET"));
   }

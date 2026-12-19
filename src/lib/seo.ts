@@ -368,6 +368,8 @@ type ProductForSchema = {
   availability: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" | "UNKNOWN";
   categoryName: string;
   variantOffers?: VariantOfferForSchema[];
+  updatedAt?: Date | null;
+  specs?: { name: string; value: string }[];
 };
 
 function schemaAvailability(status: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" | "UNKNOWN"): string {
@@ -449,6 +451,15 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
 
   if (!offersBlock) return null;
 
+  const properties: { "@type": "PropertyValue"; name: string; value: string }[] = [];
+  if (product.standard) properties.push({ "@type": "PropertyValue", name: "استاندارد", value: product.standard });
+  for (const spec of (product.specs ?? []).slice(0, 30)) {
+    if (!spec.name || !spec.value) continue;
+    if (properties.some((prop) => prop.name === spec.name)) continue;
+    properties.push({ "@type": "PropertyValue", name: truncate(spec.name, 80), value: truncate(spec.value, 200) });
+  }
+  const lastModified = product.priceUpdatedAt ?? product.updatedAt ?? null;
+
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -461,9 +472,8 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
     image: product.images.length
       ? product.images.map((img) => absoluteUrl(img.url))
       : [absoluteUrl("/opengraph-image")],
-    additionalProperty: product.standard
-      ? [{ "@type": "PropertyValue", name: "استاندارد", value: product.standard }]
-      : undefined,
+    additionalProperty: properties.length ? properties : undefined,
+    ...(lastModified ? { dateModified: lastModified.toISOString() } : {}),
     offers: offersBlock,
   };
 }

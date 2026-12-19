@@ -32,3 +32,18 @@
 5. **Remove:** retain source/price history and the manual sales workflow. Retire
    legacy collection paths only after confirming they have no admin, cron, or
    production consumers. No schema migration is required for phase 1.
+
+## Phase 2 — daily automatic update and admin control
+
+- Schedule moved to 10:00 Tehran time (`Daily price bot` workflow and VPS timer).
+- `src/lib/price-bot-daily.ts` adds automatic publication: after a run that has
+  rows, catalog matches and a same-day declared source date, the vetted preview
+  from `reviewed-market-publication` is published in one serializable
+  transaction. Published rows carry the label
+  `AUTO_MARKET_SOURCE`, an audit record with `automatic: true`, and expiry at
+  the next daily run plus 2 hours (max 48 hours).
+- The same path runs for the admin refresh buttons, so the site admin can
+  update prices at any time. Active manual seller prices are preserved, and
+  `SiteSetting.pricesEnabled` is never changed by the bot.
+- Market prices published automatically are replaced by the next run; manual
+  prices stay until their own expiry or admin edit.

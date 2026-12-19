@@ -2,8 +2,8 @@ name: Daily price bot
 
 on:
   schedule:
-    # دریافت نرخ مرجع بازار، بدون انتشار قیمت فروش
-    - cron: "30 10 * * *"
+    # دریافت نرخ مرجع بازار و به‌روزرسانی خودکار قیمت‌های واجد شرایط اجماع، هر روز ساعت ۱۰:۰۰ تهران
+    - cron: "0 10 * * *"
       timezone: Asia/Tehran
   workflow_dispatch:
 
@@ -38,7 +38,7 @@ jobs:
               -H "content-type: application/json" \
               --connect-timeout 20 \
               --keepalive-time 20 \
-              --max-time 120) || curl_rc=$?
+              --max-time 150) || curl_rc=$?
 
             echo "تلاش $attempt: curl_rc=$curl_rc HTTP=${status:-none}"
             if [ -s /tmp/price-bot.json ]; then
@@ -50,6 +50,9 @@ jobs:
               jq -e '(.ok == true) and (.total | type == "number" and . > 0) and (.matched | type == "number" and . > 0)' /tmp/price-bot.json >/dev/null; then
               if jq -e '(.datedFocus // 0) <= 0' /tmp/price-bot.json >/dev/null; then
                 echo "::warning::Collection succeeded, but no matched profile or sheet observation had today's declared Tehran date."
+              fi
+              if jq -e '(.published // 0) == 0' /tmp/price-bot.json >/dev/null; then
+                echo "::warning::Collection succeeded, but no consensus price was eligible for automatic publication."
               fi
               exit 0
             fi

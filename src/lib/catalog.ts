@@ -73,6 +73,8 @@ export type ProductVariantDetail = {
 };
 
 export type ProductDetail = ProductCardData & {
+  updatedAt?: Date | null;
+  priceSource?: string | null;
   description: string;
   application: string | null;
   manufacturer: string | null;
@@ -389,6 +391,8 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
 
   return {
     ...mapCard(row),
+    updatedAt: row.updatedAt,
+    priceSource: row.priceSource ?? null,
     variantCount: variants.length,
     description: row.description,
     application: row.application,

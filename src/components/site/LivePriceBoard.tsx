@@ -239,7 +239,7 @@ export function LivePriceBoard({
                 نرخ‌های منتشرشدهٔ فعال
               </h2>
               <p className="mt-1 text-2xs text-[#545A56] tabular-nums">
-                {formatNumber(filteredPublished.length)} ردیف دارای نرخ فعال
+                {formatNumber(filteredPublished.length)} ردیف دارای نرخ فعال · قیمت‌های بازار بدون مالیات ارزش افزوده‌اند؛ نمایش با مالیات ۱۰٪ در صفحهٔ همان محصول
               </p>
             </div>
             <div className="flex items-center gap-2 text-2xs">

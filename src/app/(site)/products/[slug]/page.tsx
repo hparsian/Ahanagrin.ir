@@ -168,6 +168,9 @@ export default async function ProductPage({
     categoryIconKey: product.category.iconKey,
     image: resolvedProductImages[0] ?? null,
     images: resolvedProductImages,
+    priceAmount: product.priceAmount,
+    priceUnit: product.priceUnit,
+    priceSource: product.priceSource ?? null,
     computedPrice: {
       kind: price.kind,
       text: price.text,
@@ -212,6 +215,11 @@ export default async function ProductPage({
     availability: initialVariant?.availability ?? product.availability,
     categoryName: product.category.name,
     variantOffers: validVariantOffers,
+    updatedAt: product.updatedAt,
+    specs: specRows.map((row) => ({
+      name: row.label,
+      value: row.unit ? `${String(row.value)} ${row.unit}` : String(row.value),
+    })),
   });
 
   const activePrice = initialVariant ? displayPrice(initialVariant, settings) : price;
@@ -259,6 +267,7 @@ export default async function ProductPage({
             variants={serializableVariants}
             priceHistories={priceHistories}
             initialVariantId={initialVariant?.id}
+            currency={settings.currency}
             whatsappSettings={{
               brandName: settings.brandName,
               whatsapp: settings.whatsapp,
@@ -267,6 +276,21 @@ export default async function ProductPage({
               whatsappMessageTemplate: settings.whatsappMessageTemplate,
             }}
           />
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-steel-200 bg-steel-50/70 px-4 py-3 text-xs">
+            <p className="text-steel-600 tabular-nums">
+              تاریخ آخرین به‌روزرسانی اطلاعات این محصول:{" "}
+              <strong className="text-ink-950">
+                {product.updatedAt ? formatJalali(product.updatedAt, true) : "—"}
+              </strong>
+            </p>
+            <Link
+              href={`/products/${encodeURIComponent(product.slug)}/specifications`}
+              className="font-semibold text-[#2D4831] underline underline-offset-4 hover:text-ember-700"
+            >
+              صفحهٔ مشخصات فنی کامل {product.name} ←
+            </Link>
+          </div>
 
           <section className="mt-8" aria-labelledby="description">
             <h2 id="description" className="text-lg">
