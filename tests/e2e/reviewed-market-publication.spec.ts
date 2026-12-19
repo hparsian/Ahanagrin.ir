@@ -52,8 +52,15 @@ test("one reviewed click publishes today's comparable quotes, rejects stale prev
       body: JSON.stringify({ action: "publish_reviewed_today", token }),
     })).status, value);
     expect(await post("0".repeat(64))).toBe(409);
+    await db.priceQuote.updateMany({
+      where: { batchId, sourceId: ids[0] },
+      data: { declaredAt: new Date(now.getTime() - 86_400_000) },
+    });
+    expect(await post(token)).toBe(409);
+    await expect(button).toBeVisible(); // this browser still holds the old snapshot
     expect((await db.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).pricePublished).toBe(false);
-
+    await db.priceQuote.updateMany({ where: { batchId, sourceId: ids[0] }, data: { declaredAt: now } });
+    await page.reload();
     await button.click();
     await expect(page.getByText("۱ قیمت روی سایت منتشر شد.", { exact: true })).toBeVisible();
     const entry = await db.priceEntry.findFirstOrThrow({
