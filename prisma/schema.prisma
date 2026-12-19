@@ -583,6 +583,9 @@ model PriceQuote {
   unit       String          @default("تومان")
   /// مبنای قیمت این ردیف: KILO یا UNIT یا null (نامشخص)
   basis      String?
+  observedBasis String?
+  observedTax String?
+  observedDelivery String?
   matchScore Int             @default(0)
   status     QuoteStatus     @default(PENDING)
   batchId    String

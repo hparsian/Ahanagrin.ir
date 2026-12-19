@@ -1,0 +1,20 @@
+[Unit]
+Description=Ahan Agrin market price observation collector (loopback only)
+After=ahanagrin.service
+ConditionPathExists=/etc/ahanagrin/price-bot-local.enabled
+
+[Service]
+Type=oneshot
+User=ahanagrin
+Group=ahanagrin
+EnvironmentFile=/var/www/ahanagrin/current/.env
+ExecStart=/usr/bin/node /usr/local/lib/ahanagrin/price-bot-local.mjs
+TimeoutStartSec=120s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077

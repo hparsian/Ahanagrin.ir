@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect Ahan Agrin market prices at 10:30 Tehran time
+
+[Timer]
+OnCalendar=*-*-* 10:30:00 Asia/Tehran
+AccuracySec=1s
+Persistent=false
+Unit=ahanagrin-price-bot.service
+
+[Install]
+WantedBy=timers.target

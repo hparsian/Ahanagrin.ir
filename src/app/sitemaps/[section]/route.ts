@@ -10,7 +10,11 @@ import {
   resolveCategoryImageAlt,
   resolveStoredMediaUrl,
 } from "@/lib/category-media";
-import { urlset, xmlResponse, type SitemapEntry } from "@/lib/sitemap";
+import { getArticleEditorial, getToolEditorial } from "@/lib/editorial-articles";
+import { getCategoryEditorial, getProductEditorial } from "@/lib/editorial-catalog";
+import { getLandingEditorial } from "@/lib/editorial-landing";
+import { getStaticEditorial } from "@/lib/editorial-static";
+import { urlset, xmlResponse, withEditorialLastmod, type SitemapEntry } from "@/lib/sitemap";
 
 export const dynamic = "force-dynamic";
 
@@ -79,12 +83,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
       return unavailable();
     }
     const entries: SitemapEntry[] = [
-      ...staticPages,
+      ...staticPages.map((entry) => ({
+        ...entry,
+        lastmod: withEditorialLastmod(
+          entry.lastmod,
+          Boolean(getStaticEditorial(entry.loc) || (
+            entry.loc.startsWith("/tools/") && getToolEditorial(entry.loc.slice("/tools/".length))
+          )),
+        ),
+      })),
       ...landings.map((page) => {
         const media = getLandingMedia(page);
         return {
           loc: `/${page.slug}`,
-          lastmod: page.updatedAt,
+          lastmod: withEditorialLastmod(page.updatedAt, Boolean(getLandingEditorial(page.slug))),
           changefreq: "monthly" as const,
           priority: 0.7,
           images: media.src ? [{ loc: media.src, title: page.title, caption: media.alt }] : [],
@@ -145,7 +157,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
         const catLoc = resolveStoredMediaUrl(category.imageUrl, fallback.src);
         return {
           loc: `/products/category/${category.slug}`,
-          lastmod: category.updatedAt,
+          lastmod: withEditorialLastmod(category.updatedAt, Boolean(getCategoryEditorial(category.slug))),
           changefreq: "weekly" as const,
           priority: 0.8,
           images: catLoc
@@ -178,7 +190,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
             : [];
         return {
           loc: `/products/${product.slug}`,
-          lastmod: product.updatedAt,
+          lastmod: withEditorialLastmod(product.updatedAt, Boolean(getProductEditorial(product.slug))),
           changefreq: "weekly" as const,
           priority: 0.7,
           images: imgs,
@@ -219,7 +231,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
       const media = !baseMedia.src ? getArticleEditorialDiagram(article.slug) ?? baseMedia : baseMedia;
       return {
         loc: `/blog/${article.slug}`,
-        lastmod: getArticleEditorialModifiedAt(article.slug, article.updatedAt),
+        lastmod: withEditorialLastmod(
+          getArticleEditorialModifiedAt(article.slug, article.updatedAt),
+          Boolean(getArticleEditorial(article.slug)),
+        ),
         changefreq: "monthly" as const,
         priority: 0.6,
         images: media.src ? [{ loc: media.src, title: article.title, caption: media.alt }] : [],

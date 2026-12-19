@@ -44,6 +44,17 @@ describe("landing editorial", () => {
     expect(getLandingEditorial("toString")).toBeUndefined();
   });
 
+  it.each([
+    ["قیمت-پروفیل", "/پروفیل-سبک"],
+    ["قیمت-ورق-فولادی", "/ورق-اسیدشویی"],
+    ["قیمت-ورق-فولادی", "/ورق-روغنی"],
+    ["خرید-ورق-سیاه", "/products/ورق-سیاه-ضخامت-2-عرض-1250"],
+    ["پروفیل-صنعتی", "/products/قوطی-پروفیل-80x40-ضخامت-3"],
+  ])("exposes one contextual link from %s to %s", (slug, destination) => {
+    const links = getLandingEditorial(slug)?.links.filter(({ href }) => href === destination);
+    expect(links).toHaveLength(1);
+  });
+
   it("links to both new catalog groups and both products from relevant project content", () => {
     const relevantSlugs = ["قیمت-ورق-فولادی", "ورق-گالوانیزه", "راهنمای-خرید-آهن-آلات"];
     const hrefs = relevantSlugs.flatMap((slug) => getLandingEditorial(slug)?.links.map(({ href }) => href) ?? []);

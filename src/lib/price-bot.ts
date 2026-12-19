@@ -536,26 +536,23 @@ export function detectBasis(text: string): PriceBasis | null {
 
 export function detectTaxStatus(text: string): TaxStatus {
   const clean = normalizeFa(text);
+  if (/(بدون ارزش افزوده|بدون مالیات|غیر\s*شامل\s+(?:ارزش افزوده|مالیات))/.test(clean)) {
+    return "EXCLUDED";
+  }
   if (/(با ارزش افزوده|شامل ارزش افزوده|با مالیات|شامل مالیات|با احتساب ارزش افزوده)/.test(clean)) {
     return "INCLUDED";
-  }
-  if (/(بدون ارزش افزوده|بدون مالیات|غیرشامل ارزش افزوده|خالص بدون مالیات)/.test(clean)) {
-    return "EXCLUDED";
   }
   return "UNKNOWN";
 }
 
 export function detectDeliveryLocation(text: string): DeliveryLocation {
   const clean = normalizeFa(text);
-  if (/(انبار تهران|بنگاه تهران|بنگاه شاداباد|شاداباد|انبار اختصاصی پیوان|اهن مکان|(?:^|\s)تهران(?:\s|$))/.test(clean)) {
+  if (/(انبار تهران|بنگاه تهران|بنگاه شاداباد|شاداباد|انبار اختصاصی پیوان|اهن مکان)/.test(clean)) {
     return "TEHRAN_WAREHOUSE";
   }
   if (
-    /(درب کارخانه|تحویل کارخانه|بنگاه اصفهان|بنگاه تبریز|بنگاه اهواز|بنگاه مشهد|(?:^|\s)کارخانه(?:\s|$))/.test(clean)
+    /(درب کارخانه|تحویل کارخانه|(?:^|\s)کارخانه(?:\s|$))/.test(clean)
   ) {
-    return "FACTORY";
-  }
-  if (/(?<!مبارکه\s)(?<!اهن\s)(?<!ذوب\s)(?<!سپاهان\s)(?:^|\s)اصفهان(?:\s|$)/.test(clean)) {
     return "FACTORY";
   }
   if (/(?:^|\s)بنگاه(?:\s|$)/.test(clean)) {
@@ -1547,6 +1544,42 @@ export function scoreTargetMatch(label: string, target: BotProduct): number {
   return score;
 }
 
+/**
+ * A queue match is deliberately looser than evidence for a public price.
+ * Keep separate factories, grades, profiles and coil/cut sheet observations apart.
+ */
+export function comparablePublicationKey(label: string, target: BotProduct): string | null {
+  const name = normalizeFa(target.name);
+  const sheet = name.includes("ورق");
+  if (!sheet && !/(پروفیل|قوطی)/.test(name)) return null;
+  if (scoreTargetMatch(label, target) < MIN_MATCH_SCORE) return null;
+  const row = extractAttributes(label);
+  const spec = extractAttributes(target.name, target);
+  const text = normalizeFa(label);
+  if (!row.thicknessMm || !spec.thicknessMm || Math.abs(row.thicknessMm - spec.thicknessMm) > 0.05) return null;
+  if (target.standard?.trim() && !text.includes(normalizeFa(target.standard)) &&
+      ![...spec.standards].some((grade) => row.standards.has(grade))) return null;
+  const factory = row.manufacturer;
+  if (!factory || (spec.manufacturer && spec.manufacturer !== factory)) return null;
+  for (const raw of [target.manufacturer, target.brand]) {
+    if (raw?.trim() && !extractAttributes(raw).manufacturer && !text.includes(normalizeFa(raw))) return null;
+  }
+  const dimension = spec.dimensions.find((value) => row.dimensions.includes(value));
+  const width = Number(target.widthMm);
+  const explicitWidth = text.match(/(?:^|\s)عرض\s+(\d+(?:\.\d+)?)(?=\s|$)/)?.[1];
+  if (!dimension && !(sheet && width > 0 && (Number(explicitWidth) === width ||
+      (width >= 100 && Number(explicitWidth) * 10 === width)))) return null;
+  if (!sheet && (!spec.lengthM || !row.lengthM || Math.abs(spec.lengthM - row.lengthM) > 0.01)) return null;
+  const sheetForm = (value: string) => {
+    const coil = /(?:^|\s)(?:رول|کویل)(?=\s|$)/.test(value);
+    const cut = /(?:^|\s)(?:شیت|برش|فابریک)(?=\s|$)/.test(value);
+    return coil === cut ? null : coil ? "coil" : "cut";
+  };
+  if (sheet && (!sheetForm(text) || (sheetForm(name) && sheetForm(text) !== sheetForm(name)))) return null;
+  if (sheet && sheetForm(text) === "cut" && !dimension) return null;
+  return JSON.stringify([factory, [...row.standards].sort(), sheet ? sheetForm(text) : row.lengthM]);
+}
+
 export function scoreMatch(label: string, productName: string): number {
   return scoreTargetMatch(label, { id: "inline", slug: "inline", name: productName });
 }
@@ -2039,6 +2072,9 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       amount: number;
       unit: string;
       basis: PriceBasis | null;
+      observedBasis: PriceBasis | null;
+      observedTax: TaxStatus | null;
+      observedDelivery: DeliveryLocation | null;
       matchScore: number;
       batchId: string;
       declaredAt: Date | null;
@@ -2100,6 +2136,9 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
             amount: item.amount,
             unit: "تومان",
             basis,
+            observedBasis: item.basis ?? sanitizeBasisWithAmount(pageBasis, item.amount),
+            observedTax: item.taxStatus === "UNKNOWN" ? null : item.taxStatus,
+            observedDelivery: item.deliveryLocation === "UNKNOWN" ? null : item.deliveryLocation,
             matchScore: match?.score ?? 0,
             batchId: runId,
             declaredAt: item.declaredAt ?? null,

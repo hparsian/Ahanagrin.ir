@@ -15,6 +15,15 @@ export type SitemapEntry = {
   images?: SitemapImage[];
 };
 
+// Production release of the 100 page-specific editorial guides (PR #25).
+// The release is a real content revision, not the current request or build time.
+export function withEditorialLastmod(recordDate: Date | null | undefined, hasReviewedGuide: boolean) {
+  const guideRevision = "2026-12-17T13:07:56Z";
+  return hasReviewedGuide && (!recordDate || recordDate.getTime() < Date.parse(guideRevision))
+    ? new Date(guideRevision)
+    : recordDate;
+}
+
 export function escapeXml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
