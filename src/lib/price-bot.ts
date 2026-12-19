@@ -536,11 +536,11 @@ export function detectBasis(text: string): PriceBasis | null {
 
 export function detectTaxStatus(text: string): TaxStatus {
   const clean = normalizeFa(text);
+  if (/(بدون ارزش افزوده|بدون مالیات|غیر\s*شامل\s+(?:ارزش افزوده|مالیات))/.test(clean)) {
+    return "EXCLUDED";
+  }
   if (/(با ارزش افزوده|شامل ارزش افزوده|با مالیات|شامل مالیات|با احتساب ارزش افزوده)/.test(clean)) {
     return "INCLUDED";
-  }
-  if (/(بدون ارزش افزوده|بدون مالیات|غیرشامل ارزش افزوده|خالص بدون مالیات)/.test(clean)) {
-    return "EXCLUDED";
   }
   return "UNKNOWN";
 }

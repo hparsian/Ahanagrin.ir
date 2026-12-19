@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparablePublicationKey, detectDeliveryLocation } from "@/lib/price-bot";
+import { comparablePublicationKey, detectDeliveryLocation, detectTaxStatus } from "@/lib/price-bot";
 
 describe("public price matching", () => {
   const target = {
@@ -15,6 +15,10 @@ describe("public price matching", () => {
       full.replace("EN 10219", ""), full.replace("ضخامت 2 میل", "ضخامت 1.5 میل"),
       full.replace("40x40", "30x40"),
     ]) expect(comparablePublicationKey(bad, target), bad).toBeNull();
+  });
+  it("doesn't read 'not including' as tax included", () => {
+    expect(detectTaxStatus("غیرشامل ارزش افزوده")).toBe("EXCLUDED");
+    expect(detectTaxStatus("با احتساب ارزش افزوده")).toBe("INCLUDED");
   });
   it("does not mistake a factory brand with Tehran in its name for warehouse delivery", () => {
     expect(detectDeliveryLocation("تهران شرق")).toBe("UNKNOWN");

@@ -13,8 +13,16 @@ test("one reviewed click publishes today's comparable quotes, rejects stale prev
   const variant = await db.productVariant.findFirstOrThrow({
     where: { product: { slug }, isActive: true }, orderBy: { isDefault: "desc" },
   });
+  const basePrice = await db.product.findUniqueOrThrow({ where: { id: variant.productId }, select: {
+    priceMode: true, pricePublished: true, priceAmount: true, priceUnit: true,
+    priceSource: true, priceUpdatedAt: true, priceExpiresAt: true,
+  } });
   const settings = await db.siteSetting.findUniqueOrThrow({ where: { id: "singleton" } });
   try {
+    await db.product.update({ where: { id: variant.productId }, data: {
+      priceMode: "FIXED", pricePublished: true, priceAmount: 169000, priceUnit: "کیلوگرم",
+      priceSource: "قیمت دستی آزمایشی", priceUpdatedAt: new Date(), priceExpiresAt: null,
+    } });
     await db.siteSetting.update({ where: { id: "singleton" }, data: { pricesEnabled: true, currency: "TOMAN" } });
     await db.productVariant.update({
       where: { id: variant.id },
@@ -43,6 +51,9 @@ test("one reviewed click publishes today's comparable quotes, rejects stale prev
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/price-bot#publish-today");
     const button = page.getByRole("button", { name: "انتشار ۱ قیمت روی سایت" });
+    await expect(button).toHaveCount(0); // don't hide a live manual base price behind a variant
+    await db.product.update({ where: { id: variant.productId }, data: { pricePublished: false } });
+    await page.reload();
     await expect(button).toBeVisible();
     await expect(page.locator("#publish-today")).toContainText("تومان / کیلوگرم");
     expect(await page.locator("#publish-today").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
@@ -74,6 +85,7 @@ test("one reviewed click publishes today's comparable quotes, rejects stale prev
     await expect(page.locator("body")).toContainText(/۱۷۰[٬,]۰۰۰/);
   } finally {
     await db.$transaction([
+      db.product.update({ where: { id: variant.productId }, data: basePrice }),
       db.auditLog.deleteMany({ where: { entityId: batchId } }),
       db.priceSource.deleteMany({ where: { id: { in: ids } } }),
       db.priceEntry.deleteMany({ where: { variantId: variant.id, source: "نرخ روز بازار، تأیید مدیر آهن آگرین" } }),

@@ -9,6 +9,13 @@ import { consensusForProductTarget, MIN_SOURCES, type ConsensusQuote } from "@/l
 const MAX_PRICES = 15;
 const MARKET_SOURCE = "نرخ روز بازار، تأیید مدیر آهن آگرین";
 const ACTION = "price.publish_reviewed_market";
+
+function hasActiveManualPrice(target: {
+  pricePublished: boolean; priceSource: string | null; priceExpiresAt: Date | null;
+}, now: Date): boolean {
+  return target.pricePublished && target.priceSource !== MARKET_SOURCE &&
+    (!target.priceExpiresAt || target.priceExpiresAt > now);
+}
 const targetFields = {
   id: true, isActive: true, updatedAt: true, manufacturer: true, standard: true, dimensions: true,
   thicknessMm: true, widthMm: true, lengthMm: true, unitOfSale: true, pricePublished: true,
@@ -38,8 +45,8 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
 
   const observations = await db.priceQuote.findMany({
     where: {
-      batchId, status: "PENDING", matchScore: { gte: MIN_MATCH_SCORE, lt: MANUAL_MATCH_SCORE },
-      source: { isActive: true }, product: { isActive: true },
+      batchId, status: "PENDING", unit: "تومان", matchScore: { gte: MIN_MATCH_SCORE, lt: MANUAL_MATCH_SCORE },
+      source: { isActive: true }, product: { isActive: true, category: { isActive: true } },
     },
     orderBy: [{ fetchedAt: "desc" }, { id: "desc" }],
     select: {
@@ -61,8 +68,8 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
     const { product, variant } = o;
     if (!product || (o.variantId ? (!variant?.isActive || variant.productId !== product.id) : product._count.variants > 0)) continue;
     const target = variant ?? product;
-    if (target.pricePublished && target.priceSource !== MARKET_SOURCE &&
-        (!target.priceExpiresAt || target.priceExpiresAt > now)) continue;
+    // A public variant can hide the product's base price on the board.
+    if (hasActiveManualPrice(product, now) || (variant && hasActiveManualPrice(variant, now))) continue;
     const name = variant ? `${product.name} — ${variant.displayTitle}` : product.name;
     const key = comparablePublicationKey(o.rawLabel, {
       id: target.id, variantId: variant?.id, name, slug: product.slug,
@@ -79,7 +86,7 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
         (deliveryLocation !== "FACTORY" && deliveryLocation !== "TEHRAN_WAREHOUSE")) continue;
     const item = targets.get(target.id) ?? {
       productId: product.id, variantId: variant?.id ?? null, slug: product.slug, name,
-      updatedAt: target.updatedAt.toISOString(), groups: new Map<string, ConsensusQuote[]>(), unit: target.unitOfSale,
+      updatedAt: JSON.stringify([product.updatedAt, target.updatedAt]), groups: new Map<string, ConsensusQuote[]>(), unit: target.unitOfSale,
     };
     const terms = JSON.stringify([key, taxStatus, deliveryLocation]);
     const evidence = item.groups.get(terms) ?? [];
