@@ -77,7 +77,7 @@ test("one reviewed click publishes today's comparable quotes, rejects stale prev
     const entry = await db.priceEntry.findFirstOrThrow({
       where: { productId: variant.productId, variantId: variant.id, source: "نرخ روز بازار، تأیید مدیر آهن آگرین" },
     });
-    expect(entry).toMatchObject({ origin: "SELLER", published: true, unit: "کیلوگرم", currency: "TOMAN" });
+    expect(entry).toMatchObject({ origin: "MARKET", published: true, unit: "کیلوگرم", currency: "TOMAN" });
     expect(Number(entry.amount)).toBe(170000);
     expect(await post(token)).toBe(409);
     expect(await db.auditLog.count({ where: { action: "price.publish_reviewed_market", entityId: batchId } })).toBe(1);

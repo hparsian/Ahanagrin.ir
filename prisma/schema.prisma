@@ -334,7 +334,7 @@ model PriceEntry {
   variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   amount      Decimal         @db.Decimal(14, 0)
   unit        String
-  /// Only explicitly recorded seller prices are eligible for seller history.
+  /// SELLER for manually recorded sale rates; MARKET for reviewed or automatic market rates.
   origin      String?
   currency    String?
   source      String?

@@ -38,7 +38,7 @@ describe("seller price history", () => {
         where: expect.objectContaining({
           published: true,
           effectiveAt: expect.objectContaining({ lte: now }),
-          origin: "SELLER",
+          origin: { in: ["SELLER", "MARKET"] },
           currency: { in: ["TOMAN", "RIAL"] },
         }),
         take: 900,
@@ -49,6 +49,7 @@ describe("seller price history", () => {
       unit: "کیلوگرم",
       currencyLabel: "تومان",
       source: "واحد فروش آهن آگرین",
+      kind: "seller",
     });
     expect(result?.points.map((point) => point.id)).toEqual(["older", "latest"]);
   });
@@ -85,6 +86,7 @@ describe("seller price history", () => {
     prismaMocks.findMany.mockResolvedValue([
       row("auto-day2", "2026-12-16T09:00:00Z", {
         amount: 120,
+        origin: "MARKET",
         source: "میانگین وزن‌دار منابع مستقل بازار — به‌روزرسانی خودکار ربات",
       }),
       row("reviewed-day1", "2026-12-15T09:00:00Z", {
@@ -95,7 +97,7 @@ describe("seller price history", () => {
     ]);
     const result = await getProductPriceHistories("p1", ["v1"], now);
     expect(result).toHaveLength(1);
-    expect(result[0].series.source).toBe("نرخ روز بازار آهن آگرین (اجماع منابع معتبر)");
+    expect(result[0].series).toMatchObject({ kind: "market", source: "نرخ روز بازار آهن آگرین (اجماع منابع معتبر)" });
     expect(result[0].series.points.map((point) => [point.id, point.amount])).toEqual([
       ["reviewed-day1", 115],
       ["auto-day2", 120],

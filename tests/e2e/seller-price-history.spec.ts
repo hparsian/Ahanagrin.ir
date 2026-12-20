@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
+import { AUTO_MARKET_SOURCE, MARKET_SERIES_LABEL, MARKET_SOURCE } from "../../src/lib/market-price-labels";
 
 const productPath = "/products/" + encodeURIComponent("قوطی-پروفیل-40x40-ضخامت-2");
 const sheetLandingPath = "/" + encodeURIComponent("قیمت-ورق-فولادی");
@@ -80,6 +81,7 @@ test("seller charts honor exact variants, Tehran gaps, sheet landing and the sit
       const chart = page.getByRole("region", { name: heading });
       await expect(chart).toBeVisible();
       await expect(chart.getByText(`منبع ثبت‌شده: ${testSource}`)).toBeVisible();
+      await expect(chart.getByText(/نرخ‌های فروشِ ثبت‌شده/)).toBeVisible();
       await expect(chart.getByText(/واحد مبنا: تومان \/ کیلوگرم/)).toBeVisible();
       await expect(chart.locator("svg circle")).toHaveCount(2);
       await expect(chart.locator("svg polyline")).toHaveCount(0);
@@ -92,6 +94,26 @@ test("seller charts honor exact variants, Tehran gaps, sheet landing and the sit
         await expect(chart).toHaveCount(0);
       }
     }
+
+    for (const [pastDays, origin, source] of [
+      [1, "MARKET", AUTO_MARKET_SOURCE],
+      [2, "SELLER", MARKET_SOURCE], // Legacy bot row, not a seller quote.
+    ] as const) {
+      const row = await db.priceEntry.create({
+        data: {
+          productId: product.id, variantId: otherVariant.id, currency: "TOMAN", amount: 125000 + pastDays,
+          unit: "کیلوگرم", origin, source, published: true, effectiveAt: new Date(Date.now() - pastDays * 86400000),
+        },
+        select: { id: true },
+      });
+      ids.push(row.id);
+    }
+    await page.goto(`${productPath}?variant=${encodeURIComponent(otherVariant.sku)}`, { waitUntil: "domcontentloaded" });
+    const marketChart = page.getByRole("region", { name: productHeading });
+    await expect(marketChart.getByText(`منبع ثبت‌شده: ${MARKET_SERIES_LABEL}`)).toBeVisible();
+    await expect(marketChart.getByText(/نرخ‌های بازارِ ثبت‌شده/)).toBeVisible();
+    await expect(marketChart.getByText(/نرخ‌های فروشِ ثبت‌شده/)).toHaveCount(0);
+    await expect(marketChart.locator("svg circle")).toHaveCount(2);
 
     await db.siteSetting.update({ where: { id: "singleton" }, data: { pricesEnabled: false } });
     for (const [path, heading] of [[productWithVariant, productHeading], [sheetLandingPath, sheetHeading]]) {
