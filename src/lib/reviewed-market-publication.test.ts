@@ -15,9 +15,11 @@ describe("public price matching", () => {
     // a 12 m catalogue branch still needs an explicit matching length.
     expect(comparablePublicationKey(full.replace("6 متری", ""), target)).not.toBeNull();
     expect(comparablePublicationKey(full.replace("6 متری", ""), { ...target, lengthMm: 12000 })).toBeNull();
+    // A source that omits the factory column is now allowed to join a named-factory product.
+    expect(comparablePublicationKey(full.replace("سپاهان", ""), target)).not.toBeNull();
     for (const bad of [
       full.replace("6 متری", "12 متری"),
-      full.replace("سپاهان", "تهران شرق"), full.replace("سپاهان", ""),
+      full.replace("سپاهان", "تهران شرق"),
       full.replace("EN 10219", "ST52"), full.replace("ضخامت 2 میل", "ضخامت 1.5 میل"),
       full.replace("40x40", "30x40"),
     ]) expect(comparablePublicationKey(bad, target), bad).toBeNull();
