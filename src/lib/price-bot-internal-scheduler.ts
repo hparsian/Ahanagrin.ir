@@ -4,12 +4,16 @@ import { prisma } from "@/lib/db";
  * زمان‌بند داخلی سرور برای اجرای روزانهٔ ربات قیمت.
  * GitHub Actions schedule در این مخزن با تأخیر چندساعته اجرا شده و گاهی اصلاً ثبت نشده؛
  * این زمان‌بند در پروسهٔ دائمی Next.js روی VPS (systemd) هر روز بین ۱۰:۰۰ تا ۱۴:۵۹ تهران
- * با فاصلهٔ حداقل ۳۰ دقیقه از آخرین اجرای خودکار، جمع‌آوری و انتشار واجد شرایط را انجام می‌دهد.
+ * اجرا می‌شود. اگر اجرای قبلی هیچ قیمتی منتشر نکرده باشد (مثلاً منابع هنوز به‌روز نشده‌اند)
+ * هر ۱۵ دقیقه دوباره تلاش می‌کند؛ بعد از یک انتشار موفق فاصله ۶۰ دقیقه است.
  * قیمت‌های دستی و تنظیم pricesEnabled هرگز تغییر نمی‌کنند.
  */
 export const INTERNAL_SCHEDULE_START_MINUTE = 10 * 60;
 export const INTERNAL_SCHEDULE_END_MINUTE = 15 * 60;
-export const INTERNAL_MIN_GAP_MS = 30 * 60 * 1000;
+/** فاصلهٔ تلاش مجدد وقتی اجرای قبلی قیمتی منتشر نکرده (منابع هنوز به‌روز نشده‌اند). */
+export const INTERNAL_RETRY_GAP_MS = 15 * 60 * 1000;
+/** فاصلهٔ تلاش بعدی بعد از یک انتشار موفق. */
+export const INTERNAL_MIN_GAP_MS = 60 * 60 * 1000;
 const TICK_MS = 5 * 60 * 1000;
 
 const clockFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -32,20 +36,30 @@ export function tehranClock(date: Date): TehranClock {
   return { day, minutes: hour * 60 + minute };
 }
 
-/** آیا در بازهٔ مجاز اجرای روزانه هستیم و از آخرین اجرای خودکار حداقل ۳۰ دقیقه گذشته است؟ */
+/** بعد از اجرایی که قیمتی منتشر نکرده، کوتاه‌تر صبر می‌کنیم تا منابع دیرتر به‌روز شوند. */
+export function gapAfterLastRun(meta: unknown): number {
+  const published = (meta as { published?: unknown } | null)?.published;
+  return typeof published === "number" && published <= 0
+    ? INTERNAL_RETRY_GAP_MS
+    : INTERNAL_MIN_GAP_MS;
+}
+
+/** آیا در بازهٔ مجاز اجرای روزانه هستیم و از آخرین اجرای خودکار به اندازهٔ کافی گذشته است؟ */
 export function shouldAttemptInternalPriceBot(input: {
   now: Date;
   lastAutomaticRunAt: Date | null;
   lastAttemptAt?: Date | null;
+  minGapMs?: number;
 }): boolean {
   const clock = tehranClock(input.now);
   if (clock.minutes < INTERNAL_SCHEDULE_START_MINUTE || clock.minutes >= INTERNAL_SCHEDULE_END_MINUTE) {
     return false;
   }
+  const minGapMs = input.minGapMs ?? INTERNAL_MIN_GAP_MS;
   const latest = [input.lastAutomaticRunAt, input.lastAttemptAt]
     .filter((value): value is Date => value instanceof Date && Number.isFinite(value.getTime()))
     .sort((a, b) => b.getTime() - a.getTime())[0];
-  if (latest && input.now.getTime() - latest.getTime() < INTERNAL_MIN_GAP_MS) return false;
+  if (latest && input.now.getTime() - latest.getTime() < minGapMs) return false;
   return true;
 }
 
@@ -59,16 +73,20 @@ const schedulerGlobal = globalThis as unknown as SchedulerGlobal;
 async function runDailyAttempt(): Promise<void> {
   if (schedulerGlobal.__ahanagrinPriceBotSchedulerBusy) return;
   const now = new Date();
+  const clock = tehranClock(now);
+  if (clock.minutes < INTERNAL_SCHEDULE_START_MINUTE || clock.minutes >= INTERNAL_SCHEDULE_END_MINUTE) return;
   const lastAttemptAt = schedulerGlobal.__ahanagrinPriceBotSchedulerLastAttemptAt
     ? new Date(schedulerGlobal.__ahanagrinPriceBotSchedulerLastAttemptAt)
     : null;
-  if (!shouldAttemptInternalPriceBot({ now, lastAutomaticRunAt: null, lastAttemptAt })) {
-    // بررسی آخرین اجرای ثبت‌شده در پایگاه داده فقط داخل بازهٔ مجاز انجام می‌شود.
-    const clock = tehranClock(now);
-    if (clock.minutes < INTERNAL_SCHEDULE_START_MINUTE || clock.minutes >= INTERNAL_SCHEDULE_END_MINUTE) return;
-  }
+
   schedulerGlobal.__ahanagrinPriceBotSchedulerBusy = true;
   try {
+    const settings = await prisma.siteSetting.findFirst({
+      where: { id: "singleton" },
+      select: { pricesEnabled: true },
+    });
+    if (!settings?.pricesEnabled) return;
+
     const latestAudit = await prisma.auditLog.findFirst({
       where: {
         action: "price_bot.run",
@@ -76,12 +94,16 @@ async function runDailyAttempt(): Promise<void> {
         createdAt: { gte: new Date(now.getTime() - INTERNAL_MIN_GAP_MS) },
       },
       orderBy: { createdAt: "desc" },
-      select: { createdAt: true },
+      select: { createdAt: true, meta: true },
     });
+    const minGapMs = latestAudit
+      ? gapAfterLastRun(latestAudit.meta)
+      : INTERNAL_RETRY_GAP_MS;
     if (!shouldAttemptInternalPriceBot({
       now,
       lastAutomaticRunAt: latestAudit?.createdAt ?? null,
       lastAttemptAt,
+      minGapMs,
     })) return;
 
     schedulerGlobal.__ahanagrinPriceBotSchedulerLastAttemptAt = now.getTime();
@@ -116,11 +138,9 @@ async function runDailyAttempt(): Promise<void> {
         publishSkippedReason: publication.reason,
       },
     });
-    if (publication.published > 0) {
-      console.info(
-        `[price-bot] internal daily run ${result.runId}: published ${publication.published} price(s) from ${result.total} observations (${result.datedFocus} dated today).`,
-      );
-    }
+    console.info(
+      `[price-bot] internal daily run ${result.runId}: total=${result.total} matched=${result.matched} datedFocus=${result.datedFocus} published=${publication.published}.`,
+    );
   } catch (error) {
     schedulerGlobal.__ahanagrinPriceBotSchedulerLastAttemptAt = now.getTime();
     console.error("[price-bot] internal scheduler run failed:", error);
