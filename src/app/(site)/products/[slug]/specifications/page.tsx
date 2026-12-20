@@ -30,11 +30,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     product.dimensions,
     product.thicknessMm ? `ضخامت ${formatDimension(product.thicknessMm)}` : null,
   ].filter(Boolean).join("، ");
-  const metaUpdatedAt = product.updatedAt ?? product.priceUpdatedAt;
   return buildMetadata({
     title: `مشخصات فنی ${truncate(product.name, 34)}`,
     description: truncate(
-      `${specsOfText(product.name)}${details ? ` (${details})` : ""}: جدول کامل خواص، ابعاد، وزن، تنوع‌ها و نمودار قیمت.${metaUpdatedAt ? ` آخرین به‌روزرسانی: ${formatJalali(metaUpdatedAt)}.` : ""}`,
+      `${specsOfText(product.name)}${details ? ` (${details})` : ""}. مشخصات جدول را پیش از سفارش با نیاز پروژه تطبیق دهید.`,
       160,
     ),
     path: `/products/${product.slug}/specifications`,
@@ -130,7 +129,7 @@ export default async function ProductSpecificationsPage({
       <PageHero
         eyebrow="مشخصات فنی"
         title={`مشخصات فنی ${product.name}`}
-        description={`جدول کامل خواص، ابعاد، وزن و تنوع‌های ${product.name} همراه با تاریخ به‌روزرسانی و نمودار قیمت.`}
+        description={`مشخصات ثبت‌شده برای ${product.name} را با نیاز پروژه تطبیق دهید.${priceHistories.length ? " نمودار تغییرات قیمت را پایین صفحه ببینید." : ""}`}
         breadcrumbs={breadcrumbs}
         aside={
           <div className="rounded-md border border-[#343B36] bg-[#181E1B] px-4 py-3 text-xs">
