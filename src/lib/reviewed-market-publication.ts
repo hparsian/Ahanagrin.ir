@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
-  comparablePublicationKey, MANUAL_MATCH_SCORE, MIN_MATCH_SCORE,
+  comparablePublicationKey, MANUAL_MATCH_SCORE, MIN_MATCH_SCORE, sourceDefaultsFor,
 } from "@/lib/price-bot";
 import {
   consensusForProductTarget,
@@ -96,7 +96,11 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
       lengthMm: target.lengthMm?.toString() ?? product.lengthMm?.toString(),
     });
     if (!key || !target.unitOfSale.trim()) continue;
-    const taxStatus = o.observedTax;
+    // وضعیت مالیات اگر در متن منبع نیامده باشد، از پیش‌فرض دامنه (برای همهٔ منابع فعال اینجا «بدون مالیات») گرفته می‌شود؛
+    // اگر هیچ پیش‌فرضی نباشد، همان «نامشخص» می‌ماند و ردیف کنار گذاشته می‌شود (مالیات نامشخص منتشر نمی‌شود).
+    const taxStatus = (o.observedTax === "INCLUDED" || o.observedTax === "EXCLUDED")
+      ? o.observedTax
+      : (sourceDefaultsFor(o.source.url)?.defaultTaxStatus ?? o.observedTax);
     // برای یکسان‌سازی مالیات، وضعیت مالیات باید مشخص باشد؛ تفاوت مالیات و محل تحویل مانع میانگین نیست.
     if (!o.observedBasis || (taxStatus !== "INCLUDED" && taxStatus !== "EXCLUDED")) continue;
     const deliveryLocation = (o.observedDelivery ?? "UNKNOWN") as DeliveryLocation;
