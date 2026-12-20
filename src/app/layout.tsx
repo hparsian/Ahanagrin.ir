@@ -6,7 +6,11 @@ import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { HOME_SEO_KEYWORDS } from "@/lib/seo-clusters";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { Analytics } from "@/components/site/Analytics";
+import { startPriceBotScheduler } from "@/lib/price-bot-internal-scheduler";
 import "./globals.css";
+
+// زمان‌بند داخلی ربات قیمت با اولین بارگذاری سرور (در production و خارج از build/CI) فعال می‌شود.
+startPriceBotScheduler();
 
 const vazirmatn = localFont({
   src: [
