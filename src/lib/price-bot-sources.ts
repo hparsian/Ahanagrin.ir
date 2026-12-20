@@ -49,6 +49,16 @@ export const DEFAULT_PRICE_SOURCES = [
   { name: "مرکزآهن — ورق", url: "https://www.markazeahan.com/product-category/ورق/" },
   { name: "مرکزآهن — پروفیل و قوطی", url: "https://www.markazeahan.com/product-category/قوطی-پروفیل/" },
   { name: "مرکزآهن — نبشی", url: "https://www.markazeahan.com/product-category/نبشی/" },
+  // آهن صد: جدول‌های روزانه و تاریخ‌دار قوطی و پروفیل به تفکیک ضخامت (قیمت بازار از میانگین کارخانه‌ها)
+  { name: "آهن صد — پروفیل ضخامت ۲", url: "https://ahan100.com/price/profile-2/" },
+  { name: "آهن صد — پروفیل ضخامت ۲٫۲", url: "https://ahan100.com/price/profile-22/" },
+  { name: "آهن صد — پروفیل ضخامت ۲٫۵", url: "https://ahan100.com/price/profile-25/" },
+  { name: "آهن صد — پروفیل ضخامت ۳", url: "https://ahan100.com/price/profile-3/" },
+  // آهن صد: جدول‌های تاریخ‌دار به تفکیک کارخانه برای میلگرد و تیرآهن
+  { name: "آهن صد — میلگرد ذوب آهن", url: "https://ahan100.com/price/zob-ahan-esfahan-rebar/" },
+  { name: "آهن صد — میلگرد آریان فولاد", url: "https://ahan100.com/price/arian-steel-rebar/" },
+  { name: "آهن صد — تیرآهن IPE ذوب آهن", url: "https://ahan100.com/price/zob-ahan-ipe-beam/" },
+  { name: "آهن صد — تیرآهن IPE فایکو", url: "https://ahan100.com/price/faico-branch-ipe-beam/" },
 ];
 
 /** نشانی‌های قدیمی/خراب که دیگر دادهٔ سالم برنمی‌گردانند و در اجرای خودکار غیرفعال می‌شوند */

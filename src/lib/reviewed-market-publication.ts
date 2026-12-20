@@ -132,7 +132,15 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
         evidence: evidence.map((q) => ({ id: q.id, amount: q.amount, declaredAt: q.declaredAt, fetchedAt: q.fetchedAt })),
       }];
     });
-    return decisions.length === 1 ? [{ ...target, ...decisions[0] }] : [];
+    if (!decisions.length) return [];
+    // ممکن است چند گروه کارخانه‌ای جداگانه اجماع معتبر داشته باشند؛ برای هر محصول یک نرخ منتشر می‌شود:
+    // گروهی با بیشترین منبع مستقل، سپس بیشترین شاهد، و در تساوی نرخ کمتر (محافظه‌کارانه) انتخاب می‌شود.
+    const best = [...decisions].sort((a, b) =>
+      b.domains.length - a.domains.length ||
+      b.evidence.length - a.evidence.length ||
+      a.amount - b.amount,
+    )[0];
+    return [{ ...target, ...best }];
   }).sort((a, b) => a.slug.localeCompare(b.slug) ||
     (a.variantId ?? "").localeCompare(b.variantId ?? "")).slice(0, MAX_PRICES);
   if (!rows.length) return null;
