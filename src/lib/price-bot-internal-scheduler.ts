@@ -118,6 +118,23 @@ async function runDailyAttempt(): Promise<void> {
       if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") return;
       throw error;
     }
+    const meta = {
+      intent: "internal",
+      total: result.total,
+      matched: result.matched,
+      matchedFocus: result.matchedFocus,
+      datedFocus: result.datedFocus,
+      sourceCount: result.sources.length,
+      failed: result.sources.filter((source) => source.error).length,
+    };
+    // ابتدا رکورد اجرای همین دسته ثبت می‌شود چون preview انتشار، آخرین audit همین batch را لازم دارد.
+    await logAudit({
+      action: "price_bot.run",
+      entity: "PriceQuote",
+      entityId: result.runId,
+      actorEmail: "price-bot@ahanagrin.ir",
+      meta,
+    });
     const publication = isAutoPublishEligible(result)
       ? await autoPublishReviewedMarket({ result, reportPath: "/internal/price-bot-scheduler" })
       : { attempted: false, published: 0, slugs: [], reason: "not_eligible_run" as const };
@@ -126,17 +143,7 @@ async function runDailyAttempt(): Promise<void> {
       entity: "PriceQuote",
       entityId: result.runId,
       actorEmail: "price-bot@ahanagrin.ir",
-      meta: {
-        intent: "internal",
-        total: result.total,
-        matched: result.matched,
-        matchedFocus: result.matchedFocus,
-        datedFocus: result.datedFocus,
-        sourceCount: result.sources.length,
-        failed: result.sources.filter((source) => source.error).length,
-        published: publication.published,
-        publishSkippedReason: publication.reason,
-      },
+      meta: { ...meta, published: publication.published, publishSkippedReason: publication.reason },
     });
     console.info(
       `[price-bot] internal daily run ${result.runId}: total=${result.total} matched=${result.matched} datedFocus=${result.datedFocus} published=${publication.published}.`,
