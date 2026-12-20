@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  gapAfterLastRun,
   INTERNAL_MIN_GAP_MS,
   INTERNAL_RETRY_GAP_MS,
+  isWithinDailyWindow,
+  publishedFromAuditMeta,
   shouldAttemptInternalPriceBot,
   tehranClock,
 } from "./price-bot-internal-scheduler";
@@ -17,50 +18,68 @@ describe("internal price bot scheduler", () => {
     expect(tehranClock(new Date("2026-12-15T20:30:00Z")).minutes).toBe(0);
   });
 
-  it("only attempts between 10:00 and 15:00 Tehran", () => {
-    const base = { lastAutomaticRunAt: null, lastAttemptAt: null };
-    expect(shouldAttemptInternalPriceBot({ ...base, now: new Date("2026-12-20T06:29:59Z") })).toBe(false);
-    expect(shouldAttemptInternalPriceBot({ ...base, now: new Date("2026-12-20T06:30:00Z") })).toBe(true);
-    expect(shouldAttemptInternalPriceBot({ ...base, now: new Date("2026-12-20T11:29:00Z") })).toBe(true);
-    expect(shouldAttemptInternalPriceBot({ ...base, now: new Date("2026-12-20T11:30:00Z") })).toBe(false);
+  it("only allows attempts between 10:00 and 15:00 Tehran", () => {
+    expect(isWithinDailyWindow(new Date("2026-12-20T06:29:59Z"))).toBe(false);
+    expect(isWithinDailyWindow(new Date("2026-12-20T06:30:00Z"))).toBe(true);
+    expect(isWithinDailyWindow(new Date("2026-12-20T11:29:00Z"))).toBe(true);
+    expect(isWithinDailyWindow(new Date("2026-12-20T11:30:00Z"))).toBe(false);
   });
 
-  it("uses a shorter retry gap when the last run published nothing", () => {
-    expect(gapAfterLastRun({ published: 0 })).toBe(INTERNAL_RETRY_GAP_MS);
-    expect(gapAfterLastRun({ published: 5 })).toBe(INTERNAL_MIN_GAP_MS);
-    expect(gapAfterLastRun(null)).toBe(INTERNAL_MIN_GAP_MS);
+  it("reads the published count from audit metadata", () => {
+    expect(publishedFromAuditMeta({ published: 0 })).toBe(0);
+    expect(publishedFromAuditMeta({ published: 4 })).toBe(4);
+    expect(publishedFromAuditMeta({ intent: "internal" })).toBeNull();
+    expect(publishedFromAuditMeta(null)).toBeNull();
+  });
+
+  it("uses a 15-minute retry gap after a run that published nothing", () => {
     const now = new Date("2026-12-20T09:00:00Z"); // 12:30 Tehran
-    const recent = new Date(now.getTime() - 20 * 60 * 1000);
-    // 20 minutes after a zero-publish run: 15-minute retry gap is over, so try again.
+    const twentyMinutesAgo = new Date(now.getTime() - 20 * 60 * 1000);
+    const tenMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
+
+    // 20 minutes after a zero-publish run: retry window is open.
     expect(shouldAttemptInternalPriceBot({
       now,
-      lastAutomaticRunAt: recent,
+      lastRunAt: twentyMinutesAgo,
+      lastPublished: 0,
       lastAttemptAt: null,
-      minGapMs: gapAfterLastRun({ published: 0 }),
     })).toBe(true);
-    // 20 minutes after a successful run: still wait for the 60-minute gap.
+    // 10 minutes after a zero-publish run: wait.
     expect(shouldAttemptInternalPriceBot({
       now,
-      lastAutomaticRunAt: recent,
+      lastRunAt: tenMinutesAgo,
+      lastPublished: 0,
       lastAttemptAt: null,
-      minGapMs: gapAfterLastRun({ published: 3 }),
     })).toBe(false);
+    // No recorded run yet, only a recent failed in-memory attempt: wait 15 minutes.
+    expect(shouldAttemptInternalPriceBot({
+      now,
+      lastRunAt: null,
+      lastPublished: null,
+      lastAttemptAt: tenMinutesAgo,
+    })).toBe(false);
+    expect(shouldAttemptInternalPriceBot({
+      now,
+      lastRunAt: null,
+      lastPublished: null,
+      lastAttemptAt: twentyMinutesAgo,
+    })).toBe(true);
   });
 
-  it("waits the configured gap after the last attempt", () => {
+  it("waits 60 minutes after a successful run", () => {
     const now = new Date("2026-12-20T09:00:00Z");
-    const recent = new Date(now.getTime() - 10 * 60 * 1000);
     expect(shouldAttemptInternalPriceBot({
       now,
-      lastAutomaticRunAt: null,
-      lastAttemptAt: recent,
-      minGapMs: INTERNAL_RETRY_GAP_MS,
+      lastRunAt: new Date(now.getTime() - 20 * 60 * 1000),
+      lastPublished: 3,
+      lastAttemptAt: null,
     })).toBe(false);
     expect(shouldAttemptInternalPriceBot({
       now,
-      lastAutomaticRunAt: new Date(now.getTime() - INTERNAL_MIN_GAP_MS),
+      lastRunAt: new Date(now.getTime() - INTERNAL_MIN_GAP_MS),
+      lastPublished: 3,
       lastAttemptAt: null,
-      minGapMs: INTERNAL_MIN_GAP_MS,
     })).toBe(true);
+    expect(INTERNAL_RETRY_GAP_MS).toBeLessThan(INTERNAL_MIN_GAP_MS);
   });
 });

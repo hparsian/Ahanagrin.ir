@@ -36,31 +36,37 @@ export function tehranClock(date: Date): TehranClock {
   return { day, minutes: hour * 60 + minute };
 }
 
-/** بعد از اجرایی که قیمتی منتشر نکرده، کوتاه‌تر صبر می‌کنیم تا منابع دیرتر به‌روز شوند. */
-export function gapAfterLastRun(meta: unknown): number {
-  const published = (meta as { published?: unknown } | null)?.published;
-  return typeof published === "number" && published <= 0
-    ? INTERNAL_RETRY_GAP_MS
-    : INTERNAL_MIN_GAP_MS;
+export function isWithinDailyWindow(date: Date): boolean {
+  const { minutes } = tehranClock(date);
+  return minutes >= INTERNAL_SCHEDULE_START_MINUTE && minutes < INTERNAL_SCHEDULE_END_MINUTE;
 }
 
-/** آیا در بازهٔ مجاز اجرای روزانه هستیم و از آخرین اجرای خودکار به اندازهٔ کافی گذشته است؟ */
+/** تعداد منتشرشده از متادیتای آخرین audit؛ اگر ثبت نشده باشد null برمی‌گردد. */
+export function publishedFromAuditMeta(meta: unknown): number | null {
+  const published = (meta as { published?: unknown } | null)?.published;
+  return typeof published === "number" ? published : null;
+}
+
+/**
+ * یک تصمیم واحد برای اجرا یا صبر کردن:
+ * - فقط داخل بازهٔ ۱۰:۰۰ تا ۱۴:۵۹ تهران
+ * - اگر آخرین اجرا قیمتی منتشر نکرده یا هنوز اجرایی نبوده، ۱۵ دقیقه صبر
+ * - بعد از انتشار موفق یا اجرای بدون متادیتای انتشار، ۶۰ دقیقه صبر
+ */
 export function shouldAttemptInternalPriceBot(input: {
   now: Date;
-  lastAutomaticRunAt: Date | null;
+  lastRunAt: Date | null;
+  lastPublished: number | null;
   lastAttemptAt?: Date | null;
-  minGapMs?: number;
 }): boolean {
-  const clock = tehranClock(input.now);
-  if (clock.minutes < INTERNAL_SCHEDULE_START_MINUTE || clock.minutes >= INTERNAL_SCHEDULE_END_MINUTE) {
-    return false;
-  }
-  const minGapMs = input.minGapMs ?? INTERNAL_MIN_GAP_MS;
-  const latest = [input.lastAutomaticRunAt, input.lastAttemptAt]
+  if (!isWithinDailyWindow(input.now)) return false;
+  const gap = input.lastRunAt === null || (input.lastPublished !== null && input.lastPublished <= 0)
+    ? INTERNAL_RETRY_GAP_MS
+    : INTERNAL_MIN_GAP_MS;
+  const latest = [input.lastRunAt, input.lastAttemptAt]
     .filter((value): value is Date => value instanceof Date && Number.isFinite(value.getTime()))
     .sort((a, b) => b.getTime() - a.getTime())[0];
-  if (latest && input.now.getTime() - latest.getTime() < minGapMs) return false;
-  return true;
+  return !latest || input.now.getTime() - latest.getTime() >= gap;
 }
 
 type SchedulerGlobal = {
@@ -73,8 +79,7 @@ const schedulerGlobal = globalThis as unknown as SchedulerGlobal;
 async function runDailyAttempt(): Promise<void> {
   if (schedulerGlobal.__ahanagrinPriceBotSchedulerBusy) return;
   const now = new Date();
-  const clock = tehranClock(now);
-  if (clock.minutes < INTERNAL_SCHEDULE_START_MINUTE || clock.minutes >= INTERNAL_SCHEDULE_END_MINUTE) return;
+  if (!isWithinDailyWindow(now)) return;
   const lastAttemptAt = schedulerGlobal.__ahanagrinPriceBotSchedulerLastAttemptAt
     ? new Date(schedulerGlobal.__ahanagrinPriceBotSchedulerLastAttemptAt)
     : null;
@@ -88,22 +93,15 @@ async function runDailyAttempt(): Promise<void> {
     if (!settings?.pricesEnabled) return;
 
     const latestAudit = await prisma.auditLog.findFirst({
-      where: {
-        action: "price_bot.run",
-        entity: "PriceQuote",
-        createdAt: { gte: new Date(now.getTime() - INTERNAL_MIN_GAP_MS) },
-      },
+      where: { action: "price_bot.run", entity: "PriceQuote" },
       orderBy: { createdAt: "desc" },
       select: { createdAt: true, meta: true },
     });
-    const minGapMs = latestAudit
-      ? gapAfterLastRun(latestAudit.meta)
-      : INTERNAL_RETRY_GAP_MS;
     if (!shouldAttemptInternalPriceBot({
       now,
-      lastAutomaticRunAt: latestAudit?.createdAt ?? null,
+      lastRunAt: latestAudit?.createdAt ?? null,
+      lastPublished: publishedFromAuditMeta(latestAudit?.meta),
       lastAttemptAt,
-      minGapMs,
     })) return;
 
     schedulerGlobal.__ahanagrinPriceBotSchedulerLastAttemptAt = now.getTime();
