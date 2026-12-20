@@ -175,6 +175,15 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               </nav>
             ) : null}
 
+            {article.slug === "پروفیل-چیست-انواع-و-کاربرد" && landingBySlug.has("قیمت-قوطی-پروفیل") ? (
+              <p className="mb-6 rounded-lg border border-steel-200 p-4 text-sm leading-7">
+                برای مقایسه هزینه خرید، ابتدا ابعاد مقطع و ضخامت دیواره را مشخص کنید. سپس در صفحه{" "}
+                <Link href="/قیمت-قوطی-پروفیل" className="font-bold text-ember-700 underline underline-offset-4">
+                  قیمت قوطی پروفیل
+                </Link>{" "}
+                نرخ‌ها را با واحد یکسان مقایسه کنید. اگر قیمت کیلویی است، آن را در وزن هر شاخه ضرب کنید تا هزینه هر شاخه به دست بیاید.
+              </p>
+            ) : null}
             <Prose content={articleContent} className="article-prose max-w-none" />
             {editorial ? <ArticleEditorialChart chart={editorial.chart} /> : null}
 
