@@ -37,7 +37,7 @@ function sharedHistoryQuery(now: Date) {
   return {
     where: {
       published: true,
-      origin: "SELLER",
+      origin: { in: ["SELLER", "MARKET"] },
       currency: { in: ["TOMAN", "RIAL"] },
       amount: { gt: 0 },
       source: { not: null },
@@ -73,7 +73,11 @@ function collectSeries(rows: readonly ArchiveRow[], now: Date) {
   }>();
   for (const row of rows) {
     const source = row.source?.trim();
-    if (!source || row.origin !== "SELLER" || (row.variantId !== null && !row.variant)) continue;
+    if (!source || (row.variantId !== null && !row.variant)) continue;
+    // Exact bot labels identify older market rows stored before explicit MARKET origin.
+    const marketRow = isMarketPriceSource(source);
+    if (row.origin !== "SELLER" && (row.origin !== "MARKET" || !marketRow)) continue;
+    const kind = marketRow ? "market" : "seller";
     const basis = recordedBasis(row.unit, row.currency);
     if (!basis) continue;
 
@@ -87,14 +91,13 @@ function collectSeries(rows: readonly ArchiveRow[], now: Date) {
     if (!Number.isSafeInteger(amount) || amount <= 0) continue;
     // قیمت خودکار ربات و قیمت تأییدشدهٔ مدیر یک سری روزانهٔ پیوستهٔ بازار می‌سازند
     // تا نمودار روزهای متوالی با تغییر برچسب انتشار قطع نشود.
-    const marketRow = isMarketPriceSource(source);
-    const sourceKey = marketRow ? "MARKET" : source;
+    const sourceKey = marketRow ? null : source;
     const sourceLabel = marketRow ? MARKET_SERIES_LABEL : source;
-    const key = JSON.stringify([row.productId, row.variantId, basis.currencyLabel, basis.unit, sourceKey]);
+    const key = JSON.stringify([row.productId, row.variantId, basis.currencyLabel, basis.unit, kind, sourceKey]);
     let group = groups.get(key);
     if (!group) {
       const label = [...new Set([row.product.name, row.variant?.displayTitle, row.variant?.manufacturer].filter(Boolean))].join(" · ");
-      group = { variantId: row.variantId, series: { label, source: sourceLabel, throughDay, ...basis }, points: new Map() };
+      group = { variantId: row.variantId, series: { label, source: sourceLabel, kind, throughDay, ...basis }, points: new Map() };
       groups.set(key, group);
     }
     if (!group.points.has(day)) group.points.set(day, { id: row.id, amount, day, dateLabel: formatJalali(dt) });

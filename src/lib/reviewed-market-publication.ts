@@ -173,7 +173,7 @@ export async function publishReviewedMarketPrices(
       await tx.priceEntry.create({
         data: {
           productId: row.productId, variantId: row.variantId, amount: row.amount, unit: row.unit, currency: "TOMAN",
-          origin: "SELLER", published: true, source: sourceLabel, createdById: actor.userId ?? null,
+          origin: "MARKET", published: true, source: sourceLabel, createdById: actor.userId ?? null,
           effectiveAt: now, expiresAt, note: `${row.tax} / ${row.delivery} / ${row.domains.join(", ")}`,
         },
       });
