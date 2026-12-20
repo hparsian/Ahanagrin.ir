@@ -385,6 +385,21 @@ function schemaAvailability(status: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" |
   }
 }
 
+const offerDateFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Tehran",
+  calendar: "gregory",
+  numberingSystem: "latn",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function offerExpiryDate(value?: Date | null) {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? offerDateFormatter.format(date) : undefined;
+}
+
 /**
  * Product schema فقط برای محصول واقعی.
  * Offer تنها زمانی اضافه می‌شود که قیمت منتشرشدهٔ معتبر و منقضی‌نشده وجود داشته باشد.
@@ -420,7 +435,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
         url: absoluteUrl(v.url),
         priceCurrency,
         price: v.priceAmount,
-        priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
+        priceValidUntil: offerExpiryDate(v.priceExpiresAt),
         availability: schemaAvailability(v.availability),
         seller: { "@id": `${SITE_URL}/#organization` },
       })),
@@ -433,7 +448,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       url: absoluteUrl(v.url),
       priceCurrency,
       price: v.priceAmount,
-      priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
+      priceValidUntil: offerExpiryDate(v.priceExpiresAt),
       availability: schemaAvailability(v.availability),
       seller: { "@id": `${SITE_URL}/#organization` },
     };
@@ -443,7 +458,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       url: absoluteUrl(`/products/${product.slug}`),
       priceCurrency,
       price: product.priceAmount,
-      priceValidUntil: product.priceExpiresAt ? new Date(product.priceExpiresAt).toISOString() : undefined,
+      priceValidUntil: offerExpiryDate(product.priceExpiresAt),
       availability: schemaAvailability(product.availability),
       seller: { "@id": `${SITE_URL}/#organization` },
     };
