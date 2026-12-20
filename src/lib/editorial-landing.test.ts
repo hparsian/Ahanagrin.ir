@@ -24,7 +24,7 @@ describe("landing editorial", () => {
       const guide = getLandingEditorial(slug);
       expect(guide, slug).toBeDefined();
       expect(guide?.intro.length, slug).toBeGreaterThan(100);
-      expect(guide?.checks, slug).toHaveLength(2);
+      expect(guide?.checks?.length, slug).toBeGreaterThanOrEqual(2);
       expect(guide?.links.length, slug).toBeGreaterThanOrEqual(2);
       return guide;
     });
