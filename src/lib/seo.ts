@@ -399,17 +399,20 @@ export function productJsonLd(input: ProductForSchema): Record<string, unknown> 
     priceAmount: input.priceAmount == null ? input.priceAmount : input.priceAmount * 10,
     variantOffers: input.variantOffers?.map((v) => ({ ...v, priceAmount: v.priceAmount * 10 })),
   };
-  const isExpired =
-    product.priceExpiresAt != null && Date.now() > new Date(product.priceExpiresAt).getTime();
+  const now = Date.now();
+  const isCurrent = (expiresAt?: Date | null) =>
+    expiresAt == null || new Date(expiresAt).getTime() > now;
 
   const hasSingleOffer =
     product.priceMode === "FIXED" &&
     product.pricePublished &&
-    !isExpired &&
+    isCurrent(product.priceExpiresAt) &&
     typeof product.priceAmount === "number" &&
-    product.priceAmount > 0;
+    Number.isFinite(product.priceAmount) && product.priceAmount > 0;
 
-  const validVariantOffers = (product.variantOffers ?? []).filter((v) => v.priceAmount > 0);
+  const validVariantOffers = (product.variantOffers ?? []).filter(
+    (v) => Number.isFinite(v.priceAmount) && v.priceAmount > 0 && isCurrent(v.priceExpiresAt),
+  );
   const priceCurrency = "IRR";
 
   let offersBlock: Record<string, unknown> | undefined;
