@@ -1545,20 +1545,27 @@ export function comparablePublicationKey(label: string, target: BotProduct): str
   if (targetStandard && !text.includes(targetStandard) && row.standards.size > 0 &&
       ![...spec.standards].some((grade) => row.standards.has(grade))) return null;
   const factory = row.manufacturer;
-  // Known catalogue factory must be declared by the source; labels without any factory
-  // stay in the explicit "unknown" bucket so they never mix with named factories.
-  if (spec.manufacturer && spec.manufacturer !== factory) return null;
+  // A source that names a different factory than the catalogue is rejected.
+  // A source that names no factory is allowed to join a named-factory product,
+  // because many market tables omit the factory column; it is keyed under the
+  // catalogue factory so it can help reach the 3 independent sources.
+  if (spec.manufacturer && factory && spec.manufacturer !== factory) return null;
   for (const raw of [target.manufacturer, target.brand]) {
     if (raw?.trim() && !extractAttributes(raw).manufacturer && !text.includes(normalizeFa(raw))) return null;
   }
-  const factoryKey = factory ?? "unknown";
+  // Named products group their sources under the catalogue factory (an unnamed
+  // source may join). Generic products (no catalogue factory) pool all factories
+  // into one market average, matching the consensus shown in the admin panel.
+  const factoryKey = spec.manufacturer ?? "generic";
   if (isRebar) {
     const size = spec.nominalSize ?? spec.thicknessMm;
     if (!size || !row.nominalSize || Math.abs(size - row.nominalSize) > 0.01) return null;
     const gradeTokens = ["a1", "a2", "a3", "a4"];
     const targetGrades = [...spec.standards].filter((s) => gradeTokens.includes(s));
     const rowGrades = [...row.standards].filter((s) => gradeTokens.includes(s));
-    if (!targetGrades.length || !targetGrades.some((g) => rowGrades.includes(g))) return null;
+    // A source that omits the grade may join the catalogue grade; an explicit
+    // different grade is still rejected.
+    if (!targetGrades.length || (rowGrades.length > 0 && !targetGrades.some((g) => rowGrades.includes(g)))) return null;
     return JSON.stringify(["rebar", size, targetGrades.sort(), factoryKey]);
   }
   if (isBeam) {
@@ -1612,7 +1619,11 @@ export function comparablePublicationKey(label: string, target: BotProduct): str
   if (sheet && (!rowForm || (specForm && rowForm !== specForm))) return null;
   if (sheet && rowForm === "cut" && !dimension) return null;
   const profileLength = isProfileOrBox ? (row.lengthM ?? spec.lengthM ?? null) : row.lengthM;
-  return JSON.stringify([factoryKey, [...row.standards].sort(), sheet ? rowForm : profileLength]);
+  // Group by the catalogue's standards (not the source's wording) so sources that
+  // mention different but overlapping standards still pool together; generic
+  // products (no catalogue standard) merge all standards.
+  const groupingStandards = spec.standards.size > 0 ? [...spec.standards].sort() : [];
+  return JSON.stringify([factoryKey, groupingStandards, sheet ? rowForm : profileLength]);
 }
 
 export function scoreMatch(label: string, productName: string): number {

@@ -1,10 +1,8 @@
 // Exact public category tables. Each row still has to pass identity, date and
 // independent-source checks; a configured URL cannot publish a price on its own.
-export const PRIORITY_PRICE_SOURCES = [
-  { name: "آهن آنلاین — پروفیل", url: "https://ahanonline.com/product-category/پروفیل/" },
-  { name: "پیوان — ورق سیاه ۲ میل", url: "https://pivan.co/product-category/sheet/st37-sheet/st37-size-2mm/" },
-  { name: "پیوان — پروفیل ۴۰×۴۰", url: "https://pivan.co/product-category/profile/profile-size-40x40/" },
-];
+// All previously-priority endpoints are now unreachable from the VPS and are
+// listed in DEPRECATED_DEFAULT_SOURCE_URLS so their DB rows are auto-disabled.
+export const PRIORITY_PRICE_SOURCES: { name: string; url: string }[] = [];
 
 export const DEFAULT_PRICE_SOURCES = [
   ...PRIORITY_PRICE_SOURCES,
@@ -49,16 +47,7 @@ export const DEFAULT_PRICE_SOURCES = [
   { name: "مرکزآهن — ورق", url: "https://www.markazeahan.com/product-category/ورق/" },
   { name: "مرکزآهن — پروفیل و قوطی", url: "https://www.markazeahan.com/product-category/قوطی-پروفیل/" },
   { name: "مرکزآهن — نبشی", url: "https://www.markazeahan.com/product-category/نبشی/" },
-  // آهن صد: جدول‌های روزانه و تاریخ‌دار قوطی و پروفیل به تفکیک ضخامت (قیمت بازار از میانگین کارخانه‌ها)
-  { name: "آهن صد — پروفیل ضخامت ۲", url: "https://ahan100.com/price/profile-2/" },
-  { name: "آهن صد — پروفیل ضخامت ۲٫۲", url: "https://ahan100.com/price/profile-22/" },
-  { name: "آهن صد — پروفیل ضخامت ۲٫۵", url: "https://ahan100.com/price/profile-25/" },
-  { name: "آهن صد — پروفیل ضخامت ۳", url: "https://ahan100.com/price/profile-3/" },
-  // آهن صد: جدول‌های تاریخ‌دار به تفکیک کارخانه برای میلگرد و تیرآهن
-  { name: "آهن صد — میلگرد ذوب آهن", url: "https://ahan100.com/price/zob-ahan-esfahan-rebar/" },
-  { name: "آهن صد — میلگرد آریان فولاد", url: "https://ahan100.com/price/arian-steel-rebar/" },
-  { name: "آهن صد — تیرآهن IPE ذوب آهن", url: "https://ahan100.com/price/zob-ahan-ipe-beam/" },
-  { name: "آهن صد — تیرآهن IPE فایکو", url: "https://ahan100.com/price/faico-branch-ipe-beam/" },
+  // (آهن صد endpoints were timing out from the VPS; removed and deprecated below.)
 ];
 
 /** نشانی‌های قدیمی/خراب که دیگر دادهٔ سالم برنمی‌گردانند و در اجرای خودکار غیرفعال می‌شوند */
@@ -95,5 +84,17 @@ export const DEPRECATED_DEFAULT_SOURCE_URLS = [
   "https://pivan.co/product-category/angel",
   "https://pivan.co/product-category/uchannel",
   "https://pivan.co/product-category/pipe",
+  // Timed out from the VPS (see admin price-bot run 29 Azar 1405):
+  "https://ahanonline.com/product-category/پروفیل/",
+  "https://pivan.co/product-category/sheet/st37-sheet/st37-size-2mm/",
+  "https://pivan.co/product-category/profile/profile-size-40x40/",
+  "https://ahan100.com/price/profile-2/",
+  "https://ahan100.com/price/profile-22/",
+  "https://ahan100.com/price/profile-25/",
+  "https://ahan100.com/price/profile-3/",
+  "https://ahan100.com/price/zob-ahan-esfahan-rebar/",
+  "https://ahan100.com/price/arian-steel-rebar/",
+  "https://ahan100.com/price/zob-ahan-ipe-beam/",
+  "https://ahan100.com/price/faico-branch-ipe-beam/",
 ];
 
