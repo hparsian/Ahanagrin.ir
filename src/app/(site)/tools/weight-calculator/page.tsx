@@ -67,6 +67,18 @@ export default function CalculatorPage() {
       <div className="container-page py-10">
         <div className="surface p-5 sm:p-7">
           <Calculator />
+          <section aria-labelledby="estimate-cost" className="mt-6 rounded-xl border border-steel-300 p-5">
+            <h2 id="estimate-cost" className="text-lg">چطور هزینه خرید را از روی وزن حساب کنیم؟</h2>
+            <p className="mt-3 text-sm leading-8 text-steel-700">
+              اگر وزن هر برگ ۴۰ کیلوگرم باشد، برای ۵ برگ باید نرخ هر کیلو را در ۲۰۰ ضرب کنید.
+              اگر ماشین‌حساب وزن کل سفارش را نشان می‌دهد، دوباره آن را در تعداد ضرب نکنید.
+              برای انتخاب نرخ متناسب با ضخامت و ابعاد سفارش،{" "}
+              <Link className="font-semibold underline" href="/قیمت-ورق-سیاه">قیمت ورق سیاه</Link>
+              {" "}یا{" "}
+              <Link className="font-semibold underline" href="/قیمت-قوطی-پروفیل">قیمت قوطی پروفیل</Link>
+              {" "}را بررسی کنید. هزینه برش و حمل را جداگانه استعلام کنید.
+            </p>
+          </section>
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
