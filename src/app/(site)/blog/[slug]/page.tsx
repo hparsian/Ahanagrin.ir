@@ -1,4 +1,5 @@
 import { EditorialGuide } from "@/components/site/EditorialGuide";
+import { withEditorialLastmod } from "@/lib/sitemap";
 import { getArticleEditorial } from "@/lib/editorial-articles";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -23,6 +24,11 @@ import { ButtonLink } from "@/components/ui/Button";
 
 export const dynamic = "force-dynamic";
 
+function articleRevision(article: { slug: string; updatedAt: Date }) {
+  const revision = getArticleEditorialModifiedAt(article.slug, article.updatedAt);
+  return withEditorialLastmod(revision, Boolean(getArticleEditorial(article.slug))) ?? revision;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
   const article = await getArticleBySlug(slug);
@@ -35,7 +41,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const baseMedia = getArticleMedia(article);
   const diagram = !baseMedia.src ? getArticleEditorialDiagram(article.slug) : null;
   const media = { ...baseMedia, ...diagram };
-  const updatedAt = getArticleEditorialModifiedAt(article.slug, article.updatedAt);
+  const updatedAt = articleRevision(article);
   const snippet = resolveArticleEditorialSnippet(article);
   return buildMetadata({
     title: snippet.title,
@@ -90,7 +96,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const baseMedia = getArticleMedia(article);
   const diagram = !baseMedia.src ? getArticleEditorialDiagram(article.slug) : null;
   const media = { ...baseMedia, ...diagram };
-  const updatedAt = getArticleEditorialModifiedAt(article.slug, article.updatedAt);
+  const updatedAt = articleRevision(article);
 
   const breadcrumbs = [
     { name: "صفحهٔ اصلی", href: "/" },
