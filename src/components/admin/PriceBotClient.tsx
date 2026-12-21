@@ -246,6 +246,55 @@ export function PriceBotRunnerButton({
   );
 }
 
+export function PricesEnabledToggleButton({
+  enabled,
+  returnPath = "/admin/price-bot",
+}: {
+  enabled: boolean;
+  returnPath?: string;
+}) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+
+  const handleToggle = async () => {
+    if (pending) return;
+    setPending(true);
+    try {
+      const res = await fetch("/api/admin/price-bot", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ action: "toggle_prices_enabled", enabled: !enabled }),
+      });
+      const data = await parseApiJson(res);
+      if (res.status === 401 && data.redirectTo) {
+        window.location.assign(data.redirectTo);
+        return;
+      }
+      const kind = data.kind ?? (res.ok && data.ok ? "success" : "error");
+      const message = data.message ?? (kind === "success" ? "وضعیت نمایش قیمت به‌روز شد." : "تغییر وضعیت ناموفق بود.");
+      navigateWithFlash(router, returnPath, kind, message);
+    } catch {
+      navigateWithFlash(router, returnPath, "error", "ارتباط با سرور برقرار نشد؛ لطفاً دوباره تلاش کنید.");
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() => void handleToggle()}
+      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[0.72rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+        enabled ? BUTTON_STYLES.outline : BUTTON_STYLES.accent
+      }`}
+    >
+      {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+      <span>{pending ? "در حال تغییر…" : enabled ? "توقف نمایش قیمت" : "فعال‌سازی نمایش قیمت"}</span>
+    </button>
+  );
+}
+
 export function PriceBotApiForm({
   action,
   returnPath = "/admin/price-bot",
@@ -258,12 +307,10 @@ export function PriceBotApiForm({
 }: {
   action:
     | "publish_reviewed_today"
-    | "ignore_quote"
-    | "link_quote"
-    | "confirm_quote"
     | "save_source"
     | "delete_source"
-    | "toggle_source";
+    | "toggle_source"
+    | "cleanup_non_catalog";
   returnPath?: string;
   submitLabel: ReactNode;
   submitVariant?: "primary" | "accent" | "danger" | "outline";

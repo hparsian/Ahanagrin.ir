@@ -1,7 +1,6 @@
 // Exact public category tables. Each row still has to pass identity, date and
 // independent-source checks; a configured URL cannot publish a price on its own.
 export const PRIORITY_PRICE_SOURCES = [
-  { name: "آهن آنلاین — پروفیل", url: "https://ahanonline.com/product-category/پروفیل/" },
   { name: "پیوان — ورق سیاه ۲ میل", url: "https://pivan.co/product-category/sheet/st37-sheet/st37-size-2mm/" },
   { name: "پیوان — پروفیل ۴۰×۴۰", url: "https://pivan.co/product-category/profile/profile-size-40x40/" },
 ];
@@ -58,6 +57,7 @@ export const DEPRECATED_DEFAULT_SOURCE_URLS = [
   "https://ahanmelal.com",
   "https://ahanmelal.com/steel-sheet",
   "https://ahanonline.com/product-category/تیرآهن/",
+  "https://ahanonline.com/product-category/پروفیل/",
   "https://asroon.com/products/black-sheet/",
   // Old broad endpoints previously failed from the VPS. Preserve their records
   // and observations; the exact alternatives above are separate source rows.

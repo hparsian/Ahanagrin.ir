@@ -230,18 +230,39 @@ export function resolveSourceWeight(
   return CATEGORY_DOMAIN_WEIGHTS[group][domain] ?? DEFAULT_DOMAIN_WEIGHTS[domain] ?? 0.1;
 }
 
-/** بهترین ردیف هر سایت؛ دامنهٔ تکراری فقط یک بار (مستقل) شمرده می‌شود */
+/** بهترین ردیف هر سایت؛ دامنهٔ تکراری فقط یک بار (مستقل) شمرده می‌شود و در تساوی امتیاز، میانهٔ تازه‌ترین روز انتخاب می‌شود */
 function bestPerSite(quotes: ConsensusQuote[]): ConsensusQuote[] {
-  const sorted = [...quotes]
-    .filter((quote) => quote.matchScore >= MIN_MATCH_SCORE && Number.isFinite(quote.amount) && quote.amount > 0)
-    .sort((left, right) => right.matchScore - left.matchScore || left.amount - right.amount);
-  const seen = new Set<string>();
-  const best: ConsensusQuote[] = [];
-  for (const quote of sorted) {
+  const bySite = new Map<string, ConsensusQuote[]>();
+  for (const quote of quotes) {
+    if (quote.matchScore < MIN_MATCH_SCORE || !Number.isFinite(quote.amount) || quote.amount <= 0) continue;
     const key = siteKeyOf(quote.sourceUrl);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    best.push(quote);
+    const list = bySite.get(key) ?? [];
+    list.push(quote);
+    bySite.set(key, list);
+  }
+
+  const best: ConsensusQuote[] = [];
+  for (const siteQuotes of bySite.values()) {
+    const topScore = Math.max(...siteQuotes.map((q) => q.matchScore));
+    const topMatched = siteQuotes.filter((q) => q.matchScore === topScore);
+
+    // در صورت وجود تاریخ معتبر، تازه‌ترین روز هر سایت در اولویت قرار می‌گیرد تا قیمت قدیمی وارد میانگین نشود.
+    const dayOf = (q: ConsensusQuote): number | null => {
+      const raw = q.declaredAt ?? q.fetchedAt;
+      if (!raw) return null;
+      const date = new Date(raw);
+      return Number.isFinite(date.getTime()) ? tehranDay(date) : null;
+    };
+    const latestDay = topMatched.reduce<number | null>((latest, q) => {
+      const day = dayOf(q);
+      if (day === null) return latest;
+      return latest === null || day > latest ? day : latest;
+    }, null);
+    const candidates = latestDay !== null ? topMatched.filter((q) => dayOf(q) === latestDay) : topMatched;
+
+    const sortedByAmount = [...candidates].sort((a, b) => a.amount - b.amount);
+    const chosen = sortedByAmount[Math.floor(sortedByAmount.length / 2)];
+    best.push(chosen);
   }
   return best;
 }
@@ -253,6 +274,8 @@ function distinctSiteCount(quotes: ConsensusQuote[]): number {
 export type ConsensusOptions = {
   minSources?: number;
   maxAgeHours?: number;
+  maxDeviation?: number;
+  maxSpread?: number;
   now?: Date;
   productName?: string;
   requireKnownTax?: boolean;
@@ -273,6 +296,8 @@ export function consensusFor(
 
   const minSources = Math.max(1, options.minSources ?? MIN_SOURCES);
   const maxAgeHours = options.maxAgeHours ?? DEFAULT_MAX_AGE_HOURS;
+  const maxDeviation = options.maxDeviation ?? MAX_DEVIATION;
+  const maxSpread = options.maxSpread ?? MAX_SPREAD;
   const nowMs = (options.now ?? new Date()).getTime();
   const group = options.productName ? detectProductGroup(options.productName) : "general";
 
@@ -405,7 +430,7 @@ export function consensusFor(
   const center = median(strong.map((quote) => quote.amount));
   const kept: ConsensusQuote[] = [];
   for (const quote of strong) {
-    if (Math.abs(quote.amount - center) / center > MAX_DEVIATION) {
+    if (Math.abs(quote.amount - center) / center > maxDeviation) {
       dropped.push({
         sourceName: quote.sourceName,
         domain: siteKeyOf(quote.sourceUrl),
@@ -425,7 +450,7 @@ export function consensusFor(
   const low = Math.min(...amounts);
   const high = Math.max(...amounts);
   const keptMedian = median(amounts);
-  if ((high - low) / keptMedian > MAX_SPREAD) {
+  if (kept.length >= 2 && (high - low) / keptMedian > maxSpread) {
     return { ok: false, reason: "noAgreement", sourceCount: kept.length, dropped };
   }
 

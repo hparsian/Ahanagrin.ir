@@ -5,7 +5,7 @@ import { getCurrentUser, resolveClientIpFromHeaders } from "@/lib/auth/session";
 import { can } from "@/lib/permissions";
 import { sanitizeText, verifySameOriginHeaders } from "@/lib/security";
 import { logAudit } from "@/lib/audit";
-import { MANUAL_MATCH_SCORE, normalizeSourceUrl } from "@/lib/price-bot";
+import { MANUAL_MATCH_SCORE, MIN_MATCH_SCORE, normalizeSourceUrl } from "@/lib/price-bot";
 import { publishReviewedMarketPrices } from "@/lib/reviewed-market-publication";
 import { getPriceBotJobStatus, startPriceBotJob } from "@/lib/price-bot-jobs";
 
@@ -54,6 +54,13 @@ const payloadSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("toggle_source"),
     id: z.string().trim().min(1).max(120),
+  }),
+  z.object({
+    action: z.literal("toggle_prices_enabled"),
+    enabled: z.boolean(),
+  }),
+  z.object({
+    action: z.literal("cleanup_non_catalog"),
   }),
 ]);
 
@@ -359,6 +366,65 @@ export async function POST(request: Request): Promise<Response> {
         ok: true,
         kind: "success",
         message: `منبع «${source.name}» ${source.isActive ? "غیرفعال" : "فعال"} شد.`,
+      });
+    }
+
+    case "toggle_prices_enabled": {
+      const existing = await prisma.siteSetting.findUnique({
+        where: { id: "singleton" },
+        select: { id: true, pricesEnabled: true },
+      });
+      if (!existing) {
+        return jsonResponse({ ok: false, kind: "error", message: "تنظیمات سایت یافت نشد." }, 404);
+      }
+      await prisma.siteSetting.update({
+        where: { id: "singleton" },
+        data: { pricesEnabled: data.enabled },
+      });
+      await logAudit({
+        userId: user.id,
+        actorEmail: user.email,
+        ip: clientIp,
+        action: "settings.toggle_prices_enabled",
+        entity: "SiteSetting",
+        entityId: "singleton",
+        meta: { from: existing.pricesEnabled, to: data.enabled },
+      });
+      try {
+        revalidatePath("/", "layout");
+      } catch {
+        // best effort
+      }
+      revalidatePrices([]);
+      return jsonResponse({
+        ok: true,
+        kind: "success",
+        message: data.enabled
+          ? "نمایش قیمت روز در سایت فعال شد."
+          : "نمایش قیمت روز در سایت متوقف شد؛ همهٔ محصولات فعلاً استعلامی هستند.",
+      });
+    }
+
+    case "cleanup_non_catalog": {
+      const removed = await prisma.priceQuote.deleteMany({
+        where: { OR: [{ productId: null }, { matchScore: { lt: MIN_MATCH_SCORE } }] },
+      });
+      await logAudit({
+        userId: user.id,
+        actorEmail: user.email,
+        ip: clientIp,
+        action: "price_quote.cleanup_non_catalog",
+        entity: "PriceQuote",
+        meta: { deletedCount: removed.count },
+      });
+      revalidatePrices([]);
+      return jsonResponse({
+        ok: true,
+        kind: "success",
+        message:
+          removed.count > 0
+            ? `${removed.count.toLocaleString("fa-IR")} رکورد غیرمرتبط با محصولات سایت حذف شد.`
+            : "هیچ رکورد غیرمرتبطی وجود نداشت.",
       });
     }
   }

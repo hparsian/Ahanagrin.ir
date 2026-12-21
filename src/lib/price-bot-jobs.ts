@@ -158,19 +158,18 @@ export function startPriceBotJob(input: JobActor & { intent: PriceBotJobIntent }
       : { attempted: false, published: 0, slugs: [], reason: "not_eligible_run" as const };
     const failed = result.sources.filter((source) => source.error).length;
     const failedNote = failed ? ` (${failed} منبع خطا داد)` : "";
-    const datedNote = result.datedFocus > 0 ? `؛ ${result.datedFocus} ردیف با تاریخ اعلام امروز` : "";
-    const summary = `نرخ بازار: ${result.total} ردیف از ${result.sources.length - failed} منبع${failedNote}؛ ${result.matched} مورد تطبیق یافت${datedNote}.`;
+    const summary = `${result.matched} قیمت مرتبط با محصولات سایت از ${result.sources.length - failed} منبع دریافت شد${failedNote}.`;
     if (publication.published > 0) {
       finishJob(
         job,
         "success",
-        `${summary} ${publication.published} قیمت واجد شرایط اجماع روی سایت به‌روز شد؛ قیمت‌های دستی معتبر حفظ شدند.`,
+        `${summary} ${publication.published} قیمت روی سایت به‌روز شد (قیمت‌های دستی حفظ شدند).`,
       );
       return;
     }
     const why = publication.reason === "publish_error"
-      ? "انتشار خودکار ناموفق بود؛ وضعیت را در لاگ بررسی کنید."
-      : "قیمت واجد شرایط انتشار پیدا نشد (حداقل ۳ منبع مستقل هم‌روز با مالیات و تحویل یکسان لازم است یا نمایش عمومی قیمت غیرفعال است).";
+      ? "به‌روزرسانی خودکار قیمت‌ها ناموفق بود؛ لاگ سرور را بررسی کنید."
+      : "قیمت جدیدی برای انتشار پیدا نشد (بررسی کنید نمایش عمومی قیمت فعال باشد).";
     finishJob(job, "success", `${summary} ${why} قیمت فروش تغییری نکرد.`);
   });
 }

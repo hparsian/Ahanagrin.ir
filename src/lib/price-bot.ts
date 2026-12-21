@@ -1096,6 +1096,9 @@ export function normalizeFa(input: string): string {
     .replace(/[٬,]/g, "")
     .toLowerCase();
 
+  // جدا کردن چسبندگی حروف فارسی به عدد (مثل «استیل304» -> «استیل 304») بدون تغییر کدهای لاتین مثل st37 یا a3
+  text = text.replace(/([\u0600-\u06ff])(\d)/g, "$1 $2").replace(/(\d)([\u0600-\u06ff])/g, "$1 $2");
+
   // یکسان‌سازی کسرهای اینچی لوله‌ها پیش از تبدیل اسلش اعشاری (مثلاً «1/2 2 اینچ» -> «2.5 اینچ» و «3/4» -> «0.75»)
   if (text.includes("لوله") || text.includes("اینچ")) {
     text = text
@@ -2078,31 +2081,28 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
 
         for (const item of items) {
           const match = bestMatch(item.label, targets);
-          // فقط تطبیق معتبر (امتیاز حداقل MIN_MATCH_SCORE) «متصل» شمرده می‌شود تا با عدد صفحهٔ ربات یکی باشد
-          if (match && match.score >= MIN_MATCH_SCORE) {
-            localMatched += 1;
-            if (isFocusProduct(match.product.categoryName ?? "") || isFocusProduct(match.product.name)) {
-              matchedFocus += 1;
-              const declared = item.declaredAt;
-              if (declared && tehranDay(declared) === collectionDay &&
-                  (item.declaredDateOnly || declared.getTime() <= Date.now())) datedFocus += 1;
-            }
+          // فقط قیمت‌هایی که دقیقاً با محصولات یا تنوع‌های فعال داخل سایت تطبیق دارند بررسی و ذخیره می‌شوند.
+          if (!match || match.score < MIN_MATCH_SCORE) continue;
+          localMatched += 1;
+          if (isFocusProduct(match.product.categoryName ?? "") || isFocusProduct(match.product.name)) {
+            matchedFocus += 1;
+            const declared = item.declaredAt;
+            if (declared && tehranDay(declared) === collectionDay &&
+                (item.declaredDateOnly || declared.getTime() <= Date.now())) datedFocus += 1;
           }
           const basis = basisForSource(source.url, item.basis, pageBasis ?? defaults?.basis ?? null, item.amount);
           localRows.push({
             sourceId: source.id,
-            productId: match?.product.productId ?? match?.product.id ?? null,
-            variantId: match?.product.variantId ?? null,
+            productId: match.product.productId ?? match.product.id,
+            variantId: match.product.variantId ?? null,
             rawLabel: item.label,
             amount: item.amount,
             unit: "تومان",
             basis,
-            // مبنای ثبت‌شده باید با مبنای حل‌شدهٔ همین منبع (از جمله پیش‌فرض دامنه) یکی باشد؛
-            // وگرنه متنی عمومی در صفحه (مثلاً «قیمت هر متر») مبنای اشتباه به ردیف‌های کیلویی می‌دهد.
             observedBasis: basis,
             observedTax: item.taxStatus === "UNKNOWN" ? null : item.taxStatus,
             observedDelivery: item.deliveryLocation === "UNKNOWN" ? null : item.deliveryLocation,
-            matchScore: match?.score ?? 0,
+            matchScore: match.score,
             batchId: runId,
             declaredAt: item.declaredAt ?? null,
             declaredDateOnly: item.declaredDateOnly ?? false,
@@ -2112,7 +2112,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         await prisma.priceSource
           .update({
             where: { id: source.id },
-            data: { lastRunAt: new Date(), lastError: emptyNote, lastCount: items.length, basis: pageBasis ?? defaults?.basis ?? null },
+            data: { lastRunAt: new Date(), lastError: emptyNote, lastCount: localRows.length, basis: pageBasis ?? defaults?.basis ?? null },
           })
           .catch((err) => {
             console.warn("[price-bot] failed to update source status:", source.id, err);
@@ -2121,7 +2121,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         options.onProgress?.({ completed: completedCount, total: sources.length, currentSource: source.name });
         return {
           rows: localRows,
-          result: { name: source.name, url: source.url, count: items.length, error: emptyNote },
+          result: { name: source.name, url: source.url, count: localRows.length, error: emptyNote },
           matched: localMatched,
         };
       } catch (error) {
@@ -2171,11 +2171,17 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       matched += item.matched;
     }
 
-    // Refresh only the exact automatic observations seen again. Missing sources,
-    // missing rows and manual matches remain available for review on a partial run.
+    // حذف پیشنهادهای متفرقهٔ غیرمرتبط با محصولات سایت (فقط محصولات کاتالوگ نگه داشته می‌شوند)
     if (rows.length > 0) {
       await prisma.$transaction(
         async (tx) => {
+          if (typeof tx.priceQuote.deleteMany === "function") {
+            await tx.priceQuote.deleteMany({
+              where: {
+                OR: [{ productId: null }, { matchScore: { lt: MIN_MATCH_SCORE } }],
+              },
+            });
+          }
           for (let i = 0; i < rows.length; i += 250) {
             const chunk = rows.slice(i, i + 250);
             await tx.priceQuote.updateMany({
@@ -2184,8 +2190,6 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
                 batchId: { not: runId },
                 matchScore: { lt: MANUAL_MATCH_SCORE },
                 OR: chunk.map(({ sourceId, rawLabel, productId, variantId, basis, matchScore }) =>
-                  // Some generic parsers embed the amount in rawLabel; match
-                  // known observations by target rather than price-bearing text.
                   productId && matchScore >= MIN_MATCH_SCORE
                     ? { sourceId, productId, variantId, basis }
                     : { sourceId, rawLabel, productId, variantId, basis, matchScore: { lt: MIN_MATCH_SCORE } },

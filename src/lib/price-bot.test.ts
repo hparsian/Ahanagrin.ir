@@ -722,4 +722,25 @@ describe("market source amount integrity", () => {
       expect.objectContaining({ amount: 960000, basis: "SHEET", declaredDateOnly: true }),
     ]);
   });
+
+  it("separates glued Persian-digit grade codes so استیل304 never matches grade 201", () => {
+    const target201 = {
+      id: "p-steel-201",
+      slug: "steel-201",
+      name: "پروفیل استیل ۲۰۱ — ۴۰×۴۰ ضخامت 1 گرید 201 شاخه ۶ متری",
+      thicknessMm: 1,
+      dimensions: "40x40",
+      lengthMm: 6000,
+    };
+    const target304 = {
+      id: "p-steel-304",
+      slug: "steel-304",
+      name: "پروفیل استیل ۳۰۴ — ۴۰×۴۰ ضخامت 1 گرید 304 شاخه ۶ متری",
+      thicknessMm: 1,
+      dimensions: "40x40",
+      lengthMm: 6000,
+    };
+    expect(scoreTargetMatch("پروفیل استیل304 - 40 x40 - 1 - 6 متری", target201)).toBe(0);
+    expect(scoreTargetMatch("پروفیل استیل304 - 40 x40 - 1 - 6 متری", target304)).toBeGreaterThanOrEqual(3);
+  });
 });
