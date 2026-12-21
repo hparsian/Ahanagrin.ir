@@ -24,7 +24,7 @@ describe("public price matching", () => {
       full.replace("40x40", "30x40"),
     ]) expect(comparablePublicationKey(bad, target), bad).toBeNull();
   });
-  it("groups generic catalogue products without a factory separately from named factories", () => {
+  it("pools factories for a generic catalogue product without a factory", () => {
     const generic = { id: "g", slug: "g", name: "قوطی پروفیل ۴۰×۴۰ ضخامت ۲", thicknessMm: 2, lengthMm: 6000 };
     const withFactory = "پروفیل 40x40 ضخامت 2 میل تهران شاخه 6 متری";
     const mobarakeh = "پروفیل 40x40 ضخامت 2 میل مبارکه شاخه 6 متری";
@@ -32,7 +32,13 @@ describe("public price matching", () => {
     const keyB = comparablePublicationKey(mobarakeh, generic);
     expect(keyA).not.toBeNull();
     expect(keyB).not.toBeNull();
-    expect(keyA).not.toBe(keyB);
+    expect(keyA).toBe(keyB);
+  });
+  it("lets a rebar source that omits the grade join the catalogue grade, but rejects a different grade", () => {
+    const rebar = { id: "r", slug: "r", name: "میلگرد آجدار ۱۲ گرید A2", thicknessMm: 12, lengthMm: 12000 };
+    expect(comparablePublicationKey("میلگرد 12 آجدار امیر کبیر", rebar)).not.toBeNull();
+    expect(comparablePublicationKey("میلگرد 12 آجدار A2", rebar)).not.toBeNull();
+    expect(comparablePublicationKey("میلگرد 12 آجدار A3", rebar)).toBeNull();
   });
   it("doesn't read 'not including' as tax included", () => {
     expect(detectTaxStatus("غیرشامل ارزش افزوده")).toBe("EXCLUDED");

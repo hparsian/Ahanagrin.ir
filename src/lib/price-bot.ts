@@ -1553,16 +1553,19 @@ export function comparablePublicationKey(label: string, target: BotProduct): str
   for (const raw of [target.manufacturer, target.brand]) {
     if (raw?.trim() && !extractAttributes(raw).manufacturer && !text.includes(normalizeFa(raw))) return null;
   }
-  // Generic products (no catalogue factory) keep per-factory separation;
-  // named products merge named and unnamed sources under the catalogue factory.
-  const factoryKey = spec.manufacturer ?? (factory ?? "unknown");
+  // Named products group their sources under the catalogue factory (an unnamed
+  // source may join). Generic products (no catalogue factory) pool all factories
+  // into one market average, matching the consensus shown in the admin panel.
+  const factoryKey = spec.manufacturer ?? "generic";
   if (isRebar) {
     const size = spec.nominalSize ?? spec.thicknessMm;
     if (!size || !row.nominalSize || Math.abs(size - row.nominalSize) > 0.01) return null;
     const gradeTokens = ["a1", "a2", "a3", "a4"];
     const targetGrades = [...spec.standards].filter((s) => gradeTokens.includes(s));
     const rowGrades = [...row.standards].filter((s) => gradeTokens.includes(s));
-    if (!targetGrades.length || !targetGrades.some((g) => rowGrades.includes(g))) return null;
+    // A source that omits the grade may join the catalogue grade; an explicit
+    // different grade is still rejected.
+    if (!targetGrades.length || (rowGrades.length > 0 && !targetGrades.some((g) => rowGrades.includes(g)))) return null;
     return JSON.stringify(["rebar", size, targetGrades.sort(), factoryKey]);
   }
   if (isBeam) {
