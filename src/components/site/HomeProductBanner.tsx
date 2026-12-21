@@ -118,7 +118,7 @@ export function HomeProductBanner() {
               fill
               sizes="(min-width: 1280px) 680px, (min-width: 1024px) 54vw, 100vw"
               priority={active === 0}
-              quality={80}
+              quality={75}
               referrerPolicy="no-referrer"
               className="object-cover object-center"
             />
@@ -140,16 +140,17 @@ export function HomeProductBanner() {
             {panel.num} / ۰۵
           </span>
 
-          <button
-            type="button"
-            hidden={!allowsMotion}
-            aria-label={paused ? "پخش خودکار گالری" : "توقف پخش خودکار"}
-            title={paused ? "پخش خودکار گالری" : "توقف پخش خودکار"}
-            onClick={() => setPaused((prev) => !prev)}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/20 bg-[#0c1613]/75 text-[#f3dfb8] backdrop-blur-sm transition-colors hover:bg-[#1a2b24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f0cb8b]"
-          >
-            {paused ? <Play aria-hidden="true" className="h-3.5 w-3.5" /> : <Pause aria-hidden="true" className="h-3.5 w-3.5" />}
-          </button>
+          {allowsMotion ? (
+            <button
+              type="button"
+              aria-label={paused ? "پخش خودکار گالری" : "توقف پخش خودکار"}
+              title={paused ? "پخش خودکار گالری" : "توقف پخش خودکار"}
+              onClick={() => setPaused((prev) => !prev)}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/20 bg-[#0c1613]/75 text-[#f3dfb8] backdrop-blur-sm transition-colors hover:bg-[#1a2b24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f0cb8b]"
+            >
+              {paused ? <Play aria-hidden="true" className="h-3.5 w-3.5" /> : <Pause aria-hidden="true" className="h-3.5 w-3.5" />}
+            </button>
+          ) : null}
         </div>
 
         {/* زیرنویس و عنوان ادیتوریال اسلاید فعال */}
