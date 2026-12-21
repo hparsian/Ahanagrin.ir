@@ -20,10 +20,20 @@ describe("published article and calculator follow-through", () => {
   ])("has distinct, readable internal destinations for %s/%s", (family, slug, guide) => {
     expect(guide?.heading).toBeTruthy();
     expect(guide?.intro.length).toBeGreaterThan(80);
-    expect(guide?.links.length).toBe(2);
 
     const links = guide?.links ?? [];
-    expect(new Set(links.map((link) => link.href)).size).toBe(2);
+    const destinations = links.map((link) => link.href);
+    if (family === "blog" && slug === "محاسبه-وزن-پروفیل-و-ورق") {
+      expect(destinations).toEqual([
+        "/tools/weight-calculator",
+        "/جدول-وزن-آهن-آلات",
+        "/قیمت-قوطی-پروفیل",
+        "/قیمت-ورق-سیاه",
+      ]);
+    } else {
+      expect(destinations).toHaveLength(2);
+    }
+    expect(new Set(destinations).size).toBe(destinations.length);
     for (const link of links) {
       expect(link.href).toMatch(/^\/(?!\/)[^?#]+$/);
       expect(link.href).not.toBe(`/${family}/${slug}`);
