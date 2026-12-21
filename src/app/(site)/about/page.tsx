@@ -1,6 +1,7 @@
 import { EditorialGuide } from "@/components/site/EditorialGuide";
 import { getStaticEditorial } from "@/lib/editorial-static";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { AboutSupplyVisual } from "@/components/site/TechnicalVisualCard";
@@ -60,11 +61,23 @@ export default async function AboutPage() {
 
       <div className="container-page grid gap-12 py-12 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <figure className="mb-8 overflow-hidden rounded-2xl border border-steel-200 bg-[#141917] shadow-card">
-            <div className="relative aspect-[16/7] w-full">
-              <AboutSupplyVisual />
+          <figure className="mb-8 overflow-hidden rounded-2xl border border-[#cfd6ca] bg-[#141917] shadow-card">
+            <div className="relative aspect-[16/9] w-full overflow-hidden">
+              {PAGE_MEDIA.about.src ? (
+                <Image
+                  src={PAGE_MEDIA.about.src}
+                  alt={PAGE_MEDIA.about.alt}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 58vw, 100vw"
+                  referrerPolicy="no-referrer"
+                  className="object-cover object-center"
+                />
+              ) : (
+                <AboutSupplyVisual />
+              )}
             </div>
-            <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+            <figcaption className="border-t border-[#cfd6ca] bg-[#f7f8f4] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
               {PAGE_MEDIA.about.caption}
             </figcaption>
           </figure>

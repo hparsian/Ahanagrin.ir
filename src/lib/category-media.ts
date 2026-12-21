@@ -17,9 +17,15 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** ۳۰ تصویر انحصاری و تاییدشدهٔ سایت (هم‌خوان با public/images/) */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۴۱ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
+  "/images/page-about-dispatch.jpg",
+  "/images/page-warehouse-bay.jpg",
+  "/images/page-products-catalog.jpg",
+  "/images/hero-steel-warehouse.jpg",
+  "/images/hero-stainless-gallery.jpg",
+  "/images/hero-structural-yard.jpg",
   "/images/cat-industrial-profile.jpg",
   "/images/cat-box-profile.jpg",
   "/images/cat-black-sheet.jpg",
@@ -37,10 +43,13 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/cat-shear-stud.jpg",
   "/images/prod-box-40x40-t2.jpg",
   "/images/prod-black-sheet-t10.jpg",
+  "/images/prod-black-sheet-t2.jpg",
   "/images/prod-oiled-sheet-t1.jpg",
   "/images/prod-galv-sheet-t05.jpg",
   "/images/prod-ibeam-ipe140.jpg",
   "/images/prod-door-window-frame.jpg",
+  "/images/prod-stainless-304.jpg",
+  "/images/prod-angle-50x50.jpg",
   "/images/prod-deck-roof.jpg",
   "/images/prod-deck-pour.jpg",
   "/images/prod-stud-ferrule.jpg",
@@ -49,7 +58,28 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-box-thickness.jpg",
   "/images/art-sheet-comparison.jpg",
   "/images/art-stahl-scale.jpg",
+  "/images/art-steel-standards.jpg",
+  "/images/art-door-window-profiles.jpg",
 ]);
+
+/** تصاویر انحصاری گالری هیروی صفحهٔ اصلی */
+export const HERO_GALLERY_MEDIA: MediaDescriptor[] = [
+  {
+    src: "/images/hero-steel-warehouse.jpg",
+    alt: "نمای داخلی سوله انبار پروفیل و ورق فولادی با بندیل‌های قوطی روی زیرسری چوبی در نور روز",
+    caption: "انبار مرکزی پروفیل و ورق",
+  },
+  {
+    src: "/images/hero-stainless-gallery.jpg",
+    alt: "پالت‌های ورق استنلس استیل با روکش محافظ آبی و بندیل‌های قوطی و لوله استیل روی قفسه انبار",
+    caption: "ورق و پروفیل استیل ضدزنگ",
+  },
+  {
+    src: "/images/hero-structural-yard.jpg",
+    alt: "محوطه باز نگهداری تیرآهن IPE، بندیل میلگرد آجدار و لوله فولادی روی زیرسری چوبی با جرثقیل سقفی",
+    caption: "تیرآهن، میلگرد و مقاطع سازه‌ای",
+  },
+];
 
 /** مسیرهای قدیمی یا حذف‌شده که نباید دیگر در سایت نمایش داده شوند. */
 export const LEGACY_SHARED_IMAGES = new Set<string>([
@@ -221,7 +251,7 @@ export function getCategoryImage(iconKey?: string | null, slug?: string | null):
   return CATEGORY_MEDIA_BY_SLUG["پروفیل-صنعتی-و-ساختمانی"];
 }
 
-/** ۶ محصول منتخب صفحهٔ اصلی دارای عکس واقعی انحصاری هستند؛ سایر محصولات از ترسیم مهندسی مقطع استفاده می‌کنند. */
+/** محصولات منتخب دارای عکس واقعی انحصاری هستند؛ سایر محصولات از ترسیم مهندسی مقطع استفاده می‌کنند. */
 export const PRODUCT_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
   "قوطی-پروفیل-40x40-ضخامت-2": {
     src: "/images/prod-box-40x40-t2.jpg",
@@ -230,6 +260,10 @@ export const PRODUCT_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
   "ورق-سیاه-ضخامت-10": {
     src: "/images/prod-black-sheet-t10.jpg",
     alt: "پلیت و ورق سیاه صنعتی ضخامت ۱۰ میلی‌متر ویژهٔ بیس‌پلیت و سازه‌های سنگین",
+  },
+  "ورق-سیاه-ضخامت-2-عرض-1250": {
+    src: "/images/prod-black-sheet-t2.jpg",
+    alt: "شیت ورق سیاه ضخامت ۲ میلی‌متر عرض ۱۲۵۰ و ورق آجدار در کنار هم در انبار آهن آگرین",
   },
   "ورق-روغنی-ضخامت-1": {
     src: "/images/prod-oiled-sheet-t1.jpg",
@@ -246,6 +280,14 @@ export const PRODUCT_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
   "پروفیل-درب-و-پنجره-لنگه-و-چهارچوب": {
     src: "/images/prod-door-window-frame.jpg",
     alt: "پروفیل درب و پنجره کلافی، فرانسوی، مکزیکی و لنگه ۵۰×۳۰ در شاخه ۶ متری",
+  },
+  "ورق-استیل-304-نگیر": {
+    src: "/images/prod-stainless-304.jpg",
+    alt: "پالت چوبی ورق استنلس استیل ۳۰۴ نگیر خش‌دار با روکش محافظ آبی‌رنگ در فضای انبار",
+  },
+  "نبشی-50x50-ضخامت-5": {
+    src: "/images/prod-angle-50x50.jpg",
+    alt: "نبشی فولادی ۵۰×۵۰ ضخامت ۵ میلی‌متر و ناودانی فابریک با پلاک کارخانه روی قفسه انبار",
   },
 };
 
@@ -272,7 +314,7 @@ export function getProductMedia(product: {
   };
 }
 
-/** ۳ مقالهٔ منتخب صفحهٔ اصلی دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
+/** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
   "راهنمای-انتخاب-ضخامت-قوطی-پروفیل": {
     src: "/images/art-box-thickness.jpg",
@@ -288,6 +330,16 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-stahl-scale.jpg",
     alt: "بارگیری و توزین باسکولی بندیل مقاطع فولادی با جرثقیل سقفی در انبار آهن آگرین",
     caption: "عملیات بارگیری بندیل مقاطع فولادی روی تریلی جهت توزین باسکولی و ارسال",
+  },
+  "استانداردهای-فولاد-که-باید-بشناسید": {
+    src: "/images/art-steel-standards.jpg",
+    alt: "نمونه‌های برش‌خورده قوطی پروفیل، نبشی، ورق سیاه و ورق گالوانیزه در کنار متر و دستکش کار روی میز کارگاه",
+    caption: "بررسی چشمی و کنترل ابعادی نمونه‌های مقطع و ورق فولادی پیش از تأمین",
+  },
+  "پروفیل-سبک-و-درب-و-پنجره": {
+    src: "/images/art-door-window-profiles.jpg",
+    alt: "قفسه نگهداری انواع پروفیل‌های سبک، چهارچوب و درب و پنجره در انبار تخصصی فولاد",
+    caption: "انواع مقاطع سبک ساختمانی و پروفیل‌های درب و پنجره مرتب‌شده روی قفسهٔ انبار",
   },
 };
 
@@ -385,9 +437,9 @@ export const PAGE_MEDIA = {
     caption: "شبکهٔ بارگیری و ارسال مستقیم سفارش‌ها به تهران و سراسر کشور",
   },
   products: {
-    src: null as string | null,
-    alt: "کاتالوگ محصولات فولادی آهن آگرین شامل قوطی پروفیل، ورق، تیرآهن و میلگرد",
-    caption: "دپوی پروفیل و مقاطع فولادی کاتالوگ آهن آگرین",
+    src: "/images/page-products-catalog.jpg" as string | null,
+    alt: "میز برش و اره‌نوار صنعتی مقاطع فولادی و پروفیل در کارگاه کاتالوگ آهن آگرین",
+    caption: "آماده‌سازی، برشکاری و کنترل ابعادی مقاطع فولادی پیش از ارسال سفارش",
   },
   prices: {
     src: null as string | null,
@@ -400,14 +452,14 @@ export const PAGE_MEDIA = {
     caption: "بررسی فنی ضخامت، استاندارد و وزن مقاطع فولادی",
   },
   about: {
-    src: null as string | null,
-    alt: "ساختار تأمین مستقیم، کنترل کیفی و ارسال سفارش در مجموعه آهن آگرین تهران",
-    caption: "تأمین تخصصی پروفیل، ورق و مقاطع سازه‌ای در دفتر مرکزی و انبارهای آهن آگرین",
+    src: "/images/page-about-dispatch.jpg" as string | null,
+    alt: "کامیونت باری در ورودی انبار با بندیل‌های قوطی پروفیل مهارشده با تسمه روی زیرسری چوبی کنار لیفتراک",
+    caption: "آماده‌سازی، مهار ایمن بار با تسمه روی زیرسری چوبی و هماهنگی ارسال سفارش‌ها",
   },
   warehouse: {
-    src: null as string | null,
-    alt: "انبارهای شادآباد و شمس‌آباد آهن آگرین — بارگیری با جرثقیل سقفی و ارسال سراسری",
-    caption: "بارگیری بندیل‌های پروفیل و مقاطع از دو انبار شادآباد و شمس‌آباد تهران",
+    src: "/images/page-warehouse-bay.jpg" as string | null,
+    alt: "سالن سرپوشیده نگهداری رول‌های ورق گالوانیزه و روغنی روی گهواره چوبی و پالت‌های ورق سردنورد",
+    caption: "فضای سرپوشیدهٔ نگهداری و دسته‌بندی رول و پالت ورق فولادی در انبار",
   },
   contact: {
     src: null as string | null,

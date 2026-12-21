@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
-  comparablePublicationKey, MANUAL_MATCH_SCORE, MIN_MATCH_SCORE, sourceDefaultsFor,
+  comparablePublicationKey, MANUAL_MATCH_SCORE, MIN_MATCH_SCORE,
 } from "@/lib/price-bot";
 import {
   consensusForProductTarget,
@@ -96,11 +96,7 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
       lengthMm: target.lengthMm?.toString() ?? product.lengthMm?.toString(),
     });
     if (!key || !target.unitOfSale.trim()) continue;
-    // وضعیت مالیات اگر در متن منبع نیامده باشد، از پیش‌فرض دامنه (برای همهٔ منابع فعال اینجا «بدون مالیات») گرفته می‌شود؛
-    // اگر هیچ پیش‌فرضی نباشد، همان «نامشخص» می‌ماند و ردیف کنار گذاشته می‌شود (مالیات نامشخص منتشر نمی‌شود).
-    const taxStatus = (o.observedTax === "INCLUDED" || o.observedTax === "EXCLUDED")
-      ? o.observedTax
-      : (sourceDefaultsFor(o.source.url)?.defaultTaxStatus ?? o.observedTax);
+    const taxStatus = o.observedTax;
     // برای یکسان‌سازی مالیات، وضعیت مالیات باید مشخص باشد؛ تفاوت مالیات و محل تحویل مانع میانگین نیست.
     if (!o.observedBasis || (taxStatus !== "INCLUDED" && taxStatus !== "EXCLUDED")) continue;
     const deliveryLocation = (o.observedDelivery ?? "UNKNOWN") as DeliveryLocation;
@@ -136,15 +132,7 @@ export async function reviewedMarketPreview(db: Prisma.TransactionClient = prism
         evidence: evidence.map((q) => ({ id: q.id, amount: q.amount, declaredAt: q.declaredAt, fetchedAt: q.fetchedAt })),
       }];
     });
-    if (!decisions.length) return [];
-    // ممکن است چند گروه کارخانه‌ای جداگانه اجماع معتبر داشته باشند؛ برای هر محصول یک نرخ منتشر می‌شود:
-    // گروهی با بیشترین منبع مستقل، سپس بیشترین شاهد، و در تساوی نرخ کمتر (محافظه‌کارانه) انتخاب می‌شود.
-    const best = [...decisions].sort((a, b) =>
-      b.domains.length - a.domains.length ||
-      b.evidence.length - a.evidence.length ||
-      a.amount - b.amount,
-    )[0];
-    return [{ ...target, ...best }];
+    return decisions.length === 1 ? [{ ...target, ...decisions[0] }] : [];
   }).sort((a, b) => a.slug.localeCompare(b.slug) ||
     (a.variantId ?? "").localeCompare(b.variantId ?? "")).slice(0, MAX_PRICES);
   if (!rows.length) return null;

@@ -196,6 +196,6 @@ describe("ممیزی جامع مقالات فنی و بلاگ (Articles Quality 
       expect(seenAlts.has(media.alt), `Duplicate article alt on ${article.slug}`).toBe(false);
       seenAlts.add(media.alt);
     }
-    expect(seenSrcs.size).toBe(3);
+    expect(seenSrcs.size).toBe(5);
   });
 });

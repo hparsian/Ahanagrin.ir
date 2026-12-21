@@ -5,8 +5,12 @@
 - `page-home.jpg` predates the photo bundle. Its location, inventory ownership, and pictured grades have not been verified. Its label describes the scene only; do not identify it as an Ahan Agrin warehouse or product certification.
 - Owner-supplied photographs are reference imagery, not evidence of in-stock inventory, a producer, or compliance. Put new asset provenance here before making attribution claims.
 - The superseded default deck alt can still exist in databases from the old migration. Public rendering replaces only that exact default for the bundled asset, preserving manual descriptions and uploads. No database rows are changed.
-- Homepage feature: the moving profile/sheet banner uses clearly labeled, AI-generated photorealistic product-family illustrations in `public/home-illustrations/` instead of presenting the unverified stockroom as company photography. The legacy photo is only a generic metadata preview until a verified replacement is supplied. The supplied deck and shear-stud photographs remain in their corresponding catalog entries. For homepage photography, use a company-supplied profile/sheet image or warehouse/loading photo with confirmed location/usage; do not imply inventory from a catalog photo.
-
-- Homepage illustrations were generated to depict representative materials, not actual Ahan Agrin stock, premises, producers, or verified dimensions. Keep the on-page «تصویر نمایشی» caption and descriptive alt text. Do not reuse these as catalog SKU or warehouse photographs.
-
-- Homepage redesign v2 uses existing catalog references: `cat-box-profile.jpg` shows box sections as a generic sample with no premises, producer, inventory, or grade claim; the owner-supplied `cat-deck-sheet.jpg` is captioned specifically as steel deck. The older generated promotional assets are no longer used by the home banner.
+- Homepage redesign v3 expands the hero banner into a 5-photo interactive gallery (`HERO_GALLERY_MEDIA` + `cat-box-profile.jpg` + `cat-black-sheet.jpg`) with a 5-thumbnail filmstrip, pause/play control, and full `prefers-reduced-motion` support.
+- The following 11 unique optimized JPEGs were added to `public/images/` (bringing the exclusive set verified by `src/lib/pages-audit.test.ts` to 41 files, ~6.6 MB total):
+  - `hero-steel-warehouse.jpg`, `hero-stainless-gallery.jpg`, `hero-structural-yard.jpg` (documentary-style representative warehouse/yard scenes for the homepage hero gallery).
+  - `page-about-dispatch.jpg`, `page-warehouse-bay.jpg`, `page-products-catalog.jpg` (representative loading, coil/sheet storage, and cutting-bay scenes for `/about`, `/warehouse`, and `/products`).
+  - `prod-black-sheet-t2.jpg`, `prod-stainless-304.jpg`, `prod-angle-50x50.jpg` (catalog reference scenes for those product pages).
+  - `art-steel-standards.jpg`, `art-door-window-profiles.jpg` (editorial article reference scenes).
+- `art-box-thickness.jpg` and the newly added/updated warehouse, yard, stainless, standards, and dispatch photographs were regenerated in grounded, documentary-style realism without exaggerated scale, studio staging, garbled caliper/label text, or human-face artifacts.
+- All newly added or regenerated images are representative reference imagery only — do not present them as verified photography of specific Ahan Agrin premises, stock, producers, or compliance certificates until owner-supplied photos replace them.
+- Duplicate draft generations under `src/assets/images/` were removed before push to keep the repository lightweight.

@@ -258,7 +258,7 @@ export default async function HomePage() {
               <Link
                 key={category.id}
                 href={`/products/category/${category.slug}`}
-                className="flex items-center justify-between rounded-md border border-[#CFD2C8] bg-[#F0F0E9] px-4 py-3 text-xs font-semibold text-[#111412] transition-colors hover:border-[#24382F] hover:text-[#2D4831]"
+                className="flex items-center justify-between rounded-xl border border-[#cfd6ca] bg-[#f7f8f4] px-4 py-3 text-xs font-semibold text-[#111412] transition-colors hover:border-[#24382F] hover:bg-white hover:text-[#2D4831]"
               >
                 <span>{category.name}</span>
                 <span className="text-[#545A56]">←</span>
@@ -283,24 +283,24 @@ export default async function HomePage() {
           />
 
           <div id="home-price-board" className="mt-8">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#CFD2C8] bg-[#E7E8E1]/75 px-4 py-2.5 text-2xs">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#cfd6ca] bg-[#e9ece4]/80 px-4 py-2.5 text-2xs">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <span className="inline-flex items-center gap-2 font-semibold text-[#111412]">
                   <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-sm bg-[#24382F] ring-2 ring-[#9BBE72]"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#24382F] ring-2 ring-[#9BBE72]"
                     aria-hidden="true"
                   />
                   نرخ منتشرشده (معتبر و تاریخ‌دار)
                 </span>
                 <span className="inline-flex items-center gap-2 font-medium text-[#424744]">
                   <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-sm border border-[#858B87] bg-[#CFD2C8]"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#858B87] bg-[#CFD2C8]"
                     aria-hidden="true"
                   />
                   استعلام قیمت (وابسته به کارخانه و تناژ)
                 </span>
               </div>
-              <span className="font-mono text-[#545A56] tabular-nums">
+              <span className="font-mono text-[#4c544f] tabular-nums">
                 {publishedCount > 0
                   ? `${formatNumber(publishedCount)} نرخ فعال`
                   : `${formatNumber(topBoardRows.length)} مقطع منتخب`}
@@ -320,25 +320,25 @@ export default async function HomePage() {
                   <article
                     key={row.id}
                     data-price-status={row.isPublishedPrice ? "published" : "quote"}
-                    className={`flex min-w-0 flex-col justify-between rounded-md border p-4 transition-colors ${
+                    className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-all duration-200 hover:-translate-y-0.5 ${
                       row.isPublishedPrice
                         ? "border-[#24382F] bg-white shadow-card hover:border-[#111412]"
-                        : "border-[#CFD2C8] bg-[#F7F7F3] hover:border-[#24382F] hover:bg-white"
+                        : "border-[#cfd6ca] bg-[#f8f9f6] hover:border-[#24382F] hover:bg-white"
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="truncate text-2xs font-medium text-[#545A56]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-2xs">
+                        <span className="truncate font-medium text-[#545A56]">
                           {row.categoryName} · {row.unit}
                         </span>
                         {row.isPublishedPrice ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-[#9BBE72] bg-[#24382F] px-2 py-0.5 text-[0.68rem] font-semibold text-[#F0F0E9]">
-                            <BadgeCheck className="h-3 w-3 text-[#9BBE72]" aria-hidden="true" />
+                          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#2b5b3f]">
+                            <BadgeCheck className="h-3.5 w-3.5 text-[#2b5b3f]" aria-hidden="true" />
                             نرخ منتشرشده
                           </span>
                         ) : (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-[#CFD2C8] bg-[#E7E8E1] px-2 py-0.5 text-[0.68rem] font-semibold text-[#343B36]">
-                            <FileSpreadsheet className="h-3 w-3 text-[#424744]" aria-hidden="true" />
+                          <span className="inline-flex shrink-0 items-center gap-1 font-medium text-[#4c544f]">
+                            <FileSpreadsheet className="h-3.5 w-3.5 text-[#5c655f]" aria-hidden="true" />
                             استعلام قیمت
                           </span>
                         )}
@@ -422,7 +422,7 @@ export default async function HomePage() {
             subtitle={content.why.subtitle}
             tone="dark"
           />
-          <div id="why-us" className="mt-8 grid gap-px overflow-hidden rounded-md border border-[#343B36] bg-[#343B36] sm:grid-cols-2 lg:grid-cols-3">
+          <div id="why-us" className="mt-8 grid gap-px overflow-hidden rounded-2xl border border-[#34453c] bg-[#34453c] sm:grid-cols-2 lg:grid-cols-3">
             {content.why.items.map((item, idx) => (
               <div key={item.title} className="flex flex-col justify-between bg-[#181E1B] p-6">
                 <div>
@@ -606,7 +606,7 @@ export default async function HomePage() {
               </Link>
             )}
           </div>
-          <div className="flex flex-col justify-between overflow-hidden rounded-md border border-[#343B36] bg-[#111412] text-[#F0F0E9]">
+          <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#2d3832] bg-[#101815] text-[#F0F0E9]">
             <div className="p-5">
               <p className="text-2xs font-semibold tracking-wide text-[#9BBE72]">پوشش فروش</p>
               <p className="mt-2 text-lg font-bold text-[#F0F0E9]">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
@@ -724,7 +724,7 @@ export default async function HomePage() {
                           <Link
                             key={lp.slug}
                             href={`/${lp.slug}`}
-                            className="group flex flex-col justify-between rounded-md border border-[#CFD2C8] bg-white p-4 transition-colors hover:border-[#24382F]"
+                            className="group flex flex-col justify-between rounded-xl border border-[#cfd6ca] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#24382F] hover:shadow-card"
                           >
                             <div>
                               <p className="text-2xs font-semibold text-[#2D4831]">{lp.cluster ?? "راهنمای خرید"}</p>
@@ -764,7 +764,7 @@ export default async function HomePage() {
 
       {/* CTA پایانی */}
       <section className="container-page py-14">
-        <div className="relative overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] px-6 py-10 sm:px-10">
+        <div className="relative overflow-hidden rounded-2xl border border-[#cfd6ca] bg-[#f7f8f4] px-6 py-10 sm:px-10">
           <div className="blueprint-light absolute inset-y-0 end-0 w-1/2 opacity-70" aria-hidden="true" />
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">

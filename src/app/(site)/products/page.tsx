@@ -116,10 +116,12 @@ export default async function ProductsPage({
         title="محصولات فولادی آهن آگرین"
         description="گروه محصول و مشخصات مورد نظر را انتخاب و فیلتر کنید. قیمت‌ها بر اساس استعلام همان سفارش اعلام می‌شود."
         breadcrumbs={breadcrumbs}
+        imageSrc={PAGE_MEDIA.products.src}
+        imageAlt={PAGE_MEDIA.products.alt}
         aside={
-          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs text-steel-600 shadow-card tabular-nums">
-            <p className="text-2xs text-steel-400">گروه‌های فعال</p>
-            <p className="mt-1 text-base font-semibold text-ink-950">{formatNumber(categories.length)} گروه محصول</p>
+          <div className="rounded-xl border border-white/20 bg-[#0c1613]/75 px-4 py-3 text-xs text-[#d5ded6] backdrop-blur-sm tabular-nums">
+            <p className="text-2xs text-[#eec888]">گروه‌های فعال</p>
+            <p className="mt-1 text-base font-bold text-white">{formatNumber(categories.length)} گروه محصول</p>
           </div>
         }
       />

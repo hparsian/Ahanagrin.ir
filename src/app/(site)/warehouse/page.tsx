@@ -1,6 +1,7 @@
 import { EditorialGuide } from "@/components/site/EditorialGuide";
 import { getStaticEditorial } from "@/lib/editorial-static";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { PageHero } from "@/components/site/PageHero";
 import { WarehouseDispatchVisual } from "@/components/site/TechnicalVisualCard";
@@ -159,14 +160,26 @@ export default async function WarehousePage() {
             <div className="overflow-hidden rounded-2xl border border-[#343B36] bg-[#111412] text-[#F0F0E9]">
               <figure>
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#141917]">
-                  <WarehouseDispatchVisual />
+                  {PAGE_MEDIA.warehouse.src ? (
+                    <Image
+                      src={PAGE_MEDIA.warehouse.src}
+                      alt={PAGE_MEDIA.warehouse.alt}
+                      fill
+                      priority
+                      sizes="(min-width: 1024px) 40vw, 100vw"
+                      referrerPolicy="no-referrer"
+                      className="object-cover object-center"
+                    />
+                  ) : (
+                    <WarehouseDispatchVisual />
+                  )}
                 </div>
                 <figcaption className="border-b border-white/10 bg-[#181E1B] px-5 py-2.5 text-2xs leading-5 text-[#CFD2C8]">
                   {PAGE_MEDIA.warehouse.caption}
                 </figcaption>
               </figure>
               <div className="p-5">
-                <p className="text-2xs uppercase tracking-wide text-[#9BBE72]">انبارهای فعال</p>
+                <p className="text-2xs font-semibold text-[#eec888]">انبارهای فعال</p>
                 <div className="mt-2 space-y-1.5 text-sm font-semibold">
                   <p>۱. {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
                   <p className="text-xs font-medium text-steel-200">

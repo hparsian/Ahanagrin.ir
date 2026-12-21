@@ -77,7 +77,6 @@ export const SOURCE_BASIS: Record<string, PriceBasis> = {
   "ahanprice.com": "KILO",
   "ahanbazar.com": "KILO",
   "markazeahan.com": "KILO",
-  "ahan100.com": "KILO",
 };
 
 export const SOURCE_METADATA: Record<string, SourceMetadataRule> = {
@@ -87,7 +86,6 @@ export const SOURCE_METADATA: Record<string, SourceMetadataRule> = {
   "ahanprice.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
   "ahanbazar.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
   "markazeahan.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
-  "ahan100.com": { basis: "KILO", defaultTaxStatus: "EXCLUDED", defaultDeliveryLocation: "UNKNOWN" },
 };
 
 /**
@@ -313,7 +311,7 @@ const DNS_TIMEOUT_MS = 4_000;
 /** بیشترین زمان یک منبع در بدترین حالت: دو تایم‌اوت کامل + فاصلهٔ تلاش دوباره */
 export const SOURCE_WORST_CASE_MS = FETCH_TIMEOUT_MS * FETCH_ATTEMPTS + FETCH_RETRY_DELAY_MS + 400;
 /** تعداد درخواست هم‌زمان منابع در یک اجرا */
-export const FETCH_CONCURRENCY = 16;
+export const FETCH_CONCURRENCY = 12;
 /**
  * سقف زمانی کل اجرای ربات؛ باید کمتر از مهلت Nginx (۱۲۰ ثانیه) و `curl --max-time 120` بماند.
  * با منابع پیش‌فرض فعلی و ۱۲ درخواست هم‌زمان، بدترین حالت (همهٔ منابع تا تایم‌اوت) هم
@@ -1017,39 +1015,6 @@ function parseAhanPrice(html: string): ExtractedQuote[] {
   return out.length > 0 ? out : extractQuotes(html);
 }
 
-function parseAhan100(html: string): ExtractedQuote[] {
-  const out: ExtractedQuote[] = [];
-  const seen = new Set<string>();
-  // هر صفحه یک تاریخ به‌روزرسانی اعلام می‌کند؛ اگر چند تاریخ متفاوت بود، ردیف‌ها بی‌تاریخ می‌مانند.
-  const dates = new Set(
-    [...html.matchAll(/price-time[\s\S]{0,400}?([۰-۹0-9]{4}\/[۰-۹0-9]{1,2}\/[۰-۹0-9]{1,2})/g)]
-      .map((m) => toEnglishDigits(m[1])),
-  );
-  const declaredAt = dates.size === 1 ? jalaliToDate([...dates][0]) : null;
-
-  for (const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
-    if (out.length >= MAX_QUOTES_PER_SOURCE) break;
-    const title = row[1].match(/product-title_name[^>]*>([\s\S]*?)<\/span>/i)?.[1];
-    const priceCell = row[1].match(/product-price__avg[^>]*>([^<]+)</i)?.[1];
-    if (!title || !priceCell) continue;
-    const name = stripTags(title);
-    const cells = [...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => stripTags(m[1]));
-    const priceIndex = cells.findIndex((c) => /^[\d,.٬۰-۹]+$/.test(c) && Number(toEnglishDigits(c).replace(/[,٬]/g, "")) > 10_000);
-    // ستون‌های متنی مثل گرید (A3) یا واحد فروش (کیلوگرم/شاخه) باید در برچسب بمانند؛ اعداد وزن نه.
-    const extras = cells
-      .slice(1, priceIndex > 0 ? priceIndex : cells.length)
-      .filter((c) => c && !/^[\d,.٬۰-۹\-]+$/.test(c));
-    const label = [name, ...extras].filter(Boolean).join(" ");
-    pushQuote(out, seen, label, stripTags(priceCell), `${label} ${stripTags(priceCell)}`, "ahan100-v1", {
-      taxStatus: "EXCLUDED",
-      deliveryLocation: detectDeliveryLocation(name),
-      declaredAt,
-      declaredDateOnly: Boolean(declaredAt),
-    });
-  }
-  return out.length > 0 ? out : extractQuotes(html);
-}
-
 function parseAhanBazar(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
@@ -1092,7 +1057,6 @@ const SOURCE_PARSERS: Record<string, SourceParser> = {
   "pivan.co": parsePivan,
   "ahanprice.com": parseAhanPrice,
   "ahanbazar.com": parseAhanBazar,
-  "ahan100.com": parseAhan100,
 };
 
 export function parserFor(url: string): SourceParser {
@@ -1530,15 +1494,12 @@ export function scoreTargetMatch(label: string, target: BotProduct): number {
 export function comparablePublicationKey(label: string, target: BotProduct): string | null {
   const name = normalizeFa(target.name);
   const sheet = name.includes("ورق");
-  const isProfileOrBox = /(پروفیل|قوطی)/.test(name);
-  const isRebar = name.includes("میلگرد");
-  const isBeam = /(تیراهن|هاش)/.test(name) || /\b(?:ipe|ipb|hea|heb)\b/.test(name);
-  if (!sheet && !isProfileOrBox && !isRebar && !isBeam) return null;
+  if (!sheet && !/(پروفیل|قوطی)/.test(name)) return null;
   if (scoreTargetMatch(label, target) < MIN_MATCH_SCORE) return null;
   const row = extractAttributes(label);
   const spec = extractAttributes(target.name, target);
   const text = normalizeFa(label);
-  if (!isRebar && !isBeam && (!row.thicknessMm || !spec.thicknessMm || Math.abs(row.thicknessMm - spec.thicknessMm) > 0.05)) return null;
+  if (!row.thicknessMm || !spec.thicknessMm || Math.abs(row.thicknessMm - spec.thicknessMm) > 0.05) return null;
   // A catalogue standard code (e.g. EN 10219) is not always printed in market tables.
   // Absent grade on the source stays allowed; an explicit different grade is rejected.
   const targetStandard = target.standard ? normalizeFa(target.standard) : "";
@@ -1552,32 +1513,6 @@ export function comparablePublicationKey(label: string, target: BotProduct): str
     if (raw?.trim() && !extractAttributes(raw).manufacturer && !text.includes(normalizeFa(raw))) return null;
   }
   const factoryKey = factory ?? "unknown";
-  if (isRebar) {
-    const size = spec.nominalSize ?? spec.thicknessMm;
-    if (!size || !row.nominalSize || Math.abs(size - row.nominalSize) > 0.01) return null;
-    const gradeTokens = ["a1", "a2", "a3", "a4"];
-    const targetGrades = [...spec.standards].filter((s) => gradeTokens.includes(s));
-    const rowGrades = [...row.standards].filter((s) => gradeTokens.includes(s));
-    if (!targetGrades.length || !targetGrades.some((g) => rowGrades.includes(g))) return null;
-    return JSON.stringify(["rebar", size, targetGrades.sort(), factoryKey]);
-  }
-  if (isBeam) {
-    const size = spec.nominalSize;
-    if (!size || !row.nominalSize || Math.abs(size - row.nominalSize) > 0.01) return null;
-    const types = ["ipe", "ipb", "hea", "heb"];
-    const targetType = types.find((t) => spec.standards.has(t)) ?? (name.includes("هاش") ? "ipb" : null);
-    if (!targetType) return null;
-    const rowType = types.find((t) => row.standards.has(t)) ?? (text.includes("هاش") ? "ipb" : null);
-    // تیرآهن بدون قید نوع در بازار ایران همان IPE است؛ هاش/HEA/HEB هرگز با IPE یکی نمی‌شود.
-    if (targetType === "ipb") {
-      if (rowType !== "ipb") return null;
-    } else if (targetType === "ipe") {
-      if (rowType && rowType !== "ipe") return null;
-    } else if (rowType !== targetType) {
-      return null;
-    }
-    return JSON.stringify(["beam", targetType, size, factoryKey]);
-  }
   const dimension = spec.dimensions.find((value) => row.dimensions.includes(value));
   const width = Number(target.widthMm);
   const explicitWidth = text.match(/(?:^|\s)عرض\s+(\d+(?:\.\d+)?)(?=\s|$)/)?.[1];
@@ -1587,15 +1522,7 @@ export function comparablePublicationKey(label: string, target: BotProduct): str
     (widthNumber === width || (width >= 100 && widthNumber * 10 === width) ||
       (width >= 1000 && widthNumber * 1000 === width));
   if (!dimension && !widthMatches) return null;
-  if (!sheet) {
-    if (!spec.lengthM) return null;
-    if (row.lengthM) {
-      if (Math.abs(spec.lengthM - row.lengthM) > 0.01) return null;
-    } else if (!isProfileOrBox || spec.lengthM !== 6) {
-      // شاخهٔ استاندارد پروفیل/قوطی ۶ متری است؛ برای شاخه‌های ۱۲ متری، نبود طول در منبع پذیرفته نیست.
-      return null;
-    }
-  }
+  if (!sheet && (!spec.lengthM || !row.lengthM || Math.abs(spec.lengthM - row.lengthM) > 0.01)) return null;
   const sheetForm = (value: string) => {
     const coil = /(?:^|\s)(?:رول|کویل)(?=\s|$)/.test(value);
     const cut = /(?:^|\s)(?:شیت|برش(?:ی|خورده)?|فابریک)(?=\s|$)/.test(value);
@@ -1611,8 +1538,7 @@ export function comparablePublicationKey(label: string, target: BotProduct): str
   const specForm = sheetForm(name);
   if (sheet && (!rowForm || (specForm && rowForm !== specForm))) return null;
   if (sheet && rowForm === "cut" && !dimension) return null;
-  const profileLength = isProfileOrBox ? (row.lengthM ?? spec.lengthM ?? null) : row.lengthM;
-  return JSON.stringify([factoryKey, [...row.standards].sort(), sheet ? rowForm : profileLength]);
+  return JSON.stringify([factoryKey, [...row.standards].sort(), sheet ? rowForm : row.lengthM]);
 }
 
 export function scoreMatch(label: string, productName: string): number {

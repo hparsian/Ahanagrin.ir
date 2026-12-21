@@ -9,14 +9,16 @@ test("mobile banner fits the viewport and keeps the two buying routes visible", 
   const links = page.getByRole("navigation", { name: "گروه‌های تخصصی آهن آگرین" });
   await expect(links.getByRole("link", { name: "قیمت پروفیل و قوطی" })).toHaveAttribute("href", "/قیمت-پروفیل");
   await expect(links.getByRole("link", { name: "قیمت ورق فولادی" })).toHaveAttribute("href", "/قیمت-ورق-فولادی");
-  const banner = page.getByRole("group", { name: "نمای نزدیک پروفیل و ورق" });
+  const banner = page.getByRole("group", { name: "گالری تصاویر انبار و مقاطع فولادی آهن آگرین" });
   await expect(banner.getByRole("button", { name: /پخش/ })).toHaveCount(0);
-  await expect(banner.getByRole("button", { name: "پروفیل و قوطی فولادی" })).toHaveAttribute("aria-pressed", "true");
-  await banner.getByRole("button", { name: "ورق سیاه فولادی" }).focus();
+  await expect(banner.getByRole("button", { name: "نمایش انبار مرکزی پروفیل و ورق" })).toHaveAttribute("aria-pressed", "true");
+  await banner.getByRole("button", { name: "نمایش ورق سیاه نورد گرم" }).focus();
   await page.keyboard.press("Enter");
-  await expect(banner.getByRole("button", { name: "ورق سیاه فولادی" })).toHaveAttribute("aria-pressed", "true");
-  await expect(banner.getByText("تصویر کاتالوگ · نمای محصول")).toBeVisible();
-  const illustration = banner.getByRole("img", { name: "لبهٔ ورق‌های سیاه فولادی روی هم" });
+  await expect(banner.getByRole("button", { name: "نمایش ورق سیاه نورد گرم" })).toHaveAttribute("aria-pressed", "true");
+  await expect(banner.getByText("شیت و رول ST37 و ST52 آماده برش و ارسال سراسری")).toBeVisible();
+  const illustration = banner.getByRole("img", {
+    name: "شیت‌ها و کویل‌های ورق سیاه نورد گرم ST37 و ST52 انباشته‌شده در سالن انبار",
+  });
   await expect(illustration).toBeVisible();
   await expect.poll(() => illustration.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByRole("heading", { name: "تابلوی قیمت و استعلام" })).toBeVisible();
@@ -30,13 +32,13 @@ test("desktop banner actually rotates and can be paused", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install();
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  const banner = page.getByRole("group", { name: "نمای نزدیک پروفیل و ورق" });
-  await expect(banner.getByRole("button", { name: "توقف پخش" })).toBeVisible();
-  await page.clock.fastForward(9000);
-  await expect(banner.getByRole("button", { name: "ورق سیاه فولادی" })).toHaveAttribute("aria-pressed", "true");
-  await banner.getByRole("button", { name: "توقف پخش" }).click();
+  const banner = page.getByRole("group", { name: "گالری تصاویر انبار و مقاطع فولادی آهن آگرین" });
+  await expect(banner.getByRole("button", { name: "توقف پخش خودکار" })).toBeVisible();
+  await page.clock.fastForward(7500);
+  await expect(banner.getByRole("button", { name: "نمایش گالری ورق و پروفیل استیل" })).toHaveAttribute("aria-pressed", "true");
+  await banner.getByRole("button", { name: "توقف پخش خودکار" }).click();
   await page.mouse.move(1, 150);
-  await expect(banner.getByRole("button", { name: "پخش خودکار" })).toBeVisible();
-  await page.clock.fastForward(9000);
-  await expect(banner.getByRole("button", { name: "ورق سیاه فولادی" })).toHaveAttribute("aria-pressed", "true");
+  await expect(banner.getByRole("button", { name: "پخش خودکار گالری" })).toBeVisible();
+  await page.clock.fastForward(7500);
+  await expect(banner.getByRole("button", { name: "نمایش گالری ورق و پروفیل استیل" })).toHaveAttribute("aria-pressed", "true");
 });

@@ -37,22 +37,21 @@ export async function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#CFD2C8] bg-[#F0F0E9]/95 backdrop-blur-md">
-      <div className="hidden border-b border-[#343B36] bg-[#111412] text-[0.72rem] text-[#858B87] lg:block">
+      <div className="hidden border-b border-[#343B36] bg-[#111412] text-[0.72rem] text-[#B8BDB3] lg:block">
         <div className="container-page flex h-8 items-center justify-between gap-4">
-          <p className="flex items-center gap-2 whitespace-nowrap text-[#F0F0E9]/85">
-            <span className="inline-block h-1.5 w-1.5 shrink-0 bg-[#9BBE72]" aria-hidden="true" />
+          <p className="whitespace-nowrap text-[#F0F0E9]/90">
             تأمین تخصصی پروفیل، ورق و مقاطع فولادی — تهران و سراسر ایران
           </p>
           <div className="flex shrink-0 items-center gap-4 whitespace-nowrap">
-            <Link href={PUBLIC_ROUTES.warehouse} className="transition-colors hover:text-[#9BBE72]">
+            <Link href={PUBLIC_ROUTES.warehouse} className="transition-colors hover:text-[#eec888]">
               انبار ۱: شادآباد (اخوان یارلو) · انبار ۲: شمس‌آباد (گلشید سه)
             </Link>
             <span className="h-3 w-px bg-[#343B36]" aria-hidden="true" />
             {phone || SECONDARY_MOBILE ? (
               <span className="inline-flex items-center gap-2">
-                <span className="text-[#858B87]">دفتر مرکزی:</span>
+                <span className="text-[#B8BDB3]">دفتر مرکزی:</span>
                 {phone ? (
-                  <a href={telHref(phone)} className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#9BBE72]" dir="ltr">
+                  <a href={telHref(phone)} className="text-[#F0F0E9] tabular-nums transition-colors hover:text-[#eec888]" dir="ltr">
                     {phone}
                   </a>
                 ) : null}

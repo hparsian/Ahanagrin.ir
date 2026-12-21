@@ -26,13 +26,13 @@ export function CategoryCard({
   return (
     <Link
       href={`/products/category/${category.slug}`}
-      className={`group relative flex flex-col overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] transition-all duration-200 hover:border-[#24382F] hover:shadow-lift ${
+      className={`group relative flex flex-col overflow-hidden rounded-xl border border-[#cfd6ca] bg-[#f7f8f4] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#24382F] hover:bg-white hover:shadow-lift ${
         featuredLarge ? "md:grid md:grid-cols-12" : ""
       }`}
     >
       <div
         className={`relative overflow-hidden bg-[#181E1B] ${
-          featuredLarge ? "aspect-[4/3] md:col-span-6 md:aspect-auto md:min-h-[15rem]" : "h-40"
+          featuredLarge ? "aspect-[16/10] md:col-span-6 md:aspect-auto md:min-h-[16rem]" : "aspect-[16/10]"
         }`}
       >
         {imageSrc ? (
@@ -42,7 +42,7 @@ export function CategoryCard({
             fill
             sizes={featuredLarge ? "(max-width: 768px) 100vw, 35vw" : "(max-width: 768px) 50vw, 25vw"}
             referrerPolicy="no-referrer"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
         ) : (
           <TechnicalVisualCard
@@ -102,8 +102,8 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
   const isQuote = price.kind !== "price";
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] transition-all duration-200 hover:border-[#24382F] hover:shadow-lift">
-      <div className="relative h-44 overflow-hidden bg-[#181E1B]">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#cfd6ca] bg-[#f7f8f4] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#24382F] hover:bg-white hover:shadow-lift">
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#181E1B]">
         <Link href={href} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
           {displayImage ? (
             <ProductCardImage src={displayImage.url} alt={displayImage.alt} />
@@ -148,17 +148,15 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
           </Link>
         </h3>
         {specChips.length ? (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {specChips.map((chip) => (
-              <span
-                key={chip.label}
-                className="inline-flex items-center gap-1 rounded-md border border-[#CFD2C8] bg-white px-2 py-0.5 text-2xs tabular-nums text-[#424744]"
-              >
-                <span className="text-[#858B87]">{chip.label}:</span>
-                <span className="font-medium text-[#111412]">{chip.value}</span>
+          <p className="mt-2 text-2xs leading-6 text-[#4c544f] tabular-nums">
+            {specChips.map((chip, index) => (
+              <span key={chip.label}>
+                {index > 0 ? <span className="mx-1.5 text-[#9ba39c]" aria-hidden="true">·</span> : null}
+                <span className="text-[#5c655f]">{chip.label}: </span>
+                <span className="font-semibold text-[#1b221e]">{chip.value}</span>
               </span>
             ))}
-          </div>
+          </p>
         ) : null}
 
         <div className="mt-auto border-t border-[#CFD2C8] pt-3">
@@ -196,7 +194,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
 }
 
 export function ProductCardSkeleton() {
-  return <div className="h-80 animate-pulse rounded-md border border-[#CFD2C8] bg-[#F0F0E9]" />;
+  return <div className="h-80 animate-pulse rounded-xl border border-[#cfd6ca] bg-[#f0f2ec]" />;
 }
 
 export function ArticleCard({
@@ -216,8 +214,8 @@ export function ArticleCard({
   const media = getArticleMedia(article);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-md border border-[#CFD2C8] bg-[#F0F0E9] transition-all hover:border-[#24382F] hover:shadow-card">
-      <Link href={`/blog/${article.slug}`} className="relative block h-40 overflow-hidden bg-[#181E1B]" tabIndex={-1}>
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#cfd6ca] bg-[#f7f8f4] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#24382F] hover:bg-white hover:shadow-lift">
+      <Link href={`/blog/${article.slug}`} className="relative block aspect-[16/10] overflow-hidden bg-[#181E1B]" tabIndex={-1}>
         {media.src ? (
           <>
             <Image
@@ -226,7 +224,7 @@ export function ArticleCard({
               fill
               sizes="(max-width: 768px) 100vw, 33vw"
               referrerPolicy="no-referrer"
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
             />
             <div
               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111412]/50 via-transparent to-transparent"
