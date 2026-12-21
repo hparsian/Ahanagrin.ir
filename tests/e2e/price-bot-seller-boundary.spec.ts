@@ -53,7 +53,7 @@ test("market review cannot publish sales; the seller form records an explicit so
       await expect(page).toHaveURL(/\/admin$/);
       await page.goto("/admin/price-bot");
       await expect(page.getByRole("heading", { name: "ربات قیمت محصولات" })).toBeVisible();
-      await expect(page.getByText("قیمت محصولات داخل سایت")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "قیمت محصولات داخل سایت", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "انتشار قیمت‌های دارای اجماع" })).toHaveCount(0);
 
       const response = await page.evaluate(async () => {
