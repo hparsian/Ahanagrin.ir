@@ -199,6 +199,7 @@ export function ProductCardSkeleton() {
 
 export function ArticleCard({
   article,
+  priority = false,
 }: {
   article: {
     slug: string;
@@ -210,6 +211,7 @@ export function ArticleCard({
     publishedAt?: Date | null;
     cluster?: string | null;
   };
+  priority?: boolean;
 }) {
   const media = getArticleMedia(article);
 
@@ -222,6 +224,7 @@ export function ArticleCard({
               src={media.src}
               alt={media.alt}
               fill
+              priority={priority}
               sizes="(max-width: 768px) 100vw, 33vw"
               referrerPolicy="no-referrer"
               className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"

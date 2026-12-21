@@ -286,28 +286,56 @@ export default async function PricesPage({
               </Link>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
             {[
-              { label: "قیمت ورق فولادی", href: "/قیمت-ورق-فولادی" },
-              { label: "قیمت ورق سیاه", href: "/قیمت-ورق-سیاه" },
-              { label: "ورق روغنی", href: "/ورق-روغنی" },
-              { label: "ورق گالوانیزه", href: "/ورق-گالوانیزه" },
-              { label: "ورق رنگی", href: "/ورق-رنگی" },
-              { label: "ورق استیل ۳۰۴", href: "/ورق-استیل" },
-              { label: "خرید پروفیل", href: "/خرید-پروفیل" },
-              { label: "قیمت پروفیل", href: "/قیمت-پروفیل" },
-              { label: "قیمت قوطی پروفیل", href: "/قیمت-قوطی-پروفیل" },
-              { label: "پروفیل سبک", href: "/پروفیل-سبک" },
-              { label: "پروفیل استیل", href: "/پروفیل-استیل" },
-              { label: "فرم استعلام رسمی", href: "/quote" },
-            ].map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-lg border border-[#CFD2C8] bg-white px-3 py-1.5 text-xs font-medium text-[#24382F] transition-colors hover:border-[#24382F] hover:bg-[#F0F0E9]"
-              >
-                {item.label}
-              </Link>
+              {
+                heading: "ورق‌های فولادی",
+                links: [
+                  { label: "قیمت ورق فولادی", href: "/قیمت-ورق-فولادی" },
+                  { label: "قیمت ورق سیاه", href: "/قیمت-ورق-سیاه" },
+                  { label: "ورق روغنی", href: "/ورق-روغنی" },
+                  { label: "ورق گالوانیزه", href: "/ورق-گالوانیزه" },
+                  { label: "ورق رنگی", href: "/ورق-رنگی" },
+                  { label: "ورق استیل ۳۰۴", href: "/ورق-استیل" },
+                ],
+              },
+              {
+                heading: "پروفیل و قوطی",
+                links: [
+                  { label: "خرید پروفیل", href: "/خرید-پروفیل" },
+                  { label: "قیمت پروفیل", href: "/قیمت-پروفیل" },
+                  { label: "قیمت قوطی پروفیل", href: "/قیمت-قوطی-پروفیل" },
+                  { label: "پروفیل سبک", href: "/پروفیل-سبک" },
+                  { label: "پروفیل استیل", href: "/پروفیل-استیل" },
+                ],
+              },
+              {
+                heading: "محاسبه و استعلام",
+                links: [
+                  { label: "فرم استعلام رسمی", href: "/quote" },
+                  { label: "محاسبه‌گر وزن مقاطع", href: "/tools/weight-calculator" },
+                  { label: "جدول وزن آهن آلات", href: "/جدول-وزن-آهن-آلات" },
+                  { label: "راهنمای خرید آهن آلات", href: "/راهنمای-خرید-آهن-آلات" },
+                  { label: "مقالات فنی و کنترل بار", href: "/blog" },
+                ],
+              },
+            ].map((group) => (
+              <div key={group.heading} className="rounded-xl border border-[#cfd6ca] bg-[#f7f8f4] p-4">
+                <h3 className="text-xs font-bold text-[#111412]">{group.heading}</h3>
+                <ul className="mt-3 space-y-2 border-t border-[#CFD2C8]/70 pt-3">
+                  {group.links.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2D4831] transition-colors hover:text-[#111412] hover:underline"
+                      >
+                        <span aria-hidden="true" className="text-[#858B87]">←</span>
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </div>
         </section>

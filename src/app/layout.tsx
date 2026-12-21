@@ -47,7 +47,12 @@ export async function generateMetadata(): Promise<Metadata> {
     generator: "Next.js",
     referrer: "origin-when-cross-origin",
     formatDetection: { telephone: true, address: true, email: true },
-    alternates: { canonical: "/" },
+    alternates: {
+      canonical: "/",
+      types: {
+        "application/rss+xml": `${SITE_URL}/feed.xml`,
+      },
+    },
     manifest: "/manifest.webmanifest",
     icons: {
       icon: [

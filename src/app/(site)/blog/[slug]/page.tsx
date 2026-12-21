@@ -10,12 +10,13 @@ import { ArticleEditorialChart } from "@/components/ui/ArticleEditorialChart";
 import { applyArticleEditorialCorrections, getArticleEditorialDiagram, getArticleEditorialGuide, getArticleEditorialModifiedAt, resolveArticleEditorialSnippet } from "@/lib/article-editorial";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { ArticleCard } from "@/components/site/Cards";
+import { ArticleReadingProgress, ArticleShareBar } from "@/components/site/ArticleReadingTools";
 import { TechnicalVisualCard } from "@/components/site/TechnicalVisualCard";
 import { getArticleBySlug, getLandingPages, getRelatedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { getCategories } from "@/lib/catalog";
 import { resolveArticleClusterContext } from "@/lib/seo-clusters";
 import { getArticleMedia } from "@/lib/category-media";
-import { buildMetadata, articleJsonLd, breadcrumbJsonLd } from "@/lib/seo";
+import { absoluteUrl, buildMetadata, articleJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { encodePath, legacySlugBase, paramToSlug } from "@/lib/slug";
@@ -98,9 +99,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     { name: article.title, href: `/blog/${article.slug}` },
   ];
 
+  const canonicalArticleUrl = absoluteUrl(`/blog/${article.slug}`);
+
   return (
     <article>
-      <div className="border-b border-steel-200 bg-white">
+      <ArticleReadingProgress />
+      <div className="border-b border-[#cfd6ca] bg-[#f7f8f4]">
         <div className="container-page py-8">
           <Breadcrumbs items={breadcrumbs} />
           <div className="mt-4 flex flex-wrap items-center gap-2 text-2xs text-steel-500">
@@ -135,6 +139,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                   alt={media.alt}
                   fill
                   priority
+                  fetchPriority="high"
                   unoptimized={Boolean(diagram)}
                   referrerPolicy="no-referrer"
                   sizes="(max-width: 1024px) 100vw, 66vw"
@@ -178,27 +183,33 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             <Prose content={articleContent} className="article-prose max-w-none" />
             {editorial ? <ArticleEditorialChart chart={editorial.chart} /> : null}
 
-            {article.tags.length ? (
-              <div className="mt-8 flex flex-wrap gap-1.5 border-t border-steel-200 pt-5">
-                {article.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-md border border-steel-200 bg-steel-50 px-2.5 py-1 text-2xs text-steel-700"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            ) : null}
+            <div className="mt-8 flex flex-col gap-4 border-t border-[#CFD2C8] pt-5 sm:flex-row sm:items-center sm:justify-between">
+              {article.tags.length ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xs text-[#4c544f]">
+                  {article.tags.map((tag, idx) => (
+                    <span key={tag} className="inline-flex items-center gap-3">
+                      {idx > 0 ? <span aria-hidden="true" className="text-[#9ba39c]">·</span> : null}
+                      <Link
+                        href={`/blog?q=${encodeURIComponent(tag)}`}
+                        className="font-medium text-[#2D4831] hover:underline"
+                      >
+                        {tag}
+                      </Link>
+                    </span>
+                  ))}
+                </div>
+              ) : <span />}
+              <ArticleShareBar title={article.title} url={canonicalArticleUrl} />
+            </div>
           </div>
 
-          <div className="mt-8 rounded-2xl bg-ink-950 p-6 text-white">
-            <h2 className="text-lg text-white">برای همین موضوع استعلام بگیرید</h2>
-            <p className="mt-2 text-xs leading-7 text-steel-300">
+          <div className="mt-8 rounded-2xl border border-[#23362d] bg-[#101815] p-6 text-white sm:p-7">
+            <h2 className="text-lg font-bold text-white">برای همین موضوع استعلام بگیرید</h2>
+            <p className="mt-2 text-xs leading-7 text-[#cfd6ca]">
               مشخصات مقطع، ضخامت و مقدار مورد نیاز را ثبت کنید تا کارشناس فروش قیمت و شرایط تحویل را برای همان
               سفارش اعلام کند.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2.5">
               <ButtonLink href={PUBLIC_ROUTES.quote} size="sm">
                 درخواست استعلام
               </ButtonLink>

@@ -285,18 +285,12 @@ export default async function HomePage() {
           <div id="home-price-board" className="mt-8">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#cfd6ca] bg-[#e9ece4]/80 px-4 py-2.5 text-2xs">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <span className="inline-flex items-center gap-2 font-semibold text-[#111412]">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#24382F] ring-2 ring-[#9BBE72]"
-                    aria-hidden="true"
-                  />
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#111412]">
+                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#2b5b3f]" aria-hidden="true" />
                   نرخ منتشرشده (معتبر و تاریخ‌دار)
                 </span>
-                <span className="inline-flex items-center gap-2 font-medium text-[#424744]">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#858B87] bg-[#CFD2C8]"
-                    aria-hidden="true"
-                  />
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#424744]">
+                  <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[#5c655f]" aria-hidden="true" />
                   استعلام قیمت (وابسته به کارخانه و تناژ)
                 </span>
               </div>

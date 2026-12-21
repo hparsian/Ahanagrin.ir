@@ -118,6 +118,7 @@ export function HomeProductBanner() {
               fill
               sizes="(min-width: 1280px) 680px, (min-width: 1024px) 54vw, 100vw"
               priority={active === 0}
+              fetchPriority={active === 0 ? "high" : "auto"}
               quality={75}
               referrerPolicy="no-referrer"
               className="object-cover object-center"

@@ -52,7 +52,12 @@ export function buildMetadata(input: MetaInput): Metadata {
     title: input.absoluteTitle ? { absolute: input.title } : input.title,
     description: desc,
     keywords: input.keywords,
-    alternates: { canonical },
+    alternates: {
+      canonical,
+      types: {
+        "application/rss+xml": `${SITE_URL}/feed.xml`,
+      },
+    },
     robots: input.noindex
       ? { index: false, follow: false, nocache: true }
       : {
@@ -172,6 +177,21 @@ export function organizationJsonLd(settings: PublicSettings) {
     contactPoint: contactPoints.length ? contactPoints : undefined,
     sameAs: sameAs.length ? sameAs : undefined,
     slogan: settings.slogan ?? undefined,
+    knowsAbout: [
+      "پروفیل صنعتی و ساختمانی",
+      "قوطی پروفیل",
+      "ورق سیاه ST37 و ST52",
+      "ورق روغنی، گالوانیزه و رنگی",
+      "ورق و پروفیل استیل ۲۰۱، ۳۰۴ و ۳۱۶",
+      "تیرآهن IPE و IPB",
+      "میلگرد آجدار A2 و A3",
+      "نبشی، ناودانی و لوله فولادی",
+    ],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: `کاتالوگ محصولات ${settings.brandName}`,
+      url: absoluteUrl("/products"),
+    },
   };
 }
 

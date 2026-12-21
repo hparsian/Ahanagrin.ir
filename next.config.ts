@@ -50,6 +50,7 @@ export default function createNextConfig(phase: string): NextConfig {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 420, 640, 768, 1024, 1280, 1536, 1920],
     imageSizes: [64, 96, 128, 200, 320, 400],
+    minimumCacheTTL: 2592000,
   },
   async headers() {
     return [
@@ -67,6 +68,10 @@ export default function createNextConfig(phase: string): NextConfig {
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
       },
       {
+        source: "/editorial-diagrams/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
+      },
+      {
         source: "/media/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
       },
@@ -75,7 +80,7 @@ export default function createNextConfig(phase: string): NextConfig {
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
       },
       {
-        source: "/(favicon\\.ico|brand-icon\\.png)",
+        source: "/(favicon\\.ico|brand-icon\\.png|manifest\\.webmanifest)",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
       },
     ];
