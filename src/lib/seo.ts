@@ -391,7 +391,14 @@ function schemaAvailability(status: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" |
  * Google برای Product حداقل یکی از offers/review/aggregateRating را الزامی می‌داند؛
  * پس اگر هیچ Offer معتبری وجود نداشت، null برمی‌گردد تا اسکیمای نامعتبر چاپ نشود.
  */
-export function productJsonLd(product: ProductForSchema): Record<string, unknown> | null {
+export function productJsonLd(input: ProductForSchema): Record<string, unknown> | null {
+  if (input.currency !== "TOMAN" && input.currency !== "RIAL") return null;
+  // Normalize a schema-only copy before building any offer.
+  const product = input.currency === "RIAL" ? input : {
+    ...input,
+    priceAmount: input.priceAmount == null ? input.priceAmount : input.priceAmount * 10,
+    variantOffers: input.variantOffers?.map((v) => ({ ...v, priceAmount: v.priceAmount * 10 })),
+  };
   const isExpired =
     product.priceExpiresAt != null && Date.now() > new Date(product.priceExpiresAt).getTime();
 
@@ -403,14 +410,11 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
     product.priceAmount > 0;
 
   const validVariantOffers = (product.variantOffers ?? []).filter((v) => v.priceAmount > 0);
-  // Convert only the serialized offer amounts. Storefront units stay unchanged.
-  if (product.currency !== "TOMAN" && product.currency !== "RIAL") return null;
   const priceCurrency = "IRR";
-  const inRials = (amount: number) => product.currency === "TOMAN" ? amount * 10 : amount;
 
   let offersBlock: Record<string, unknown> | undefined;
   if (validVariantOffers.length > 1) {
-    const prices = validVariantOffers.map((v) => inRials(v.priceAmount));
+    const prices = validVariantOffers.map((v) => v.priceAmount);
     offersBlock = {
       "@type": "AggregateOffer",
       offerCount: validVariantOffers.length,
@@ -422,7 +426,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
         sku: v.sku,
         url: absoluteUrl(v.url),
         priceCurrency,
-        price: inRials(v.priceAmount),
+        price: v.priceAmount,
         priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
         availability: schemaAvailability(v.availability),
         seller: { "@id": `${SITE_URL}/#organization` },
@@ -435,17 +439,17 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       sku: v.sku,
       url: absoluteUrl(v.url),
       priceCurrency,
-      price: inRials(v.priceAmount),
+      price: v.priceAmount,
       priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
       availability: schemaAvailability(v.availability),
       seller: { "@id": `${SITE_URL}/#organization` },
     };
-  } else if (hasSingleOffer && typeof product.priceAmount === "number") {
+  } else if (hasSingleOffer) {
     offersBlock = {
       "@type": "Offer",
       url: absoluteUrl(`/products/${product.slug}`),
       priceCurrency,
-      price: inRials(product.priceAmount),
+      price: product.priceAmount,
       priceValidUntil: product.priceExpiresAt ? new Date(product.priceExpiresAt).toISOString() : undefined,
       availability: schemaAvailability(product.availability),
       seller: { "@id": `${SITE_URL}/#organization` },
