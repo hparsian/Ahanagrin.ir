@@ -44,7 +44,9 @@ export async function generateMetadata({
       );
     }
   }
-  return buildMetadata({
+  const isPaginationOnly =
+    (Number(params.page ?? 1) || 1) > 1 && !params.q && !params.availability && !params.sort;
+  const meta = buildMetadata({
     title: "کاتالوگ محصولات فولادی | مشخصات و استعلام قیمت",
     description:
       "فهرست گروه‌های محصولات آهن آگرین شامل پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لولهٔ فولادی.",
@@ -63,6 +65,7 @@ export async function generateMetadata({
     ],
     noindex: hasFacet,
   });
+  return isPaginationOnly ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 export default async function ProductsPage({
@@ -141,9 +144,12 @@ export default async function ProductsPage({
             {[
               { label: "خرید پروفیل", href: "/خرید-پروفیل" },
               { label: "مرجع قیمت ورق فولادی", href: "/قیمت-ورق-فولادی" },
+              { label: "ورق روغنی", href: "/ورق-روغنی" },
+              { label: "ورق اسیدشویی", href: "/ورق-اسیدشویی" },
               { label: "تفاوت انواع پروفیل", href: "/تفاوت-انواع-پروفیل" },
               { label: "محاسبه‌گر پروفیل", href: PUBLIC_ROUTES.profileCalculator },
               { label: "محاسبه‌گر ورق", href: PUBLIC_ROUTES.sheetCalculator },
+              { label: "محاسبه‌گر وزن آهن‌آلات", href: PUBLIC_ROUTES.calculator },
             ].map((item) => (
               <Link
                 key={item.href}

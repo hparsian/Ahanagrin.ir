@@ -437,7 +437,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                     <Link href={`/products/${product.slug}`} className="text-xs font-medium text-ink-900 hover:text-ember-700">
                       {product.name}
                     </Link>
-                    <Link href={`/quote?product=${product.slug}`} className="text-2xs text-ember-700 hover:underline">
+                    <Link href={`/quote?product=${product.slug}`} rel="nofollow" className="text-2xs text-ember-700 hover:underline">
                       استعلام
                     </Link>
                   </li>

@@ -734,6 +734,7 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
           </Link>
           <Link
             href={cfg.quoteHref}
+            rel={cfg.quoteHref.includes("?") ? "nofollow" : undefined}
             className="inline-flex items-center gap-1.5 rounded-md bg-[#24382F] px-3 py-2 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
           >
             <span>{cfg.quoteLabel}</span>

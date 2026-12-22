@@ -322,7 +322,7 @@ export default async function ProductSpecificationsPage({
 
         <div className="mt-10 flex flex-wrap gap-2">
           <ButtonLink href={`/products/${product.slug}`}>بازگشت به صفحهٔ محصول</ButtonLink>
-          <ButtonLink href={`/quote?product=${encodeURIComponent(product.slug)}`} variant="outline">
+          <ButtonLink href={`/quote?product=${encodeURIComponent(product.slug)}`} rel="nofollow" variant="outline">
             استعلام قیمت روز
           </ButtonLink>
           <ButtonLink href={PUBLIC_ROUTES.prices} variant="outline">

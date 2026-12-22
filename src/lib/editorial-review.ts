@@ -20,6 +20,27 @@ export function reviewLandingEditorial<T extends LandingCopy>(page: T): T {
     metaDescription: page.metaDescription === profileMeta ? "استعلام قیمت پروفیل سبک، ساختمانی و صنعتی بر اساس سایز، ضخامت و طول. روش تبدیل نرخ کیلویی به مبلغ شاخه و مقایسهٔ شرایط تحویل." : page.metaDescription,
     title: page.title === "وزن و قیمت پروفیل امروز؛ استعلام آنلاین، اصفهان و تهران" ? "قیمت پروفیل فولادی؛ استعلام بر اساس وزن و تعداد شاخه" : page.title,
   };
+  if (page.slug === "خرید-پروفیل") return {
+    ...page,
+    metaTitle:
+      page.metaTitle === "خرید پروفیل و قوطی | راهنمای انتخاب و استعلام شادآباد"
+        ? "خرید پروفیل و قوطی | راهنمای سایز و ضخامت"
+        : page.metaTitle,
+  };
+  if (page.slug === "پروفیل-استیل") return {
+    ...page,
+    metaTitle:
+      page.metaTitle === "قیمت و وزن پروفیل استیل ۳۰۴، ۲۰۱ و ۳۱۶ در تهران"
+        ? "قیمت و وزن پروفیل استیل ۳۰۴، ۲۰۱ و ۳۱۶"
+        : page.metaTitle,
+  };
+  if (page.slug === "پروفیل-استیل-دکوراتیو") return {
+    ...page,
+    metaTitle:
+      page.metaTitle === "قیمت پروفیل استیل دکوراتیو و طلایی PVD | سایز و خرید"
+        ? "پروفیل استیل دکوراتیو و طلایی PVD | خرید"
+        : page.metaTitle,
+  };
   if (page.slug === "ورق-اسیدشویی") return {
     ...page,
     metaDescription: page.metaDescription === pickledMeta ? "مقایسه ورق اسیدشویی، سیاه و روغنی بر اساس وضعیت سطح، گرید و نیاز به آماده‌سازی؛ روش برآورد وزن و استعلام با ضخامت و ابعاد مشخص." : page.metaDescription,
@@ -27,6 +48,25 @@ export function reviewLandingEditorial<T extends LandingCopy>(page: T): T {
     contentMd: pickledText.reduce((markdown, [before, after]) => markdown.replace(before, after), page.contentMd),
   };
   return page;
+}
+
+export function reviewCategoryEditorial(slug: string, seoTitle: string | null, seoDescription: string | null): {
+  seoTitle: string | null;
+  seoDescription: string | null;
+} {
+  if (slug === "پروفیل-استیل") {
+    return {
+      seoTitle:
+        seoTitle === "پروفیل استیل ۲۰۱، ۳۰۴، ۳۱۶ و طلایی | قیمت قوطی استیل"
+          ? "کاتالوگ پروفیل استیل | انواع قوطی ۲۰۱، ۳۰۴ و ۳۱۶"
+          : seoTitle,
+      seoDescription:
+        seoDescription === "خرید و استعلام قیمت قوطی و پروفیل استیل ۲۰۱، ۳۰۴ و ۳۱۶؛ بررسی ابعاد مقطع، ضخامت دیواره، وزن شاخه و پرداخت‌های براق، خش‌دار و طلایی PVD از آهن آگرین."
+          ? "کاتالوگ انواع قوطی و پروفیل استیل ۲۰۱، ۳۰۴ نگیر، ۳۱۶ ضداسید و دکوراتیو: مشخصات فنی، ابعاد، ضخامت دیواره، مقایسهٔ گریدها و ثبت استعلام از آهن آگرین."
+          : seoDescription,
+    };
+  }
+  return { seoTitle, seoDescription };
 }
 
 const productSnippets: Record<string, string> = {

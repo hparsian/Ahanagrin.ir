@@ -1,5 +1,6 @@
 import { EditorialGuide } from "@/components/site/EditorialGuide";
 import { getCategoryEditorial } from "@/lib/editorial-catalog";
+import { reviewCategoryEditorial } from "@/lib/editorial-review";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -55,15 +56,16 @@ export async function generateMetadata({
     category.name.length > 35
       ? `${category.name} | مشخصات و استعلام`
       : `${category.name} | قیمت، مشخصات و کاربرد`;
+  const reviewedSeo = reviewCategoryEditorial(category.slug, category.seoTitle, category.seoDescription);
   // slice روی رشتهٔ خالی هم رشتهٔ خالی برمی‌گرداند؛ بدون trim/|| توضیح متای دسته‌های بدون متن خالی می‌ماند.
   const descriptionText =
-    category.seoDescription?.trim() ||
+    reviewedSeo.seoDescription?.trim() ||
     (category.description ?? "").replace(/\s+/g, " ").trim().slice(0, 300) ||
     `مشاهدهٔ محصولات گروه ${category.name} در آهن آگرین همراه با مشخصات فنی و امکان استعلام قیمت.`;
   const fallbackMedia = getCategoryImage(category.iconKey, category.slug);
   const resolvedCategoryImage = resolveStoredMediaUrl(category.imageUrl, fallbackMedia.src);
   return buildMetadata({
-    title: category.seoTitle ?? defaultTitle,
+    title: reviewedSeo.seoTitle ?? defaultTitle,
     description: descriptionText,
     path: `/products/category/${category.slug}`,
     image: resolvedCategoryImage,
@@ -306,7 +308,7 @@ export default async function CategoryPage({
               </p>
               <p className="mt-2 text-xs text-steel-500">
                 برای استعلام محصولات این گروه با واحد فروش تماس بگیرید یا{" "}
-                <Link href={`/quote?category=${category.slug}`} className="link-underline">
+                <Link href={`/quote?category=${category.slug}`} rel="nofollow" className="link-underline">
                   فرم استعلام
                 </Link>{" "}
                 را پر کنید.
@@ -448,7 +450,7 @@ export default async function CategoryPage({
                 مشخصات مقطع، ضخامت، طول و مقدار را بفرستید تا قیمت و شرایط تحویل برای همان سفارش اعلام شود.
               </p>
               <div className="mt-4 flex flex-col gap-2">
-                <ButtonLink href={`/quote?category=${category.slug}`} size="sm">
+                <ButtonLink href={`/quote?category=${category.slug}`} rel="nofollow" size="sm">
                   ثبت استعلام
                 </ButtonLink>
                 <ButtonLink href={clusterCtx.clusterDef?.calculatorHref ?? PUBLIC_ROUTES.calculator} variant="dark" size="sm">

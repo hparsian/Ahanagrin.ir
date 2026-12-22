@@ -162,7 +162,13 @@ export function PriceTrendChart({
           در این بازه نرخ ثبت‌شده‌ای وجود ندارد. بازهٔ دیگری انتخاب کنید.
         </p>
       )}
-      <Link href={quoteHref} className="mt-4 inline-block text-xs font-semibold text-[#2D4831] underline">{ctaLabel}</Link>
+      <Link
+        href={quoteHref}
+        rel={quoteHref.includes("?") ? "nofollow" : undefined}
+        className="mt-4 inline-block text-xs font-semibold text-[#2D4831] underline"
+      >
+        {ctaLabel}
+      </Link>
     </section>
   );
 }

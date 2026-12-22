@@ -370,6 +370,7 @@ export default async function HomePage() {
 
                       <Link
                         href={quoteHref}
+                        rel="nofollow"
                         className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-2xs font-semibold transition-colors ${
                           row.isPublishedPrice
                             ? "bg-[#24382F] text-[#F0F0E9] hover:bg-[#111412]"

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check, Copy } from "lucide-react";
 import {
   CalcError,
   REBAR_TABLE,
@@ -158,6 +158,7 @@ function buildCalculatorQuoteHref(kind: Kind, f: Fields, result: CalcResult | nu
 export function Calculator({ compact = false }: { compact?: boolean }) {
   const [kind, setKind] = useState<Kind>("hollow");
   const [fields, setFields] = useState<Fields>(DEFAULTS.hollow);
+  const [copiedCalc, setCopiedCalc] = useState(false);
   const { result, error } = useMemo(() => calculate(kind, fields), [kind, fields]);
   const quoteHref = useMemo(() => buildCalculatorQuoteHref(kind, fields, result), [kind, fields, result]);
 
@@ -337,7 +338,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
               ) : null}
             </>
           ) : null}
-          <div className="mt-4 border-t border-white/10 pt-3">
+          <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
             <Link
               href={quoteHref}
               className="flex w-full items-center justify-center gap-2 rounded-md bg-[#9BBE72] px-4 py-2.5 text-xs font-bold text-[#111412] transition-colors hover:bg-[#8AB05F]"
@@ -345,6 +346,40 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
               <span>استعلام قیمت با این مشخصات</span>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
+            {result ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  const summary = [
+                    `محاسبه وزن نظری آهن آگرین (${KINDS.find((k) => k.key === kind)?.label ?? kind}):`,
+                    `وزن کل: ${formatNumber(result.weightKg, 2)} kg`,
+                    `وزن هر واحد: ${formatNumber(result.unitWeightKg, 2)} kg`,
+                    `وزن هر متر: ${formatNumber(result.perMeterKg, 2)} kg/m`,
+                    `سطح مقطع: ${formatNumber(result.areaMm2, 1)} mm²`,
+                  ].join("\n");
+                  try {
+                    await navigator.clipboard.writeText(summary);
+                    setCopiedCalc(true);
+                    window.setTimeout(() => setCopiedCalc(false), 1800);
+                  } catch {
+                    // دسترسی کلیپ‌بورد محدود است
+                  }
+                }}
+                className="flex w-full items-center justify-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-4 py-2 text-2xs font-medium text-steel-200 transition-colors hover:border-white/40 hover:text-white"
+              >
+                {copiedCalc ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#9BBE72]" aria-hidden="true" />
+                    <span>نتیجه محاسبه کپی شد</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>کپی نتیجه محاسبه</span>
+                  </>
+                )}
+              </button>
+            ) : null}
           </div>
           <p className="mt-3 text-2xs leading-5 text-steel-400">
             این عدد «وزن نظری» است. وزن واقعی باسکول به دلیل تلرانس ضخامت، گردی گوشه‌ها و استاندارد کارخانه

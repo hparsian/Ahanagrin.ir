@@ -203,6 +203,7 @@ export function Hero({
                   <li key={row.id} className="min-w-0">
                     <Link
                       href={rowHref}
+                      rel="nofollow"
                       className="group flex h-full items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#f2f6ef] sm:px-5"
                     >
                       <div className="min-w-0">

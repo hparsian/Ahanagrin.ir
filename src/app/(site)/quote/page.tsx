@@ -47,6 +47,7 @@ export default async function QuotePage({
     specs?: string;
     qty?: string;
     unit?: string;
+    fromCart?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -102,6 +103,7 @@ export default async function QuotePage({
             defaultSpecsText={defaultSpecsText}
             defaultQuantity={customQty}
             defaultUnit={customUnit ?? variant?.unitOfSale ?? product?.unitOfSale}
+            autoImportCart={params.fromCart === "1"}
             sourcePath={`/quote${params.product ? `?product=${params.product}` : ""}`}
           />
           {product ? (

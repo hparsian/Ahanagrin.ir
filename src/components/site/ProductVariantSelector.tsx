@@ -16,6 +16,7 @@ import type { VariantSelectionEventDetail } from "./InquiryForm";
 import type { PriceHistorySeries } from "@/lib/price-series";
 import { VatPriceToggle } from "@/components/ui/VatPriceToggle";
 import { isMarketPriceSource } from "@/lib/market-price-labels";
+import { AddToQuoteCartButton } from "./AddToQuoteCartButton";
 
 const PriceTrendChart = dynamic(() => import("./PriceTrendChart").then((module) => module.PriceTrendChart));
 
@@ -362,16 +363,28 @@ export function ProductVariantSelector({
             <div className="mt-4 grid gap-2">
               <Link
                 href={`/quote?product=${product.slug}${variantQuery}`}
+                rel="nofollow"
                 className="inline-flex w-full items-center justify-center rounded-md bg-[#24382F] px-5 py-2.5 text-sm font-semibold text-[#F0F0E9] shadow-sm transition-colors hover:bg-[#111412]"
               >
                 استعلام قیمت این مشخصه
               </Link>
               <Link
                 href={`/pre-invoice?product=${product.slug}${variantQuery}`}
+                rel="nofollow"
                 className="inline-flex w-full items-center justify-center rounded-xl border border-steel-300 bg-white px-5 py-2.5 text-sm font-medium text-ink-900 transition-colors hover:border-ink-700 hover:bg-steel-50"
               >
                 درخواست پیش‌فاکتور
               </Link>
+              <AddToQuoteCartButton
+                productId={product.id}
+                productSlug={product.slug}
+                productName={product.name}
+                variantId={selected?.id ?? null}
+                variantTitle={selected?.displayTitle ?? null}
+                specsText={specsSummaryText || null}
+                unit={activeUnit}
+                quantity={Number.isFinite(parsedUnits) && parsedUnits > 0 ? Math.round(parsedUnits) : 1}
+              />
               {waHref || tgHref ? (
                 <div className="flex items-center gap-2">
                   {waHref ? (
@@ -597,6 +610,7 @@ export function ProductVariantSelector({
             ) : null}
             <Link
               href={`/quote?product=${product.slug}${variantQuery}`}
+              rel="nofollow"
               className="rounded-md bg-[#24382F] px-3.5 py-2 text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
             >
               استعلام قیمت

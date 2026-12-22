@@ -9,6 +9,9 @@ import { FieldError, FieldLabel, Hint, inputClass } from "@/components/ui/Field"
 import { CheckIcon } from "@/components/ui/Icons";
 import { WhatsAppIcon } from "@/components/ui/SocialIcons";
 import { INQUIRY_TYPE_LABEL, UNITS } from "@/lib/constants";
+import { useQuoteCart } from "./QuoteCartProvider";
+import { formatQuoteCartSummary } from "@/lib/quote-cart";
+import { formatNumber } from "@/lib/format";
 
 const initialState: InquiryFormState = { status: "idle" };
 
@@ -37,6 +40,7 @@ export function InquiryForm({
   defaultUnit,
   sourcePath,
   compact = false,
+  autoImportCart = false,
   title,
   description,
 }: {
@@ -53,18 +57,52 @@ export function InquiryForm({
   defaultUnit?: string;
   sourcePath?: string;
   compact?: boolean;
+  autoImportCart?: boolean;
   title?: string;
   description?: string;
 }) {
   const [state, formAction, pending] = useActionState(submitInquiry, initialState);
   const startedAt = useRef(Date.now());
 
+  const { items: cartItems, clearCart } = useQuoteCart();
   const [variantId, setVariantId] = useState(defaultVariantId ?? "");
   const [variantTitle, setVariantTitle] = useState(defaultVariantTitle ?? "");
+  const [productNameText, setProductNameText] = useState(defaultProductName ?? "");
   const [specsText, setSpecsText] = useState(defaultSpecsText ?? "");
   const [specsSnapshotJson, setSpecsSnapshotJson] = useState(defaultSpecsSnapshotJson ?? "");
+  const [descriptionText, setDescriptionText] = useState("");
+  const [importedCart, setImportedCart] = useState(false);
   const [unit, setUnit] = useState(defaultUnit || "شاخه");
   const [copiedCode, setCopiedCode] = useState(false);
+
+  const canImportCart = (type === "QUOTE" || type === "PRE_INVOICE") && cartItems.length > 0;
+
+  useEffect(() => {
+    if (defaultProductName !== undefined) setProductNameText(defaultProductName);
+  }, [defaultProductName]);
+
+  useEffect(() => {
+    if (state.status === "success" && importedCart) {
+      clearCart();
+    }
+  }, [state.status, importedCart, clearCart]);
+
+  function handleImportCart() {
+    const summary = formatQuoteCartSummary(cartItems);
+    if (!summary) return;
+    setDescriptionText((prev) => (prev.trim() ? `${prev.trim()}\n\n${summary}` : summary));
+    setProductNameText((prev) => prev.trim() || `لیست چندقلمی (${formatNumber(cartItems.length)} قلم)`);
+    setImportedCart(true);
+  }
+
+  useEffect(() => {
+    if (!autoImportCart || importedCart || !canImportCart) return;
+    const summary = formatQuoteCartSummary(cartItems);
+    if (!summary) return;
+    setDescriptionText((prev) => (prev.trim() ? `${prev.trim()}\n\n${summary}` : summary));
+    setProductNameText((prev) => prev.trim() || `لیست چندقلمی (${formatNumber(cartItems.length)} قلم)`);
+    setImportedCart(true);
+  }, [autoImportCart, importedCart, canImportCart, cartItems]);
 
   useEffect(() => {
     setVariantId(defaultVariantId ?? "");
@@ -207,6 +245,25 @@ export function InquiryForm({
         </div>
       ) : null}
 
+      {canImportCart && !importedCart ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24382F]/30 bg-[#F7F7F3] px-3.5 py-3 text-xs text-ink-900">
+          <span>
+            شما <strong className="font-semibold tabular-nums">{formatNumber(cartItems.length)} قلم</strong> در سبد استعلام چندقلمی دارید.
+          </span>
+          <button
+            type="button"
+            onClick={handleImportCart}
+            className="rounded-lg bg-[#24382F] px-3 py-1.5 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+          >
+            درج همهٔ اقلام در این فرم
+          </button>
+        </div>
+      ) : importedCart ? (
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-2xs text-emerald-800">
+          اقلام سبد استعلام در بخش توضیحات درج شدند؛ پس از ثبت موفق درخواست، سبد به‌صورت خودکار خالی می‌شود.
+        </div>
+      ) : null}
+
       <div className={`mt-5 grid gap-4 sm:grid-cols-2 ${title ? "" : "mt-0"}`}>
         {type === "ORDER_INQUIRY" ? (
           <div className="sm:col-span-2">
@@ -296,7 +353,8 @@ export function InquiryForm({
             id={`productNameText-${type}`}
             name="productNameText"
             className={inputClass}
-            defaultValue={defaultProductName ?? ""}
+            value={productNameText}
+            onChange={(e) => setProductNameText(e.target.value)}
             placeholder="مثلاً قوطی ۴۰×۴۰ ضخامت ۲"
           />
           <FieldError message={errors.productNameText} />
@@ -357,6 +415,8 @@ export function InquiryForm({
             id={`description-${type}`}
             name="description"
             rows={4}
+            value={descriptionText}
+            onChange={(e) => setDescriptionText(e.target.value)}
             className={inputClass}
             placeholder="مقصد تحویل، زمان مورد نیاز، مشخصات فنی یا هر توضیح مؤثر دیگر"
           />

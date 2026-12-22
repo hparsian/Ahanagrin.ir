@@ -176,6 +176,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
           <div className="mt-3 flex items-center gap-2">
             <Link
               href={`/quote?product=${product.slug}`}
+              rel="nofollow"
               className="flex-1 rounded-md bg-[#24382F] px-3 py-2 text-center text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
             >
               {isQuote ? "تماس بگیرید" : "استعلام قیمت"}

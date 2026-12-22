@@ -308,6 +308,7 @@ export function LivePriceBoard({
                             ? `/quote?product=${item.productSlug}&variant=${encodeURIComponent(item.variantSku)}`
                             : `/quote?product=${item.productSlug}`
                         }
+                        rel="nofollow"
                         className="rounded-md bg-[#24382F] px-3 py-1.5 text-2xs font-semibold text-[#F0F0E9] hover:bg-[#111412]"
                       >
                         استعلام
@@ -386,6 +387,7 @@ export function LivePriceBoard({
                               ? `/quote?product=${item.productSlug}&variant=${encodeURIComponent(item.variantSku)}`
                               : `/quote?product=${item.productSlug}`
                           }
+                          rel="nofollow"
                           className="inline-flex rounded-md bg-[#24382F] px-3 py-1.5 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
                         >
                           استعلام
@@ -470,6 +472,7 @@ export function LivePriceBoard({
                   </div>
                   <Link
                     href={`/quote?product=${item.slug}`}
+                    rel="nofollow"
                     className="shrink-0 rounded-md bg-[#24382F] px-3 py-1.5 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
                   >
                     استعلام

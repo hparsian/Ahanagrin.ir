@@ -19,7 +19,7 @@ export function absoluteUrl(path = "/"): string {
 }
 
 /** پارامترهای پیش‌پر‌کردن فرم استعلام؛ وجود هرکدام صفحه را به نسخهٔ تکراریِ فرم تبدیل می‌کند. */
-const INQUIRY_PREFILL_KEYS = ["product", "variant", "category", "productName", "specs", "qty", "unit"] as const;
+const INQUIRY_PREFILL_KEYS = ["product", "variant", "category", "productName", "specs", "qty", "unit", "fromCart"] as const;
 
 export function hasInquiryPrefill(searchParams: Record<string, string | string[] | undefined>): boolean {
   return INQUIRY_PREFILL_KEYS.some((key) => {
