@@ -441,6 +441,8 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
   const productUrl = absoluteUrl(`/products/${product.slug}`);
   const itemCondition = "https://schema.org/NewCondition";
 
+  const validFromDate = product.priceUpdatedAt ? formatTehranDate(product.priceUpdatedAt) : undefined;
+
   let offersBlock: Record<string, unknown> | undefined;
   if (validVariantOffers.length > 1) {
     const prices = validVariantOffers.map((v) => toIsoPriceAmount(v.priceAmount, product.currency));
@@ -456,6 +458,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
         url: absoluteUrl(v.url),
         priceCurrency,
         price: toIsoPriceAmount(v.priceAmount, product.currency),
+        ...(validFromDate ? { validFrom: validFromDate } : {}),
         priceValidUntil: v.priceExpiresAt ? formatTehranDate(v.priceExpiresAt) : undefined,
         availability: schemaAvailability(v.availability),
         itemCondition,
@@ -470,6 +473,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       url: absoluteUrl(v.url),
       priceCurrency,
       price: toIsoPriceAmount(v.priceAmount, product.currency),
+      ...(validFromDate ? { validFrom: validFromDate } : {}),
       priceValidUntil: v.priceExpiresAt ? formatTehranDate(v.priceExpiresAt) : undefined,
       availability: schemaAvailability(v.availability),
       itemCondition,
@@ -481,6 +485,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       url: productUrl,
       priceCurrency,
       price: toIsoPriceAmount(product.priceAmount as number, product.currency),
+      ...(validFromDate ? { validFrom: validFromDate } : {}),
       priceValidUntil: product.priceExpiresAt ? formatTehranDate(product.priceExpiresAt) : undefined,
       availability: schemaAvailability(product.availability),
       itemCondition,

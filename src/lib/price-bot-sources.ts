@@ -29,6 +29,7 @@ export const DEFAULT_PRICE_SOURCES = [
   { name: "پیوان — ورق استیل", url: "https://pivan.co/product-category/sheet/stannissteelsheet/" },
   { name: "آهن پرایس — ورق استیل", url: "https://ahanprice.com/Price/ورق-استیل" },
   { name: "پیوان — پروفیل استیل", url: "https://pivan.co/product-category/profile/steel-profile/" },
+  { name: "مرکزآهن — پروفیل استیل", url: "https://www.markazeahan.com/product-category/پروفیل/پروفیل-استیل/" },
   // میلگرد
   { name: "آهن ملل — میلگرد", url: "https://ahanmelal.com/rebar/ribbed-rebar-price" },
   { name: "آهن پرایس — میلگرد", url: "https://ahanprice.com/Price/میلگرد-آجدار" },

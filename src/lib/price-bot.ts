@@ -319,10 +319,10 @@ const DNS_TIMEOUT_MS = 4_000;
 /** بیشترین زمان یک منبع در بدترین حالت: دو تایم‌اوت کامل + فاصلهٔ تلاش دوباره */
 export const SOURCE_WORST_CASE_MS = FETCH_TIMEOUT_MS * FETCH_ATTEMPTS + FETCH_RETRY_DELAY_MS + 400;
 /** تعداد درخواست هم‌زمان منابع در یک اجرا */
-export const FETCH_CONCURRENCY = 12;
+export const FETCH_CONCURRENCY = 13;
 /**
  * سقف زمانی کل اجرای ربات؛ باید کمتر از مهلت Nginx (۱۲۰ ثانیه) و `curl --max-time 120` بماند.
- * با منابع پیش‌فرض فعلی و ۱۲ درخواست هم‌زمان، بدترین حالت (همهٔ منابع تا تایم‌اوت) هم
+ * با منابع پیش‌فرض فعلی و ۱۳ درخواست هم‌زمان، بدترین حالت (همهٔ منابع تا تایم‌اوت) هم
  * داخل این بودجه می‌ماند؛ تست `price-bot.test.ts` همین شرط را بررسی می‌کند.
  */
 export const PRICE_BOT_RUN_BUDGET_MS = 105_000;
