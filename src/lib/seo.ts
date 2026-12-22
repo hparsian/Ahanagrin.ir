@@ -411,19 +411,29 @@ function schemaAvailability(status: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" |
  * Google برای Product حداقل یکی از offers/review/aggregateRating را الزامی می‌داند؛
  * پس اگر هیچ Offer معتبری وجود نداشت، null برمی‌گردد تا اسکیمای نامعتبر چاپ نشود.
  */
-export function productJsonLd(product: ProductForSchema): Record<string, unknown> | null {
-  const isExpired =
-    product.priceExpiresAt != null && Date.now() > new Date(product.priceExpiresAt).getTime();
+export function productJsonLd(input: ProductForSchema): Record<string, unknown> | null {
+  if (input.currency !== "TOMAN" && input.currency !== "RIAL") return null;
+  // Normalize a schema-only copy before building any offer.
+  const product = input.currency === "RIAL" ? input : {
+    ...input,
+    priceAmount: input.priceAmount == null ? input.priceAmount : input.priceAmount * 10,
+    variantOffers: input.variantOffers?.map((v) => ({ ...v, priceAmount: v.priceAmount * 10 })),
+  };
+  const now = Date.now();
+  const isCurrent = (expiresAt?: Date | null) =>
+    expiresAt == null || new Date(expiresAt).getTime() > now;
 
   const hasSingleOffer =
     product.priceMode === "FIXED" &&
     product.pricePublished &&
-    !isExpired &&
+    isCurrent(product.priceExpiresAt) &&
     typeof product.priceAmount === "number" &&
-    product.priceAmount > 0;
+    Number.isFinite(product.priceAmount) && product.priceAmount > 0;
 
-  const validVariantOffers = (product.variantOffers ?? []).filter((v) => v.priceAmount > 0);
-  const priceCurrency = product.currency === "RIAL" ? "IRR" : "IRT";
+  const validVariantOffers = (product.variantOffers ?? []).filter(
+    (v) => Number.isFinite(v.priceAmount) && v.priceAmount > 0 && isCurrent(v.priceExpiresAt),
+  );
+  const priceCurrency = "IRR";
 
   let offersBlock: Record<string, unknown> | undefined;
   if (validVariantOffers.length > 1) {
