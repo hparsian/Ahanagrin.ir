@@ -28,7 +28,14 @@ const staticPages: SitemapEntry[] = [
       : [],
   },
   { loc: "/products", changefreq: "daily", priority: 0.9 },
-  { loc: "/prices", changefreq: "daily", priority: 0.8 },
+  {
+    loc: "/prices",
+    changefreq: "daily",
+    priority: 0.8,
+    images: PAGE_MEDIA.prices.src
+      ? [{ loc: PAGE_MEDIA.prices.src, title: "قیمت روز آهن آلات و مقاطع فولادی", caption: PAGE_MEDIA.prices.alt }]
+      : [],
+  },
   { loc: "/tools/weight-calculator", changefreq: "monthly", priority: 0.7 },
   { loc: "/tools/sheet-calculator", changefreq: "monthly", priority: 0.8 },
   { loc: "/tools/profile-calculator", changefreq: "monthly", priority: 0.8 },
@@ -37,7 +44,14 @@ const staticPages: SitemapEntry[] = [
   { loc: "/warehouse", changefreq: "monthly", priority: 0.6 },
   { loc: "/quote", changefreq: "monthly", priority: 0.7 },
   { loc: "/pre-invoice", changefreq: "monthly", priority: 0.6 },
-  { loc: "/blog", changefreq: "weekly", priority: 0.7 },
+  {
+    loc: "/blog",
+    changefreq: "weekly",
+    priority: 0.7,
+    images: PAGE_MEDIA.blog.src
+      ? [{ loc: PAGE_MEDIA.blog.src, title: "مقالات و راهنمای خرید آهن آلات", caption: PAGE_MEDIA.blog.alt }]
+      : [],
+  },
   { loc: "/privacy", changefreq: "yearly", priority: 0.3 },
   { loc: "/terms", changefreq: "yearly", priority: 0.3 },
 ];

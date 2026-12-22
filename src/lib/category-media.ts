@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۴۱ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۴۷ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -60,6 +60,12 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-stahl-scale.jpg",
   "/images/art-steel-standards.jpg",
   "/images/art-door-window-profiles.jpg",
+  "/images/art-stainless-grades.jpg",
+  "/images/art-profile-types.jpg",
+  "/images/art-roofing-flashing.jpg",
+  "/images/art-weight-calc.jpg",
+  "/images/page-prices-board.jpg",
+  "/images/page-blog-engineering.jpg",
 ]);
 
 /** تصاویر انحصاری گالری هیروی صفحهٔ اصلی */
@@ -341,6 +347,26 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     alt: "قفسه نگهداری انواع پروفیل‌های سبک، چهارچوب و درب و پنجره در انبار تخصصی فولاد",
     caption: "انواع مقاطع سبک ساختمانی و پروفیل‌های درب و پنجره مرتب‌شده روی قفسهٔ انبار",
   },
+  "تفاوت-استیل-201-304-و-316": {
+    src: "/images/art-stainless-grades.jpg",
+    alt: "نمونه ورق و پروفیل استیل ۳۰۴ خش‌دار، استیل طلایی آینه‌ای PVD و ورق استیل ۳۱۶ ضدزنگ روی سنگ تیره",
+    caption: "مقایسهٔ سطح استیل ۳۰۴ خش‌دار، دکوراتیو طلایی آینه‌ای و ورق ۳۱۶ مقاوم به رطوبت",
+  },
+  "پروفیل-چیست-انواع-و-کاربرد": {
+    src: "/images/art-profile-types.jpg",
+    alt: "نمای از بالا شش مقطع برش‌خورده قوطی مربع، مستطیل، سبک، ناودانی، نبشی و پروفیل زد روی کف بتنی",
+    caption: "مقاطع پرکاربرد باز و بستهٔ فولادی شامل قوطی، سبک، ناودانی، نبشی و زد در یک نگاه",
+  },
+  "راهنمای-خرید-ورق-شیروانی-و-فلاشینگ": {
+    src: "/images/art-roofing-flashing.jpg",
+    alt: "پنل‌های ورق شیروانی ذوزنقه‌ای گالوانیزه و رنگی سبز در کنار قطعات خم‌شده فلاشینگ روی پالت چوبی",
+    caption: "ورق شیروانی رنگی و گالوانیزه همراه با قطعات فلاشینگ خم‌کاری‌شده ویژهٔ پوشش بام",
+  },
+  "محاسبه-وزن-پروفیل-و-ورق": {
+    src: "/images/art-weight-calc.jpg",
+    alt: "متر فلزی، کولیس برنجی، ورق سردنورد و قوطی پروفیل مربع روی میز مهندسی در کنار نقشه شطرنجی",
+    caption: "اندازه‌گیری دقیق طول، عرض و ضخامت ورق و قوطی پیش از محاسبهٔ وزن نظری سفارش",
+  },
 };
 
 function inferArticleVisualKind(article: { slug: string; cluster?: string | null }): string {
@@ -442,13 +468,13 @@ export const PAGE_MEDIA = {
     caption: "آماده‌سازی، برشکاری و کنترل ابعادی مقاطع فولادی پیش از ارسال سفارش",
   },
   prices: {
-    src: null as string | null,
-    alt: "تابلوی قیمت روز آهن آلات، پروفیل، ورق فولادی، تیرآهن و میلگرد در آهن آگرین",
+    src: "/images/page-prices-board.jpg" as string | null,
+    alt: "سالن انبار رول‌های ورق سیاه و بسته‌های ورق فولادی روی گهواره چوبی در نور خورشید",
     caption: "مقاطع فولادی و قیمت‌گذاری شفاف روزانه در آهن آگرین",
   },
   blog: {
-    src: null as string | null,
-    alt: "مقالات فنی، استانداردهای فولاد و راهنمای انتخاب مقاطع آهن آگرین",
+    src: "/images/page-blog-engineering.jpg" as string | null,
+    alt: "میز بررسی فنی با نمونه‌های برش‌خورده تیرآهن، میلگرد، گیره جوشکاری، ذره‌بین و لوله نقشه کنار دیوار سبزآبی",
     caption: "بررسی فنی ضخامت، استاندارد و وزن مقاطع فولادی",
   },
   about: {

@@ -263,11 +263,11 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام ۴۱ تصویر واقعی سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+  it("تمام ۴۷ تصویر واقعی سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
     const imagesDir = path.join(process.cwd(), "public", "images");
     const filesOnDisk = fs.readdirSync(imagesDir).sort();
-    expect(filesOnDisk.length).toBe(41);
-    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(41);
+    expect(filesOnDisk.length).toBe(47);
+    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(47);
     for (const file of filesOnDisk) {
       expect(EXCLUSIVE_PHOTO_SRCS.has(`/images/${file}`), `Unreferenced file on disk: ${file}`).toBe(true);
     }
@@ -376,8 +376,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       expect(product.gallery?.length ?? 0, `Expected published gallery for ${product.slug}`).toBeGreaterThan(0);
     }
     expect(galleryImageCount).toBe(5);
-    expect(seenSrcs.size).toBe(36 + galleryImageCount);
-    expect(seenHashes.size).toBe(36 + galleryImageCount);
+    expect(seenSrcs.size).toBe(42 + galleryImageCount);
+    expect(seenHashes.size).toBe(42 + galleryImageCount);
     expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
 
     // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
@@ -441,8 +441,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       }
     }
     const diagrams = [...sitemapImageLocs].filter((loc) => new URL(loc).pathname.startsWith("/editorial-diagrams/"));
-    expect(diagrams).toHaveLength(3);
-    expect(sitemapImageLocs.size - diagrams.length).toBe(30 + galleryImageCount);
+    expect(diagrams).toHaveLength(0);
+    expect(sitemapImageLocs.size - diagrams.length).toBe(36 + galleryImageCount);
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",

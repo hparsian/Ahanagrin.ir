@@ -245,6 +245,8 @@ export default async function PricesPage({
         description="قیمت آهن آلات روزانه و بر اساس کارخانه، مقدار سفارش، تاریخ و مقصد تحویل تغییر می‌کند. در این صفحه فقط قیمت‌هایی نمایش داده می‌شود که دارای اعتبار فعال، تاریخ، واحد و منبع ثبت‌شده باشند."
         variant="dark"
         breadcrumbs={breadcrumbs}
+        imageSrc={PAGE_MEDIA.prices.src}
+        imageAlt={PAGE_MEDIA.prices.alt}
         aside={
           <div className="rounded-md border border-[#343B36] bg-[#181E1B] px-4 py-3 text-xs">
             <p className="text-2xs text-[#858B87]">آخرین به‌روزرسانی قیمت منتشرشده</p>

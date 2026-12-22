@@ -81,10 +81,12 @@ export default async function BlogPage({
         title="مقالات و راهنمای خرید آهن آلات"
         description="مجموعهٔ مطالب مهندسی و اجرایی دربارهٔ انتخاب ضخامت و گرید، مقایسه استانداردهای فولاد، فرمول‌های محاسبهٔ وزن و کنترل کیفی بار."
         breadcrumbs={breadcrumbs}
+        imageSrc={PAGE_MEDIA.blog.src}
+        imageAlt={PAGE_MEDIA.blog.alt}
         aside={
-          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card tabular-nums">
-            <p className="text-2xs text-steel-400">تعداد مقالات منتشرشده</p>
-            <p className="mt-1 text-base font-semibold text-ink-950">{formatNumber(articles.length)} مقاله</p>
+          <div className="rounded-xl border border-white/20 bg-[#0c1613]/75 px-4 py-3 text-xs text-[#d5ded6] backdrop-blur-sm tabular-nums">
+            <p className="text-2xs text-[#eec888]">تعداد مقالات منتشرشده</p>
+            <p className="mt-1 text-base font-semibold text-white">{formatNumber(articles.length)} مقاله</p>
           </div>
         }
       />
