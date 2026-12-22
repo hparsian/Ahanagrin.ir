@@ -405,11 +405,25 @@ function schemaAvailability(status: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" |
   }
 }
 
+function formatTehranDate(date: Date | string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(date));
+}
+
+function toIsoPriceAmount(amount: number, currency: string): number {
+  return currency === "RIAL" ? amount : Math.round(amount * 10);
+}
+
 /**
  * Product schema فقط برای محصول واقعی.
  * Offer تنها زمانی اضافه می‌شود که قیمت منتشرشدهٔ معتبر و منقضی‌نشده وجود داشته باشد.
  * Google برای Product حداقل یکی از offers/review/aggregateRating را الزامی می‌داند؛
  * پس اگر هیچ Offer معتبری وجود نداشت، null برمی‌گردد تا اسکیمای نامعتبر چاپ نشود.
+ * برای سازگاری کامل با استاندارد ISO 4217 و نتایج غنی گوگل، قیمت تومانی با ضرب در ۱۰ به ریال (IRR) تبدیل می‌شود.
  */
 export function productJsonLd(product: ProductForSchema): Record<string, unknown> | null {
   const isExpired =
@@ -423,11 +437,13 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
     product.priceAmount > 0;
 
   const validVariantOffers = (product.variantOffers ?? []).filter((v) => v.priceAmount > 0);
-  const priceCurrency = product.currency === "RIAL" ? "IRR" : "IRT";
+  const priceCurrency = "IRR";
+  const productUrl = absoluteUrl(`/products/${product.slug}`);
+  const itemCondition = "https://schema.org/NewCondition";
 
   let offersBlock: Record<string, unknown> | undefined;
   if (validVariantOffers.length > 1) {
-    const prices = validVariantOffers.map((v) => v.priceAmount);
+    const prices = validVariantOffers.map((v) => toIsoPriceAmount(v.priceAmount, product.currency));
     offersBlock = {
       "@type": "AggregateOffer",
       offerCount: validVariantOffers.length,
@@ -439,9 +455,10 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
         sku: v.sku,
         url: absoluteUrl(v.url),
         priceCurrency,
-        price: v.priceAmount,
-        priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
+        price: toIsoPriceAmount(v.priceAmount, product.currency),
+        priceValidUntil: v.priceExpiresAt ? formatTehranDate(v.priceExpiresAt) : undefined,
         availability: schemaAvailability(v.availability),
+        itemCondition,
         seller: { "@id": `${SITE_URL}/#organization` },
       })),
     };
@@ -452,19 +469,21 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       sku: v.sku,
       url: absoluteUrl(v.url),
       priceCurrency,
-      price: v.priceAmount,
-      priceValidUntil: v.priceExpiresAt ? new Date(v.priceExpiresAt).toISOString() : undefined,
+      price: toIsoPriceAmount(v.priceAmount, product.currency),
+      priceValidUntil: v.priceExpiresAt ? formatTehranDate(v.priceExpiresAt) : undefined,
       availability: schemaAvailability(v.availability),
+      itemCondition,
       seller: { "@id": `${SITE_URL}/#organization` },
     };
   } else if (hasSingleOffer) {
     offersBlock = {
       "@type": "Offer",
-      url: absoluteUrl(`/products/${product.slug}`),
+      url: productUrl,
       priceCurrency,
-      price: product.priceAmount,
-      priceValidUntil: product.priceExpiresAt ? new Date(product.priceExpiresAt).toISOString() : undefined,
+      price: toIsoPriceAmount(product.priceAmount as number, product.currency),
+      priceValidUntil: product.priceExpiresAt ? formatTehranDate(product.priceExpiresAt) : undefined,
       availability: schemaAvailability(product.availability),
+      itemCondition,
       seller: { "@id": `${SITE_URL}/#organization` },
     };
   }
@@ -483,6 +502,8 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
   return {
     "@context": "https://schema.org",
     "@type": "Product",
+    "@id": `${productUrl}#product`,
+    url: productUrl,
     name: product.name,
     description: truncate(product.description, 500),
     sku: product.sku,

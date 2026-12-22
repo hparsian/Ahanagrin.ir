@@ -25,6 +25,8 @@ import { ButtonLink } from "@/components/ui/Button";
 import { FaqSection } from "@/components/site/FaqSection";
 import { CompetitiveSpecMatrix } from "@/components/site/CompetitiveSpecMatrix";
 import { TechnicalVisualCard } from "@/components/site/TechnicalVisualCard";
+import { PriceTrendChart } from "@/components/site/PriceTrendChart";
+import { getReferencePriceHistory } from "@/lib/price-history";
 
 export const dynamic = "force-dynamic";
 
@@ -107,16 +109,19 @@ export default async function CategoryPage({
     notFound();
   }
 
-  const filteredResult = hasFacet
-    ? await getProducts({
-        categorySlug: category.slug,
-        q: q || undefined,
-        availability,
-        standard,
-        sort,
-        pageSize: 48,
-      })
-    : { items: category.products, total: category.products.length };
+  const [filteredResult, referencePriceHistory] = await Promise.all([
+    hasFacet
+      ? getProducts({
+          categorySlug: category.slug,
+          q: q || undefined,
+          availability,
+          standard,
+          sort,
+          pageSize: 48,
+        })
+      : Promise.resolve({ items: category.products, total: category.products.length }),
+    settings.pricesEnabled ? getReferencePriceHistory([category.slug]) : Promise.resolve(null),
+  ]);
 
   const visibleProducts = filteredResult.items;
 
@@ -333,6 +338,20 @@ export default async function CategoryPage({
           </section>
 
           <CompetitiveSpecMatrix slug={category.slug} />
+
+          {referencePriceHistory ? (
+            <PriceTrendChart
+              title={`نمودار نرخ‌های ثبت‌شدهٔ ${category.shortName ?? category.name}`}
+              series={referencePriceHistory}
+              quoteHref={`/quote?category=${encodeURIComponent(category.slug)}`}
+            />
+          ) : (
+            <div className="mt-8 rounded-xl border border-steel-200 bg-[#F7F7F3] px-4 py-3 text-xs leading-6 text-steel-600">
+              {settings.pricesEnabled
+                ? `نمودار روند تغییرات قیمت ${category.shortName ?? category.name} فعال است و پس از ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار نمایش داده می‌شود.`
+                : `نمودار تاریخچهٔ قیمت ${category.shortName ?? category.name} پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده فعال می‌شود.`}
+            </div>
+          )}
 
           {relatedLandings.length || relatedArticles.length ? (
             <section className="mt-10 border-t border-steel-200 pt-8" aria-labelledby="category-guides">

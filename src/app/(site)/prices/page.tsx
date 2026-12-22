@@ -15,6 +15,8 @@ import { buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { displayPrice, getCategories, type ProductCardData } from "@/lib/catalog";
 import { formatJalali } from "@/lib/format";
 import { JsonLd } from "@/components/ui/JsonLd";
+import { PriceTrendChart } from "@/components/site/PriceTrendChart";
+import { getReferencePriceHistory } from "@/lib/price-history";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +107,22 @@ export default async function PricesPage({
       },
     }),
   ]);
+
+  const marketCharts = settings.pricesEnabled
+    ? (
+        await Promise.all([
+          getReferencePriceHistory(["ورق-سیاه", "ورق-روغنی", "ورق-گالوانیزه", "ورق-رنگی", "ورق-استیل"]).then((series) =>
+            series ? { key: "sheets", title: "نمودار نرخ‌های ثبت‌شدهٔ ورق‌های فولادی", series, quoteHref: "/quote?category=ورق-سیاه" } : null,
+          ),
+          getReferencePriceHistory(["قوطی-پروفیل", "پروفیل-صنعتی-و-ساختمانی", "پروفیل-استیل"]).then((series) =>
+            series ? { key: "profiles", title: "نمودار نرخ‌های ثبت‌شدهٔ پروفیل و قوطی", series, quoteHref: "/quote?category=قوطی-پروفیل" } : null,
+          ),
+          getReferencePriceHistory(["تیرآهن", "میلگرد", "نبشی-و-ناودانی", "لوله-فولادی"]).then((series) =>
+            series ? { key: "structural", title: "نمودار نرخ‌های ثبت‌شدهٔ مقاطع ساختمانی", series, quoteHref: "/quote?category=تیرآهن" } : null,
+          ),
+        ])
+      ).filter((item): item is NonNullable<typeof item> => Boolean(item))
+    : [];
 
   const publishedRows: LivePublishedPriceRow[] = [];
   const quoteProducts: LiveQuoteProductRow[] = [];
@@ -249,6 +267,25 @@ export default async function PricesPage({
           whatsappBaseHref={whatsappLink(settings)}
         />
 
+        {marketCharts.length ? (
+          <div className="mt-10 space-y-6">
+            {marketCharts.map((chart) => (
+              <PriceTrendChart
+                key={chart.key}
+                title={chart.title}
+                series={chart.series}
+                quoteHref={chart.quoteHref}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-8 rounded-xl border border-[#CFD2C8] bg-[#F7F7F3] px-4 py-3 text-xs leading-6 text-[#424744]">
+            {settings.pricesEnabled
+              ? "نمودارهای روند قیمت گروه‌های ورق، پروفیل و مقاطع ساختمانی فعال هستند و به‌محض ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار در همین بخش نمایش داده می‌شوند."
+              : "نمودارهای تاریخچهٔ قیمت پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده در همین بخش فعال می‌شوند."}
+          </div>
+        )}
+
         <section className="mt-12 border-t border-[#CFD2C8] pt-8" aria-labelledby="price-method">
           <h2 id="price-method" className="text-lg font-bold text-[#111412]">
             قیمت آهن آلات چگونه تعیین می‌شود؟
@@ -352,7 +389,7 @@ export default async function PricesPage({
           path: "/prices",
           image: PAGE_MEDIA.prices.src,
           imageAlt: PAGE_MEDIA.prices.alt,
-          items: rows.slice(0, 20).map((r) => ({ name: r.name, href: `/products/${r.slug}` })),
+          items: rows.map((r) => ({ name: r.name, href: `/products/${r.slug}` })),
         })}
       />
     </>

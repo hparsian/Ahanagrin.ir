@@ -74,6 +74,12 @@ describe("کنترل انقضای قیمت و تبدیل خودکار به اس�
     expect(expiredSchema).toBeNull();
 
     const validUntil = new Date(Date.now() + 24 * 3600 * 1000);
+    const expectedTehranDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(validUntil);
     const activeSchema = productJsonLd({
       name: "قوطی ۴۰×۴۰",
       slug: "box-40x40",
@@ -88,9 +94,15 @@ describe("کنترل انقضای قیمت و تبدیل خودکار به اس�
       availability: "IN_STOCK",
       categoryName: "قوطی و پروفیل",
     });
+    expect(activeSchema?.["@id"]).toContain("/products/box-40x40#product");
     expect(
-      (activeSchema as { offers?: { priceValidUntil?: string } } | null)?.offers?.priceValidUntil,
-    ).toBe(validUntil.toISOString());
+      (activeSchema as { offers?: { priceValidUntil?: string; priceCurrency?: string; price?: number; itemCondition?: string } } | null)?.offers,
+    ).toMatchObject({
+      priceValidUntil: expectedTehranDate,
+      priceCurrency: "IRR",
+      price: 4850000,
+      itemCondition: "https://schema.org/NewCondition",
+    });
 
     const aggregateSchema = productJsonLd({
       name: "قوطی ۴۰×۴۰",
@@ -107,9 +119,12 @@ describe("کنترل انقضای قیمت و تبدیل خودکار به اس�
         { sku: "SHS-40-25", priceAmount: 590000, availability: "IN_STOCK", url: "/products/box-40x40?variant=SHS-40-25" },
       ],
     });
-    expect((aggregateSchema as { offers?: { "@type"?: string; lowPrice?: number; highPrice?: number } }).offers?.["@type"]).toBe("AggregateOffer");
-    expect((aggregateSchema as { offers?: { lowPrice?: number } }).offers?.lowPrice).toBe(485000);
-    expect((aggregateSchema as { offers?: { highPrice?: number } }).offers?.highPrice).toBe(590000);
+    expect((aggregateSchema as { offers?: { "@type"?: string; priceCurrency?: string; lowPrice?: number; highPrice?: number } }).offers).toMatchObject({
+      "@type": "AggregateOffer",
+      priceCurrency: "IRR",
+      lowPrice: 4850000,
+      highPrice: 5900000,
+    });
   });
 });
 

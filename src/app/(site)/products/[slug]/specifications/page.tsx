@@ -12,13 +12,22 @@ import { AVAILABILITY_LABEL, PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, truncate } from "@/lib/format";
 import { getProductPriceHistories } from "@/lib/price-history";
 import { getSettings } from "@/lib/settings";
+import { getProductMedia, isLegacySharedImage } from "@/lib/category-media";
 import { encodePath, legacySlugBase, paramToSlug } from "@/lib/slug";
-import { breadcrumbJsonLd, buildMetadata, productJsonLd, webPageJsonLd } from "@/lib/seo";
+import { absoluteUrl, buildMetadata, productJsonLd, webPageJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 function specsOfText(productName: string) {
   return `مشخصات فنی ${productName}`;
+}
+
+function trimAtWord(text: string, max: number): string {
+  const clean = text.trim();
+  if (clean.length <= max) return clean;
+  const sliced = clean.slice(0, max);
+  const lastSpace = sliced.lastIndexOf(" ");
+  return (lastSpace > max * 0.6 ? sliced.slice(0, lastSpace) : sliced).trim();
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -31,15 +40,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     product.thicknessMm ? `ضخامت ${formatDimension(product.thicknessMm)}` : null,
   ].filter(Boolean).join("، ");
   const metaUpdatedAt = product.updatedAt ?? product.priceUpdatedAt;
+  const fallbackMedia = getProductMedia(product);
+  const validImages = product.images.filter((img) => img.url && !isLegacySharedImage(img.url));
+  const ogImage = validImages[0]?.url ?? fallbackMedia.src ?? null;
+  const ogAlt = validImages[0]?.alt ?? fallbackMedia.alt ?? product.name;
   return buildMetadata({
-    title: `مشخصات فنی ${truncate(product.name, 34)}`,
+    title: `مشخصات فنی ${trimAtWord(product.name, 38)}`,
     description: truncate(
       `${specsOfText(product.name)}${details ? ` (${details})` : ""}: جدول کامل خواص، ابعاد، وزن، تنوع‌ها و نمودار قیمت.${metaUpdatedAt ? ` آخرین به‌روزرسانی: ${formatJalali(metaUpdatedAt)}.` : ""}`,
       160,
     ),
     path: `/products/${product.slug}/specifications`,
-    image: product.images[0]?.url ?? product.image?.url ?? null,
-    imageAlt: product.images[0]?.alt ?? product.image?.alt ?? product.name,
+    image: ogImage,
+    imageAlt: ogAlt,
     keywords: [`مشخصات فنی ${product.name}`, `خواص ${product.name}`, product.category.name, "جدول مشخصات فنی"],
   });
 }
@@ -105,6 +118,24 @@ export default async function ProductSpecificationsPage({
     { name: "مشخصات فنی", href: `/products/${product.slug}/specifications` },
   ];
 
+  const fallbackMedia = getProductMedia(product);
+  const filteredImages = product.images.filter((img) => img.url && !isLegacySharedImage(img.url));
+  const resolvedProductImages = filteredImages.length
+    ? filteredImages
+    : fallbackMedia.src
+      ? [{ url: fallbackMedia.src, alt: fallbackMedia.alt }]
+      : [];
+
+  const validVariantOffers = product.variants
+    .filter((v) => displayPrice(v, settings).kind === "price" && v.priceAmount && Number(v.priceAmount) > 0)
+    .map((v) => ({
+      sku: v.sku,
+      priceAmount: Number(v.priceAmount),
+      priceExpiresAt: v.priceExpiresAt,
+      availability: v.availability,
+      url: `/products/${product.slug}?variant=${encodeURIComponent(v.sku)}`,
+    }));
+
   const schemaProduct = productJsonLd({
     name: product.name,
     slug: product.slug,
@@ -112,7 +143,7 @@ export default async function ProductSpecificationsPage({
     brand: primaryVariant?.manufacturer ?? product.brand,
     standard: primaryVariant?.standard ?? product.standard,
     sku: primaryVariant?.sku ?? product.id,
-    images: product.images,
+    images: resolvedProductImages,
     priceMode: activeTarget.priceMode,
     priceAmount: activeTarget.priceAmount ? Number(activeTarget.priceAmount) : null,
     pricePublished: activeTarget.pricePublished,
@@ -121,6 +152,7 @@ export default async function ProductSpecificationsPage({
     currency: settings.currency,
     availability: activeTarget.availability,
     categoryName: product.category.name,
+    variantOffers: validVariantOffers,
     updatedAt: product.updatedAt,
     specs: baseRows.map((row) => ({ name: row.label, value: row.value })),
   });
@@ -176,7 +208,7 @@ export default async function ProductSpecificationsPage({
           <div className="rounded-xl border border-steel-200 bg-white p-4">
             <p className="text-2xs text-steel-500">تاریخ به‌روزرسانی</p>
             <p className="mt-1 text-sm font-bold text-ink-950 tabular-nums">
-              {formatJalali(activePrice.updatedAt ?? pageUpdatedAt ?? "", true)}
+              {activePrice.updatedAt || pageUpdatedAt ? formatJalali(activePrice.updatedAt ?? pageUpdatedAt!, true) : "—"}
             </p>
             <p className="mt-1 text-2xs text-steel-500">بر اساس آخرین ثبت در آهن آگرین</p>
           </div>
@@ -280,7 +312,13 @@ export default async function ProductSpecificationsPage({
               />
             ))}
           </div>
-        ) : null}
+        ) : (
+          <div className="mt-10 rounded-xl border border-steel-200 bg-[#F7F7F3] px-4 py-3 text-xs leading-6 text-steel-600">
+            {settings.pricesEnabled
+              ? "نمودار قیمت روزهای متوالی فعال است و پس از ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار در همین بخش نمایش داده می‌شود."
+              : "نمودار قیمت روزهای متوالی پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده در همین بخش فعال می‌شود."}
+          </div>
+        )}
 
         <div className="mt-10 flex flex-wrap gap-2">
           <ButtonLink href={`/products/${product.slug}`}>بازگشت به صفحهٔ محصول</ButtonLink>
@@ -295,16 +333,18 @@ export default async function ProductSpecificationsPage({
 
       {schemaProduct ? <JsonLd data={schemaProduct} id="product-specs-schema" /> : null}
       <JsonLd
-        data={webPageJsonLd({
-          name: `مشخصات فنی ${product.name}`,
-          description: `جدول خواص، ابعاد، وزن و تنوع‌های ${product.name} همراه با تاریخ به‌روزرسانی.`,
-          path: `/products/${product.slug}/specifications`,
-          image: product.images[0]?.url ?? null,
-          imageAlt: product.images[0]?.alt ?? product.name,
-        })}
+        data={{
+          ...webPageJsonLd({
+            name: `مشخصات فنی ${product.name}`,
+            description: `جدول خواص، ابعاد، وزن و تنوع‌های ${product.name} همراه با تاریخ به‌روزرسانی.`,
+            path: `/products/${product.slug}/specifications`,
+            image: resolvedProductImages[0]?.url ?? null,
+            imageAlt: resolvedProductImages[0]?.alt ?? product.name,
+          }),
+          mainEntity: { "@id": `${absoluteUrl(`/products/${product.slug}`)}#product` },
+        }}
         id="product-specs-page-schema"
       />
-      <JsonLd data={breadcrumbJsonLd(breadcrumbs)} id="product-specs-breadcrumb-schema" />
     </>
   );
 }

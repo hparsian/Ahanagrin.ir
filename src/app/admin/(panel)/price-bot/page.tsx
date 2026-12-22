@@ -22,6 +22,8 @@ import {
 import {
   hasActiveManualPrice,
   isMarketSource,
+  PUBLICATION_MAX_DEVIATION,
+  PUBLICATION_MAX_SPREAD,
   PUBLICATION_MIN_SOURCES,
   reviewedMarketPreview,
 } from "@/lib/reviewed-market-publication";
@@ -207,8 +209,8 @@ export default async function AdminPriceBotPage({
               now,
               minSources: PUBLICATION_MIN_SOURCES,
               maxAgeHours: staleHours,
-              maxDeviation: 0.3,
-              maxSpread: 0.4,
+              maxDeviation: PUBLICATION_MAX_DEVIATION,
+              maxSpread: PUBLICATION_MAX_SPREAD,
               productName: t.name,
               requireCurrentTehranDay: false,
               requireKnownTax: false,

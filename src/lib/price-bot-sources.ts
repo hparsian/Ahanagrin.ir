@@ -19,10 +19,16 @@ export const DEFAULT_PRICE_SOURCES = [
   // ورق رنگی
   { name: "آهن ملل — ورق رنگی", url: "https://ahanmelal.com/steel-sheet/steel-color-coated-sheet-price" },
   { name: "آهن پرایس — ورق رنگی", url: "https://ahanprice.com/Price/ورق-رنگی" },
-  // پروفیل و قوطی (مبلی هم دارد)
+  // پروفیل و قوطی (مبلی/سبک هم دارد)
   { name: "آهن ملل — پروفیل", url: "https://ahanmelal.com/steel-profile-square-tube" },
+  { name: "آهن ملل — پروفیل مبلی", url: "https://ahanmelal.com/steel-profile-square-tube/furniture-square-tube-price" },
+  { name: "پیوان — پروفیل مبلی", url: "https://pivan.co/product-category/profile/furniture-profile/" },
   { name: "آهن پرایس — پروفیل", url: "https://ahanprice.com/Price/پروفیل" },
   { name: "آهن پرایس — پروفیل مبلی", url: "https://ahanprice.com/Price/پروفیل-مبلی" },
+  // استیل (ورق و پروفیل استنلس استیل)
+  { name: "پیوان — ورق استیل", url: "https://pivan.co/product-category/sheet/stannissteelsheet/" },
+  { name: "آهن پرایس — ورق استیل", url: "https://ahanprice.com/Price/ورق-استیل" },
+  { name: "پیوان — پروفیل استیل", url: "https://pivan.co/product-category/profile/steel-profile/" },
   // میلگرد
   { name: "آهن ملل — میلگرد", url: "https://ahanmelal.com/rebar/ribbed-rebar-price" },
   { name: "آهن پرایس — میلگرد", url: "https://ahanprice.com/Price/میلگرد-آجدار" },
@@ -46,7 +52,6 @@ export const DEFAULT_PRICE_SOURCES = [
   { name: "آهن بازار — نبشی و ناودانی", url: "https://ahanbazar.com/product-category/angle/" },
   { name: "آهن بازار — لوله", url: "https://ahanbazar.com/product-category/pipe/" },
   { name: "مرکزآهن — ورق", url: "https://www.markazeahan.com/product-category/ورق/" },
-  { name: "مرکزآهن — پروفیل و قوطی", url: "https://www.markazeahan.com/product-category/قوطی-پروفیل/" },
   { name: "مرکزآهن — نبشی", url: "https://www.markazeahan.com/product-category/نبشی/" },
 ];
 
@@ -58,6 +63,7 @@ export const DEPRECATED_DEFAULT_SOURCE_URLS = [
   "https://ahanmelal.com/steel-sheet",
   "https://ahanonline.com/product-category/تیرآهن/",
   "https://ahanonline.com/product-category/پروفیل/",
+  "https://www.markazeahan.com/product-category/قوطی-پروفیل/",
   "https://asroon.com/products/black-sheet/",
   // Old broad endpoints previously failed from the VPS. Preserve their records
   // and observations; the exact alternatives above are separate source rows.

@@ -35,9 +35,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
-    product.name.length > 26
+    product.name.length > 34
       ? product.name
-      : `${product.name} | مشخصات و استعلام قیمت`;
+      : `${product.name} | قیمت و مشخصات`;
   const clusterCtx = resolveProductClusterContext({
     productName: product.name,
     categorySlug: product.category.slug,
@@ -216,10 +216,23 @@ export default async function ProductPage({
     categoryName: product.category.name,
     variantOffers: validVariantOffers,
     updatedAt: product.updatedAt,
-    specs: specRows.map((row) => ({
-      name: row.label,
-      value: row.unit ? `${String(row.value)} ${row.unit}` : String(row.value),
-    })),
+    specs: [
+      { name: "گروه کالایی", value: product.category.name },
+      ...(initialVariant?.manufacturer ?? product.manufacturer ?? product.brand
+        ? [{ name: "کارخانه / برند", value: String(initialVariant?.manufacturer ?? product.manufacturer ?? product.brand) }]
+        : []),
+      ...(product.dimensions ? [{ name: "ابعاد", value: product.dimensions }] : []),
+      ...(product.thicknessMm ? [{ name: "ضخامت", value: formatDimension(product.thicknessMm) ?? "" }] : []),
+      ...(product.widthMm ? [{ name: "عرض", value: formatDimension(product.widthMm) ?? "" }] : []),
+      ...(product.lengthMm ? [{ name: "طول", value: formatDimension(product.lengthMm) ?? "" }] : []),
+      ...(product.unitWeightKg ? [{ name: "وزن نظری واحد", value: `${product.unitWeightKg} kg` }] : []),
+      { name: "واحد فروش", value: product.unitOfSale },
+      ...(product.variants.length > 0 ? [{ name: "تعداد تنوع فعال", value: String(product.variants.length) }] : []),
+      ...specRows.map((row) => ({
+        name: row.label,
+        value: row.unit ? `${String(row.value)} ${row.unit}` : String(row.value),
+      })),
+    ],
   });
 
   const activePrice = initialVariant ? displayPrice(initialVariant, settings) : price;
@@ -262,6 +275,31 @@ export default async function ProductPage({
 
       <div className="container-page grid grid-cols-1 gap-10 py-10 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
+          <section aria-label="خلاصهٔ مشخصات فنی کلیدی" className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="rounded-xl border border-steel-200 bg-white px-3.5 py-2.5">
+              <p className="text-2xs text-steel-500">استاندارد / گرید</p>
+              <p className="mt-0.5 text-xs font-semibold text-ink-950">{initialVariant?.standard ?? product.standard ?? "مطابق جدول فنی"}</p>
+            </div>
+            <div className="rounded-xl border border-steel-200 bg-white px-3.5 py-2.5">
+              <p className="text-2xs text-steel-500">ابعاد / ضخامت</p>
+              <p className="mt-0.5 text-xs font-semibold text-ink-950 tabular-nums">
+                {initialVariant?.dimensions ?? product.dimensions ?? formatDimension(product.thicknessMm) ?? "تنوع سایزی"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-steel-200 bg-white px-3.5 py-2.5">
+              <p className="text-2xs text-steel-500">واحد فروش</p>
+              <p className="mt-0.5 text-xs font-semibold text-ink-950">{initialVariant?.unitOfSale ?? product.unitOfSale}</p>
+            </div>
+            <div className="rounded-xl border border-steel-200 bg-white px-3.5 py-2.5">
+              <p className="text-2xs text-steel-500">وزن نظری واحد</p>
+              <p className="mt-0.5 text-xs font-semibold text-ink-950 tabular-nums">
+                {initialVariant?.unitWeightKg ?? product.unitWeightKg
+                  ? `${initialVariant?.unitWeightKg ?? product.unitWeightKg} کیلوگرم`
+                  : "در جدول محاسبه‌گر"}
+              </p>
+            </div>
+          </section>
+
           <ProductVariantSelector
             product={configuratorProduct}
             variants={serializableVariants}
@@ -276,6 +314,14 @@ export default async function ProductPage({
               whatsappMessageTemplate: settings.whatsappMessageTemplate,
             }}
           />
+
+          {priceHistories.length === 0 ? (
+            <div className="mt-6 rounded-xl border border-steel-200 bg-[#F7F7F3] px-4 py-3 text-xs leading-6 text-steel-600">
+              {settings.pricesEnabled
+                ? "نمودار روند تغییرات قیمت این محصول فعال است و به‌محض ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار در همین بخش نمایش داده می‌شود."
+                : "نمودار تاریخچهٔ قیمت پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده در همین بخش نمایش داده می‌شود."}
+            </div>
+          ) : null}
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-steel-200 bg-steel-50/70 px-4 py-3 text-xs">
             <p className="text-steel-600 tabular-nums">
@@ -339,6 +385,9 @@ export default async function ProductPage({
                 انتخاب ضخامت، استاندارد و طول شاخه را با واحد فروش بررسی کنید تا سفارش متناسب با پروژه ثبت شود.
               </p>
               <div className="mt-4 grid gap-2">
+                <ButtonLink href={`/products/${encodeURIComponent(product.slug)}/specifications`} variant="dark" size="sm">
+                  جدول مشخصات فنی کامل
+                </ButtonLink>
                 <ButtonLink href={PUBLIC_ROUTES.prices} variant="dark" size="sm">
                   تابلوی قیمت روز
                 </ButtonLink>

@@ -743,4 +743,241 @@ describe("market source amount integrity", () => {
     expect(scoreTargetMatch("پروفیل استیل304 - 40 x40 - 1 - 6 متری", target201)).toBe(0);
     expect(scoreTargetMatch("پروفیل استیل304 - 40 x40 - 1 - 6 متری", target304)).toBeGreaterThanOrEqual(3);
   });
+
+  it("matches پروفیل مبلی to light cold-rolled ST12 profiles without leaking into structural profiles, and normalizes 304L", () => {
+    const lightProfile: BotProduct = {
+      id: "p-light-09",
+      slug: "light-20x20-09",
+      name: "قوطی و پروفیل سبک ۲۰×۲۰ ضخامت ۰٫۹ (روغنی و مشکی) — ۲۰×۲۰ میلی‌متر · ضخامت 0.9 میلی‌متر · شاخه 6 متری · گرید ST12 · روغن‌کاری‌شده · EN 10219",
+      thicknessMm: 0.9,
+      dimensions: "۲۰×۲۰ میلی‌متر",
+      lengthMm: 6000,
+    };
+    const structuralProfile: BotProduct = {
+      id: "p-struct-20",
+      slug: "struct-20x20-15",
+      name: "پروفیل ساختمانی ۲۰×۲۰ ضخامت ۱٫۵ — ۲۰×۲۰ میلی‌متر · ضخامت 1.5 میلی‌متر · شاخه 6 متری · گرید ST37 · سیاه · EN 10219",
+      thicknessMm: 1.5,
+      dimensions: "۲۰×۲۰ میلی‌متر",
+      lengthMm: 6000,
+    };
+    const sheet430: BotProduct = {
+      id: "p-sheet-430",
+      slug: "sheet-430",
+      name: "ورق استیل ۴۳۰ بگیر ضخامت ۱ — ۱۰۰۰×۲۰۰۰ میلی‌متر · گرید 430 بگیر",
+      thicknessMm: 1,
+      dimensions: "۱۰۰۰×۲۰۰۰ میلی‌متر",
+    };
+
+    expect(scoreTargetMatch("پروفیل مبلی 0.9 میل ابعاد 20*20", lightProfile)).toBeGreaterThanOrEqual(3);
+    expect(scoreTargetMatch("پروفیل مبلی ضخامت 0/9 میلیمتر - 20 در 20", lightProfile)).toBeGreaterThanOrEqual(3);
+    expect(scoreTargetMatch("پروفیل مبلی 0.7 میل ابعاد 20*20", lightProfile)).toBe(0);
+    expect(scoreTargetMatch("پروفیل مبلی 0.9 میل ابعاد 20*20", structuralProfile)).toBe(0);
+    expect(scoreTargetMatch("ورق استیل 304L ضخامت 1 ابعاد 1000*2000", sheet430)).toBe(0);
+  });
+
+  it("blocks stale/bogus ahanbazar rows and prevents cross-grade, cross-type, cross-schedule, and wrong-size matches", () => {
+    const parseAhanBazar = parserFor("https://ahanbazar.com/price/pipe/");
+    const ahanBazarHtml = `
+      <div><span>قیمت امروز</span><time dateTime="2026-12-21T08:00:00Z">امروز</time></div>
+      <section>
+        <time dateTime="2026-10-25T10:00:00Z">قدیمی</time>
+        <table>
+          <tr data-sprice="1,920,000" data-s2="34">
+            <td data-q="لوله سیاه درزدار 2 اینچ">لوله</td><td>شاخه</td><td>1,920,000</td>
+          </tr>
+          <tr data-sprice="9,500,000" data-s2="34">
+            <td data-q="لوله سیاه درزدار 2 اینچ">لوله</td><td>شاخه</td><td>9,500,000</td>
+          </tr>
+        </table>
+      </section>
+      <section>
+        <time dateTime="2026-12-06T09:30:00Z">پانزده روز قبل</time>
+        <table>
+          <tr data-sprice="245,000" data-s2="1">
+            <td data-q="ورق عرشه فولادی گالوانیزه 1 میل هفت الماس">ورق</td><td>کیلوگرم</td><td>245,000</td>
+          </tr>
+        </table>
+      </section>`;
+    const abQuotes = parseAhanBazar(ahanBazarHtml);
+    expect(abQuotes).toHaveLength(2);
+    // ۱٫۹۲ میلیون برای شاخه ۳۴ کیلویی (۵۶ هزار تومان/کیلو) حذف می‌شود
+    expect(abQuotes.some((q) => q.amount === 1_920_000)).toBe(false);
+    // تاریخ واقعی بخش (نه هدر امروز) ثبت می‌شود
+    expect(abQuotes[0]).toMatchObject({
+      amount: 9_500_000,
+      basis: "BRANCH",
+      declaredAt: new Date("2026-10-25T10:00:00.000Z"),
+      declaredDateOnly: false,
+    });
+    expect(abQuotes[1]).toMatchObject({
+      amount: 245_000,
+      basis: "KILO",
+      declaredAt: new Date("2026-12-06T09:30:00.000Z"),
+      declaredDateOnly: false,
+    });
+
+    // ورق عرشه فولادی و گالوانیزه معمولی در هر دو جهت جدا می‌مانند
+    const deckSheet: BotProduct = {
+      id: "p-deck",
+      slug: "deck-sheet",
+      name: "ورق عرشه فولادی گالوانیزه (سقف کامپوزیت)",
+      thicknessMm: 1,
+    };
+    const galvSheet: BotProduct = {
+      id: "p-galv",
+      slug: "galv-1",
+      name: "ورق گالوانیزه ضخامت ۱ — ۱۲۵۰×۲۵۰۰ میلی‌متر · EN 10346",
+      thicknessMm: 1,
+    };
+    expect(scoreTargetMatch("ورق گالوانیزه 1 میل عرض 1250 هفت الماس", deckSheet)).toBe(0);
+    expect(scoreTargetMatch("ورق عرشه فولادی گالوانیزه 1 میل هفت الماس", galvSheet)).toBe(0);
+
+    // پروفیل استیل خام ۳۰۴ نباید قیمت دکوراتیو طلایی PVD شود
+    const decorativeSteel: BotProduct = {
+      id: "p-deco",
+      slug: "steel-deco",
+      name: "پروفیل استیل دکوراتیو طلایی PVD و خش‌دار — ۴۰×۴۰ میلی‌متر · ضخامت 1 میلی‌متر · گرید 304 نگیر",
+      dimensions: "40x40",
+      thicknessMm: 1,
+    };
+    expect(scoreTargetMatch("پروفیل استیل 304 ابعاد 40*40 ضخامت 1", decorativeSteel)).toBe(0);
+
+    // ورق A516 گرید 70 نباید قیمت ورق سیاه ST37 شود
+    const blackSt37: BotProduct = {
+      id: "p-st37",
+      slug: "black-10",
+      name: "ورق سیاه ضخامت ۱۰ — ۱۵۰۰×۶۰۰۰ میلی‌متر · گرید ST37",
+      dimensions: "1500x6000",
+      thicknessMm: 10,
+      standard: "ST37",
+    };
+    expect(scoreTargetMatch("ورق A516 گرید 70 ضخامت 10 ابعاد 1500*6000", blackSt37)).toBe(0);
+
+    // ناودانی سایز 12 نباید با ناودانی 10 تطبیق شود
+    const channel10: BotProduct = {
+      id: "p-ch10",
+      slug: "channel-10",
+      name: "ناودانی ۱۰ — ارتفاع ۱۰۰ میلی‌متر · ضخامت 4.5 میلی‌متر · شاخه 6 متری · EN 10279",
+      lengthMm: 6000,
+    };
+    expect(scoreTargetMatch("ناودانی ایرانی سایز 12 ،6 متری، شکفته", channel10)).toBe(0);
+    expect(scoreTargetMatch("ناودانی ایرانی سایز 10 ،6 متری، شکفته", channel10)).toBeGreaterThanOrEqual(3);
+
+    // لوله بدون درز ۴ اینچ (۶ میلی‌متر = رده ۴۰) نباید با رده ۲۰ یا ۸۰ قاطی شود
+    const seamless4: BotProduct = {
+      id: "p-seam4",
+      slug: "seamless-4",
+      name: "لوله بدون درز ۴ اینچ — قطر ۱۱۴٫۳ میلی‌متر · ضخامت 6 میلی‌متر · شاخه 6 متری · ASTM A106",
+      thicknessMm: 6,
+      lengthMm: 6000,
+    };
+    expect(scoreTargetMatch("لوله مانیسمان چین رده 40 - 4 | 114.3 | 40 | 6.02 | 6 | شاخه", seamless4)).toBeGreaterThanOrEqual(5);
+    expect(scoreTargetMatch("لوله مانیسمان چین رده 20 - 4 | 114.3 | 20 | 4.5 | 6 | شاخه", seamless4)).toBe(0);
+    expect(scoreTargetMatch("لوله مانیسمان چین رده 80 - 4 | 114.3 | 80 | 8.56 | 6 | شاخه", seamless4)).toBe(0);
+
+    // تیرآهن بال‌پهن هاش / IPB 200 و تیرآهن معمولی IPE 200 در هر دو جهت جدا هستند
+    const ipb200: BotProduct = {
+      id: "p-ipb200",
+      slug: "ipb-200",
+      name: "تیرآهن IPB ۲۰۰ — ارتفاع ۲۰۰ میلی‌متر، بال پهن · شاخه 12 متری · DIN 1025",
+      lengthMm: 12000,
+    };
+    const ipe200: BotProduct = {
+      id: "p-ipe200",
+      slug: "ipe-200",
+      name: "تیرآهن IPE ۲۰۰ — ارتفاع ۲۰۰ میلی‌متر · شاخه 12 متری · DIN 1025",
+      lengthMm: 12000,
+    };
+    expect(scoreTargetMatch("تیرآهن 20 فایکو بنگاه تهران", ipb200)).toBe(0);
+    expect(scoreTargetMatch("تیرآهن 20 فایکو بنگاه تهران", ipe200)).toBeGreaterThanOrEqual(3);
+    expect(scoreTargetMatch("هاش HEA سایز 20 | 12 | 508 | کیلوگرم | 20 | انبار", ipb200)).toBeGreaterThanOrEqual(3);
+    expect(scoreTargetMatch("هاش20 سبک , بنگاه تهران", ipe200)).toBe(0);
+
+    // پروفیل زد نباید با قوطی/پروفیل دارای ابعاد تطبیق شود
+    const box40: BotProduct = {
+      id: "p-box40",
+      slug: "box-40x40-25",
+      name: "پروفیل صنعتی ۴۰×۴۰ ضخامت ۲٫۵ — ۴۰×۴۰ میلی‌متر · ضخامت 2.5 میلی‌متر · شاخه 6 متری · گرید ST37",
+      dimensions: "40x40",
+      thicknessMm: 2.5,
+      lengthMm: 6000,
+    };
+    expect(scoreTargetMatch("پروفیل زد (z) 18 فولاد مبارکه | 18 | 2.5 | 6 | کیلوگرم", box40)).toBe(0);
+
+    // بازه ضخامت نامنطبق (0.5 تا 0.6) برای پروفیل 0.9 رد می‌شود ولی بازه 0.7 تا 1.5 می‌پذیرد
+    const light09: BotProduct = {
+      id: "p-light09",
+      slug: "light-20x20-09",
+      name: "قوطی و پروفیل سبک ۲۰×۲۰ ضخامت ۰٫۹ (روغنی و مشکی) — ۲۰×۲۰ میلی‌متر · ضخامت 0.9 میلی‌متر · شاخه 6 متری · گرید ST12 · روغن‌کاری‌شده",
+      dimensions: "20x20",
+      thicknessMm: 0.9,
+      lengthMm: 6000,
+    };
+    expect(scoreTargetMatch("قوطی 20*20 مبلی | 0.5 تا 0.6 | 6 | کیلوگرم", light09)).toBe(0);
+    expect(scoreTargetMatch("قوطی 20*20 مبلی | 0.7 تا 1.5 | 6 | کیلوگرم", light09)).toBeGreaterThanOrEqual(3);
+
+    // ردیف لوله چندسایزی (1/2-4) هرگز صرفاً بر اساس طول ۶ متری به لوله ۲ اینچ وصل نمی‌شود
+    const pipe2Inch: BotProduct = {
+      id: "p-pipe2",
+      slug: "pipe-2",
+      name: "لوله درزدار ۲ اینچ — قطر ۶۰٫۳ میلی‌متر · ضخامت 3.6 میلی‌متر · شاخه 6 متری · ASTM A53",
+      thicknessMm: 3.6,
+      lengthMm: 6000,
+    };
+    expect(scoreTargetMatch("لوله گاز کچو 1/2-4 | 1/2 | 2/6 تا 4/2 | 6 | کارخانه اصفهان", pipe2Inch)).toBe(0);
+  });
+
+  it("uses whole-token coating matching (کیلوگرم != گرم) and allows bounded same-grade non-decorative stainless thickness matching", () => {
+    const pipe2Inch: BotProduct = {
+      id: "p-pipe2",
+      slug: "pipe-2",
+      name: "لوله درزدار ۲ اینچ — قطر ۶۰٫۳ میلی‌متر · ضخامت 3.6 میلی‌متر · شاخه 6 متری · ASTM A53",
+      thicknessMm: 3.6,
+      lengthMm: 6000,
+    };
+    expect(scoreTargetMatch("لوله 2 صنعتی | 60.3 | 30.8 | 3.5 | 6 | کارخانه | کیلوگرم | امروز", pipe2Inch)).toBeGreaterThanOrEqual(5);
+
+    const sheet430: BotProduct = {
+      id: "p-s430",
+      slug: "sheet-430",
+      name: "ورق استیل ۴۳۰ بگیر ضخامت ۰٫۸ — ۱۰۰۰×۲۰۰۰ میلی‌متر · ضخامت 0.8 میلی‌متر · گرید 430 بگیر · ASTM A240",
+      dimensions: "1000x2000",
+      thicknessMm: 0.8,
+      standard: "ASTM A240",
+    };
+    expect(scoreTargetMatch("ورق استیل ورق استیل 430 | ۰/۶ | ۱۲۵ | 430 | خشدار | رول | انبار تهران | کیلوگرم", sheet430)).toBeGreaterThanOrEqual(3);
+    expect(scoreTargetMatch("ورق استیل ورق استیل 430 | ۱ | ۱۰۰ | 430 | براق | رول | انبار تهران | کیلوگرم", sheet430)).toBeGreaterThanOrEqual(3);
+    // ضخامت‌های دور و گرید متفاوت همچنان رد می‌شوند
+    expect(scoreTargetMatch("ورق استیل ورق استیل 430 | ۱/۵ | ۱۰۰ | 430 | براق | رول | انبار تهران | کیلوگرم", sheet430)).toBe(0);
+    expect(scoreTargetMatch("ورق استیل ورق استیل 304 | ۱ | ۱۰۰ | 304L | براق | رول | انبار تهران | کیلوگرم", sheet430)).toBe(0);
+
+    const profile304Raw: BotProduct = {
+      id: "p-304-raw",
+      slug: "profile-304",
+      name: "پروفیل استیل ۳۰۴ نگیر (۲۰×۲۰ تا ۴۰×۴۰) — ۴۰×۴۰ میلی‌متر · ضخامت 1.5 میلی‌متر · شاخه 6 متری · گرید 304 نگیر · ASTM A554",
+      dimensions: "40x40",
+      thicknessMm: 1.5,
+      lengthMm: 6000,
+    };
+    const profile304Pvd: BotProduct = {
+      id: "p-304-pvd",
+      slug: "profile-304-pvd",
+      name: "پروفیل استیل دکوراتیو طلایی PVD و خش‌دار — ۴۰×۴۰ میلی‌متر · ضخامت 1.5 میلی‌متر · شاخه 6 متری · گرید 304 نگیر",
+      dimensions: "40x40",
+      thicknessMm: 1.5,
+      lengthMm: 6000,
+    };
+    const carbonProfile: BotProduct = {
+      id: "p-carbon-40",
+      slug: "box-40x40-15",
+      name: "پروفیل ساختمانی ۴۰×۴۰ ضخامت ۱٫۵ — ۴۰×۴۰ میلی‌متر · ضخامت 1.5 میلی‌متر · شاخه 6 متری · گرید ST37",
+      dimensions: "40x40",
+      thicknessMm: 1.5,
+      lengthMm: 6000,
+    };
+    expect(scoreTargetMatch("پروفیل استیل304 - 40 x40 - 1 - 6 متری | ۱ | ۴۰ x ۴۰ | انبار تهران | کیلوگرم", profile304Raw)).toBeGreaterThanOrEqual(5);
+    expect(scoreTargetMatch("پروفیل استیل304 - 40 x40 - 1 - 6 متری | ۱ | ۴۰ x ۴۰ | انبار تهران | کیلوگرم", profile304Pvd)).toBe(0);
+    expect(scoreTargetMatch("پروفیل 40x40 ضخامت 2 میل 6 متری", carbonProfile)).toBe(0);
+  });
 });

@@ -20,8 +20,8 @@ export { AUTO_MARKET_SOURCE, MARKET_SOURCE };
 const MAX_PRICES = 300;
 /** حداقل منبع مستقل معتبر برای انتشار قیمت محصول سایت (وقتی چند منبع باشد، میانگین وزندار گرفته می‌شود) */
 export const PUBLICATION_MIN_SOURCES = 1;
-const PUBLICATION_MAX_DEVIATION = 0.3;
-const PUBLICATION_MAX_SPREAD = 0.4;
+export const PUBLICATION_MAX_DEVIATION = 0.2;
+export const PUBLICATION_MAX_SPREAD = 0.25;
 const DEFAULT_MAX_AGE_HOURS = 72;
 const ACTION = "price.publish_reviewed_market";
 

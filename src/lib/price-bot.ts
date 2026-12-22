@@ -187,6 +187,8 @@ const COATING_OR_TYPE_GROUPS = [
   ["مانیسمان", "مانسمان", "بدون درز"],
   ["استیل", "استنلس"],
   ["الومینیوم"],
+  ["عرشه", "عرشه فولادی"],
+  ["دکوراتیو", "طلایی", "pvd"],
 ] as const;
 
 const KNOWN_MANUFACTURERS: { canonical: string; aliases: string[] }[] = [
@@ -230,6 +232,12 @@ const KNOWN_STANDARDS = [
   "304",
   "316",
   "430",
+  "a516",
+  "a283",
+  "a131",
+  "ck45",
+  "mo40",
+  "st44",
 ] as const;
 
 const GRADE_OR_STANDARD_TOKEN_SET = new Set<string>([
@@ -1019,14 +1027,23 @@ function parseAhanBazar(html: string): ExtractedQuote[] {
   const out: ExtractedQuote[] = [];
   const seen = new Set<string>();
 
-  // The list page declares its market day once in a visible chip labeled «قیمت امروز».
-  // Read only that explicit declaration; a cached page with an older date stays undated.
-  const todayChip = html.match(
-    /قیمت\s+امروز\s*<time\b[^>]*\bdateTime\s*=\s*["'](20\d{2}-\d{2}-\d{2})["'][^>]*>/i,
-  )?.[1];
-  const pageDeclaredAt = todayChip && /^\d{4}-\d{2}-\d{2}$/.test(todayChip)
-    ? new Date(`${todayChip}T12:00:00Z`)
-    : null;
+  // هر بخش/جدول آهن‌بازار زمان واقعی به‌روزرسانی خودش را در <time dateTime="20XX-XX-XXT..."> دارد.
+  // هدر «قیمت امروز» فقط تاریخ روز سرور است و برای نرخ‌های قدیمی نباید مبنا قرار گیرد.
+  const timestampMarkers: { index: number; date: Date }[] = [];
+  for (const m of html.matchAll(/<time\b[^>]*\bdateTime\s*=\s*["'](20\d{2}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))["'][^>]*>/gi)) {
+    const parsed = new Date(m[1]);
+    if (Number.isFinite(parsed.getTime()) && m.index !== undefined) {
+      timestampMarkers.push({ index: m.index, date: parsed });
+    }
+  }
+  const sectionDateAt = (pos: number): Date | null => {
+    let best: Date | null = null;
+    for (const marker of timestampMarkers) {
+      if (marker.index > pos) break;
+      best = marker.date;
+    }
+    return best;
+  };
 
   for (const row of html.matchAll(/<tr[^>]*data-sprice="([^"]*)"[^>]*>([\s\S]{0,3000}?)<\/tr>/gi)) {
     if (out.length >= MAX_QUOTES_PER_SOURCE) break;
@@ -1034,15 +1051,24 @@ function parseAhanBazar(html: string): ExtractedQuote[] {
     if (!rawSprice) continue;
     const queryLabel = row[2].match(/data-q="([^"]+)"/)?.[1] ?? "";
     const pname = row[2].match(/data-pname="([^"]+)"/)?.[1] ?? "";
+    const rawWeight = row[0].match(/data-s2="([\d.]+)"/)?.[1] ?? "";
+    const rowWeightKg = rawWeight ? Number(rawWeight) : NaN;
     const cells = [...row[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => stripTags(m[1]));
     const label = queryLabel || pname || cells.slice(0, 6).join(" ");
     const unitCell = cells.find((c) => /کیلو|شاخه|برگ/.test(c)) ?? "";
-    pushQuote(out, seen, label, rawSprice, `${label} ${unitCell}`, "ahanbazar-v2", {
-      basis: unitCell ? detectBasis(unitCell) : undefined,
+    const basis = unitCell ? detectBasis(unitCell) : undefined;
+    const amountNum = Number(rawSprice.replace(/[^\d]/g, ""));
+    // جلوگیری از ورود قیمت غیرعقلانی شاخه‌ای (مثلاً ۱٫۹۲ میلیون برای شاخهٔ ۳۴ کیلویی = ۵۶ هزار تومان/کیلو)
+    if (basis === "BRANCH" && Number.isFinite(rowWeightKg) && rowWeightKg >= 2 && Number.isFinite(amountNum)) {
+      if (amountNum / rowWeightKg < 75_000) continue;
+    }
+    const rowDeclaredAt = sectionDateAt(row.index ?? 0);
+    pushQuote(out, seen, label, rawSprice, `${label} ${unitCell}`, "ahanbazar-v3", {
+      basis,
       taxStatus: "EXCLUDED",
       deliveryLocation: detectDeliveryLocation(label),
-      declaredAt: pageDeclaredAt,
-      declaredDateOnly: Boolean(pageDeclaredAt),
+      declaredAt: rowDeclaredAt,
+      declaredDateOnly: false,
     });
   }
 
@@ -1177,6 +1203,7 @@ function shareKeyword(labelTokens: Set<string>, productTokens: string[]): boolea
 type ExtractedAttributes = {
   coatings: Set<string>;
   thicknessMm: number | null;
+  thicknessRange: [number, number] | null;
   nominalSize: number | null;
   lengthM: number | null;
   dimensions: string[];
@@ -1216,6 +1243,14 @@ function extractThicknessMm(normalized: string): number | null {
   if (mProfileAfter) {
     const num = Number(mProfileAfter[1]);
     if (num > 0 && num <= 20 && num !== 6 && num !== 12) return num;
+  }
+  // قالب ورق استیل با عنوان تکراری پیوان: «ورق استیل ورق استیل 430 0.6 125 430»
+  const mStainlessSheet = normalized.match(
+    /ورق\s+استیل\s+(?:201|304l?|316l?|430)\s+(\d+(?:\.\d+)?)(?=\s|$)/,
+  );
+  if (mStainlessSheet) {
+    const num = Number(mStainlessSheet[1]);
+    if (num > 0 && num <= 50 && !GRADE_OR_STANDARD_TOKEN_SET.has(String(num))) return num;
   }
   // قالب ورق بدون کلمهٔ میل: «ورق روغنی 0.5 فولاد مبارکه» یا «ورق گالوانیزه 0.5 100»
   const mSheet = normalized.match(
@@ -1261,17 +1296,24 @@ function extractNominalSize(normalized: string): number | null {
   }
   // ناودانی (تبدیل 100 <-> 10)
   if (normalized.includes("ناودانی")) {
-    const m = normalized.match(/ناودانی\s+(?:اروپایی\s+|ایرانی\s+|سبک\s+|سنگین\s+|پرسی\s+|فابریک\s+|سایز\s+)?(\d{1,3})(?=\s|$)/);
+    const m = normalized.match(/ناودانی\s+(?:اروپایی\s+|ایرانی\s+|سبک\s+|سنگین\s+|پرسی\s+|فابریک\s+|سایز\s+){0,3}(\d{1,3})(?=\s|$)/);
     if (m) return normalizeNominalSize("channel", Number(m[1]));
     const mHeight = normalized.match(/ارتفاع\s+(\d{2,3})(?=\s|$)/);
     if (mHeight) return normalizeNominalSize("channel", Number(mHeight[1]));
   }
-  // لوله (سایز اینچی و عددی مثل «لوله مانسمان 4» یا «لوله درزدار 2 اینچ»)
+  // لوله (سایز اینچی و عددی مثل «لوله مانسمان 4»، «لوله درزدار 2 اینچ» یا «لوله مانیسمان چین رده 40 - 4»)
   if (normalized.includes("لوله")) {
     const mInch = normalized.match(/(\d+(?:\.\d+)?)\s*اینچ/);
     if (mInch) return Number(mInch[1]);
+    const mAfterSch = normalized.match(
+      /رده\s*(?:10|20|30|40|60|80|120|160)\s+(\d+(?:\.\d+)?)(?!\s*(?:متری|متر|میل|میلیمتر|در))/,
+    );
+    if (mAfterSch) {
+      const val = Number(mAfterSch[1]);
+      if (val > 0 && val <= 60) return val;
+    }
     const mPipe = normalized.match(
-      /لوله\s+(?:(?:درزدار|درز\s*مستقیم|مانیسمان|مانسمان|بدون\s*درز|سیاه|گالوانیزه|داربستی|صنعتی|گازی|گاز|شوفاژی|مبلی|سبک|سنگین|وارداتی|سایز)\s+){0,3}(\d+(?:\.\d+)?)(?!\s*(?:متری|متر|میل|میلیمتر|در))/,
+      /لوله\s+(?:(?:درزدار|درز\s*مستقیم|مانیسمان|مانسمان|بدون\s*درز|سیاه|گالوانیزه|داربستی|صنعتی|گازی|گاز|شوفاژی|مبلی|سبک|سنگین|وارداتی|چین|اهواز|ایران|روسی|سایز)\s+){0,3}(\d+(?:\.\d+)?)(?!\s*(?:متری|متر|میل|میلیمتر|در))/,
     );
     if (mPipe) {
       const val = Number(mPipe[1]);
@@ -1310,10 +1352,17 @@ function extractAttributes(
 
   const norm = normalizeFa(fullText);
   const tokens = norm.split(" ").filter(Boolean);
+  const tokenSet = new Set(tokens);
+  const aliasMatches = (alias: string): boolean => {
+    if (alias.includes(" ")) {
+      return ` ${norm} `.includes(` ${alias} `);
+    }
+    return tokenSet.has(alias);
+  };
   const coatings = new Set<string>();
   for (const group of COATING_OR_TYPE_GROUPS) {
     const canon = group[0];
-    if (group.some((alias) => norm.includes(alias))) {
+    if (group.some(aliasMatches)) {
       coatings.add(canon);
     }
   }
@@ -1333,6 +1382,18 @@ function extractAttributes(
       : extractThicknessMm(norm);
   if (thicknessMm != null && !Number.isFinite(thicknessMm)) thicknessMm = null;
 
+  let thicknessRange: [number, number] | null = null;
+  if (thicknessMm === null) {
+    const rm = norm.match(/(\d+(?:\.\d+)?)\s*تا\s*(\d+(?:\.\d+)?)/);
+    if (rm) {
+      const lo = Number(rm[1]);
+      const hi = Number(rm[2]);
+      if (Number.isFinite(lo) && Number.isFinite(hi) && lo > 0 && lo <= hi && hi <= 50) {
+        thicknessRange = [lo, hi];
+      }
+    }
+  }
+
   const nominalSize = extractNominalSize(norm);
   const lengthM =
     extra?.lengthMm != null && Number.isFinite(Number(extra.lengthMm)) && Number(extra.lengthMm) >= 1000
@@ -1341,9 +1402,36 @@ function extractAttributes(
 
   const dimensions = tokens.filter(isDimensionToken);
   const standards = new Set<string>(KNOWN_STANDARDS.filter((s) => tokens.includes(s)));
+  if (tokens.includes("304l")) standards.add("304");
+  if (tokens.includes("316l")) standards.add("316");
   if (norm.includes("هاش")) standards.add("ipb");
+  // تفکیک کامل تیرآهن بال‌پهن (هاش / IPB / HEA / HEB) از تیرآهن معمولی IPE
+  if (
+    norm.includes("هاش") ||
+    norm.includes("بال پهن") ||
+    standards.has("ipb") ||
+    standards.has("hea") ||
+    standards.has("heb")
+  ) {
+    coatings.add("هاش");
+  }
+  // تفکیک کامل پروفیل زد (Z-purlin) از قوطی و پروفیل مربعی/مستطیلی
+  if (
+    /پروفیل\s+زد|\(\s*z\s*\)|(?:^|\s)زد\s+\d{1,2}(?=\s|$)|(?:^|\s)z\s*(?:14|16|18|20|22|24|25)(?=\s|$)/.test(
+      norm,
+    )
+  ) {
+    coatings.add("زد");
+  }
   const schMatch = norm.match(/(?:^|\s)(?:رده|sch(?:edule)?)\s*(10|20|30|40|60|80|120|160)(?=\s|$)/);
-  if (schMatch) standards.add(`sch${schMatch[1]}`);
+  if (schMatch) {
+    standards.add(`sch${schMatch[1]}`);
+  } else if (norm.includes("لوله") && nominalSize === 4 && thicknessMm !== null) {
+    // تفکیک دقیق رده‌های لوله ۴ اینچ بر اساس ضخامت جداره (۴٫۵=رده ۲۰، ۶٫۰۲=رده ۴۰، ۸٫۵۶=رده ۸۰)
+    if (thicknessMm >= 5.8 && thicknessMm <= 6.2) standards.add("sch40");
+    else if (thicknessMm >= 4.2 && thicknessMm <= 4.8) standards.add("sch20");
+    else if (thicknessMm >= 8.2 && thicknessMm <= 8.9) standards.add("sch80");
+  }
 
   let manufacturer: string | null = null;
   for (const m of KNOWN_MANUFACTURERS) {
@@ -1353,7 +1441,7 @@ function extractAttributes(
     }
   }
 
-  return { coatings, thicknessMm, nominalSize, lengthM, dimensions, standards, manufacturer };
+  return { coatings, thicknessMm, thicknessRange, nominalSize, lengthM, dimensions, standards, manufacturer };
 }
 
 const STRICT_SPECIALITY_TYPES = [
@@ -1367,8 +1455,12 @@ const STRICT_SPECIALITY_TYPES = [
   "لانه زنبوری",
   "فلاشینگ",
   "شیروانی",
+  "عرشه",
+  "دکوراتیو",
   "مبلی",
   "کلاف",
+  "هاش",
+  "زد",
 ] as const;
 
 /**
@@ -1403,16 +1495,33 @@ export function scoreTargetMatch(label: string, target: BotProduct): number {
   }
 
   // ۱) کنترل تضاد پوشش/نوع و جداسازی کامل کالاهای تخصصی (استیل/گالوانیزه/روغنی/مبلی/فلاشینگ/شیروانی)
+  const targetIsLightOiledProfile =
+    (productTokens.includes("پروفیل") || productTokens.includes("قوطی")) &&
+    productTokens.includes("سبک") &&
+    targetAttrs.coatings.has("روغنی") &&
+    targetAttrs.thicknessMm !== null &&
+    targetAttrs.thicknessMm <= 1.5;
+
   for (const special of STRICT_SPECIALITY_TYPES) {
     if (labelAttrs.coatings.has(special) !== targetAttrs.coatings.has(special)) {
       // «ورق رنگی» در بازار همان «ورق گالوانیزه رنگی» است؛ اگر هر دو «رنگی» باشند، تفاوت ذکر «گالوانیزه» مانع نیست
       if (special === "گالوانیزه" && labelAttrs.coatings.has("رنگی") && targetAttrs.coatings.has("رنگی")) {
         continue;
       }
+      // در بازار آهن ایران «پروفیل مبلی» همان قوطی سبک تولیدشده با ورق روغنی (ST12، ضخامت تا ۱٫۵ میل) است.
+      if (
+        (special === "مبلی" || special === "روغنی") &&
+        labelAttrs.coatings.has("مبلی") &&
+        targetIsLightOiledProfile
+      ) {
+        continue;
+      }
       return 0;
     }
   }
-  if (labelAttrs.coatings.size > 0 && targetAttrs.coatings.size > 0) {
+  const hasColdRolledLightProfileMatch =
+    labelAttrs.coatings.has("مبلی") && targetIsLightOiledProfile;
+  if (labelAttrs.coatings.size > 0 && targetAttrs.coatings.size > 0 && !hasColdRolledLightProfileMatch) {
     const hasOverlap = [...labelAttrs.coatings].some((c) => targetAttrs.coatings.has(c));
     if (!hasOverlap) return 0;
     if (
@@ -1424,21 +1533,55 @@ export function scoreTargetMatch(label: string, target: BotProduct): number {
     }
   }
 
-  // ۲) کنترل ضخامت صریح (جلوگیری از قاطی‌شدن قوطی ۲ میل با ۱٫۵ یا ورق ۰٫۶ با ۶)
+  // ۲) کنترل ضخامت صریح و بازهٔ ضخامت (فقط برای استیل هم‌گرید و غیردکوراتیو که نرخ کیلویی یکسان دارند انعطاف محدود مجاز است)
+  const bothStainless = labelAttrs.coatings.has("استیل") && targetAttrs.coatings.has("استیل");
+  const sameStainlessGrade =
+    bothStainless &&
+    ["201", "304", "316", "430"].some(
+      (grade) => labelAttrs.standards.has(grade) && targetAttrs.standards.has(grade),
+    );
+  const isDecorative =
+    labelAttrs.coatings.has("دکوراتیو") || targetAttrs.coatings.has("دکوراتیو");
+  const sameCrossSectionDim =
+    labelAttrs.dimensions.length > 0 &&
+    targetAttrs.dimensions.length > 0 &&
+    labelAttrs.dimensions.some((d) => targetAttrs.dimensions.includes(d));
+  const thicknessTolerance =
+    sameStainlessGrade && !isDecorative
+      ? productTokens.includes("ورق")
+        ? 0.25
+        : (productTokens.includes("پروفیل") || productTokens.includes("قوطی")) && sameCrossSectionDim
+          ? 0.5
+          : 0.05
+      : 0.05;
+
   if (labelAttrs.thicknessMm !== null && targetAttrs.thicknessMm !== null) {
-    if (Math.abs(labelAttrs.thicknessMm - targetAttrs.thicknessMm) > 0.05) {
+    if (Math.abs(labelAttrs.thicknessMm - targetAttrs.thicknessMm) > thicknessTolerance) {
+      return 0;
+    }
+  } else if (labelAttrs.thicknessRange !== null && targetAttrs.thicknessMm !== null) {
+    const [lo, hi] = labelAttrs.thicknessRange;
+    if (targetAttrs.thicknessMm < lo - 0.05 || targetAttrs.thicknessMm > hi + 0.05) {
       return 0;
     }
   }
 
-  // ۳) کنترل سایز اسمی میلگرد / تیرآهن / ناودانی / لوله (میلگرد ۱۲ هیچ‌گاه با ۱۶ تطبیق نمی‌شود)
-  if (labelAttrs.nominalSize !== null && targetAttrs.nominalSize !== null) {
-    if (Math.abs(labelAttrs.nominalSize - targetAttrs.nominalSize) > 0.05) {
+  // ۳) کنترل سایز اسمی میلگرد / تیرآهن / ناودانی / لوله (میلگرد ۱۲ هیچ‌گاه با ۱۶ یا با ردیف بدون سایز صرفاً بر اساس طول ۶/۱۲ تطبیق نمی‌شود)
+  if (targetAttrs.nominalSize !== null) {
+    if (labelAttrs.nominalSize === null || Math.abs(labelAttrs.nominalSize - targetAttrs.nominalSize) > 0.05) {
       return 0;
     }
   }
 
-  // ۴) کنترل ابعاد (۴۰×۴۰ یا ۱۰۰۰×۲۰۰۰)
+  const labelHasNumbers = [...labelTokens].some(isNumericToken);
+
+  // ۴) کنترل ابعاد (۴۰×۴۰ یا ۱۰۰۰×۲۰۰۰)؛ برای پروفیل/قوطیِ دارای ابعاد، ردیف عددی بدون ابعاد مجاز نیست
+  const targetIsDimensionedHollow =
+    (productTokens.includes("پروفیل") || productTokens.includes("قوطی")) &&
+    targetAttrs.dimensions.length > 0;
+  if (targetIsDimensionedHollow && labelAttrs.dimensions.length === 0 && labelHasNumbers) {
+    return 0;
+  }
   if (labelAttrs.dimensions.length > 0 && targetAttrs.dimensions.length > 0) {
     const dimOverlap = labelAttrs.dimensions.some((d) => targetAttrs.dimensions.includes(d));
     if (!dimOverlap) return 0;
@@ -1464,9 +1607,15 @@ export function scoreTargetMatch(label: string, target: BotProduct): number {
 
   const shared = enrichedProductTokens.filter((token) => labelTokens.has(token));
   const sharedNumbers = shared.filter(isNumericToken);
-  const labelHasNumbers = [...labelTokens].some(isNumericToken);
 
-  if (sharedNumbers.length === 0) {
+  const stainlessApproxMatch =
+    sameStainlessGrade &&
+    !isDecorative &&
+    labelAttrs.thicknessMm !== null &&
+    targetAttrs.thicknessMm !== null &&
+    Math.abs(labelAttrs.thicknessMm - targetAttrs.thicknessMm) <= thicknessTolerance;
+
+  if (sharedNumbers.length === 0 && !stainlessApproxMatch) {
     if (labelHasNumbers) return 0;
     return WEAK_MATCH_SCORE;
   }

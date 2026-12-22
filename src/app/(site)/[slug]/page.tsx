@@ -182,19 +182,39 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
   const sheetToolTab = SHEET_CALCULATOR_TAB_BY_SLUG[page.slug] ?? null;
   const profileToolTab = PROFILE_CALCULATOR_TAB_BY_SLUG[page.slug] ?? null;
 
-  const referenceCategories = page.slug === "ورق-گالوانیزه"
-    ? ["ورق-گالوانیزه"]
-    : page.slug === "قیمت-پروفیل"
-      ? ["پروفیل-صنعتی-و-ساختمانی", "قوطی-پروفیل"]
-      : page.slug === "قیمت-ورق-فولادی"
-        ? ["ورق-سیاه", "ورق-روغنی", "ورق-گالوانیزه", "ورق-رنگی", "ورق-استیل"]
-        : null;
+  const referenceChartConfig: { categories: string[]; title: string; ctaLabel?: string; quoteHref: string } | null =
+    page.slug === "ورق-گالوانیزه"
+      ? {
+          categories: ["ورق-گالوانیزه"],
+          title: "نمودار روند تغییرات قیمت ورق گالوانیزه",
+          quoteHref: "/quote?category=ورق-گالوانیزه",
+        }
+      : page.slug === "قیمت-پروفیل"
+        ? {
+            categories: ["پروفیل-صنعتی-و-ساختمانی", "قوطی-پروفیل"],
+            title: "نمودار روند تغییرات قیمت پروفیل و قوطی",
+            ctaLabel: "دریافت نرخ روز پروفیل ←",
+            quoteHref: "/quote?category=پروفیل-صنعتی-و-ساختمانی",
+          }
+        : page.slug === "قیمت-ورق-فولادی"
+          ? {
+              categories: ["ورق-سیاه", "ورق-روغنی", "ورق-گالوانیزه", "ورق-رنگی", "ورق-استیل"],
+              title: "نمودار نرخ‌های ثبت‌شدهٔ ورق فولادی",
+              quoteHref,
+            }
+          : page.relatedCategorySlugs.length > 0
+            ? {
+                categories: page.relatedCategorySlugs,
+                title: `نمودار نرخ‌های ثبت‌شدهٔ ${page.title}`,
+                quoteHref,
+              }
+            : null;
   const [categoryProducts, referencePriceHistory] = await Promise.all([
     relatedCategories.length
       ? getProducts({ categorySlug: relatedCategories[0].slug, pageSize: 3 })
       : Promise.resolve({ items: [] }),
-    settings.pricesEnabled && referenceCategories
-      ? getReferencePriceHistory(referenceCategories)
+    settings.pricesEnabled && referenceChartConfig
+      ? getReferencePriceHistory(referenceChartConfig.categories)
       : Promise.resolve(null),
   ]);
 
@@ -272,28 +292,12 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
           <CompetitiveSpecMatrix slug={page.slug} />
 
-          {page.slug === "ورق-گالوانیزه" && referencePriceHistory ? (
+          {referenceChartConfig && referencePriceHistory ? (
             <PriceTrendChart
-              title="نمودار روند تغییرات قیمت ورق گالوانیزه"
+              title={referenceChartConfig.title}
               series={referencePriceHistory}
-              quoteHref="/quote?category=ورق-گالوانیزه"
-            />
-          ) : null}
-
-          {page.slug === "قیمت-پروفیل" && referencePriceHistory ? (
-            <PriceTrendChart
-              title="نمودار روند تغییرات قیمت پروفیل و قوطی"
-              series={referencePriceHistory}
-              quoteHref="/quote?category=پروفیل-صنعتی-و-ساختمانی"
-              ctaLabel="دریافت نرخ روز پروفیل ←"
-            />
-          ) : null}
-
-          {page.slug === "قیمت-ورق-فولادی" && referencePriceHistory ? (
-            <PriceTrendChart
-              title="نمودار نرخ‌های ثبت‌شدهٔ ورق فولادی"
-              series={referencePriceHistory}
-              quoteHref={quoteHref}
+              quoteHref={referenceChartConfig.quoteHref}
+              ctaLabel={referenceChartConfig.ctaLabel}
             />
           ) : null}
 
