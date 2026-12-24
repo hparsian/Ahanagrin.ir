@@ -152,6 +152,7 @@ export default async function ProductSpecificationsPage({
     currency: settings.currency,
     availability: activeTarget.availability,
     categoryName: product.category.name,
+    categorySlug: product.category.slug,
     variantOffers: validVariantOffers,
     updatedAt: product.updatedAt,
     specs: baseRows.map((row) => ({ name: row.label, value: row.value })),
