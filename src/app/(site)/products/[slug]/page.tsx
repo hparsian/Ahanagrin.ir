@@ -214,6 +214,7 @@ export default async function ProductPage({
     currency: settings.currency,
     availability: initialVariant?.availability ?? product.availability,
     categoryName: product.category.name,
+    categorySlug: product.category.slug,
     variantOffers: validVariantOffers,
     updatedAt: product.updatedAt,
     specs: [

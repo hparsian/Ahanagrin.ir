@@ -12,6 +12,12 @@ import {
 import { PAGE_MEDIA } from "@/lib/category-media";
 import { formatMoney, truncate } from "@/lib/format";
 import { encodePath } from "@/lib/slug";
+import {
+  GOOGLE_TAXONOMY_URL,
+  googleProductCategoryId,
+  merchantReturnPolicy,
+  offerShippingDetails,
+} from "@/lib/merchant-policy";
 
 export function absoluteUrl(path = "/"): string {
   if (/^https?:\/\//.test(path)) return encodePath(path);
@@ -387,6 +393,7 @@ type ProductForSchema = {
   currency: string;
   availability: "IN_STOCK" | "ORDER_ONLY" | "OUT_OF_STOCK" | "UNKNOWN";
   categoryName: string;
+  categorySlug?: string | null;
   variantOffers?: VariantOfferForSchema[];
   updatedAt?: Date | null;
   specs?: { name: string; value: string }[];
@@ -442,6 +449,12 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
   const itemCondition = "https://schema.org/NewCondition";
 
   const validFromDate = product.priceUpdatedAt ? formatTehranDate(product.priceUpdatedAt) : undefined;
+  // Merchant listing: شرایط ارسال و مرجوعی برای هر Offer (مقادیر در merchant-policy.ts و نیازمند تأیید مالک).
+  // آدرس Offer همیشه آدرس canonical محصول است تا گوگل نسخه‌های ?variant= را به‌عنوان صفحهٔ جایگزین کشف نکند.
+  const merchantTerms = {
+    shippingDetails: offerShippingDetails(priceCurrency),
+    hasMerchantReturnPolicy: merchantReturnPolicy(),
+  };
 
   let offersBlock: Record<string, unknown> | undefined;
   if (validVariantOffers.length > 1) {
@@ -455,7 +468,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       offers: validVariantOffers.slice(0, 15).map((v) => ({
         "@type": "Offer",
         sku: v.sku,
-        url: absoluteUrl(v.url),
+        url: productUrl,
         priceCurrency,
         price: toIsoPriceAmount(v.priceAmount, product.currency),
         ...(validFromDate ? { validFrom: validFromDate } : {}),
@@ -463,6 +476,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
         availability: schemaAvailability(v.availability),
         itemCondition,
         seller: { "@id": `${SITE_URL}/#organization` },
+        ...merchantTerms,
       })),
     };
   } else if (validVariantOffers.length === 1) {
@@ -470,7 +484,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
     offersBlock = {
       "@type": "Offer",
       sku: v.sku,
-      url: absoluteUrl(v.url),
+      url: productUrl,
       priceCurrency,
       price: toIsoPriceAmount(v.priceAmount, product.currency),
       ...(validFromDate ? { validFrom: validFromDate } : {}),
@@ -478,6 +492,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       availability: schemaAvailability(v.availability),
       itemCondition,
       seller: { "@id": `${SITE_URL}/#organization` },
+      ...merchantTerms,
     };
   } else if (hasSingleOffer) {
     offersBlock = {
@@ -490,6 +505,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
       availability: schemaAvailability(product.availability),
       itemCondition,
       seller: { "@id": `${SITE_URL}/#organization` },
+      ...merchantTerms,
     };
   }
 
@@ -503,6 +519,7 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
     properties.push({ "@type": "PropertyValue", name: truncate(spec.name, 80), value: truncate(spec.value, 200) });
   }
   const lastModified = product.priceUpdatedAt ?? product.updatedAt ?? null;
+  const productSku = product.sku?.trim() || `AG-${product.slug}`;
 
   return {
     "@context": "https://schema.org",
@@ -511,9 +528,19 @@ export function productJsonLd(product: ProductForSchema): Record<string, unknown
     url: productUrl,
     name: product.name,
     description: truncate(product.description, 500),
-    sku: product.sku,
-    category: product.categoryName,
-    brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
+    sku: productSku,
+    // شناسهٔ کالای فروشنده؛ GTIN واقعی برای مقاطع فولادی وجود ندارد و ساخته نمی‌شود.
+    mpn: productSku,
+    // Google Product Category به‌صورت CategoryCode + نام گروه سایت به‌عنوان product type
+    category: [
+      {
+        "@type": "CategoryCode",
+        inCodeSet: GOOGLE_TAXONOMY_URL,
+        codeValue: googleProductCategoryId(product.categorySlug, product.categoryName),
+      },
+      product.categoryName,
+    ],
+    brand: { "@type": "Brand", name: product.brand?.trim() || SITE_NAME },
     material: "فولاد",
     image: product.images.length
       ? product.images.map((img) => absoluteUrl(img.url))
