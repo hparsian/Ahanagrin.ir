@@ -12,10 +12,10 @@
 export const MERCHANT_SHIPPING = {
   /** مقصد ارسال (ISO 3166-1 alpha-2) */
   country: "IR",
-  /** فاصلهٔ ثبت سفارش تا خروج بار از انبار (روز) — فرض، نیازمند تأیید */
-  handlingDays: { min: 0, max: 2 },
-  /** زمان حمل تا مقصد در ایران (روز) — فرض، نیازمند تأیید */
-  transitDays: { min: 1, max: 5 },
+  /** فاصلهٔ ثبت سفارش تا خروج بار از انبار (روز) — تأیید مالک: آماده‌سازی + ارسال حداکثر ۲ روز */
+  handlingDays: { min: 0, max: 1 },
+  /** زمان حمل تا مقصد (روز) — تأیید مالک ۲۰۲۶-۱۲-۲۴ */
+  transitDays: { min: 0, max: 1 },
   /** هزینهٔ ثابت حمل به ریال؛ null یعنی هزینه استعلامی است و در اسکیما چاپ نمی‌شود */
   rateIrr: null as number | null,
   /** سقف هزینهٔ حمل به ریال (اختیاری)؛ null یعنی اعلام نمی‌شود */
@@ -24,7 +24,7 @@ export const MERCHANT_SHIPPING = {
 
 export const MERCHANT_RETURN = {
   country: "IR",
-  /** "NOT_PERMITTED" | "FINITE" — فرض، نیازمند تأیید مالک */
+  /** "NOT_PERMITTED" | "FINITE" — تأیید مالک: مرجوعی ندارد */
   category: "NOT_PERMITTED" as "NOT_PERMITTED" | "FINITE",
   /** فقط برای FINITE: مهلت مرجوعی از روز تحویل */
   returnDays: null as number | null,
