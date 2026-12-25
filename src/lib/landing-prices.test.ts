@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { datedPriceTitle, jalaliDay, getLandingPriceTable } from "./landing-prices";
+import { datedPriceTitle, groupPriceTitle, jalaliDay, getLandingPriceTable } from "./landing-prices";
 import { FALLBACK_SETTINGS } from "./settings";
 
 const prismaMocks = vi.hoisted(() => ({ findMany: vi.fn() }));
@@ -103,5 +103,14 @@ describe("datedPriceTitle / تاریخ روز در عنوان صفحه‌های 
 
   it("روز را به وقت تهران می‌گیرد (بعد از نیمه‌شب تهران روز بعد است)", () => {
     expect(jalaliDay(new Date("2026-12-25T21:00:00Z"))).toBe("۵ دی ۱۴۰۵");
+  });
+});
+
+describe("groupPriceTitle / عنوان صفحهٔ قیمت روز هر گروه", () => {
+  it("با نرخ فعال تاریخ روز تهران را می‌گیرد", () => {
+    expect(groupPriceTitle("ورق گالوانیزه", new Date("2026-12-25T10:12:00Z"))).toBe("قیمت ورق گالوانیزه امروز ۴ دی ۱۴۰۵");
+  });
+  it("بدون نرخ فعال تاریخ نمی‌گذارد", () => {
+    expect(groupPriceTitle("ورق گالوانیزه", null)).toBe("قیمت روز ورق گالوانیزه");
   });
 });

@@ -116,7 +116,25 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
     ]);
     const newest = (a: Date | null | undefined, b: Date | null | undefined) =>
       a && b ? (a.getTime() >= b.getTime() ? a : b) : (a ?? b ?? undefined);
+    // صفحهٔ قیمت روز هر گروه (/prices/<گروه>) فقط وقتی نرخ فعال دارد در نقشه می‌آید؛ lastmod همان تاریخ نرخ است.
+    const priceGroups = await prisma.category
+      .findMany({ where: { isActive: true }, select: { slug: true }, orderBy: { sortOrder: "asc" } })
+      .catch(() => [] as { slug: string }[]);
+    const groupPriceDates = await Promise.all(
+      priceGroups.map((group) =>
+        getLandingPriceTable({ productSlugs: [], categorySlugs: [group.slug], limit: 200 }, settings)
+          .then((table) => table?.latestUpdatedAt ?? null)
+          .catch(() => null),
+      ),
+    );
+    const groupPriceEntries: SitemapEntry[] = priceGroups.flatMap((group, index) => {
+      const lastmod = groupPriceDates[index];
+      return lastmod
+        ? [{ loc: `/prices/${group.slug}`, lastmod, changefreq: "daily" as const, priority: 0.8 }]
+        : [];
+    });
     const entries: SitemapEntry[] = [
+      ...groupPriceEntries,
       ...staticPages.map((entry) => ({
         ...entry,
         lastmod: withEditorialLastmod(

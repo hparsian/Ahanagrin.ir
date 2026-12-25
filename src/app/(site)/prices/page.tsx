@@ -298,6 +298,24 @@ export default async function PricesPage({
           </div>
         )}
 
+        <section className="mt-10 border-t border-[#CFD2C8] pt-8" aria-labelledby="group-price-pages">
+          <h2 id="group-price-pages" className="text-base font-bold text-[#111412]">
+            قیمت روز هر گروه
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {categories.map((item) => (
+              <li key={item.slug}>
+                <Link
+                  href={`/prices/${item.slug}`}
+                  className="inline-block rounded-full border border-[#CFD2C8] bg-[#F7F7F3] px-3 py-1.5 text-xs font-medium text-[#2D4831] hover:bg-white"
+                >
+                  قیمت {item.name} امروز
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section className="mt-12 border-t border-[#CFD2C8] pt-8" aria-labelledby="price-method">
           <h2 id="price-method" className="text-lg font-bold text-[#111412]">
             قیمت آهن آلات چگونه تعیین می‌شود؟
