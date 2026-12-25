@@ -72,7 +72,10 @@ export function InquiryForm({
   const [specsSnapshotJson, setSpecsSnapshotJson] = useState(defaultSpecsSnapshotJson ?? "");
   const [descriptionText, setDescriptionText] = useState("");
   const [importedCart, setImportedCart] = useState(false);
-  const [unit, setUnit] = useState(defaultUnit || "شاخه");
+  const [unit, setUnit] = useState(
+    defaultUnit || defaultUnitForCategory(categories.find((c) => c.id === defaultCategoryId)?.name),
+  );
+  const unitTouched = useRef(Boolean(defaultUnit));
   const [copiedCode, setCopiedCode] = useState(false);
 
   const canImportCart = (type === "QUOTE" || type === "PRE_INVOICE") && cartItems.length > 0;
@@ -335,7 +338,17 @@ export function InquiryForm({
           <FieldLabel htmlFor={`categoryId-${type}`} optional>
             گروه محصول
           </FieldLabel>
-          <select id={`categoryId-${type}`} name="categoryId" className={inputClass} defaultValue={defaultCategoryId ?? ""}>
+          <select
+            id={`categoryId-${type}`}
+            name="categoryId"
+            className={inputClass}
+            defaultValue={defaultCategoryId ?? ""}
+            onChange={(event) => {
+              if (unitTouched.current) return;
+              const name = categories.find((c) => c.id === event.target.value)?.name;
+              setUnit(defaultUnitForCategory(name));
+            }}
+          >
             <option value="">انتخاب کنید</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
@@ -397,7 +410,10 @@ export function InquiryForm({
               name="unit"
               className={inputClass}
               value={unit}
-              onChange={(e) => setUnit(e.target.value)}
+              onChange={(e) => {
+                unitTouched.current = true;
+                setUnit(e.target.value);
+              }}
             >
               {availableUnits.map((u) => (
                 <option key={u} value={u}>
@@ -490,4 +506,9 @@ export function InquiryForm({
       </p>
     </form>
   );
+}
+
+export function defaultUnitForCategory(categoryName?: string): string {
+  if (categoryName && categoryName.includes("ورق")) return "کیلوگرم";
+  return "شاخه";
 }
