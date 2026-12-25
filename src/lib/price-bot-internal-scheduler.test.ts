@@ -83,3 +83,13 @@ describe("internal price bot scheduler", () => {
     expect(INTERNAL_RETRY_GAP_MS).toBeLessThan(INTERNAL_MIN_GAP_MS);
   });
 });
+
+describe("instrumentation / شروع زمان‌بند داخلی", () => {
+  it("register زمان‌بند ربات قیمت را راه‌اندازی می‌کند", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const source = readFileSync(join(process.cwd(), "src/instrumentation.ts"), "utf8");
+    const registerBody = source.slice(source.indexOf("export async function register"), source.indexOf("export const onRequestError"));
+    expect(registerBody).toContain("startPriceBotScheduler()");
+  });
+});

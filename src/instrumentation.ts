@@ -5,7 +5,12 @@ import type { Instrumentation } from "next";
  * پنل مدیریت: /admin/logs
  */
 export async function register(): Promise<void> {
-  // هیچ کار لازم نیست؛ وجود همین فایل onRequestError را فعال می‌کند.
+  // زمان‌بند داخلی ربات قیمت با شروع سرور Node اجرا می‌شود (در build/CI و لبه غیرفعال است).
+  // GitHub Actions schedule چند ساعت دیر اجرا می‌شود؛ اجرای روزانهٔ ساعت ۱۰ تهران به همین زمان‌بند وابسته است.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { startPriceBotScheduler } = await import("@/lib/price-bot-internal-scheduler");
+    startPriceBotScheduler();
+  }
 }
 
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
