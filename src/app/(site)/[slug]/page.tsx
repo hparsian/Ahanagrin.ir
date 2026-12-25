@@ -221,7 +221,10 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     getLandingPriceTable(
       {
         productSlugs: purchaseIntent?.productSlugs ?? [],
-        categorySlugs: page.relatedCategorySlugs,
+        // فقط گروه اصلی صفحه؛ گروه‌های مرتبط مقایسه‌ای (مثلاً ورق روغنی در صفحهٔ ورق استیل) نرخ نمی‌گیرند.
+        categorySlugs: page.relatedCategorySlugs.includes(page.slug)
+          ? [page.slug]
+          : page.relatedCategorySlugs.slice(0, 1),
       },
       settings,
     ).catch(() => null),
