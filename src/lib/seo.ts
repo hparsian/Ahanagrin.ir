@@ -348,10 +348,14 @@ export function guideArticleJsonLd(input: {
   description: string;
   path: string;
   updatedAt: Date;
+  /** آخرین تغییر واقعی محتوای زنده (مثلاً نرخ روز)؛ اگر تازه‌تر باشد dateModified می‌شود. */
+  modifiedAt?: Date | null;
   image?: string | null;
   imageAlt?: string | null;
   cluster?: string | null;
 }) {
+  const modified =
+    input.modifiedAt && input.modifiedAt.getTime() > input.updatedAt.getTime() ? input.modifiedAt : input.updatedAt;
   return {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -360,7 +364,7 @@ export function guideArticleJsonLd(input: {
     mainEntityOfPage: { "@type": "WebPage", "@id": absoluteUrl(input.path) },
     // Article بدون datePublished در نتایج غنی گوگل واجد شرایط نیست؛ آخرین به‌روزرسانی نزدیک‌ترین تاریخ قابل اتکاست.
     datePublished: input.updatedAt.toISOString(),
-    dateModified: input.updatedAt.toISOString(),
+    dateModified: modified.toISOString(),
     ...(input.image ? { image: [imageObject(input.image, input.imageAlt ?? input.title)] } : {}),
     ...(input.cluster ? { articleSection: input.cluster } : {}),
     author: { "@id": `${SITE_URL}/#organization` },

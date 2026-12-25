@@ -11,6 +11,7 @@ import {
 import { prisma } from "@/lib/db";
 import { PAGE_MEDIA } from "@/lib/category-media";
 import { getSettings, whatsappLink } from "@/lib/settings";
+import { jalaliDay, latestPublishedPriceAt } from "@/lib/landing-prices";
 import { buildMetadata, collectionPageJsonLd } from "@/lib/seo";
 import { displayPrice, getCategories, type ProductCardData } from "@/lib/catalog";
 import { formatJalali } from "@/lib/format";
@@ -27,8 +28,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const hasFacet = Boolean(params.category || params.q);
+  const latestPriceAt = await latestPublishedPriceAt(await getSettings()).catch(() => null);
   return buildMetadata({
-    title: "قیمت روز آهن آلات | استعلام قیمت پروفیل و ورق",
+    // تاریخ از آخرین نرخ منتشرشدهٔ معتبر می‌آید؛ بدون نرخ فعال، عنوان بدون تاریخ می‌ماند.
+    title: latestPriceAt
+      ? `قیمت روز آهن آلات امروز ${jalaliDay(latestPriceAt)} | پروفیل و ورق`
+      : "قیمت روز آهن آلات | استعلام قیمت پروفیل و ورق",
     description:
       "صفحهٔ قیمت آهن آگرین: قیمت‌های منتشرشده همراه با تاریخ به‌روزرسانی، واحد و منبع؛ و برای محصولات استعلامی، مسیر دریافت قیمت روز پروفیل، ورق، تیرآهن و میلگرد.",
     path: "/prices",
@@ -232,6 +237,7 @@ export default async function PricesPage({
     { name: "صفحهٔ اصلی", href: "/" },
     { name: "قیمت روز", href: "/prices" },
   ];
+  const latestPriceAt = await latestPublishedPriceAt(settings).catch(() => null);
 
   const disclaimer =
     settings.priceDisclaimer ??
@@ -241,7 +247,11 @@ export default async function PricesPage({
     <>
       <PageHero
         eyebrow="تابلوی نرخ"
-        title="قیمت روز آهن آلات و مقاطع فولادی"
+        title={
+          latestPriceAt
+            ? `قیمت روز آهن آلات امروز ${jalaliDay(latestPriceAt)}`
+            : "قیمت روز آهن آلات و مقاطع فولادی"
+        }
         description="قیمت آهن آلات روزانه و بر اساس کارخانه، مقدار سفارش، تاریخ و مقصد تحویل تغییر می‌کند. در این صفحه فقط قیمت‌هایی نمایش داده می‌شود که دارای اعتبار فعال، تاریخ، واحد و منبع ثبت‌شده باشند."
         variant="dark"
         breadcrumbs={breadcrumbs}

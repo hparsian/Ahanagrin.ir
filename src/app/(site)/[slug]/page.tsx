@@ -21,7 +21,7 @@ import { Calculator } from "@/components/site/Calculator";
 import { getLandingBySlug, getLandingPages, getPublishedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getReferencePriceHistory } from "@/lib/price-history";
-import { getLandingPriceTable } from "@/lib/landing-prices";
+import { datedPriceTitle, getLandingPriceTable, landingPriceInput } from "@/lib/landing-prices";
 import { LandingPriceTable } from "@/components/site/LandingPriceTable";
 import { getPurchaseIntent, resolvePurchaseCopy, reviewPurchaseFaq } from "@/lib/purchase-intent";
 import { getSettings } from "@/lib/settings";
@@ -103,8 +103,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     relatedCategorySlugs: page.relatedCategorySlugs,
   });
   const media = getLandingMedia(page);
+  // صفحهٔ دارای نرخ فعال، تاریخ روز آخرین به‌روزرسانی نرخ را در عنوان می‌گیرد («قیمت … امروز ۴ دی ۱۴۰۵»).
+  const settings = await getSettings();
+  const priceTable = await getLandingPriceTable(
+    landingPriceInput({ ...page, productSlugs: getPurchaseIntent(page.slug)?.productSlugs }),
+    settings,
+  ).catch(() => null);
   return buildMetadata({
-    title: page.metaTitle,
+    title: datedPriceTitle(page.metaTitle, priceTable?.latestUpdatedAt ?? null),
     description: page.metaDescription,
     path: `/${page.slug}`,
     image: media.src,
@@ -219,13 +225,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       ? getReferencePriceHistory(referenceChartConfig.categories)
       : Promise.resolve(null),
     getLandingPriceTable(
-      {
-        productSlugs: purchaseIntent?.productSlugs ?? [],
-        // فقط گروه اصلی صفحه؛ گروه‌های مرتبط مقایسه‌ای (مثلاً ورق روغنی در صفحهٔ ورق استیل) نرخ نمی‌گیرند.
-        categorySlugs: page.relatedCategorySlugs.includes(page.slug)
-          ? [page.slug]
-          : page.relatedCategorySlugs.slice(0, 1),
-      },
+      landingPriceInput({ ...page, productSlugs: purchaseIntent?.productSlugs }),
       settings,
     ).catch(() => null),
   ]);
@@ -573,6 +573,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           description: page.metaDescription,
           path: `/${page.slug}`,
           updatedAt: page.updatedAt,
+          modifiedAt: todayPrices?.latestUpdatedAt ?? null,
           image: landingMedia.src,
           imageAlt: landingMedia.alt,
           cluster: page.cluster,

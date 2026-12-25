@@ -15,6 +15,9 @@ import { getCategoryEditorial, getProductEditorial } from "@/lib/editorial-catal
 import { getLandingEditorial } from "@/lib/editorial-landing";
 import { getStaticEditorial } from "@/lib/editorial-static";
 import { urlset, xmlResponse, withEditorialLastmod, type SitemapEntry } from "@/lib/sitemap";
+import { getLandingPriceTable, landingPriceInput, latestPublishedPriceAt } from "@/lib/landing-prices";
+import { getPurchaseIntent } from "@/lib/purchase-intent";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -96,21 +99,41 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
     } catch {
       return unavailable();
     }
+    // صفحه‌های دارای نرخ زنده، lastmod را از آخرین به‌روزرسانی واقعی نرخ می‌گیرند تا گوگل تازگی قیمت را ببیند.
+    const settings = await getSettings();
+    const [latestPriceAt, landingPriceDates] = await Promise.all([
+      latestPublishedPriceAt(settings).catch(() => null),
+      Promise.all(
+        landings.map((page) =>
+          getLandingPriceTable(
+            landingPriceInput({ ...page, productSlugs: getPurchaseIntent(page.slug)?.productSlugs }),
+            settings,
+          )
+            .then((table) => table?.latestUpdatedAt ?? null)
+            .catch(() => null),
+        ),
+      ),
+    ]);
+    const newest = (a: Date | null | undefined, b: Date | null | undefined) =>
+      a && b ? (a.getTime() >= b.getTime() ? a : b) : (a ?? b ?? undefined);
     const entries: SitemapEntry[] = [
       ...staticPages.map((entry) => ({
         ...entry,
         lastmod: withEditorialLastmod(
-          entry.lastmod,
+          entry.loc === "/prices" ? newest(entry.lastmod, latestPriceAt) : entry.lastmod,
           Boolean(getStaticEditorial(entry.loc) || (
             entry.loc.startsWith("/tools/") && getToolEditorial(entry.loc.slice("/tools/".length))
           )),
         ),
       })),
-      ...landings.map((page) => {
+      ...landings.map((page, index) => {
         const media = getLandingMedia(page);
         return {
           loc: `/${page.slug}`,
-          lastmod: withEditorialLastmod(page.updatedAt, Boolean(getLandingEditorial(page.slug))),
+          lastmod: newest(
+            withEditorialLastmod(page.updatedAt, Boolean(getLandingEditorial(page.slug))),
+            landingPriceDates[index],
+          ),
           changefreq: "monthly" as const,
           priority: 0.7,
           images: media.src ? [{ loc: media.src, title: page.title, caption: media.alt }] : [],

@@ -15,6 +15,8 @@ export type LandingPriceRow = {
 export type LandingPriceTable = {
   rows: LandingPriceRow[];
   updatedAtText: string | null;
+  /** تازه‌ترین زمان به‌روزرسانی نرخ‌های نمایش‌داده‌شده؛ مبنای تاریخ عنوان و dateModified. */
+  latestUpdatedAt: Date | null;
 };
 
 const priceSelect = {
@@ -126,5 +128,74 @@ export async function getLandingPriceTable(
     (acc, row) => (row.updatedAt && (!acc || row.updatedAt > acc) ? row.updatedAt : acc),
     null,
   );
-  return { rows: shown, updatedAtText: latest ? formatJalali(latest, true) : null };
+  return { rows: shown, updatedAtText: latest ? formatJalali(latest, true) : null, latestUpdatedAt: latest };
+}
+
+/**
+ * ورودی جدول نرخ هر صفحهٔ فرود؛ صفحه، متادیتا و نقشهٔ سایت از یک تعریف استفاده می‌کنند.
+ * فقط گروه اصلی صفحه؛ گروه‌های مرتبط مقایسه‌ای (مثلاً ورق روغنی در صفحهٔ ورق استیل) نرخ نمی‌گیرند.
+ */
+export function landingPriceInput(page: {
+  slug: string;
+  relatedCategorySlugs: string[];
+  productSlugs?: string[] | null;
+}): { productSlugs: string[]; categorySlugs: string[] } {
+  return {
+    productSlugs: page.productSlugs ?? [],
+    categorySlugs: page.relatedCategorySlugs.includes(page.slug)
+      ? [page.slug]
+      : page.relatedCategorySlugs.slice(0, 1),
+  };
+}
+
+/** تاریخ شمسی روز (مثلاً «۴ دی ۱۴۰۵») به وقت تهران. */
+export function jalaliDay(date: Date): string {
+  return formatJalali(date, false);
+}
+
+/**
+ * عنوان سئو با تاریخ روز نرخ‌ها، فقط وقتی صفحه نرخ فعال دارد.
+ * تاریخ از آخرین به‌روزرسانی واقعی نرخ می‌آید، نه از ساعت درخواست؛ پس عنوان هیچ‌وقت تاریخی جلوتر از داده نشان نمی‌دهد.
+ * «قیمت قوطی پروفیل امروز | …» → «قیمت قوطی پروفیل امروز ۴ دی ۱۴۰۵ | …»
+ * «قیمت ورق استیل ۳۰۴ | …» → «قیمت ورق استیل ۳۰۴ امروز ۴ دی ۱۴۰۵ | …»
+ * «خرید پروفیل و قوطی | …» → «خرید پروفیل و قوطی | قیمت امروز ۴ دی ۱۴۰۵»
+ */
+export function datedPriceTitle(metaTitle: string, latestUpdatedAt: Date | null): string {
+  if (!latestUpdatedAt) return metaTitle;
+  const day = jalaliDay(latestUpdatedAt);
+  if (metaTitle.includes(day)) return metaTitle;
+  const sep = metaTitle.indexOf(" | ");
+  const head = sep >= 0 ? metaTitle.slice(0, sep) : metaTitle;
+  const tail = sep >= 0 ? metaTitle.slice(sep) : "";
+  if (head.includes("امروز")) return `${head.replace("امروز", `امروز ${day}`)}${tail}`;
+  if (head.trim().startsWith("قیمت")) return `${head} امروز ${day}${tail}`;
+  return `${head} | قیمت امروز ${day}`;
+}
+
+/** تازه‌ترین زمان انتشار نرخ معتبر در کل سایت (برای صفحهٔ /prices). */
+export async function latestPublishedPriceAt(settings: PublicSettings): Promise<Date | null> {
+  if (!settings.pricesEnabled) return null;
+  const now = new Date();
+  const where = {
+    pricePublished: true,
+    priceMode: "FIXED" as const,
+    priceAmount: { not: null },
+    // همان قاعدهٔ displayPrice: نرخ کهنه‌تر از priceStaleHours یا منقضی‌شده حساب نمی‌شود.
+    priceUpdatedAt: { gte: new Date(now.getTime() - settings.priceStaleHours * 3600 * 1000) },
+    OR: [{ priceExpiresAt: null }, { priceExpiresAt: { gt: now } }],
+  };
+  const [variant, product] = await Promise.all([
+    prisma.productVariant.findFirst({
+      where: { ...where, isActive: true, product: { isActive: true } },
+      orderBy: { priceUpdatedAt: "desc" },
+      select: { priceUpdatedAt: true },
+    }),
+    prisma.product.findFirst({
+      where: { ...where, isActive: true },
+      orderBy: { priceUpdatedAt: "desc" },
+      select: { priceUpdatedAt: true },
+    }),
+  ]);
+  const dates = [variant?.priceUpdatedAt, product?.priceUpdatedAt].filter((d): d is Date => d instanceof Date);
+  return dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null;
 }
