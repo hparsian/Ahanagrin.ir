@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PUBLIC_ROUTES } from "@/lib/constants";
-import type { LandingPriceTable as LandingPriceTableData } from "@/lib/landing-prices";
+import { jalaliDay, type LandingPriceTable as LandingPriceTableData } from "@/lib/landing-prices";
 
 type Props = {
   table: LandingPriceTableData;
@@ -17,7 +17,7 @@ export function LandingPriceTable({ table, quoteHref }: Props) {
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="today-prices-heading" className="text-lg font-bold text-ink-950">
-          نرخ‌های فعال امروز
+          نرخ‌های فعال امروز{table.latestUpdatedAt ? ` ${jalaliDay(table.latestUpdatedAt)}` : ""}
         </h2>
         {table.updatedAtText ? (
           <p className="text-2xs text-steel-500">به‌روزرسانی: {table.updatedAtText}</p>

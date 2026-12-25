@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getLandingPriceTable } from "./landing-prices";
+import { datedPriceTitle, jalaliDay, getLandingPriceTable } from "./landing-prices";
 import { FALLBACK_SETTINGS } from "./settings";
 
 const prismaMocks = vi.hoisted(() => ({ findMany: vi.fn() }));
@@ -72,5 +72,36 @@ describe("landing page live prices", () => {
       expect.objectContaining({ where: { isActive: true, category: { slug: { in: ["ورق-استیل"] } } } }),
     );
     expect(result).toBeNull();
+  });
+});
+
+describe("datedPriceTitle / تاریخ روز در عنوان صفحه‌های قیمت", () => {
+  // 2026-12-25 08:30 UTC = ۴ دی ۱۴۰۵ ساعت ۱۲:۰۰ تهران
+  const day = new Date("2026-12-25T08:30:00Z");
+
+  it("بدون نرخ فعال عنوان را تغییر نمی‌دهد", () => {
+    expect(datedPriceTitle("قیمت قوطی پروفیل امروز | استعلام", null)).toBe("قیمت قوطی پروفیل امروز | استعلام");
+  });
+
+  it("تاریخ را کنار «امروز» قرار می‌دهد", () => {
+    expect(datedPriceTitle("قیمت قوطی پروفیل امروز | استعلام قوطی ۴۰×۴۰", day)).toBe(
+      "قیمت قوطی پروفیل امروز ۴ دی ۱۴۰۵ | استعلام قوطی ۴۰×۴۰",
+    );
+  });
+
+  it("به عنوان قیمت‌محور بدون «امروز»، «امروز + تاریخ» اضافه می‌کند", () => {
+    expect(datedPriceTitle("قیمت ورق استیل ۳۰۴، ۴۳۰ و دکوراتیو | خرده‌فروشی", day)).toBe(
+      "قیمت ورق استیل ۳۰۴، ۴۳۰ و دکوراتیو امروز ۴ دی ۱۴۰۵ | خرده‌فروشی",
+    );
+  });
+
+  it("عنوان غیرقیمتی را با بخش «قیمت امروز» تکمیل می‌کند و تاریخ را تکرار نمی‌کند", () => {
+    const dated = datedPriceTitle("خرید پروفیل و قوطی | راهنمای سایز و ضخامت", day);
+    expect(dated).toBe("خرید پروفیل و قوطی | قیمت امروز ۴ دی ۱۴۰۵");
+    expect(datedPriceTitle(dated, day)).toBe(dated);
+  });
+
+  it("روز را به وقت تهران می‌گیرد (بعد از نیمه‌شب تهران روز بعد است)", () => {
+    expect(jalaliDay(new Date("2026-12-25T21:00:00Z"))).toBe("۵ دی ۱۴۰۵");
   });
 });
