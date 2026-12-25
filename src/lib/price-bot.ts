@@ -321,6 +321,12 @@ export const SOURCE_WORST_CASE_MS = FETCH_TIMEOUT_MS * FETCH_ATTEMPTS + FETCH_RE
 /** تعداد درخواست هم‌زمان منابع در یک اجرا */
 export const FETCH_CONCURRENCY = 13;
 /**
+ * بیشترین درخواست هم‌زمان به یک دامنه. منابع یک سایت (مثلاً ۱۵ صفحهٔ آهن پرایس) اگر هم‌زمان خوانده شوند
+ * سایت مبدأ کند می‌شود یا محدودیت نرخ می‌گذارد، چند تایم‌اوت پشت‌سرهم رخ می‌دهد و بعد از
+ * MAX_HOST_FAILURES_PER_RUN بقیهٔ صفحه‌های همان دامنه کلاً رد می‌شوند.
+ */
+export const PER_HOST_CONCURRENCY = 2;
+/**
  * سقف زمانی کل اجرای ربات؛ باید کمتر از مهلت Nginx (۱۲۰ ثانیه) و `curl --max-time 120` بماند.
  * با منابع پیش‌فرض فعلی و ۱۳ درخواست هم‌زمان، بدترین حالت (همهٔ منابع تا تایم‌اوت) هم
  * داخل این بودجه می‌ماند؛ تست `price-bot.test.ts` همین شرط را بررسی می‌کند.
@@ -330,7 +336,7 @@ export const PRICE_BOT_RUN_BUDGET_MS = 105_000;
  * اگر چند صفحهٔ یک دامنه در یک اجرا خطای اتصال بدهد، بقیهٔ صفحه‌های همان دامنه
  * در این اجرا بررسی نمی‌شوند تا بودجهٔ زمان صرف دامنهٔ مرده نشود.
  */
-const MAX_HOST_FAILURES_PER_RUN = 2;
+const MAX_HOST_FAILURES_PER_RUN = 3;
 const BOT_LOCK_MAX_AGE_MS = 120_000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_REDIRECTS = 3;
@@ -2290,6 +2296,21 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
 
     let completedCount = 0;
     const hostFailures = new Map<string, number>();
+    const hostInFlight = new Map<string, number>();
+    const hostWaiters = new Map<string, Array<() => void>>();
+    const acquireHost = async (host: string) => {
+      while ((hostInFlight.get(host) ?? 0) >= PER_HOST_CONCURRENCY) {
+        await new Promise<void>((resolve) => hostWaiters.set(host, [...(hostWaiters.get(host) ?? []), resolve]));
+      }
+      hostInFlight.set(host, (hostInFlight.get(host) ?? 0) + 1);
+    };
+    const releaseHost = (host: string) => {
+      hostInFlight.set(host, Math.max(0, (hostInFlight.get(host) ?? 1) - 1));
+      const waiters = hostWaiters.get(host) ?? [];
+      const next = waiters.shift();
+      hostWaiters.set(host, waiters);
+      next?.();
+    };
     const readSource = async (
       source: (typeof sources)[number],
     ): Promise<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> => {
@@ -2311,7 +2332,17 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         };
       }
       try {
-        const html = await fetchSourceHtmlWithRetry(source.url, runDeadlineMs);
+        await acquireHost(host);
+        let html: string;
+        try {
+          // بعد از انتظار برای نوبت دامنه، شاید دامنه در همین اجرا از دسترس خارج شده باشد.
+          if ((hostFailures.get(host) ?? 0) >= MAX_HOST_FAILURES_PER_RUN) {
+            throw new Error(`دامنهٔ ${host} در این اجرا در دسترس نبود؛ این صفحه بررسی نشد.`);
+          }
+          html = await fetchSourceHtmlWithRetry(source.url, runDeadlineMs);
+        } finally {
+          releaseHost(host);
+        }
         const items = parserFor(source.url)(html);
         const pageBasis = detectPageBasis(html);
         const defaults = sourceDefaultsFor(source.url);
