@@ -18,6 +18,7 @@ import {
   consensusForProductTarget,
   type ConsensusQuote,
   type DeliveryLocation,
+  CONSENSUS_BLOCK_LABEL,
 } from "@/lib/price-consensus";
 import {
   hasActiveManualPrice,
@@ -242,7 +243,13 @@ export default async function AdminPriceBotPage({
         botStatusLabel = pricesEnabled ? "دریافت شده" : "نمایش غیرفعال";
         botStatusTone = "ready";
       } else if (evidence.length > 0 && decision && !decision.ok) {
-        botNote = "تطبیق داشت ولی واحد/بازه نامعتبر بود";
+        // دلیل دقیق رد اجماع (کهنگی تاریخ، مبنای واحد، اختلاف منابع و …) برای رفع مشکل لازم است.
+        const reasonLabel = CONSENSUS_BLOCK_LABEL[decision.reason] ?? "واحد/بازه نامعتبر";
+        const sample = evidence
+          .slice(0, 3)
+          .map((q) => `${q.sourceName.split("—")[0]?.trim() || q.sourceName}: ${Math.round(q.amount).toLocaleString("fa-IR")} (${q.basis ?? "؟"}${q.declaredAt ? `، ${formatJalali(q.declaredAt, false)}` : ""})`)
+          .join(" · ");
+        botNote = `تطبیق داشت ولی منتشر نشد: ${reasonLabel}${sample ? ` — ${sample}` : ""}`;
         botStatusLabel = "نیازمند بررسی";
         botStatusTone = "missing";
       }
