@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  matchTargets,
   familyNameForMatching,
   assertSafePublicUrl,
   basisForSource,
@@ -1016,5 +1017,41 @@ describe("familyNameForMatching / نام خانوادهٔ سایز در تطبی
     expect(scoreTargetMatch("قوطی 50x50 ضخامت 3", targets[1])).toBe(0);
     expect(scoreTargetMatch("قوطی 100x100 ضخامت 3", targets[0])).toBe(0);
     expect(bestMatch("قوطی 60x60 ضخامت 3", targets)?.product.variantId).toBe("v60");
+  });
+});
+
+describe("matchTargets / پخش نرخ کیلویی یک ضخامت به ابعاد مختلف برگ", () => {
+  const base = { productId: "galv", id: "galv", slug: "galv", standard: "EN 10346", unitOfSale: "کیلوگرم" };
+  const a = { ...base, variantId: "a", isDefault: true, thicknessMm: 0.5, name: "ورق گالوانیزه ۱۰۰۰×۲۰۰۰ میلی‌متر · ضخامت 0.5 میلی‌متر · EN 10346" };
+  const b = { ...base, variantId: "b", thicknessMm: 0.5, name: "ورق گالوانیزه ضخامت 0.5 میلی‌متر · ۱۲۵۰×۲۵۰۰ · EN 10346" };
+  const coated = { ...base, variantId: "c", thicknessMm: 0.5, name: "ورق گالوانیزه ۱۰۰۰×۲۰۰۰ میلی‌متر · ضخامت 0.5 میلی‌متر · پوشش روی ۲۲۰ گرم · EN 10346" };
+  const thicker = { ...base, variantId: "d", thicknessMm: 0.6, name: "ورق گالوانیزه ضخامت 0.6 میلی‌متر · ۱۲۵۰×۲۵۰۰ · EN 10346" };
+  const other = { productId: "oil", id: "oil", slug: "oil", variantId: "e", thicknessMm: 0.5, unitOfSale: "کیلوگرم", name: "ورق روغنی ضخامت 0.5 میلی‌متر · ۱۰۰۰×۲۰۰۰" };
+  const targets = [a, b, coated, thicker, other];
+
+  it("نرخ یک ضخامت را به همهٔ ابعاد برگ همان محصول می‌رساند، نه به ضخامت یا پوشش دیگر", () => {
+    const result = matchTargets("ورق گالوانیزه 0.5 میل کاشان | 1 | رول | 246,364", targets);
+    expect(result?.products.map((p) => p.variantId).sort()).toEqual(["a", "b"]);
+    expect(result?.sizeFanOut).toBe(true);
+  });
+
+  it("وقتی هم‌خانوادهٔ ابعادی نیست، مثل bestMatch یک هدف برمی‌گرداند", () => {
+    const result = matchTargets("ورق گالوانیزه 0.6 میل کاشان | 1.25 | رول | 239,091", targets);
+    expect(result?.products.map((p) => p.variantId)).toEqual(["d"]);
+    expect(result?.sizeFanOut).toBe(false);
+  });
+
+  it("ضخامتی که در سایت نیست تطبیق نمی‌خورد", () => {
+    expect(matchTargets("ورق گالوانیزه 0.45 میل کاشان | 1 | رول | 261,818", targets)).toBeNull();
+  });
+});
+
+describe("matchTargets / پروفیل", () => {
+  it("نرخ یک سایز قوطی به سایز دیگر با همان ضخامت پخش نمی‌شود", () => {
+    const base = { productId: "box", id: "box", slug: "box", unitOfSale: "کیلوگرم", thicknessMm: 2 };
+    const t40 = { ...base, variantId: "40", name: "قوطی پروفیل مربع ۴۰×۴۰ میلی‌متر · ضخامت 2 میلی‌متر · شاخه ۶ متری" };
+    const t50 = { ...base, variantId: "50", name: "قوطی پروفیل مربع ۵۰×۵۰ میلی‌متر · ضخامت 2 میلی‌متر · شاخه ۶ متری" };
+    const result = matchTargets("قوطی 40 * 40 فولاد مبارکه | 2 | 6 | 15 | کیلوگرم | 165,000", [t40, t50]);
+    expect(result?.products.map((p) => p.variantId)).toEqual(["40"]);
   });
 });

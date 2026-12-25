@@ -1757,6 +1757,75 @@ export function bestMatch(label: string, products: BotProduct[]): { product: Bot
   return null;
 }
 
+/**
+ * مثل bestMatch، اما نرخ یک ضخامت را به «هم‌خانواده‌های ابعادی» همان تنوع هم می‌رساند: تنوع‌های همان محصول با
+ * همان ضخامت، گرید، نوع پوشش و مشخصات عددی که فقط در ابعاد برگ (۱۰۰۰×۲۰۰۰، ۱۲۵۰×۲۵۰۰، ۱۵۰۰×۶۰۰۰) فرق دارند.
+ * منابع بازار نرخ کیلویی ورق را برای همهٔ ابعاد برگ یک ضخامت یکسان اعلام می‌کنند؛ فراخوان فقط وقتی مبنای نرخ
+ * کیلویی است از فهرست چندتایی استفاده می‌کند. تنوع‌های دارای ویژگی متمایز (ST14، پوشش روی ۲۲۰ گرم و …) جدا می‌مانند.
+ */
+const SHEET_SIZE_TOKEN = /^\d+(?:\.\d+)?x\d+(?:\.\d+)?$/;
+
+export function sizeSiblingSignature(target: BotProduct): string {
+  const attrs = extractAttributes(target.name, target);
+  const thickness = target.thicknessMm != null ? Number(target.thicknessMm) : attrs.thicknessMm;
+  const numbers = tokensOf(target.name)
+    .filter((token) => isNumericToken(token) && !SHEET_SIZE_TOKEN.test(token))
+    .filter((token) => thickness === null || Math.abs(Number(token) - thickness) > 1e-9)
+    .sort();
+  return JSON.stringify([
+    [...attrs.coatings].sort(),
+    [...attrs.standards].sort(),
+    attrs.manufacturer,
+    thickness,
+    [...new Set(numbers)],
+  ]);
+}
+
+export function matchTargets(
+  label: string,
+  products: BotProduct[],
+): { products: BotProduct[]; score: number; sizeFanOut: boolean } | null {
+  const productKey = (target: BotProduct) => target.productId ?? target.id;
+  const scored = products
+    .filter((product) => product.variantId)
+    .map((product) => ({ product, score: scoreTargetMatch(label, product) }))
+    .filter((entry) => entry.score >= MIN_MATCH_SCORE);
+
+  const siblingsOf = (anchor: BotProduct): BotProduct[] => {
+    if (!anchor.variantId) return [anchor];
+    const signature = sizeSiblingSignature(anchor);
+    const siblings = scored
+      .map((entry) => entry.product)
+      .filter(
+        (candidate) =>
+          candidate.variantId !== anchor.variantId &&
+          productKey(candidate) === productKey(anchor) &&
+          sizeSiblingSignature(candidate) === signature,
+      );
+    return [anchor, ...siblings];
+  };
+
+  const single = bestMatch(label, products);
+  if (single) {
+    const all = siblingsOf(single.product);
+    return { products: all, score: single.score, sizeFanOut: all.length > 1 };
+  }
+
+  // تساوی: اگر همهٔ برترها هم‌خانوادهٔ ابعادی یک تنوع باشند، تساوی واقعی نیست.
+  const top = scored.reduce((max, entry) => Math.max(max, entry.score), 0);
+  if (top < MIN_MATCH_SCORE) return null;
+  const tied = scored.filter((entry) => entry.score === top).map((entry) => entry.product);
+  const levelTargets = products.filter(
+    (product) => !product.variantId && scoreTargetMatch(label, product) === top &&
+      !tied.some((variant) => productKey(variant) === productKey(product)),
+  );
+  if (levelTargets.length > 0 || tied.length < 2) return null;
+  const preferred = tied.find((variant) => variant.isDefault) ?? tied[0];
+  const family = siblingsOf(preferred);
+  if (!tied.every((variant) => family.includes(variant))) return null;
+  return { products: family, score: top, sizeFanOut: family.length > 1 };
+}
+
 export function isKiloUnit(unit: string): boolean {
   return /کیلو/.test(normalizeFa(unit));
 }
@@ -2248,17 +2317,22 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         const defaults = sourceDefaultsFor(source.url);
 
         for (const item of items) {
-          const match = bestMatch(item.label, targets);
+          const matchSet = matchTargets(item.label, targets);
           // فقط قیمت‌هایی که دقیقاً با محصولات یا تنوع‌های فعال داخل سایت تطبیق دارند بررسی و ذخیره می‌شوند.
-          if (!match || match.score < MIN_MATCH_SCORE) continue;
+          if (!matchSet || matchSet.score < MIN_MATCH_SCORE) continue;
+          const basis = basisForSource(source.url, item.basis, pageBasis ?? defaults?.basis ?? null, item.amount);
+          // نرخ یک ضخامت برای چند ابعاد برگ فقط وقتی پخش می‌شود که مبنای آن کیلویی باشد.
+          if (matchSet.sizeFanOut && basis !== "KILO") continue;
           localMatched += 1;
-          if (isFocusProduct(match.product.categoryName ?? "") || isFocusProduct(match.product.name)) {
+          const focusTarget = matchSet.products[0];
+          if (isFocusProduct(focusTarget.categoryName ?? "") || isFocusProduct(focusTarget.name)) {
             matchedFocus += 1;
             const declared = item.declaredAt;
             if (declared && tehranDay(declared) === collectionDay &&
                 (item.declaredDateOnly || declared.getTime() <= Date.now())) datedFocus += 1;
           }
-          const basis = basisForSource(source.url, item.basis, pageBasis ?? defaults?.basis ?? null, item.amount);
+          for (const matchedTarget of matchSet.products) {
+          const match = { product: matchedTarget, score: matchSet.score };
           localRows.push({
             sourceId: source.id,
             productId: match.product.productId ?? match.product.id,
@@ -2275,6 +2349,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
             declaredAt: item.declaredAt ?? null,
             declaredDateOnly: item.declaredDateOnly ?? false,
           });
+          }
         }
         const emptyNote = items.length === 0 ? "هیچ ردیف قیمتی پیدا نشد؛ ساختار صفحه تغییر کرده است؟" : null;
         await prisma.priceSource
