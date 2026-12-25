@@ -21,6 +21,8 @@ import { Calculator } from "@/components/site/Calculator";
 import { getLandingBySlug, getLandingPages, getPublishedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getReferencePriceHistory } from "@/lib/price-history";
+import { getLandingPriceTable } from "@/lib/landing-prices";
+import { LandingPriceTable } from "@/components/site/LandingPriceTable";
 import { getPurchaseIntent, resolvePurchaseCopy, reviewPurchaseFaq } from "@/lib/purchase-intent";
 import { getSettings } from "@/lib/settings";
 import { buildLandingFaqs } from "@/lib/faq";
@@ -209,13 +211,20 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 quoteHref,
               }
             : null;
-  const [categoryProducts, referencePriceHistory] = await Promise.all([
+  const [categoryProducts, referencePriceHistory, todayPrices] = await Promise.all([
     relatedCategories.length
       ? getProducts({ categorySlug: relatedCategories[0].slug, pageSize: 3 })
       : Promise.resolve({ items: [] }),
     settings.pricesEnabled && referenceChartConfig
       ? getReferencePriceHistory(referenceChartConfig.categories)
       : Promise.resolve(null),
+    getLandingPriceTable(
+      {
+        productSlugs: purchaseIntent?.productSlugs ?? [],
+        categorySlugs: page.relatedCategorySlugs,
+      },
+      settings,
+    ).catch(() => null),
   ]);
 
   const quickCategory = purchaseIntent?.categorySlug
@@ -248,13 +257,22 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
         aside={
           <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card">
             <p className="text-2xs text-steel-400">قیمت‌گذاری</p>
-            <p className="mt-1 font-semibold text-ink-950">بر اساس استعلام همان سفارش</p>
+            {todayPrices ? (
+              <a href="#today-prices" className="mt-1 block font-semibold text-ink-950 hover:underline">
+                نرخ روز{todayPrices.updatedAtText ? ` · ${todayPrices.updatedAtText}` : ""}
+              </a>
+            ) : (
+              <p className="mt-1 font-semibold text-ink-950">بر اساس استعلام همان سفارش</p>
+            )}
           </div>
         }
       />
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <article className="min-w-0 lg:col-span-8">
+          {todayPrices ? (
+            <LandingPriceTable table={todayPrices} quoteHref={quickQuoteHref} />
+          ) : null}
           {purchaseIntent ? (
             <PurchaseQuickGuide
               heading={purchaseIntent.heading}
