@@ -254,7 +254,11 @@ export function ProductVariantSelector({
                   </button>
                 ) : null}
               </div>
-              <div className="mt-2.5 grid min-w-0 grid-cols-1 gap-2" role="radiogroup" aria-label="انتخاب تنوع محصول">
+              <div
+                className={`mt-2.5 grid min-w-0 grid-cols-1 gap-2 ${variants.length > 8 ? "max-h-96 overflow-y-auto overscroll-contain pe-1" : ""}`}
+                role="radiogroup"
+                aria-label="انتخاب تنوع محصول"
+              >
                 {variants.map((variant) => {
                   const isActive = selected?.id === variant.id;
                   return (
