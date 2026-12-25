@@ -172,6 +172,11 @@ export function datedPriceTitle(metaTitle: string, latestUpdatedAt: Date | null)
   return `${head} | قیمت امروز ${day}`;
 }
 
+/** عنوان صفحهٔ قیمت هر گروه؛ تاریخ فقط از آخرین به‌روزرسانی واقعی نرخ‌های همان گروه می‌آید. */
+export function groupPriceTitle(name: string, latest: Date | null): string {
+  return latest ? `قیمت ${name} امروز ${jalaliDay(latest)}` : `قیمت روز ${name}`;
+}
+
 /** تازه‌ترین زمان انتشار نرخ معتبر در کل سایت (برای صفحهٔ /prices). */
 export async function latestPublishedPriceAt(settings: PublicSettings): Promise<Date | null> {
   if (!settings.pricesEnabled) return null;
