@@ -1466,6 +1466,25 @@ const STRICT_SPECIALITY_TYPES = [
 /**
  * تطبیق سخت‌گیرانه بین ردیف منبع و محصول/تنوع سایت (۰ = رد).
  */
+/**
+ * نام محصول میزبان برای تطبیق تنوع‌ها: در خانوادهٔ ورق و پروفیل، نام محصول ممکن است بازهٔ سایز
+ * داشته باشد («ورق روغنی ۰٫۴ تا ۱٫۲۵ میل»، «قوطی پروفیل مربع ۵۰×۵۰ تا ۱۰۰×۱۰۰»). اعداد و ابعاد این نام
+ * نباید به تنوع دیگری نسبت داده شوند؛ سایز هر تنوع فقط از عنوان و فیلدهای خود تنوع می‌آید.
+ * گریدها (۳۰۴، ST37 و …) حفظ می‌شوند. سایر کالاها (تیرآهن، میلگرد، لوله و …) دست نمی‌خورند.
+ */
+const FAMILY_SIZE_FILLER_TOKENS = new Set(["تا", "و", "میل", "میلی", "متر", "ضخامت", "عرض", "سایز"]);
+
+export function familyNameForMatching(productName: string): string {
+  const normalized = normalizeFa(productName);
+  const tokens = normalized.split(" ").filter(Boolean);
+  const isSheetOrProfile = tokens.some((t) => t === "ورق" || t === "پروفیل" || t === "قوطی");
+  if (!isSheetOrProfile) return productName;
+  return tokens
+    .filter((token) => !isNumericToken(canonicalNumber(token.replace(/\.+$/, ""))))
+    .filter((token) => !FAMILY_SIZE_FILLER_TOKENS.has(token))
+    .join(" ");
+}
+
 export function scoreTargetMatch(label: string, target: BotProduct): number {
   const targetCombinedName = [
     target.name,
@@ -2147,7 +2166,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         productId: v.productId,
         variantId: v.id,
         slug: v.product.slug,
-        name: `${v.product.name} ${v.displayTitle}`,
+        name: `${familyNameForMatching(v.product.name)} ${v.displayTitle}`,
         categoryName: v.product.category.name,
         manufacturer: v.manufacturer,
         standard: v.standard,
@@ -2163,7 +2182,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
         productId: p.id,
         variantId: null,
         slug: p.slug,
-        name: p.name,
+        name: familyNameForMatching(p.name),
         categoryName: p.category.name,
         manufacturer: p.manufacturer,
         brand: p.brand,

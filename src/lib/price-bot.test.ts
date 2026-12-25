@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  familyNameForMatching,
   assertSafePublicUrl,
   basisForSource,
   bestMatch,
@@ -979,5 +980,41 @@ describe("market source amount integrity", () => {
     expect(scoreTargetMatch("پروفیل استیل304 - 40 x40 - 1 - 6 متری | ۱ | ۴۰ x ۴۰ | انبار تهران | کیلوگرم", profile304Raw)).toBeGreaterThanOrEqual(5);
     expect(scoreTargetMatch("پروفیل استیل304 - 40 x40 - 1 - 6 متری | ۱ | ۴۰ x ۴۰ | انبار تهران | کیلوگرم", profile304Pvd)).toBe(0);
     expect(scoreTargetMatch("پروفیل 40x40 ضخامت 2 میل 6 متری", carbonProfile)).toBe(0);
+  });
+});
+
+describe("familyNameForMatching / نام خانوادهٔ سایز در تطبیق تنوع", () => {
+  it("اعداد و بازهٔ سایز نام محصول ورق و پروفیل را حذف و گرید را حفظ می‌کند", () => {
+    expect(familyNameForMatching("ورق روغنی ۰٫۴ تا ۱٫۲۵ میل")).toBe("ورق روغنی");
+    expect(familyNameForMatching("قوطی پروفیل مربع ۵۰×۵۰ تا ۱۰۰×۱۰۰")).toBe("قوطی پروفیل مربع");
+    expect(familyNameForMatching("پروفیل استیل ۳۰۴ نگیر (۲۰×۲۰ تا ۸۰×۴۰)")).toBe("پروفیل استیل 304 نگیر");
+    expect(familyNameForMatching("ورق سیاه ۱٫۵ تا ۵ میل (عرض ۱۰۰۰، ۱۲۵۰ و ۱۵۰۰)")).toBe("ورق سیاه");
+    expect(familyNameForMatching("قوطی پروفیل ۴۰×۴۰ ضخامت ۲")).toBe("قوطی پروفیل");
+  });
+
+  it("نام سایر کالاها مثل تیرآهن و میلگرد را دست نمی‌زند", () => {
+    expect(familyNameForMatching("تیرآهن IPE ۱۴۰")).toBe("تیرآهن IPE ۱۴۰");
+    expect(familyNameForMatching("میلگرد آجدار ۱۲ گرید A2")).toBe("میلگرد آجدار ۱۲ گرید A2");
+  });
+
+  it("سایز داخل نام بازه‌ای محصول به تنوع دیگری نسبت داده نمی‌شود", () => {
+    const productName = "قوطی پروفیل مربع ۵۰×۵۰ تا ۱۰۰×۱۰۰";
+    const variant = (id: string, title: string, dims: string, t: number): BotProduct => ({
+      id: "p",
+      productId: "p",
+      variantId: id,
+      slug: "box",
+      name: `${familyNameForMatching(productName)} ${title}`,
+      dimensions: dims,
+      thicknessMm: t,
+    });
+    const targets = [
+      variant("v50", "۵۰×۵۰ میلی‌متر · ضخامت 3 میلی‌متر · شاخه 6 متری", "۵۰×۵۰ میلی‌متر", 3),
+      variant("v60", "۶۰×۶۰ میلی‌متر · ضخامت 3 میلی‌متر · شاخه 6 متری", "۶۰×۶۰ میلی‌متر", 3),
+      variant("v100", "۱۰۰×۱۰۰ میلی‌متر · ضخامت 3 میلی‌متر · شاخه 6 متری", "۱۰۰×۱۰۰ میلی‌متر", 3),
+    ];
+    expect(scoreTargetMatch("قوطی 50x50 ضخامت 3", targets[1])).toBe(0);
+    expect(scoreTargetMatch("قوطی 100x100 ضخامت 3", targets[0])).toBe(0);
+    expect(bestMatch("قوطی 60x60 ضخامت 3", targets)?.product.variantId).toBe("v60");
   });
 });
