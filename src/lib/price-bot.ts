@@ -2304,12 +2304,17 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
       }
       hostInFlight.set(host, (hostInFlight.get(host) ?? 0) + 1);
     };
+    // کارگرهایی که منتظر آزاد شدن ظرفیت یک دامنه‌اند (هر دامنه‌ای).
+    let anyHostWaiters: Array<() => void> = [];
     const releaseHost = (host: string) => {
       hostInFlight.set(host, Math.max(0, (hostInFlight.get(host) ?? 1) - 1));
       const waiters = hostWaiters.get(host) ?? [];
       const next = waiters.shift();
       hostWaiters.set(host, waiters);
       next?.();
+      const idle = anyHostWaiters;
+      anyHostWaiters = [];
+      for (const wake of idle) wake();
     };
     const readSource = async (
       source: (typeof sources)[number],
@@ -2425,14 +2430,30 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
     const orderedOutcomes: Array<{ rows: QuoteRow[]; result: BotSourceResult; matched: number }> = new Array(
       sources.length,
     );
-    let nextIndex = 0;
+    // زمان‌بندی آگاه از دامنه: هر کارگر اولین منبعی را برمی‌دارد که دامنه‌اش ظرفیت آزاد دارد،
+    // تا کارگرها پشت صفحه‌های یک سایت پرمنبع (مثل آهن پرایس) معطل نمانند و منابع انتهای فهرست
+    // (مثل آهن بازار) به‌خاطر تمام شدن بودجهٔ اجرا تایم‌اوت نخورند.
+    const pending: number[] = sources.map((_, index) => index);
+    const pickNextSourceIndex = (): number | null => {
+      for (let i = 0; i < pending.length; i += 1) {
+        const host = sourceHost(sources[pending[i]].url);
+        const blocked = (hostFailures.get(host) ?? 0) >= MAX_HOST_FAILURES_PER_RUN;
+        if (blocked || (hostInFlight.get(host) ?? 0) < PER_HOST_CONCURRENCY) {
+          return pending.splice(i, 1)[0];
+        }
+      }
+      return null;
+    };
 
     await Promise.all(
       Array.from({ length: workerCount }, async () => {
-        while (true) {
-          const currentIndex = nextIndex;
-          nextIndex += 1;
-          if (currentIndex >= sources.length) return;
+        while (pending.length > 0) {
+          const currentIndex = pickNextSourceIndex();
+          if (currentIndex === null) {
+            await new Promise<void>((resolve) => anyHostWaiters.push(resolve));
+            continue;
+          }
+          // readSource ظرفیت دامنه را هم‌زمان (پیش از اولین await) رزرو می‌کند.
           orderedOutcomes[currentIndex] = await readSource(sources[currentIndex]);
         }
       }),
