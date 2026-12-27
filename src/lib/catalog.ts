@@ -38,7 +38,14 @@ export type ProductCardData = {
   image: { url: string; alt: string } | null;
   featured: boolean;
   variantCount: number;
+  /** نرخ‌های منتشرشدهٔ سایزها؛ کارت وقتی محصول خودش نرخ فعال ندارد کمترین نرخ فعال سایز را «از …» نشان می‌دهد. */
+  variantPrices?: VariantPriceFields[];
 };
+
+export type VariantPriceFields = Pick<
+  ProductCardData,
+  "priceMode" | "pricePublished" | "priceAmount" | "priceUpdatedAt" | "priceUnit" | "priceExpiresAt"
+>;
 
 export type ProductVariantSpecValue = {
   key: string;
@@ -120,6 +127,19 @@ const cardSelect = {
   category: { select: { id: true, name: true, slug: true, iconKey: true } },
   images: { select: { url: true, alt: true }, orderBy: { sortOrder: "asc" }, take: 1 },
   _count: { select: { variants: { where: { isActive: true } } } },
+  variants: {
+    where: { isActive: true, pricePublished: true, priceMode: "FIXED", priceAmount: { not: null } },
+    orderBy: { sortOrder: "asc" },
+    take: 80,
+    select: {
+      priceMode: true,
+      priceAmount: true,
+      priceUnit: true,
+      pricePublished: true,
+      priceUpdatedAt: true,
+      priceExpiresAt: true,
+    },
+  },
 } as const;
 
 type RawCard = {
@@ -141,6 +161,14 @@ type RawCard = {
   category: { id: string; name: string; slug: string; iconKey: string | null };
   images: { url: string; alt: string }[];
   _count?: { variants?: number };
+  variants?: {
+    priceMode: PriceMode;
+    priceAmount: unknown;
+    priceUnit: string | null;
+    pricePublished: boolean;
+    priceUpdatedAt: Date | null;
+    priceExpiresAt?: Date | null;
+  }[];
 };
 
 function mapCard(row: RawCard): ProductCardData {
@@ -163,7 +191,34 @@ function mapCard(row: RawCard): ProductCardData {
     category: row.category,
     image: row.images[0] ?? null,
     variantCount: row._count?.variants ?? 0,
+    variantPrices: (row.variants ?? []).map((variant) => ({
+      priceMode: variant.priceMode,
+      priceAmount: variant.priceAmount == null ? null : String(variant.priceAmount),
+      priceUnit: variant.priceUnit,
+      pricePublished: variant.pricePublished,
+      priceUpdatedAt: variant.priceUpdatedAt,
+      priceExpiresAt: variant.priceExpiresAt ?? null,
+    })),
   };
+}
+
+/**
+ * نرخ نمایشی کارت محصول: نرخ خود محصول، وگرنه کمترین نرخ فعال سایزها (هم‌واحد با اولین نرخ فعال) با پیشوند «از».
+ * همان قاعدهٔ انقضای `displayPrice` برای هر سایز اعمال می‌شود.
+ */
+export function cardDisplayPrice(product: ProductCardData, settings: PublicSettings): PriceDisplay & { fromVariants: boolean } {
+  const own = displayPrice(product, settings);
+  if (own.kind === "price" || !product.variantPrices?.length) return { ...own, fromVariants: false };
+  let best: { amount: number; unit: string | null; price: PriceDisplay } | null = null;
+  for (const variant of product.variantPrices) {
+    const price = displayPrice(variant, settings);
+    if (price.kind !== "price" || variant.priceAmount == null) continue;
+    if (best && best.unit !== variant.priceUnit) continue;
+    const amount = Number(variant.priceAmount);
+    if (!best || amount < best.amount) best = { amount, unit: variant.priceUnit, price };
+  }
+  if (!best) return { ...own, fromVariants: false };
+  return { ...best.price, text: `از ${best.price.text}`, fromVariants: true };
 }
 
 export const getCategories = cache(async (): Promise<CategoryCard[]> => {
