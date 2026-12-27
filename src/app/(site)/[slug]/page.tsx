@@ -21,7 +21,7 @@ import { Calculator } from "@/components/site/Calculator";
 import { getLandingBySlug, getLandingPages, getPublishedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getReferencePriceHistory } from "@/lib/price-history";
-import { datedPriceTitle, getLandingPriceTable, landingPriceInput } from "@/lib/landing-prices";
+import { getLowestActivePrices, datedPriceTitle, getLandingPriceTable, landingPriceInput } from "@/lib/landing-prices";
 import { LandingPriceTable } from "@/components/site/LandingPriceTable";
 import { getPurchaseIntent, resolvePurchaseCopy, reviewPurchaseFaq } from "@/lib/purchase-intent";
 import { getSettings } from "@/lib/settings";
@@ -229,6 +229,11 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       settings,
     ).catch(() => null),
   ]);
+
+  const sampleProductPrices = await getLowestActivePrices(
+    categoryProducts.items.map((product) => product.slug),
+    settings,
+  ).catch(() => new Map<string, string>());
 
   const quickCategory = purchaseIntent?.categorySlug
     ? categories.find((category) => category.slug === purchaseIntent.categorySlug)
@@ -456,9 +461,15 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                     <Link href={`/products/${product.slug}`} className="text-xs font-medium text-ink-900 hover:text-ember-700">
                       {product.name}
                     </Link>
-                    <Link href={`/quote?product=${product.slug}`} rel="nofollow" className="text-2xs text-ember-700 hover:underline">
-                      استعلام
-                    </Link>
+                    {sampleProductPrices.get(product.slug) ? (
+                      <Link href={`/products/${product.slug}`} className="shrink-0 text-2xs font-bold text-ember-700 tabular-nums hover:underline">
+                        از {sampleProductPrices.get(product.slug)}
+                      </Link>
+                    ) : (
+                      <Link href={`/quote?product=${product.slug}`} rel="nofollow" className="shrink-0 text-2xs text-ember-700 hover:underline">
+                        استعلام قیمت
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
