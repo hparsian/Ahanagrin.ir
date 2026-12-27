@@ -46,7 +46,7 @@ export function InquiryTrendChart({
           </p>
         </div>
 
-        <div className="flex h-36 items-end gap-2 rounded-lg border border-[#F4F4F2] bg-[#FFFFFF]/45 px-3 pb-2.5 pt-6">
+        <div className="flex h-36 items-end gap-2 rounded-lg border border-[#E6E7E8] bg-[#FFFFFF]/45 px-3 pb-2.5 pt-6">
           {days.map((day) => {
             const heightPct = day.count === 0 ? 4 : Math.max(12, Math.round((day.count / maxDay) * 100));
             return (

@@ -90,7 +90,7 @@ export function HomeProductBanner() {
     <div
       role="group"
       aria-label="گالری تصاویر انبار و مقاطع فولادی آهن آگرین"
-      className="relative isolate flex min-w-0 flex-col overflow-hidden border-t border-white/10 bg-[#121418] text-white lg:border-s lg:border-t-0"
+      className="relative isolate flex min-w-0 flex-col overflow-hidden border-t border-white/10 bg-[#15181C] text-white lg:border-s lg:border-t-0"
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
       onFocusCapture={(event) => {
@@ -200,7 +200,7 @@ export function HomeProductBanner() {
                 </span>
                 <span
                   className={`hidden truncate px-1.5 py-1.5 text-center text-[0.68rem] font-semibold sm:block ${
-                    isActive ? "text-[#FFE4CF]" : "text-[#D3D7DB]"
+                    isActive ? "text-[#FFE4CF]" : "text-[#CDD1D6]"
                   }`}
                 >
                   {item.shortLabel}

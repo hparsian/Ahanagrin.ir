@@ -713,7 +713,7 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
       aria-labelledby={`${cfg.id}-heading`}
       className="mt-8 rounded-md border border-[#CDD1D6] bg-white p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F4F4F2] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6E7E8] pb-4">
         <div className="max-w-2xl">
           <div className="flex items-center gap-1.5 text-2xs font-bold text-[#C2410C]">
             <Scale className="h-3.5 w-3.5" aria-hidden="true" />
@@ -735,7 +735,7 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
           <Link
             href={cfg.quoteHref}
             rel={cfg.quoteHref.includes("?") ? "nofollow" : undefined}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1E2228] px-3 py-2 text-2xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#15181C] px-3 py-2 text-2xs font-semibold text-white transition-colors hover:bg-[#F26B1D] hover:text-[#15181C]"
           >
             <span>{cfg.quoteLabel}</span>
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -744,10 +744,10 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
       </div>
 
       {/* نمای جدولی دسکتاپ */}
-      <div className="mt-4 hidden md:block">
-        <table className="w-full border-collapse text-xs">
+      <div className="mt-4 hidden overflow-hidden rounded-md border border-[#CDD1D6] md:block">
+        <table className="data-table text-xs">
           <thead>
-            <tr className="border-b border-[#CDD1D6] bg-[#FAFAF9] text-[#474E58]">
+            <tr>
               {cfg.colHeaders.map((header) => (
                 <th key={header} className="px-3 py-2.5 text-start font-semibold">
                   {header}
@@ -755,9 +755,9 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F4F4F2]">
+          <tbody className="bg-white">
             {cfg.rows.map((row) => (
-              <tr key={row.spec} className="transition-colors hover:bg-[#FAFAF9]/70">
+              <tr key={row.spec} className="transition-colors">
                 <td className="px-3 py-2.5 font-semibold text-[#15181C]">{row.spec}</td>
                 <td className="px-3 py-2.5 text-[#353B43] tabular-nums">{row.dimensions}</td>
                 <td className="px-3 py-2.5 font-semibold text-[#C2410C] tabular-nums">{row.weightLabel}</td>
@@ -772,8 +772,8 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
       {/* نمای شبکه‌ای بدون اسکرول افقی در موبایل */}
       <div className="mt-4 grid gap-2.5 md:hidden">
         {cfg.rows.map((row) => (
-          <div key={row.spec} className="rounded-md border border-[#F4F4F2] bg-[#FAFAF9] p-3.5 text-xs">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#F4F4F2] pb-2">
+          <div key={row.spec} className="rounded-md border border-[#CDD1D6] bg-white p-3.5 text-xs">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E7E8] pb-2">
               <p className="font-bold text-[#15181C]">{row.spec}</p>
               <span className="font-semibold text-[#C2410C] tabular-nums">{row.weightLabel}</span>
             </div>

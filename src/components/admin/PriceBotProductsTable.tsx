@@ -147,10 +147,10 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F4F4F2]">
+          <tbody className="divide-y divide-[#E6E7E8]">
             {filtered.length ? (
               filtered.map((row) => (
-                <tr key={row.key} className="transition-colors hover:bg-[#FAFAF9]">
+                <tr key={row.key} className="transition-colors hover:bg-white">
                   <td className="px-4 py-2.5">
                     <Link
                       href={`/admin/products/${row.productId}`}

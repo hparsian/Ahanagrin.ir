@@ -165,14 +165,10 @@ export default async function ProductSpecificationsPage({
         title={`مشخصات فنی ${product.name}`}
         description={`جدول کامل خواص، ابعاد، وزن و تنوع‌های ${product.name} همراه با تاریخ به‌روزرسانی و نمودار قیمت.`}
         breadcrumbs={breadcrumbs}
-        aside={
-          <div className="rounded-md border border-[#353B43] bg-[#1E2228] px-4 py-3 text-xs">
-            <p className="text-2xs text-[#858D97]">آخرین به‌روزرسانی مشخصات</p>
-            <p className="mt-1 font-semibold text-[#F26B1D] tabular-nums">
-              {pageUpdatedAt ? formatJalali(pageUpdatedAt, true) : "—"}
-            </p>
-          </div>
-        }
+        stat={{
+          label: "آخرین به‌روزرسانی مشخصات",
+          value: <span className="text-sm">{pageUpdatedAt ? formatJalali(pageUpdatedAt, true) : "—"}</span>,
+        }}
       />
 
       <div className="container-page py-10">
@@ -314,7 +310,7 @@ export default async function ProductSpecificationsPage({
             ))}
           </div>
         ) : (
-          <div className="mt-10 rounded-xl border border-steel-200 bg-[#FAFAF9] px-4 py-3 text-xs leading-6 text-steel-600">
+          <div className="mt-10 rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs leading-6 text-steel-600">
             {settings.pricesEnabled
               ? "نمودار قیمت روزهای متوالی فعال است و پس از ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار در همین بخش نمایش داده می‌شود."
               : "نمودار قیمت روزهای متوالی پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده در همین بخش فعال می‌شود."}

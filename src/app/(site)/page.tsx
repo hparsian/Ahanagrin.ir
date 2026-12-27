@@ -273,7 +273,7 @@ export default async function HomePage() {
               <Link
                 key={category.id}
                 href={`/products/category/${category.slug}`}
-                className="flex items-center justify-between rounded-xl border border-[#D3D7DB] bg-[#FAFAF9] px-4 py-3 text-xs font-semibold text-[#15181C] transition-colors hover:border-[#1E2228] hover:bg-white hover:text-[#C2410C]"
+                className="flex items-center justify-between rounded-xl border border-[#CDD1D6] bg-white px-4 py-3 text-xs font-semibold text-[#15181C] transition-colors hover:border-[#1E2228] hover:bg-white hover:text-[#C2410C]"
               >
                 <span>{category.name}</span>
                 <span className="text-[#5B6470]">←</span>
@@ -298,7 +298,7 @@ export default async function HomePage() {
           />
 
           <div id="home-price-board" className="mt-8">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D3D7DB] bg-[#EDEEEF]/80 px-4 py-2.5 text-2xs">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#CDD1D6] bg-[#EDEEEF]/80 px-4 py-2.5 text-2xs">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[#15181C]">
                   <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#C2410C]" aria-hidden="true" />
@@ -332,7 +332,7 @@ export default async function HomePage() {
                     className={`flex min-w-0 flex-col justify-between rounded-xl border p-4 transition-all duration-200 hover:-translate-y-0.5 ${
                       row.isPublishedPrice
                         ? "border-[#1E2228] bg-white shadow-card hover:border-[#15181C]"
-                        : "border-[#D3D7DB] bg-[#FAFAF9] hover:border-[#1E2228] hover:bg-white"
+                        : "border-[#CDD1D6] bg-white hover:border-[#1E2228] hover:bg-white"
                     }`}
                   >
                     <div className="min-w-0">
@@ -362,7 +362,7 @@ export default async function HomePage() {
 
                     <div
                       className={`mt-4 flex flex-wrap items-end justify-between gap-3 border-t pt-3 ${
-                        row.isPublishedPrice ? "border-[#F4F4F2]" : "border-[#CDD1D6]/80"
+                        row.isPublishedPrice ? "border-[#E6E7E8]" : "border-[#CDD1D6]/80"
                       }`}
                     >
                       <div className="min-w-0 tabular-nums">
@@ -594,7 +594,7 @@ export default async function HomePage() {
                   <span className="block text-2xs font-medium text-[#5B6470]">{WAREHOUSE_1_LABEL}</span>
                   <p>{settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
                 </div>
-                <div className="border-t border-[#F4F4F2] pt-2">
+                <div className="border-t border-[#E6E7E8] pt-2">
                   <span className="block text-2xs font-medium text-[#5B6470]">{WAREHOUSE_2_LABEL}</span>
                   <p>{settings.warehouse2Address ?? WAREHOUSE_2_ADDRESS}</p>
                 </div>
@@ -616,7 +616,7 @@ export default async function HomePage() {
               </Link>
             )}
           </div>
-          <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#2A2F36] bg-[#121418] text-[#F4F4F2]">
+          <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#2A2F36] bg-[#15181C] text-[#F4F4F2]">
             <div className="p-5">
               <p className="text-2xs font-semibold tracking-wide text-[#F26B1D]">پوشش فروش</p>
               <p className="mt-2 text-lg font-bold text-[#F4F4F2]">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
@@ -734,7 +734,7 @@ export default async function HomePage() {
                           <Link
                             key={lp.slug}
                             href={`/${lp.slug}`}
-                            className="group flex flex-col justify-between rounded-xl border border-[#D3D7DB] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1E2228] hover:shadow-card"
+                            className="group flex flex-col justify-between rounded-xl border border-[#CDD1D6] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1E2228] hover:shadow-card"
                           >
                             <div>
                               <p className="text-2xs font-semibold text-[#C2410C]">{lp.cluster ?? "راهنمای خرید"}</p>
@@ -774,7 +774,7 @@ export default async function HomePage() {
 
       {/* CTA پایانی */}
       <section className="container-page py-14">
-        <div className="relative overflow-hidden rounded-2xl border border-[#D3D7DB] bg-[#FAFAF9] px-6 py-10 sm:px-10">
+        <div className="relative overflow-hidden rounded-2xl border border-[#CDD1D6] bg-white px-6 py-10 sm:px-10">
           <div className="blueprint-light absolute inset-y-0 end-0 w-1/2 opacity-70" aria-hidden="true" />
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">
@@ -785,7 +785,7 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5">
-              <ButtonLink href={PUBLIC_ROUTES.quote} variant="secondary" size="lg">
+              <ButtonLink href={PUBLIC_ROUTES.quote} size="lg">
                 درخواست استعلام قیمت
               </ButtonLink>
               <ButtonLink href={PUBLIC_ROUTES.contact} variant="outline" size="lg">

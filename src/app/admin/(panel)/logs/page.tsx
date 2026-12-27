@@ -143,7 +143,7 @@ export default async function AdminLogsPage({
             ))
           : null}
         {(source || env) && (
-          <Link href={`/admin/logs?status=${status}`} className="rounded-lg border border-[#F4F4F2] px-3 py-1.5 text-2xs text-[#7C848F]">
+          <Link href={`/admin/logs?status=${status}`} className="rounded-lg border border-[#E6E7E8] px-3 py-1.5 text-2xs text-[#7C848F]">
             حذف فیلترها
           </Link>
         )}
@@ -267,7 +267,7 @@ export default async function AdminLogsPage({
           {auditTail.length ? (
             <ul className="space-y-1.5 text-2xs">
               {auditTail.map((log) => (
-                <li key={log.id} className="flex items-baseline justify-between gap-2 border-b border-[#F4F4F2] pb-1.5 last:border-b-0">
+                <li key={log.id} className="flex items-baseline justify-between gap-2 border-b border-[#E6E7E8] pb-1.5 last:border-b-0">
                   <span className="truncate font-mono text-[0.65rem] text-[#1E2228]" dir="ltr">
                     {log.action}
                   </span>

@@ -20,10 +20,10 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   const styles = {
-    primary: "bg-[#1E2228] text-[#F4F4F2] hover:bg-[#15181C] border border-transparent",
-    accent: "bg-[#2A2F36] text-white hover:bg-[#2A2F36] border border-transparent",
+    primary: "bg-[#F26B1D] text-[#15181C] font-semibold hover:bg-[#FF8A3D] border border-[#D95A14]/60",
+    accent: "bg-[#15181C] text-white hover:bg-[#1E2228] border border-transparent",
     danger: "bg-red-700 text-white hover:bg-red-800 border border-transparent",
-    outline: "border border-[#CDD1D6] bg-white text-[#15181C] hover:border-[#1E2228] hover:bg-[#FFFFFF]/60",
+    outline: "border border-[#B3B9C0] bg-white text-[#15181C] hover:border-[#15181C]",
   } as const;
   const sizes = {
     sm: "px-2.5 py-1 text-[0.7rem]",

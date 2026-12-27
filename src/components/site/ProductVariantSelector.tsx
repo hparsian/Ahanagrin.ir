@@ -325,10 +325,10 @@ export function ProductVariantSelector({
               </>
             ) : (
               <>
-                <p className={`mt-1 text-sm font-semibold ${activePrice.kind === "stale" ? "text-amber-700" : "text-ink-900"}`}>
+                <p className={`mt-1 text-sm font-semibold ${activePrice.kind === "stale" ? "text-ember-700" : "text-ink-900"}`}>
                   {activePrice.text}
                 </p>
-                {activePrice.detail ? <p className="mt-1 text-2xs text-amber-700">{activePrice.detail}</p> : null}
+                {activePrice.detail ? <p className="mt-1 text-2xs text-ember-700">{activePrice.detail}</p> : null}
               </>
             )}
             <p className="mt-2 text-2xs leading-5 text-steel-600 tabular-nums">
@@ -349,7 +349,7 @@ export function ProductVariantSelector({
                     dir="ltr"
                     value={previewUnits}
                     onChange={(e) => setPreviewUnits(e.target.value)}
-                    className="w-24 rounded-md border border-[#CDD1D6] bg-white px-2.5 py-1 text-center text-xs font-semibold text-[#15181C] tabular-nums focus:border-[#1E2228] focus:outline-none"
+                    className="field w-24 px-2.5 py-1 text-center text-xs font-semibold tabular-nums"
                   />
                 </div>
                 <p className="mt-2 text-2xs text-[#474E58] tabular-nums">
@@ -368,14 +368,14 @@ export function ProductVariantSelector({
               <Link
                 href={`/quote?product=${product.slug}${variantQuery}`}
                 rel="nofollow"
-                className="inline-flex w-full items-center justify-center rounded-md bg-[#1E2228] px-5 py-2.5 text-sm font-semibold text-[#F4F4F2] shadow-sm transition-colors hover:bg-[#15181C]"
+                className="btn btn-primary w-full px-5 py-2.5"
               >
                 استعلام قیمت این مشخصه
               </Link>
               <Link
                 href={`/pre-invoice?product=${product.slug}${variantQuery}`}
                 rel="nofollow"
-                className="inline-flex w-full items-center justify-center rounded-xl border border-steel-300 bg-white px-5 py-2.5 text-sm font-medium text-ink-900 transition-colors hover:border-ink-700 hover:bg-steel-50"
+                className="btn btn-secondary w-full px-5 py-2.5"
               >
                 درخواست پیش‌فاکتور
               </Link>
@@ -482,10 +482,10 @@ export function ProductVariantSelector({
             })}
           </ul>
 
-          <div className="mt-3 hidden min-w-0 rounded-md border border-[#CDD1D6] bg-[#FFFFFF] lg:block">
-            <table className="w-full table-fixed break-words text-xs">
+          <div className="mt-3 hidden min-w-0 overflow-hidden rounded-md border border-[#CDD1D6] bg-[#FFFFFF] lg:block">
+            <table className="data-table table-fixed break-words text-xs">
               <caption className="sr-only">مقایسهٔ تنوع‌های {product.name}</caption>
-              <thead className="border-b border-[#CDD1D6] bg-[#F4F4F2] text-[#353B43]">
+              <thead>
                 <tr>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">مشخصه / سایز</th>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">ابعاد / ضخامت</th>
@@ -615,7 +615,7 @@ export function ProductVariantSelector({
             <Link
               href={`/quote?product=${product.slug}${variantQuery}`}
               rel="nofollow"
-              className="rounded-md bg-[#1E2228] px-3.5 py-2 text-xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
+              className="btn btn-primary min-h-9 px-3.5 py-2 text-xs"
             >
               استعلام قیمت
             </Link>

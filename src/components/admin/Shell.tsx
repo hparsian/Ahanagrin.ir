@@ -87,7 +87,7 @@ export function AdminShell({
                       aria-current={active ? "page" : undefined}
                       className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors ${
                         active
-                          ? "bg-[#1E2228] font-semibold text-[#F4F4F2]"
+                          ? "border-s-2 border-[#F26B1D] bg-[#1E2228] font-semibold text-white"
                           : "text-[#CDD1D6] hover:bg-white/5 hover:text-white"
                       }`}
                     >
@@ -123,7 +123,7 @@ export function AdminShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#15181C] lg:flex">
+    <div className="min-h-screen bg-[#F4F4F2] text-[#15181C] lg:flex">
       <aside className="hidden w-64 shrink-0 flex-col border-e border-[#23282E] bg-[#15181C] lg:sticky lg:top-0 lg:flex lg:h-screen">
         {renderSidebarNav()}
       </aside>
@@ -185,7 +185,7 @@ export function AdminShell({
             <div className="flex items-center gap-2.5">
               <CommandPalette items={paletteItems} quickActions={quickActions} />
 
-              <div className="hidden items-center gap-2 border-s border-[#F4F4F2] ps-3 sm:flex">
+              <div className="hidden items-center gap-2 border-s border-[#E6E7E8] ps-3 sm:flex">
                 <div className="text-end">
                   <p className="text-xs font-semibold text-[#15181C]">{user.name}</p>
                   <p className="text-[0.65rem] text-[#5B6470]">{ROLE_LABEL[user.role]}</p>

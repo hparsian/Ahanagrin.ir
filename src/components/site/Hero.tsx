@@ -58,7 +58,7 @@ export function Hero({
               >
                 <Link
                   href="/قیمت-پروفیل"
-                  className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg bg-[#FF9F66] px-3 py-2.5 text-xs font-extrabold text-[#1E2228] transition-colors hover:bg-[#FFC59E] sm:px-4 sm:py-3 sm:text-sm"
+                  className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg bg-[#F26B1D] px-3 py-2.5 text-xs font-extrabold text-[#15181C] shadow-[0_8px_24px_-10px_rgba(242,107,29,0.8)] transition-colors hover:bg-[#FF8A3D] sm:px-4 sm:py-3 sm:text-sm"
                 >
                   <SquareDashed aria-hidden="true" className="h-4 w-4 shrink-0" />
                   <span className="truncate">قیمت پروفیل و قوطی</span>

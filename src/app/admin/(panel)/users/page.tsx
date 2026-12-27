@@ -67,7 +67,7 @@ export default async function AdminUsersPage({
                 </tr>
               ))}
             </AdminTable>
-            <div className="mt-4 rounded-lg border border-[#F4F4F2] bg-[#FFFFFF]/50 p-3.5 text-[0.7rem] leading-6 text-[#353B43]">
+            <div className="mt-4 rounded-lg border border-[#E6E7E8] bg-[#FFFFFF]/50 p-3.5 text-[0.7rem] leading-6 text-[#353B43]">
               <p className="font-semibold text-[#15181C]">تعریف نقش‌ها</p>
               <ul className="mt-1.5 space-y-1">
                 {ROLE_OPTIONS.map((role) => (

@@ -77,12 +77,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
             : `در حال حاضر نرخ معتبر و تاریخ‌دار برای ${category.name} منتشر نشده است. قیمت روز را از فرم استعلام دریافت کنید.`
         }
         breadcrumbs={breadcrumbs}
-        aside={
-          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card">
-            <p className="text-2xs text-steel-400">آخرین به‌روزرسانی</p>
-            <p className="mt-1 font-semibold text-ink-950">{table?.updatedAtText ?? "بر اساس استعلام"}</p>
-          </div>
-        }
+        stat={{ label: "آخرین به‌روزرسانی", value: table?.updatedAtText ?? "بر اساس استعلام" }}
       />
 
       <div className="container-page py-10">
@@ -132,7 +127,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
                 <li key={item.slug}>
                   <Link
                     href={`${PUBLIC_ROUTES.prices}/${item.slug}`}
-                    className="inline-block rounded-full border border-[#CDD1D6] bg-[#FAFAF9] px-3 py-1.5 text-xs font-medium text-[#C2410C] hover:bg-white"
+                    className="inline-block rounded-full border border-[#CDD1D6] bg-white px-3 py-1.5 text-xs font-medium text-[#C2410C] hover:bg-white"
                   >
                     قیمت {item.name}
                   </Link>

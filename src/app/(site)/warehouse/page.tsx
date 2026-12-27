@@ -55,12 +55,7 @@ export default async function WarehousePage() {
           { name: "صفحهٔ اصلی", href: "/" },
           { name: "انبار و حمل‌ونقل", href: "/warehouse" },
         ]}
-        aside={
-          <div className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs text-steel-200">
-            <p className="text-2xs text-steel-400">پوشش ارسال</p>
-            <p className="mt-1 font-medium text-white">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
-          </div>
-        }
+        stat={{ label: "پوشش ارسال", value: <span className="text-sm">{settings.salesCoverage ?? "تهران و سراسر ایران"}</span> }}
       />
 
       <div className="container-page grid gap-10 py-12 lg:grid-cols-12">
@@ -129,7 +124,7 @@ export default async function WarehousePage() {
                 </div>
               ))}
             </div>
-            <p className="mt-4 rounded-xl bg-amber-50 p-4 text-xs leading-6 text-amber-800">
+            <p className="mt-4 note p-4 text-xs leading-6">
               زمان و هزینهٔ حمل، پیش از ارسال به‌صورت شفاف اعلام می‌شود. هیچ زمان تحویلی بدون هماهنگی قطعی تلقی
               نمی‌شود.
             </p>

@@ -257,14 +257,14 @@ export default async function PricesPage({
         breadcrumbs={breadcrumbs}
         imageSrc={PAGE_MEDIA.prices.src}
         imageAlt={PAGE_MEDIA.prices.alt}
-        aside={
-          <div className="rounded-md border border-[#353B43] bg-[#1E2228] px-4 py-3 text-xs">
-            <p className="text-2xs text-[#858D97]">آخرین به‌روزرسانی قیمت منتشرشده</p>
-            <p className="mt-1 font-semibold text-[#F26B1D] tabular-nums">
+        stat={{
+          label: "آخرین به‌روزرسانی قیمت منتشرشده",
+          value: (
+            <span className="text-sm text-[#FF9F66]">
               {lastUpdate ? formatJalali(lastUpdate, true) : "همهٔ اقلام در وضعیت استعلامی"}
-            </p>
-          </div>
-        }
+            </span>
+          ),
+        }}
       />
 
       <div className="container-page py-10">
@@ -291,7 +291,7 @@ export default async function PricesPage({
             ))}
           </div>
         ) : (
-          <div className="mt-8 rounded-xl border border-[#CDD1D6] bg-[#FAFAF9] px-4 py-3 text-xs leading-6 text-[#474E58]">
+          <div className="mt-8 rounded-xl border border-[#CDD1D6] bg-white px-4 py-3 text-xs leading-6 text-[#474E58]">
             {settings.pricesEnabled
               ? "نمودارهای روند قیمت گروه‌های ورق، پروفیل و مقاطع ساختمانی فعال هستند و به‌محض ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار در همین بخش نمایش داده می‌شوند."
               : "نمودارهای تاریخچهٔ قیمت پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده در همین بخش فعال می‌شوند."}
@@ -307,7 +307,7 @@ export default async function PricesPage({
               <li key={item.slug}>
                 <Link
                   href={`/prices/${item.slug}`}
-                  className="inline-block rounded-full border border-[#CDD1D6] bg-[#FAFAF9] px-3 py-1.5 text-xs font-medium text-[#C2410C] hover:bg-white"
+                  className="inline-block rounded-full border border-[#CDD1D6] bg-white px-3 py-1.5 text-xs font-medium text-[#C2410C] hover:bg-white"
                 >
                   قیمت {item.name} امروز
                 </Link>
@@ -387,7 +387,7 @@ export default async function PricesPage({
                 ],
               },
             ].map((group) => (
-              <div key={group.heading} className="rounded-xl border border-[#D3D7DB] bg-[#FAFAF9] p-4">
+              <div key={group.heading} className="rounded-xl border border-[#CDD1D6] bg-white p-4">
                 <h3 className="text-xs font-bold text-[#15181C]">{group.heading}</h3>
                 <ul className="mt-3 space-y-2 border-t border-[#CDD1D6]/70 pt-3">
                   {group.links.map((item) => (

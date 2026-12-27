@@ -61,7 +61,7 @@ export default async function AboutPage() {
 
       <div className="container-page grid gap-12 py-12 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <figure className="mb-8 overflow-hidden rounded-2xl border border-[#D3D7DB] bg-[#1A1D22] shadow-card">
+          <figure className="mb-8 overflow-hidden rounded-2xl border border-[#CDD1D6] bg-[#1A1D22] shadow-card">
             <div className="relative aspect-[16/9] w-full overflow-hidden">
               {PAGE_MEDIA.about.src ? (
                 <Image
@@ -77,7 +77,7 @@ export default async function AboutPage() {
                 <AboutSupplyVisual />
               )}
             </div>
-            <figcaption className="border-t border-[#D3D7DB] bg-[#FAFAF9] px-4 py-2.5 text-2xs leading-6 text-[#474E58]">
+            <figcaption className="border-t border-[#CDD1D6] bg-white px-4 py-2.5 text-2xs leading-6 text-[#474E58]">
               {PAGE_MEDIA.about.caption}
             </figcaption>
           </figure>
@@ -163,13 +163,13 @@ export default async function AboutPage() {
                   <Link href={`/products/category/${category.slug}`} className="text-steel-700 hover:text-ember-700">
                     {category.name}
                   </Link>
-                  <span className="text-2xs text-steel-400 tabular-nums">{new Intl.NumberFormat("fa-IR").format(category.productCount)} محصول</span>
+                  <span className="text-2xs text-steel-500 tabular-nums">{new Intl.NumberFormat("fa-IR").format(category.productCount)} محصول</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="mt-4 rounded-2xl bg-ink-950 p-5 text-white">
+          <div className="mt-4 rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
             <div className="flex items-center gap-2 text-ember-400">
               <Icon name="warehouse" className="h-4 w-4" />
               <span className="text-2xs">دفتر و انبار</span>

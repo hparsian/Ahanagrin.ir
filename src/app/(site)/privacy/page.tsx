@@ -64,7 +64,7 @@ export default function PrivacyPage() {
       />
       <div className="container-page max-w-3xl py-10">
         <Prose content={content} />
-        <p className="mt-8 text-2xs text-steel-400">آخرین بازنگری سیاست حریم خصوصی: آذر ۱۴۰۵</p>
+        <p className="mt-8 text-2xs text-steel-500">آخرین بازنگری سیاست حریم خصوصی: آذر ۱۴۰۵</p>
       </div>
       <div className="container-page">
         <EditorialGuide guide={getStaticEditorial("/privacy")} headingId="page-editorial-guide" />

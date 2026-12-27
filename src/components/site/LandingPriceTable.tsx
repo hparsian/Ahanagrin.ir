@@ -13,7 +13,7 @@ export function LandingPriceTable({ table, quoteHref }: Props) {
     <section
       id="today-prices"
       aria-labelledby="today-prices-heading"
-      className="mb-6 min-w-0 rounded-xl border border-steel-200 bg-white p-4 sm:p-6"
+      className="card mb-6 min-w-0 p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="today-prices-heading" className="text-lg font-bold text-ink-950">
@@ -23,18 +23,18 @@ export function LandingPriceTable({ table, quoteHref }: Props) {
           <p className="text-2xs text-steel-500">به‌روزرسانی: {table.updatedAtText}</p>
         ) : null}
       </div>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[28rem] text-sm">
+      <div className="mt-4 overflow-x-auto rounded-md border border-[#CDD1D6]">
+        <table className="data-table min-w-[28rem]">
           <thead>
-            <tr className="border-b border-steel-200 text-right text-xs text-steel-500">
-              <th scope="col" className="py-2 pe-3 font-semibold">محصول</th>
-              <th scope="col" className="py-2 font-semibold">نرخ (بدون مالیات)</th>
+            <tr>
+              <th scope="col">محصول</th>
+              <th scope="col">نرخ (بدون مالیات)</th>
             </tr>
           </thead>
           <tbody>
             {table.rows.map((row) => (
-              <tr key={row.key} className="border-b border-steel-100 last:border-0">
-                <td className="py-2 pe-3 leading-6">
+              <tr key={row.key}>
+                <td className="leading-6">
                   <Link
                     href={`${PUBLIC_ROUTES.products}/${row.productSlug}`}
                     className="font-semibold text-ink-950 hover:underline"
@@ -43,7 +43,7 @@ export function LandingPriceTable({ table, quoteHref }: Props) {
                   </Link>
                   {row.subtitle ? <span className="block text-2xs text-steel-500">{row.subtitle}</span> : null}
                 </td>
-                <td className="whitespace-nowrap py-2 font-bold text-ink-950">{row.priceText}</td>
+                <td className="data-price whitespace-nowrap">{row.priceText}</td>
               </tr>
             ))}
           </tbody>
@@ -52,9 +52,9 @@ export function LandingPriceTable({ table, quoteHref }: Props) {
       <p className="mt-3 text-2xs leading-6 text-steel-500">
         نرخ‌ها قیمت فروش قطعی نیستند و پس از پایان اعتبار به‌صورت خودکار حذف می‌شوند. قیمت نهایی پس از تأیید مقدار و مقصد تحویل اعلام می‌شود.
       </p>
-      <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
-        <Link href={quoteHref} className="text-[#C2410C] underline underline-offset-4">استعلام قیمت همین سفارش</Link>
-        <Link href={PUBLIC_ROUTES.prices} className="text-[#C2410C] underline underline-offset-4">همهٔ نرخ‌های روز</Link>
+      <div className="mt-4 flex flex-wrap gap-2.5">
+        <Link href={quoteHref} className="btn btn-primary min-h-9 px-3.5 py-2 text-xs">استعلام قیمت همین سفارش</Link>
+        <Link href={PUBLIC_ROUTES.prices} className="btn btn-secondary min-h-9 px-3.5 py-2 text-xs">همهٔ نرخ‌های روز</Link>
       </div>
     </section>
   );

@@ -5,14 +5,18 @@ type Variant = "primary" | "secondary" | "ghost" | "outline" | "dark";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
+  // اقدام اصلی: نارنجی با متن گرافیتی و درخشش ملایم
   primary:
-    "bg-[#F26B1D] text-[#15181C] font-semibold shadow-sm hover:bg-[#FF8A3D] active:bg-[#D95A14] border border-[#D95A14]/60",
+    "bg-[#F26B1D] text-[#15181C] font-semibold border border-[#D95A14]/60 shadow-[0_6px_18px_-8px_rgba(242,107,29,0.65)] hover:bg-[#FF8A3D] active:bg-[#D95A14]",
+  // تیره‌توپر برای اقدام ثانویهٔ پررنگ
   secondary:
-    "bg-[#1E2228] text-[#F4F4F2] hover:bg-[#101215] border border-[#1E2228]",
+    "bg-[#15181C] text-white font-semibold border border-[#15181C] hover:bg-[#1E2228]",
+  // دکمهٔ خطی گرافیتی
   outline:
-    "bg-[#FFFFFF] text-[#15181C] border border-[#CDD1D6] hover:border-[#1E2228] hover:bg-white",
-  ghost: "bg-transparent text-[#15181C] hover:bg-[#CDD1D6]/40 border border-transparent",
-  dark: "bg-[#1E2228]/80 text-[#F4F4F2] border border-[#353B43] hover:border-[#F26B1D] hover:bg-[#1E2228]",
+    "bg-transparent text-[#15181C] font-semibold border border-[#15181C] hover:bg-[#15181C] hover:text-white",
+  ghost: "bg-transparent text-[#15181C] hover:bg-[#E6E7E8] border border-transparent",
+  // دکمهٔ خطی روی زمینهٔ تیره
+  dark: "bg-white/[0.04] text-white font-semibold border border-white/25 hover:border-[#FF9F66] hover:bg-white/10",
 };
 
 const sizes: Record<Size, string> = {
@@ -22,7 +26,7 @@ const sizes: Record<Size, string> = {
 };
 
 const base =
-  "inline-flex items-center justify-center rounded-md font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Button({
   variant = "primary",

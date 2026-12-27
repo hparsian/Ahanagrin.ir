@@ -314,7 +314,7 @@ export default async function AdminDashboardPage() {
             title="وضعیت تکمیل زیرساخت سایت"
             description={`${formatNumber(completedChecks)} از ${formatNumber(checks.length)} مورد پیکربندی شده`}
           >
-            <ul className="divide-y divide-[#F4F4F2]">
+            <ul className="divide-y divide-[#E6E7E8]">
               {checks.map((check) => (
                 <li key={check.label} className="flex items-start gap-2.5 py-2.5 first:pt-0 last:pb-0">
                   {check.ok ? (

@@ -369,13 +369,13 @@ export default async function AdminPriceBotPage({
             </PriceBotApiForm>
           </div>
           <ul
-            className="mt-3 grid gap-2 border-t border-[#D3D7DB] pt-3 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-3 grid gap-2 border-t border-[#CDD1D6] pt-3 sm:grid-cols-2 lg:grid-cols-3"
             aria-label="قیمت‌های آمادهٔ انتشار"
           >
             {publication.rows.map((row) => (
               <li
                 key={row.variantId ?? row.productId}
-                className="min-w-0 break-words rounded-lg border border-[#D3D7DB] bg-white px-3 py-2 text-[0.72rem] leading-5"
+                className="min-w-0 break-words rounded-lg border border-[#CDD1D6] bg-white px-3 py-2 text-[0.72rem] leading-5"
               >
                 <strong className="block truncate text-[#15181C]">{row.name}</strong>
                 <span className="font-medium text-[#1E2228] tabular-nums">
@@ -414,10 +414,10 @@ export default async function AdminPriceBotPage({
           </span>
           <ChevronDown className="h-4 w-4 text-[#5B6470] transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <div className="space-y-4 border-t border-[#F4F4F2] p-4">
+        <div className="space-y-4 border-t border-[#E6E7E8] p-4">
           <AdminTable head={["نام و نشانی", "وضعیت", "تطبیق در آخرین اجرا", "آخرین اجرا", "خطا", ""]}>
             {sources.map((source) => (
-              <tr key={source.id} className="hover:bg-[#FAFAF9]">
+              <tr key={source.id} className="hover:bg-white">
                 <td className="px-3.5 py-2.5">
                   <PriceBotApiForm
                     action="save_source"
@@ -495,7 +495,7 @@ export default async function AdminPriceBotPage({
             submitLabel="افزودن منبع"
             submitVariant="accent"
             submitSize="md"
-            className="flex flex-wrap items-end gap-2 border-t border-[#F4F4F2] pt-3"
+            className="flex flex-wrap items-end gap-2 border-t border-[#E6E7E8] pt-3"
           >
             <label className="text-[0.7rem] text-[#5B6470]">
               نام منبع جدید

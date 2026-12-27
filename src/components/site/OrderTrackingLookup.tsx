@@ -75,7 +75,7 @@ export function OrderTrackingLookup() {
       {(state.status === "error" || state.status === "not_found") && state.message ? (
         <p
           role="alert"
-          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900"
+          className="mt-4 note px-4 py-3 text-xs leading-6"
         >
           {state.message}
         </p>
@@ -85,7 +85,7 @@ export function OrderTrackingLookup() {
         <div
           role="status"
           aria-live="polite"
-          className="mt-5 rounded-xl border border-[#CDD1D6] bg-[#FAFAF9] p-4 sm:p-5"
+          className="mt-5 rounded-xl border border-[#CDD1D6] bg-white p-4 sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CDD1D6] pb-3">
             <div className="flex items-center gap-2.5">

@@ -99,7 +99,7 @@ export function CommandPalette({
               aria-label="جست‌وجوی سریع در پنل مدیریت"
               className="w-full max-w-lg overflow-hidden rounded-xl border border-[#CDD1D6] bg-white shadow-lift"
             >
-              <div className="flex items-center gap-2.5 border-b border-[#F4F4F2] px-4 py-3">
+              <div className="flex items-center gap-2.5 border-b border-[#E6E7E8] px-4 py-3">
                 <Search className="h-4 w-4 shrink-0 text-[#5B6470]" aria-hidden="true" />
                 <input
                   type="text"

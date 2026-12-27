@@ -101,7 +101,7 @@ export default function CalculatorPage() {
                     <strong>تیرآهن:</strong> A = (H − 2tf) × tw + 2 × b × tf — بدون احتساب گردی گوشه‌ها.
                   </li>
                 </ul>
-                <p className="rounded-xl bg-amber-50 p-4 text-xs leading-7 text-amber-900">
+                <p className="note p-4 text-xs leading-7">
                   <strong>سلب مسئولیت:</strong> اعداد این ابزار «وزن نظری» هستند و برای برآورد، مقایسه و برنامه‌ریزی
                   حمل مناسب‌اند. وزن مبنا برای تسویه، وزن باسکول و اسناد کارخانه است. آهن آگرین مسئولیتی در قبال
                   اختلاف وزن ناشی از تلرانس تولید نمی‌پذیرد.
@@ -175,7 +175,7 @@ export default function CalculatorPage() {
               </div>
             </section>
 
-            <div className="mt-4 rounded-2xl bg-ink-950 p-5 text-white">
+            <div className="mt-4 rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
               <p className="text-sm font-semibold">وزن را محاسبه کردید؟</p>
               <p className="mt-2 text-xs leading-6 text-steel-300">
                 برای دریافت قیمت و شرایط تحویل، مقدار و مقصد را در فرم استعلام ثبت کنید.

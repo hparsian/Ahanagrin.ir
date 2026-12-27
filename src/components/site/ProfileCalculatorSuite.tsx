@@ -276,7 +276,7 @@ export function ProfileCalculatorSuite({
             {filteredTableRows.map((row) => (
               <div
                 key={row.title}
-                className="flex flex-col justify-between rounded-lg border border-[#CDD1D6] bg-[#FAFAF9] p-3.5"
+                className="flex flex-col justify-between rounded-lg border border-[#CDD1D6] bg-white p-3.5"
               >
                 <div>
                   <span className="text-[0.68rem] font-semibold text-[#C2410C]">{row.family}</span>

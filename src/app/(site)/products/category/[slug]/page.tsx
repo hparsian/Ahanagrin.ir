@@ -184,14 +184,7 @@ export default async function CategoryPage({
         title={category.name}
         description={category.tagline ?? (category.description ?? "").slice(0, 200)}
         breadcrumbs={breadcrumbs}
-        aside={
-          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card tabular-nums">
-            <p className="text-2xs text-steel-400">تعداد محصول</p>
-            <p className="mt-1 text-base font-semibold text-ink-950">
-              {formatNumber(category.products.length)} محصول
-            </p>
-          </div>
-        }
+        stat={{ label: "تعداد محصول", value: `${formatNumber(category.products.length)} محصول` }}
       />
 
       {priceGuide && !hasFacet && landingBySlug.has(priceGuide.slug) ? (
@@ -219,7 +212,7 @@ export default async function CategoryPage({
                   name="q"
                   defaultValue={q}
                   placeholder={`جست‌وجو در ${category.shortName ?? category.name} (ابعاد، کد، نام)`}
-                  className="w-full rounded-xl border border-steel-300 bg-white px-3 py-2 text-xs text-ink-900 placeholder:text-steel-400 focus:border-ember-500 focus:outline-none"
+                  className="field px-3 py-2 text-xs"
                 />
               </div>
               <div className={category.standards.length > 1 ? "sm:col-span-2" : "sm:col-span-3"}>
@@ -230,7 +223,7 @@ export default async function CategoryPage({
                   id="cat-avail"
                   name="availability"
                   defaultValue={availability ?? ""}
-                  className="w-full rounded-xl border border-steel-300 bg-white px-2.5 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                  className="field px-2.5 py-2 text-xs"
                 >
                   <option value="">همهٔ وضعیت‌ها</option>
                   <option value="IN_STOCK">موجود در انبار</option>
@@ -246,7 +239,7 @@ export default async function CategoryPage({
                     id="cat-std"
                     name="standard"
                     defaultValue={standard ?? ""}
-                    className="w-full rounded-xl border border-steel-300 bg-white px-2.5 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                    className="field px-2.5 py-2 text-xs"
                   >
                     <option value="">همهٔ استانداردها</option>
                     {category.standards.map((std) => (
@@ -265,7 +258,7 @@ export default async function CategoryPage({
                   id="cat-sort"
                   name="sort"
                   defaultValue={sort}
-                  className="w-full rounded-xl border border-steel-300 bg-white px-2.5 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                  className="field px-2.5 py-2 text-xs"
                 >
                   <option value="featured">پیشنهادی</option>
                   <option value="name">الفبا</option>
@@ -275,7 +268,7 @@ export default async function CategoryPage({
               <div className="flex gap-1.5 sm:col-span-2">
                 <button
                   type="submit"
-                  className="flex-1 rounded-xl bg-ink-950 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-900"
+                  className="btn btn-primary min-h-9 flex-1 px-3 py-2 text-xs"
                 >
                   فیلتر
                 </button>
@@ -348,7 +341,7 @@ export default async function CategoryPage({
               quoteHref={`/quote?category=${encodeURIComponent(category.slug)}`}
             />
           ) : (
-            <div className="mt-8 rounded-xl border border-steel-200 bg-[#FAFAF9] px-4 py-3 text-xs leading-6 text-steel-600">
+            <div className="mt-8 rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs leading-6 text-steel-600">
               {settings.pricesEnabled
                 ? `نمودار روند تغییرات قیمت ${category.shortName ?? category.name} فعال است و پس از ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار نمایش داده می‌شود.`
                 : `نمودار تاریخچهٔ قیمت ${category.shortName ?? category.name} پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده فعال می‌شود.`}
@@ -378,7 +371,7 @@ export default async function CategoryPage({
                     href={`/blog/${art.slug}`}
                     className="rounded-xl border border-steel-200 bg-white p-4 transition-colors hover:border-ember-400"
                   >
-                    <p className="text-2xs text-steel-400">مقالهٔ آموزشی</p>
+                    <p className="text-2xs font-semibold text-steel-500">مقالهٔ آموزشی</p>
                     <p className="mt-1 text-sm font-semibold text-ink-950">{art.title}</p>
                     <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-steel-500">{art.excerpt}</p>
                   </Link>
@@ -440,11 +433,11 @@ export default async function CategoryPage({
                   />
                 )}
               </div>
-              <figcaption className="border-t border-steel-200 bg-[#FAFAF9] px-4 py-2.5 text-2xs leading-6 text-steel-600">
+              <figcaption className="border-t border-steel-200 bg-white px-4 py-2.5 text-2xs leading-6 text-steel-600">
                 {categoryMediaAlt}
               </figcaption>
             </figure>
-            <div className="rounded-2xl bg-ink-950 p-5 text-white">
+            <div className="rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
               <p className="text-sm font-semibold">استعلام قیمت {category.name}</p>
               <p className="mt-2 text-xs leading-6 text-steel-300">
                 مشخصات مقطع، ضخامت، طول و مقدار را بفرستید تا قیمت و شرایط تحویل برای همان سفارش اعلام شود.
@@ -462,7 +455,7 @@ export default async function CategoryPage({
               </div>
             </div>
             <div className="surface p-4">
-              <p className="text-2xs text-steel-400">گروه‌های دیگر</p>
+              <p className="text-2xs font-semibold text-steel-500">گروه‌های دیگر</p>
               <ul className="mt-2 space-y-1.5">
                 {categories
                   .filter((item) => item.slug !== category.slug)

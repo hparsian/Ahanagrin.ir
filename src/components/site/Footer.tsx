@@ -34,7 +34,7 @@ export async function Footer() {
   const legal = nav.length ? nav.map((n) => ({ label: n.label, href: n.href })) : legalFallback;
 
   return (
-    <footer className="mt-20 border-t border-[#2A2F36] bg-[#121418] text-[#B3B9C0]">
+    <footer className="relative mt-20 border-t border-white/10 bg-[#15181C] text-[#B3B9C0] before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-[linear-gradient(to_left,#F26B1D_0,#F26B1D_96px,transparent_96px)]">
       <div className="container-page grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <Logo brandName={settings.brandName} logoUrl={settings.logoUrl} tone="dark" />
@@ -59,7 +59,7 @@ export async function Footer() {
         </div>
 
         <nav aria-label="گروه‌های محصولات" className="lg:col-span-3">
-          <h2 className="text-xs font-bold text-[#F4F4F2]">محصولات</h2>
+          <h2 className="eyebrow eyebrow-dark !text-[#F4F4F2]">محصولات</h2>
           <ul className="mt-4 space-y-2.5">
             {categories.slice(0, 7).map((category) => (
               <li key={category.slug}>
@@ -77,7 +77,7 @@ export async function Footer() {
         </nav>
 
         <nav aria-label="دسترسی سریع" className="lg:col-span-2">
-          <h2 className="text-xs font-bold text-[#F4F4F2]">دسترسی سریع</h2>
+          <h2 className="eyebrow eyebrow-dark !text-[#F4F4F2]">دسترسی سریع</h2>
           <ul className="mt-4 space-y-2.5">
             <li><Link href="/about" className="text-[0.8rem] text-[#C5CAD0] transition-colors hover:text-[#F4F4F2]">دربارهٔ آهن آگرین</Link></li>
             <li><Link href="/prices" className="text-[0.8rem] text-[#C5CAD0] transition-colors hover:text-[#F4F4F2]">قیمت روز آهن آلات</Link></li>
@@ -91,7 +91,7 @@ export async function Footer() {
         </nav>
 
         <div className="lg:col-span-3">
-          <h2 className="text-xs font-bold text-[#F4F4F2]">دفتر و انبار</h2>
+          <h2 className="eyebrow eyebrow-dark !text-[#F4F4F2]">دفتر و انبار</h2>
           <ul className="mt-4 space-y-3 text-[0.8rem] leading-6 text-[#C5CAD0]">
             {settings.officeAddress ? (
               <li>

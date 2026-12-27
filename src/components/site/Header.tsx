@@ -122,7 +122,7 @@ export async function Header() {
           </Link>
           <Link
             href={PUBLIC_ROUTES.quote}
-            className="hidden shrink-0 whitespace-nowrap rounded-md bg-[#1E2228] px-4 py-2 text-[0.8rem] font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C] sm:inline-flex"
+            className="hidden shrink-0 whitespace-nowrap rounded-md border border-[#D95A14]/60 bg-[#F26B1D] px-4 py-2 text-[0.8rem] font-bold text-[#15181C] shadow-[0_6px_18px_-8px_rgba(242,107,29,0.65)] transition-colors hover:bg-[#FF8A3D] sm:inline-flex"
           >
             استعلام قیمت
           </Link>

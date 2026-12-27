@@ -23,7 +23,7 @@ export function PurchaseQuickGuide({ heading, lead, checklist, quoteHref, catego
         {checklist.map((item) => <li key={item}>{item}</li>)}
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <ButtonLink href={quoteHref} variant="dark" size="sm">درخواست استعلام قیمت</ButtonLink>
+        <ButtonLink href={quoteHref} size="sm">درخواست استعلام قیمت</ButtonLink>
         {categoryLink ? <Link className="text-sm font-semibold text-[#C2410C] underline underline-offset-4" href={categoryLink.href}>{categoryLink.label}</Link> : null}
       </div>
       {(products.length > 0 || links.length > 0) ? (

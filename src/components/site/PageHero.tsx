@@ -1,15 +1,21 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { Breadcrumbs, type Crumb } from "@/components/ui/Breadcrumbs";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo";
 
+/**
+ * سرصفحهٔ یکپارچهٔ صفحات داخلی — نوار گرافیتی «فولاد و آتش»:
+ * مسیر صفحه، برچسب نارنجی، عنوان درشت، توضیح کوتاه و (اختیاری) یک شاخص کناری.
+ * `variant` برای سازگاری با فراخوانی‌های قبلی نگه داشته شده؛ همهٔ سرصفحه‌ها تیره‌اند.
+ */
 export function PageHero({
   eyebrow,
   title,
   description,
   breadcrumbs,
-  variant = "light",
   aside,
+  stat,
   imageSrc,
   imageAlt,
 }: {
@@ -18,19 +24,15 @@ export function PageHero({
   description?: string;
   breadcrumbs?: Crumb[];
   variant?: "light" | "dark";
-  aside?: React.ReactNode;
+  aside?: ReactNode;
+  stat?: { label: string; value: ReactNode };
   imageSrc?: string | null;
   imageAlt?: string;
 }) {
   const hasImage = Boolean(imageSrc);
-  const dark = variant === "dark" || hasImage;
 
   return (
-    <section
-      className={`relative overflow-hidden border-b ${
-        dark ? "border-[#2A2F36] bg-[#121418]" : "border-[#CDD1D6] bg-[#FFFFFF]"
-      }`}
-    >
+    <section className="relative overflow-hidden border-b border-white/10 bg-[#15181C] text-white">
       {hasImage && imageSrc ? (
         <>
           <Image
@@ -40,44 +42,51 @@ export function PageHero({
             priority
             sizes="100vw"
             referrerPolicy="no-referrer"
-            className="object-cover object-center opacity-50"
+            className="object-cover object-center opacity-40"
           />
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#0F1114]/92 via-[#0F1114]/82 to-[#0F1114]/55"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#15181C] via-[#15181C]/90 to-[#15181C]/60"
             aria-hidden="true"
           />
         </>
-      ) : dark ? (
-        <div className="blueprint absolute inset-0 opacity-70" aria-hidden="true" />
-      ) : null}
+      ) : (
+        <div
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(242,107,29,0.14),transparent_60%)]"
+          aria-hidden="true"
+        />
+      )}
+      <div className="blueprint pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
 
-      <div className="container-page relative py-9 sm:py-12">
+      <div className="container-page relative py-8 sm:py-11">
         {breadcrumbs ? (
           <>
-            <div className={dark ? "[&_a]:text-[#DADDE0] [&_a:hover]:text-[#FF9F66] [&_span]:text-[#B9BFC6]" : ""}>
-              <Breadcrumbs items={breadcrumbs} />
-            </div>
+            <Breadcrumbs items={breadcrumbs} tone="dark" />
             {/* اسکیمای مسیر از همان آرایهٔ مسیرهای نمایش‌داده‌شده ساخته می‌شود تا هیچ صفحه‌ای نتواند از قلم بیندازد. */}
             <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
           </>
         ) : null}
-        <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            {eyebrow ? (
-              <p className={`eyebrow ${dark ? "!text-[#FF9F66]" : "text-[#C2410C]"}`}>{eyebrow}</p>
-            ) : null}
-            <h1
-              className={`mt-3 text-2xl leading-tight sm:text-[2.15rem] [text-wrap:balance] ${
-                dark ? "text-[#F7F7F6]" : "text-[#15181C]"
-              }`}
-            >
+        <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 max-w-3xl">
+            {eyebrow ? <p className="eyebrow eyebrow-dark">{eyebrow}</p> : null}
+            <h1 className="mt-3 text-[1.65rem] font-extrabold leading-[1.35] text-white sm:text-[2.35rem] [text-wrap:balance]">
               {title}
             </h1>
             {description ? (
-              <p className={`mt-3 text-sm leading-7 ${dark ? "text-[#DADDE0]" : "text-[#474E58]"}`}>{description}</p>
+              <p className="mt-3 max-w-[68ch] text-sm leading-7 text-[#C5CAD0] sm:text-[0.95rem] sm:leading-8">
+                {description}
+              </p>
             ) : null}
           </div>
-          {aside ? <div className="shrink-0">{aside}</div> : null}
+          {stat ? (
+            <div className="shrink-0 rounded-md border border-white/10 border-s-2 border-s-[#F26B1D] bg-white/[0.04] px-4 py-3 backdrop-blur-sm">
+              <p className="text-2xs text-[#B9BFC6]">{stat.label}</p>
+              <div className="mt-1 text-base font-bold tabular-nums text-white [&_a:hover]:text-[#FF9F66]">
+                {stat.value}
+              </div>
+            </div>
+          ) : aside ? (
+            <div className="shrink-0">{aside}</div>
+          ) : null}
         </div>
       </div>
     </section>

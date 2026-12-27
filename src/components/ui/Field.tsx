@@ -35,7 +35,7 @@ export function FieldLabel({
   optional?: boolean;
 }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 flex items-center gap-1.5 text-[0.8rem] font-medium text-[#15181C]">
+    <label htmlFor={htmlFor} className="mb-1.5 flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#15181C]">
       {children}
       {optional ? <span className="text-2xs font-normal text-[#5B6470]">(اختیاری)</span> : null}
     </label>
@@ -43,7 +43,7 @@ export function FieldLabel({
 }
 
 export const inputClass =
-  "w-full rounded-md border border-[#CDD1D6] bg-white px-3.5 py-2.5 text-sm text-[#15181C] shadow-sm transition-colors placeholder:text-[#858D97] hover:border-[#858D97] focus:border-[#1E2228] focus:outline-none focus:ring-2 focus:ring-[#F26B1D]/40 disabled:bg-[#F4F4F2]";
+  "field";
 
 export function FieldError({ message }: { message?: string }) {
   if (!message) return null;

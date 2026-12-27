@@ -128,7 +128,7 @@ export function LivePriceBoard({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="جست‌وجوی آنی: قوطی ۴۰×۴۰، ورق ۲ میل، IPE 16، یا کد SKU…"
-              className="w-full rounded-md border border-[#CDD1D6] bg-white py-2.5 pe-9 ps-10 text-xs text-[#15181C] placeholder:text-[#858D97] focus:border-[#1E2228] focus:outline-none"
+              className="field py-2.5 pe-9 ps-10 text-xs"
             />
             {query ? (
               <button
@@ -150,7 +150,7 @@ export function LivePriceBoard({
               id="live-price-cat"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full rounded-md border border-[#CDD1D6] bg-white px-3 py-2.5 text-xs text-[#15181C] focus:border-[#1E2228] focus:outline-none"
+              className="field px-3 py-2.5 text-xs"
             >
               <option value="">همهٔ گروه‌های فولادی</option>
               {categories.map((cat) => (
@@ -250,7 +250,7 @@ export function LivePriceBoard({
                 id="live-price-sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as "default" | "name")}
-                className="rounded-md border border-[#CDD1D6] bg-white px-2.5 py-1.5 text-2xs text-[#15181C] focus:border-[#1E2228] focus:outline-none"
+                className="field w-auto px-2.5 py-1.5 text-2xs"
               >
                 <option value="default">پیش‌فرض کاتالوگ</option>
                 <option value="name">حروف الفبا</option>
@@ -287,9 +287,9 @@ export function LivePriceBoard({
                         {item.categoryName}
                       </Link>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t border-[#F4F4F2] pt-2.5">
+                    <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t border-[#E6E7E8] pt-2.5">
                       <div className="min-w-0 break-words tabular-nums">
-                        <p className="text-sm font-bold text-[#15181C]">
+                        <p className="data-price text-sm">
                           {item.priceText}
                           {!item.priceText.includes("/") ? (
                             <span className="text-2xs font-normal text-[#5B6470]"> / {item.unit}</span>
@@ -309,13 +309,13 @@ export function LivePriceBoard({
                             : `/quote?product=${item.productSlug}`
                         }
                         rel="nofollow"
-                        className="rounded-md bg-[#1E2228] px-3 py-1.5 text-2xs font-semibold text-[#F4F4F2] hover:bg-[#15181C]"
+                        className="rounded-md bg-[#15181C] px-3 py-1.5 text-2xs font-semibold text-white hover:bg-[#F26B1D] hover:text-[#15181C]"
                       >
                         استعلام
                       </Link>
                     </div>
                     {item.source ? (
-                      <details className="mt-2 border-t border-[#F4F4F2] pt-1.5 text-xs text-[#474E58]">
+                      <details className="mt-2 border-t border-[#E6E7E8] pt-1.5 text-xs text-[#474E58]">
                         <summary className="min-h-9 cursor-pointer rounded py-2 font-semibold text-[#C2410C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E2228]">
                           منبع نرخ
                         </summary>
@@ -325,8 +325,8 @@ export function LivePriceBoard({
                   </article>
                 ))}
               </div>
-              <div className="mt-4 hidden min-w-0 rounded-md border border-[#CDD1D6] bg-[#FFFFFF] lg:block">
-              <table className="w-full table-fixed break-words text-xs">
+              <div className="mt-4 hidden min-w-0 overflow-hidden rounded-md border border-[#CDD1D6] bg-[#FFFFFF] lg:block">
+              <table className="data-table table-fixed break-words text-xs">
                 <caption className="sr-only">جدول قیمت منتشرشدهٔ محصولات و سایزها</caption>
                 <colgroup>
                   <col className="w-[26%]" />
@@ -336,7 +336,7 @@ export function LivePriceBoard({
                   <col className="w-[22%]" />
                   <col className="w-[11%]" />
                 </colgroup>
-                <thead className="border-b border-[#CDD1D6] bg-[#F4F4F2] text-[#353B43]">
+                <thead>
                   <tr>
                     <th scope="col" className="px-4 py-3 text-start font-semibold">محصول / سایز</th>
                     <th scope="col" className="px-4 py-3 text-start font-semibold">گروه</th>
@@ -346,9 +346,9 @@ export function LivePriceBoard({
                     <th scope="col" className="px-4 py-3 text-start font-semibold">اقدام</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#CDD1D6] bg-white">
+                <tbody className="bg-white">
                   {filteredPublished.map((item) => (
-                    <tr key={item.id} className="transition-colors hover:bg-[#FFFFFF]/70">
+                    <tr key={item.id} className="transition-colors">
                       <td className="px-4 py-3">
                         <Link
                           href={
@@ -367,7 +367,7 @@ export function LivePriceBoard({
                           {item.categoryName}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 font-bold text-[#15181C] tabular-nums">
+                      <td className="data-price px-4 py-3">
                         {item.priceText}
                         {item.source ? (
                           <span className="mt-0.5 block text-2xs font-normal text-[#5B6470]">منبع: {item.source}</span>
@@ -388,7 +388,7 @@ export function LivePriceBoard({
                               : `/quote?product=${item.productSlug}`
                           }
                           rel="nofollow"
-                          className="inline-flex rounded-md bg-[#1E2228] px-3 py-1.5 text-2xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
+                          className="inline-flex rounded-md bg-[#15181C] px-3 py-1.5 text-2xs font-semibold text-white transition-colors hover:bg-[#F26B1D] hover:text-[#15181C]"
                         >
                           استعلام
                         </Link>
@@ -473,7 +473,7 @@ export function LivePriceBoard({
                   <Link
                     href={`/quote?product=${item.slug}`}
                     rel="nofollow"
-                    className="shrink-0 rounded-md bg-[#1E2228] px-3 py-1.5 text-2xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
+                    className="shrink-0 rounded-md bg-[#15181C] px-3 py-1.5 text-2xs font-semibold text-white transition-colors hover:bg-[#F26B1D] hover:text-[#15181C]"
                   >
                     استعلام
                   </Link>

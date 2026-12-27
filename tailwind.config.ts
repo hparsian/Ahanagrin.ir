@@ -71,10 +71,10 @@ const config: Config = {
         // گوشه‌های تیز صنعتی (~۴px)
         md: "0.25rem",
         lg: "0.25rem",
-        xl: "0.3125rem",
-        "2xl": "0.375rem",
-        "3xl": "0.5rem",
-        xl2: "0.3125rem",
+        xl: "0.25rem",
+        "2xl": "0.3125rem",
+        "3xl": "0.375rem",
+        xl2: "0.25rem",
       },
       keyframes: {
         "fade-up": {

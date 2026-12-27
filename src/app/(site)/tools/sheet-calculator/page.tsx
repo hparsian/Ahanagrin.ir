@@ -132,16 +132,16 @@ export default async function SheetCalculatorPage({
           <div className="space-y-6 lg:col-span-7">
             <section className="rounded-md border border-[#CDD1D6] bg-white p-5 sm:p-6">
               <h2 className="text-base font-bold text-[#15181C]">چگالی مرجع در محاسبهٔ انواع ورق</h2>
-              <div className="mt-3 hidden md:block">
-                <table className="w-full text-xs">
+              <div className="mt-3 hidden overflow-hidden rounded-md border border-[#CDD1D6] md:block">
+                <table className="data-table text-xs">
                   <thead>
-                    <tr className="border-b border-[#CDD1D6] text-[#5B6470]">
+                    <tr>
                       <th className="py-2 text-start font-semibold">نوع ورق و آلیاژ</th>
                       <th className="py-2 text-start font-semibold">چگالی (g/cm³)</th>
                       <th className="py-2 text-start font-semibold">کاربرد و ابعاد رایج</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F4F4F2]">
+                  <tbody className="bg-white">
                     {DENSITY_ROWS.map((row) => (
                       <tr key={row.material}>
                         <td className="py-2.5 font-medium text-[#15181C]">{row.material}</td>
@@ -156,7 +156,7 @@ export default async function SheetCalculatorPage({
               </div>
               <div className="mt-3 grid gap-2.5 md:hidden">
                 {DENSITY_ROWS.map((row) => (
-                  <div key={row.material} className="rounded border border-[#F4F4F2] bg-[#FAFAF9] p-3 text-xs">
+                  <div key={row.material} className="rounded border border-[#CDD1D6] bg-white p-3 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold text-[#15181C]">{row.material}</p>
                       <span className="shrink-0 font-mono text-[0.72rem] font-bold text-[#C2410C] tabular-nums" dir="ltr">

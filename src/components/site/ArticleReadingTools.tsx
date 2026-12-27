@@ -97,7 +97,7 @@ export function ArticleShareBar({ title, url }: { title: string; url: string }) 
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-md border border-[#D3D7DB] bg-[#FAFAF9] px-3 py-1.5 font-semibold text-[#15181C] transition-colors hover:border-[#1E2228] hover:bg-white"
+        className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-md border border-[#CDD1D6] bg-white px-3 py-1.5 font-semibold text-[#15181C] transition-colors hover:border-[#1E2228] hover:bg-white"
       >
         {copied ? (
           <>
@@ -115,7 +115,7 @@ export function ArticleShareBar({ title, url }: { title: string; url: string }) 
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[34px] items-center whitespace-nowrap rounded-md border border-[#D3D7DB] bg-[#FAFAF9] px-3 py-1.5 font-semibold text-[#1E2228] transition-colors hover:border-[#1E2228] hover:bg-white"
+        className="inline-flex min-h-[34px] items-center whitespace-nowrap rounded-md border border-[#CDD1D6] bg-white px-3 py-1.5 font-semibold text-[#1E2228] transition-colors hover:border-[#1E2228] hover:bg-white"
       >
         واتس‌اپ
       </a>
@@ -123,7 +123,7 @@ export function ArticleShareBar({ title, url }: { title: string; url: string }) 
         href={telegramUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[34px] items-center whitespace-nowrap rounded-md border border-[#D3D7DB] bg-[#FAFAF9] px-3 py-1.5 font-semibold text-[#1E2228] transition-colors hover:border-[#1E2228] hover:bg-white"
+        className="inline-flex min-h-[34px] items-center whitespace-nowrap rounded-md border border-[#CDD1D6] bg-white px-3 py-1.5 font-semibold text-[#1E2228] transition-colors hover:border-[#1E2228] hover:bg-white"
       >
         تلگرام
       </a>

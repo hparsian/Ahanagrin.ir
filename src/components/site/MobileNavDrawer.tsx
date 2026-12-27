@@ -80,7 +80,7 @@ export function MobileNavDrawer({
                       onClick={() => setOpen(false)}
                       className={`block rounded px-3 py-2 text-sm font-medium transition-colors ${
                         isActive
-                          ? "bg-[#1E2228] text-[#F4F4F2]"
+                          ? "border-s-2 border-[#F26B1D] bg-[#15181C] text-white"
                           : "text-[#15181C] hover:bg-[#F4F4F2]"
                       }`}
                     >
@@ -134,7 +134,7 @@ export function MobileNavDrawer({
             <Link
               href={PUBLIC_ROUTES.quote}
               onClick={() => setOpen(false)}
-              className="mt-2 block rounded-md bg-[#1E2228] px-3 py-2.5 text-center text-sm font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
+              className="btn btn-primary mt-2 w-full px-3 py-2.5"
             >
               استعلام قیمت
             </Link>

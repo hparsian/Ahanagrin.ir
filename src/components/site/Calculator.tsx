@@ -183,7 +183,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
                 value={fields[key]}
                 onChange={(event) => setFields({ ...fields, [key]: event.target.value })}
                 inputMode="decimal"
-                className="w-full rounded-md border border-[#CDD1D6] bg-white px-2.5 py-2 text-center text-sm font-medium text-[#15181C] focus:border-[#1E2228] focus:outline-none"
+                className="field px-2.5 py-2 text-center text-sm font-medium"
               />
             </div>
           ))}
@@ -259,26 +259,26 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
           مکعب است.
         </Hint>
 
-        <div className="mt-4 rounded-xl bg-steel-50 px-4 py-3 text-xs leading-6 text-steel-600">
+        <div className="mt-4 rounded-md border border-[#E6E7E8] border-s-2 border-s-[#F26B1D] bg-[#F4F4F2] px-4 py-3 text-xs leading-6 text-steel-600">
           <strong className="font-semibold text-ink-900">روش محاسبه:</strong> وزن نظری = سطح مقطع (mm²) × طول (mm) ×
           چگالی (g/cm³) ÷ ۱٬۰۰۰٬۰۰۰
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-xl border border-steel-200">
-          <table className="w-full text-xs">
+        <div className="mt-6 overflow-hidden rounded-md border border-steel-200">
+          <table className="data-table text-xs">
             <caption className="sr-only">جدول وزن نظری میلگردهای استاندارد</caption>
-            <thead className="bg-steel-50 text-steel-600">
+            <thead>
               <tr>
                 <th className="px-3 py-2 text-start font-medium">قطر میلگرد (mm)</th>
                 <th className="px-3 py-2 text-start font-medium">وزن نظری (kg/m)</th>
                 <th className="px-3 py-2 text-start font-medium">شاخه ۱۲ متری (kg)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-steel-100">
+            <tbody className="bg-white">
               {REBAR_TABLE.map((row) => (
                 <tr key={row.diameter}>
                   <td className="px-3 py-2 text-steel-700">{formatNumber(row.diameter)}</td>
-                  <td className="px-3 py-2 font-medium text-ink-900">{formatNumber(row.perMeterKg, 3)}</td>
+                  <td className="data-price px-3 py-2">{formatNumber(row.perMeterKg, 3)}</td>
                   <td className="px-3 py-2 text-steel-600">{formatNumber(row.perMeterKg * 12, 2)}</td>
                 </tr>
               ))}
@@ -288,7 +288,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
       </div>
 
       <div className="lg:col-span-2">
-        <div className="sticky top-24 rounded-2xl border border-ink-800 bg-ink-950 p-5 text-white">
+        <div className="sticky top-24 rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
           <p className="text-2xs uppercase tracking-wider text-steel-400">نتیجهٔ محاسبه</p>
           {error ? (
             <p role="alert" className="mt-3 rounded-lg bg-red-500/15 px-3 py-2 text-xs leading-6 text-red-200">
@@ -330,7 +330,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
                 </ul>
               </details>
               {result.warnings.length ? (
-                <ul className="mt-3 space-y-1.5 text-2xs leading-5 text-amber-200/90">
+                <ul className="mt-3 space-y-1.5 text-2xs leading-5 text-ember-200/90">
                   {result.warnings.map((warning) => (
                     <li key={warning}>• {warning}</li>
                   ))}

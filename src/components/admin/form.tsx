@@ -4,7 +4,7 @@ import { ArrowRight, Inbox } from "lucide-react";
 import { AdminIcon } from "@/components/admin/Icon";
 
 const control =
-  "w-full rounded-lg border border-[#CDD1D6] bg-white px-3 py-2 text-xs text-[#15181C] placeholder:text-[#858D97] transition-colors focus:border-[#1E2228] focus:outline-none focus:ring-2 focus:ring-[#F26B1D]/30 disabled:bg-[#FFFFFF] disabled:text-[#858D97]";
+  "w-full rounded-lg border border-[#B3B9C0] bg-white px-3 py-2 text-xs text-[#15181C] placeholder:text-[#858D97] transition-colors focus:border-[#F26B1D] focus:outline-none focus:ring-2 focus:ring-[#F26B1D]/30 disabled:bg-[#F4F4F2] disabled:text-[#858D97]";
 
 export function AdminPageHeader({
   title,
@@ -60,7 +60,7 @@ export function Card({
   return (
     <section className={`rounded-xl border border-[#CDD1D6] bg-white ${className}`}>
       {title ? (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F4F4F2] px-4 py-3.5">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E7E8] px-4 py-3.5">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-[#15181C]">{title}</h2>
             {description ? <p className="mt-0.5 text-2xs leading-5 text-[#5B6470]">{description}</p> : null}
@@ -69,7 +69,7 @@ export function Card({
         </header>
       ) : null}
       <div className="p-4">{children}</div>
-      {footer ? <footer className="border-t border-[#F4F4F2] bg-[#FFFFFF]/40 px-4 py-3">{footer}</footer> : null}
+      {footer ? <footer className="border-t border-[#E6E7E8] bg-[#F4F4F2]/60 px-4 py-3">{footer}</footer> : null}
     </section>
   );
 }
@@ -258,7 +258,7 @@ export function AdminTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#F4F4F2]">{children}</tbody>
+        <tbody className="divide-y divide-[#E6E7E8]">{children}</tbody>
       </table>
     </div>
   );
@@ -275,7 +275,7 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-xl border border-dashed border-[#CDD1D6] bg-white px-6 py-10 text-center">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[#F4F4F2] bg-[#FFFFFF] text-[#5B6470]">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[#E6E7E8] bg-[#FFFFFF] text-[#5B6470]">
         <Inbox className="h-5 w-5" aria-hidden="true" />
       </div>
       <p className="mt-3 text-sm font-semibold text-[#15181C]">{title}</p>

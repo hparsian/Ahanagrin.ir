@@ -26,7 +26,7 @@ export function CategoryCard({
   return (
     <Link
       href={`/products/category/${category.slug}`}
-      className={`group relative flex flex-col overflow-hidden rounded-xl border border-[#D3D7DB] bg-[#FAFAF9] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#1E2228] hover:bg-white hover:shadow-lift ${
+      className={`group relative flex flex-col overflow-hidden rounded-md border border-[#CDD1D6] bg-white transition-[border-color,box-shadow] duration-300 hover:border-[#15181C] hover:shadow-lift ${
         featuredLarge ? "md:grid md:grid-cols-12" : ""
       }`}
     >
@@ -75,7 +75,7 @@ export function CategoryCard({
             <p className="mt-2 text-xs leading-6 text-[#474E58]">{category.tagline}</p>
           ) : null}
         </div>
-        <span className="mt-4 inline-flex items-center gap-1.5 border-t border-[#CDD1D6] pt-3 text-2xs font-semibold text-[#C2410C]">
+        <span className="mt-4 inline-flex items-center gap-1.5 border-t border-[#E6E7E8] pt-3 text-2xs font-semibold text-[#C2410C]">
           مشاهدهٔ مشخصات و محصولات
           <ArrowIcon className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
         </span>
@@ -102,7 +102,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
   const isQuote = price.kind !== "price";
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#D3D7DB] bg-[#FAFAF9] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#1E2228] hover:bg-white hover:shadow-lift">
+    <article className="group flex flex-col overflow-hidden rounded-md border border-[#CDD1D6] bg-white transition-[border-color,box-shadow] duration-300 hover:border-[#15181C] hover:shadow-lift">
       <div className="relative aspect-[4/3] overflow-hidden bg-[#1E2228]">
         <Link href={href} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
           {displayImage ? (
@@ -125,7 +125,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
           image={displayImage}
         />
         {isQuote ? (
-          <span className="absolute right-2 top-2 rounded-md bg-[#1E2228] px-2 py-1 text-2xs font-semibold text-[#F4F4F2] shadow-sm">
+          <span className="absolute right-2 top-2 inline-flex items-center gap-1.5 rounded bg-[#15181C]/90 px-2 py-1 text-2xs font-semibold text-white shadow-sm"><span className="h-1.5 w-1.5 rounded-full bg-[#F26B1D]" aria-hidden="true" />
             تماس بگیرید
           </span>
         ) : null}
@@ -162,7 +162,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
         <div className="mt-auto border-t border-[#CDD1D6] pt-3">
           {price.kind === "price" ? (
             <div>
-              <p className="text-sm font-bold text-[#15181C] tabular-nums">{price.text}</p>
+              <p className="text-sm font-extrabold text-[#C2410C] tabular-nums">{price.text}</p>
               <p className="mt-0.5 text-2xs text-[#5B6470]">
                 به‌روزرسانی: {price.updatedAt ? formatJalali(price.updatedAt) : "—"}
               </p>
@@ -177,13 +177,13 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
             <Link
               href={`/quote?product=${product.slug}`}
               rel="nofollow"
-              className="flex-1 rounded-md bg-[#1E2228] px-3 py-2 text-center text-xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
+              className="flex-1 whitespace-nowrap rounded-md border border-[#15181C] bg-[#15181C] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:border-[#F26B1D] hover:bg-[#F26B1D] hover:text-[#15181C]"
             >
               {isQuote ? "تماس بگیرید" : "استعلام قیمت"}
             </Link>
             <Link
               href={href}
-              className="rounded-md border border-[#CDD1D6] bg-white px-3 py-2 text-center text-xs font-medium text-[#15181C] transition-colors hover:border-[#1E2228]"
+              className="whitespace-nowrap rounded-md border border-[#15181C]/70 bg-white px-3 py-2 text-center text-xs font-semibold text-[#15181C] transition-colors hover:border-[#15181C] hover:bg-[#15181C] hover:text-white"
             >
               جزئیات
             </Link>
@@ -195,7 +195,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
 }
 
 export function ProductCardSkeleton() {
-  return <div className="h-80 animate-pulse rounded-xl border border-[#D3D7DB] bg-[#F7F7F6]" />;
+  return <div className="h-80 animate-pulse rounded-md border border-[#CDD1D6] bg-[#F4F4F2]" />;
 }
 
 export function ArticleCard({
@@ -217,7 +217,7 @@ export function ArticleCard({
   const media = getArticleMedia(article);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#D3D7DB] bg-[#FAFAF9] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#1E2228] hover:bg-white hover:shadow-lift">
+    <article className="group flex flex-col overflow-hidden rounded-md border border-[#CDD1D6] bg-white transition-[border-color,box-shadow] duration-300 hover:border-[#15181C] hover:shadow-lift">
       <Link href={`/blog/${article.slug}`} className="relative block aspect-[16/10] overflow-hidden bg-[#1E2228]" tabIndex={-1}>
         {media.src ? (
           <>

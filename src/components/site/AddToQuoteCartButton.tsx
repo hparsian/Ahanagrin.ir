@@ -40,7 +40,7 @@ export function AddToQuoteCartButton({
         className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-medium transition-colors ${
           added
             ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-            : "border-[#1E2228]/35 bg-[#FAFAF9] text-[#1E2228] hover:border-[#1E2228] hover:bg-[#F4F4F2]"
+            : "border-[#1E2228]/35 bg-white text-[#1E2228] hover:border-[#1E2228] hover:bg-[#F4F4F2]"
         }`}
       >
         {added ? (
@@ -59,7 +59,7 @@ export function AddToQuoteCartButton({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="shrink-0 rounded-xl border border-[#1E2228] bg-[#1E2228] px-3 py-2 text-2xs font-semibold text-[#F4F4F2] hover:bg-[#15181C]"
+          className="shrink-0 rounded-xl border border-[#1E2228] bg-[#15181C] px-3 py-2 text-2xs font-semibold text-white hover:bg-[#F26B1D] hover:text-[#15181C]"
         >
           مشاهده
         </button>

@@ -152,7 +152,7 @@ export function CurrentPricesPanel({ products }: { products: CurrentPriceProduct
               ) : null}
 
               {product.variants.some((v) => v.pricePublished && v.priceAmount) ? (
-                <div className="mt-2 space-y-1.5 border-t border-[#F4F4F2] pt-2">
+                <div className="mt-2 space-y-1.5 border-t border-[#E6E7E8] pt-2">
                   {product.variants
                     .filter((v) => v.pricePublished && v.priceAmount)
                     .map((v) => (

@@ -119,7 +119,7 @@ export default async function AdminSystemPage() {
               ["نشست‌های منقضی", expiredSessions],
               ["رکوردهای محدودیت نرخ", rateRows],
             ].map(([label, value]) => (
-              <div key={String(label)} className="flex justify-between border-b border-[#F4F4F2] pb-1.5 last:border-b-0">
+              <div key={String(label)} className="flex justify-between border-b border-[#E6E7E8] pb-1.5 last:border-b-0">
                 <dt className="text-[#5B6470]">{label}</dt>
                 <dd className="font-semibold text-[#15181C]">{formatNumber(Number(value))}</dd>
               </div>

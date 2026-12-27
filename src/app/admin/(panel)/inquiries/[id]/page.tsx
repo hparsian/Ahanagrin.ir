@@ -135,7 +135,7 @@ export default async function InquiryDetailPage({
                     ? "border-[#1E2228] bg-[#1E2228] font-semibold text-[#F4F4F2]"
                     : reached
                       ? "border-emerald-300 bg-emerald-50/70 font-medium text-emerald-900"
-                      : "border-[#F4F4F2] bg-[#FFFFFF]/45 text-[#5B6470]"
+                      : "border-[#E6E7E8] bg-[#FFFFFF]/45 text-[#5B6470]"
                 }`}
               >
                 <span
@@ -161,7 +161,7 @@ export default async function InquiryDetailPage({
           <Card title="اطلاعات درخواست">
             <dl className="grid gap-3 sm:grid-cols-2">
               {rows.map((row) => (
-                <div key={row.label} className="rounded-lg border border-[#F4F4F2] bg-[#FFFFFF]/40 px-3 py-2">
+                <div key={row.label} className="rounded-lg border border-[#E6E7E8] bg-[#FFFFFF]/40 px-3 py-2">
                   <dt className="text-[0.68rem] text-[#5B6470]">{row.label}</dt>
                   <dd
                     className="mt-0.5 break-words text-xs font-medium text-[#15181C]"
@@ -335,7 +335,7 @@ export default async function InquiryDetailPage({
                 : "مشتری ثبت نشده است."}
             </p>
             {history.length ? (
-              <ul className="mt-2.5 space-y-2 border-t border-[#F4F4F2] pt-2.5">
+              <ul className="mt-2.5 space-y-2 border-t border-[#E6E7E8] pt-2.5">
                 {history.map((item) => (
                   <li key={item.id}>
                     <Link

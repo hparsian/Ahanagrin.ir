@@ -131,7 +131,7 @@ export default async function QuotePage({
               </ul>
             </div>
 
-            <div className="rounded-2xl bg-ink-950 p-5 text-white">
+            <div className="rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
               <p className="text-sm font-semibold">ارتباط مستقیم</p>
               {phone ? (
                 <a href={telHref(phone)} dir="ltr" className="mt-2 block text-sm text-steel-200 tabular-nums hover:text-white">
@@ -179,7 +179,7 @@ export default async function QuotePage({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-2xs leading-6 text-amber-900">
+            <div className="note p-4 text-2xs leading-6">
               این فرم، درخواست قیمت است؛ نه سفارش تأییدشده. تا زمانی که واحد فروش قیمت و موجودی را تأیید نکند،
               هیچ تعهدی برای تأمین کالا ایجاد نمی‌شود. تاریخ امروز: {formatJalali(new Date())}
             </div>

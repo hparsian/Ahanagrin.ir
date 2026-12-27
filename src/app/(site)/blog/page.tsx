@@ -83,18 +83,13 @@ export default async function BlogPage({
         breadcrumbs={breadcrumbs}
         imageSrc={PAGE_MEDIA.blog.src}
         imageAlt={PAGE_MEDIA.blog.alt}
-        aside={
-          <div className="rounded-xl border border-white/20 bg-[#0F1114]/75 px-4 py-3 text-xs text-[#DADDE0] backdrop-blur-sm tabular-nums">
-            <p className="text-2xs text-[#FF9F66]">تعداد مقالات منتشرشده</p>
-            <p className="mt-1 text-base font-semibold text-white">{formatNumber(articles.length)} مقاله</p>
-          </div>
-        }
+        stat={{ label: "تعداد مقالات منتشرشده", value: `${formatNumber(articles.length)} مقاله` }}
       />
 
       <div className="container-page py-10">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {clusters.length ? (
-            <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#D3D7DB] bg-[#FAFAF9] p-1" role="navigation" aria-label="فیلتر خوشه موضوعی مقالات">
+            <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#CDD1D6] bg-white p-1" role="navigation" aria-label="فیلتر خوشه موضوعی مقالات">
               <Link
                 href={q ? `/blog?q=${encodeURIComponent(q)}` : "/blog"}
                 className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-2xs font-semibold transition-colors tabular-nums ${
@@ -131,18 +126,18 @@ export default async function BlogPage({
               name="q"
               defaultValue={q}
               placeholder="جست‌وجو در عنوان یا موضوع..."
-              className="w-full rounded-lg border border-[#D3D7DB] bg-white px-3 py-1.5 text-xs text-[#15181C] placeholder:text-[#6B737E] focus:border-[#1E2228] focus:outline-none sm:w-60"
+              className="field px-3 py-1.5 text-xs sm:w-60"
             />
             <button
               type="submit"
-              className="shrink-0 whitespace-nowrap rounded-lg bg-[#1E2228] px-3.5 py-1.5 text-xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
+              className="btn btn-primary min-h-8 shrink-0 px-3.5 py-1.5 text-xs"
             >
               جست‌وجو
             </button>
             {q || params.cluster ? (
               <Link
                 href="/blog"
-                className="shrink-0 whitespace-nowrap rounded-lg border border-[#D3D7DB] bg-white px-2.5 py-1.5 text-2xs font-medium text-[#474E58] hover:border-[#1E2228]"
+                className="shrink-0 whitespace-nowrap rounded-lg border border-[#CDD1D6] bg-white px-2.5 py-1.5 text-2xs font-medium text-[#474E58] hover:border-[#1E2228]"
               >
                 پاک‌کردن
               </Link>
@@ -153,7 +148,7 @@ export default async function BlogPage({
         {(() => {
           if (!filtered.length) {
             return (
-              <div className="mt-8 rounded-2xl border border-dashed border-[#D3D7DB] bg-white p-10 text-center text-sm text-[#474E58]">
+              <div className="mt-8 rounded-2xl border border-dashed border-[#CDD1D6] bg-white p-10 text-center text-sm text-[#474E58]">
                 مقاله‌ای با این فیلتر یا عبارت جست‌وجو یافت نشد.{" "}
                 <Link href="/blog" className="font-semibold text-[#C2410C] underline">
                   نمایش همهٔ مقالات
@@ -170,7 +165,7 @@ export default async function BlogPage({
           return (
             <>
               {spotlight && spotlightMedia ? (
-                <article className="group mt-6 grid overflow-hidden rounded-2xl border border-[#D3D7DB] bg-[#121418] text-[#F4F4F2] transition-colors hover:border-[#1E2228] lg:grid-cols-12">
+                <article className="group mt-6 grid overflow-hidden rounded-2xl border border-[#CDD1D6] bg-[#15181C] text-[#F4F4F2] transition-colors hover:border-[#1E2228] lg:grid-cols-12">
                   <Link
                     href={`/blog/${spotlight.slug}`}
                     className="relative block aspect-[16/10] w-full overflow-hidden bg-[#1E2228] lg:col-span-7 lg:aspect-auto lg:min-h-[21rem]"
@@ -217,7 +212,7 @@ export default async function BlogPage({
                           {spotlight.title}
                         </Link>
                       </h2>
-                      <p className="mt-3 text-xs leading-7 text-[#D3D7DB] sm:text-sm">
+                      <p className="mt-3 text-xs leading-7 text-[#CDD1D6] sm:text-sm">
                         {truncate(spotlight.excerpt, 185)}
                       </p>
                     </div>
@@ -249,7 +244,7 @@ export default async function BlogPage({
         {/* نوار اتصال مقالات به محاسبه‌گرهای رایگان مهندسی */}
         <section
           aria-labelledby="blog-tools-strip"
-          className="mt-12 rounded-2xl border border-[#D3D7DB] bg-[#FAFAF9] p-5 sm:p-7"
+          className="mt-12 rounded-2xl border border-[#CDD1D6] bg-white p-5 sm:p-7"
         >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -270,7 +265,7 @@ export default async function BlogPage({
                 <Link
                   key={tool.href}
                   href={tool.href}
-                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[#D3D7DB] bg-white px-4 py-2.5 text-xs font-semibold text-[#15181C] transition-colors hover:border-[#1E2228] hover:text-[#C2410C]"
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-[#CDD1D6] bg-white px-4 py-2.5 text-xs font-semibold text-[#15181C] transition-colors hover:border-[#1E2228] hover:text-[#C2410C]"
                 >
                   {tool.label} ←
                 </Link>

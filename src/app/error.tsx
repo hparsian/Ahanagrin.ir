@@ -23,8 +23,8 @@ export default function GlobalSegmentError({
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
-      <p className="text-2xs font-semibold tracking-wide text-[#B45309]">خطای غیرمنتظره</p>
-      <h1 className="text-xl font-bold text-[#15181C]">
+      <p className="eyebrow">خطای غیرمنتظره</p>
+      <h1 className="text-2xl font-extrabold text-[#15181C]">
         {chunkError ? "نسخهٔ صفحه به‌روزرسانی شده است" : "این صفحه باز نشد"}
       </h1>
       <p className="text-sm leading-6 text-[#5B6470]">
@@ -41,11 +41,11 @@ export default function GlobalSegmentError({
         <button
           type="button"
           onClick={() => (chunkError ? window.location.reload() : reset())}
-          className="rounded-lg bg-[#1E2228] px-4 py-2 text-sm font-semibold text-[#F4F4F2] hover:bg-[#1E2228]"
+          className="btn btn-primary"
         >
           {chunkError ? "بارگذاری نسخهٔ جدید" : "تلاش دوباره"}
         </button>
-        <Link href="/" className="rounded-lg border border-[#CDD1D6] px-4 py-2 text-sm font-semibold text-[#1E2228]">
+        <Link href="/" className="btn btn-secondary">
           صفحهٔ اصلی
         </Link>
       </div>
