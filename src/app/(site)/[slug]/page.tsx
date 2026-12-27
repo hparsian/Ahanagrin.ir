@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { reviewLandingEditorial } from "@/lib/editorial-review";
 import { EditorialGuide } from "@/components/site/EditorialGuide";
 import { getLandingEditorial } from "@/lib/editorial-landing";
@@ -296,14 +297,25 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             />
           ) : null}
           <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#1A1D22]">
-            <div className="relative aspect-[16/9] w-full sm:aspect-[3/1]">
-              <TechnicalVisualCard
-                kind={landingMedia.visualKind}
-                badge={page.cluster ?? "راهنمای تخصصی"}
-                title={page.title}
-                subtitle={page.summary}
-                tone="dark"
-              />
+            <div className={`relative aspect-[16/9] w-full ${landingMedia.src ? "sm:aspect-[2/1]" : "sm:aspect-[3/1]"}`}>
+              {landingMedia.src ? (
+                <Image
+                  src={landingMedia.src}
+                  alt={landingMedia.alt}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  className="object-cover"
+                />
+              ) : (
+                <TechnicalVisualCard
+                  kind={landingMedia.visualKind}
+                  badge={page.cluster ?? "راهنمای تخصصی"}
+                  title={page.title}
+                  subtitle={page.summary}
+                  tone="dark"
+                />
+              )}
             </div>
             <figcaption className="border-t border-steel-200 bg-white px-4 py-2.5 text-2xs leading-6 text-[#474E58]">
               {landingMedia.caption ?? landingMedia.alt}

@@ -24,3 +24,7 @@
 ## Illustrative product photos (2026-12-27)
 
 The 24 `public/images/prod-*.jpg` files added for products that had no photo (box/industrial/building profiles, black/oiled/galvanized/color sheets, IPE/IPB beams, rebar, channel, pipes, stainless sheets and tubes, flashing, roofing, light tubes) are AI-generated illustrative images. Their alt text ends with «(تصویر نمایشی)». They must not be presented as photos of Ahan Agrin's own warehouse or stock.
+
+## Illustrative landing and article photos (2026-12-27)
+
+`public/images/lp-*.jpg` (33 landing pages) and `art-tirahan-milgerd.jpg`, `art-loole-nabshi.jpg`, `art-estandard-analiz.jpg` are AI-generated illustrative images. Alt text ends with «(تصویر نمایشی)». Not photos of Ahan Agrin's warehouse or stock.

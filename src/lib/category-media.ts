@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۷۱ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۰۷ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -90,6 +90,42 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/prod-stainless-430-sheet.jpg",
   "/images/prod-stainless-decor-sheet.jpg",
   "/images/prod-stainless-gold-tube.jpg",
+  "/images/lp-kharid-profile.jpg",
+  "/images/lp-gheymat-profile.jpg",
+  "/images/lp-gheymat-ghooti.jpg",
+  "/images/lp-profile-sanati.jpg",
+  "/images/lp-profile-sakhtemani.jpg",
+  "/images/lp-kharid-varagh-siah.jpg",
+  "/images/lp-gheymat-varagh-siah.jpg",
+  "/images/lp-varagh-roghani.jpg",
+  "/images/lp-varagh-galvanize.jpg",
+  "/images/lp-varagh-rangi.jpg",
+  "/images/lp-vazn-profile.jpg",
+  "/images/lp-mohasebe-vazn-varagh.jpg",
+  "/images/lp-jadval-vazn.jpg",
+  "/images/lp-tafavot-profile.jpg",
+  "/images/lp-estandard-foolad.jpg",
+  "/images/lp-rahnama-kharid.jpg",
+  "/images/lp-gheymat-varagh-fooladi.jpg",
+  "/images/lp-varagh-asidshooyi.jpg",
+  "/images/lp-varagh-ajdar.jpg",
+  "/images/lp-profile-mobli.jpg",
+  "/images/lp-profile-galvanize.jpg",
+  "/images/lp-profile-z.jpg",
+  "/images/lp-varagh-estil.jpg",
+  "/images/lp-varagh-flashing.jpg",
+  "/images/lp-varagh-shirvani.jpg",
+  "/images/lp-profile-sabok.jpg",
+  "/images/lp-profile-dar-panjere.jpg",
+  "/images/lp-profile-estil.jpg",
+  "/images/lp-profile-estil-decor.jpg",
+  "/images/lp-gheymat-tirahan.jpg",
+  "/images/lp-gheymat-milgerd.jpg",
+  "/images/lp-nabshi-navdani.jpg",
+  "/images/lp-loole-fooladi.jpg",
+  "/images/art-tirahan-milgerd.jpg",
+  "/images/art-loole-nabshi.jpg",
+  "/images/art-estandard-analiz.jpg",
 ]);
 
 /** تصاویر انحصاری گالری هیروی صفحهٔ اصلی */
@@ -442,6 +478,21 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "راهنمای-انتخاب-تیرآهن-و-میلگرد": {
+    src: "/images/art-tirahan-milgerd.jpg",
+    alt: "ستون‌های تیرآهن و قفسهٔ میلگرد در کارگاه ساختمانی پیش از بتن‌ریزی (تصویر نمایشی)",
+    caption: "ستون‌های تیرآهن و قفسهٔ میلگرد در کارگاه ساختمانی پیش از بتن‌ریزی",
+  },
+  "تفاوت-لوله-درزدار-و-مانیسمان-و-نبشی": {
+    src: "/images/art-loole-nabshi.jpg",
+    alt: "سازهٔ صنعتی با رک لوله، نبشی و ناودانی در کارخانه (تصویر نمایشی)",
+    caption: "سازهٔ صنعتی با رک لوله، نبشی و ناودانی در کارخانه",
+  },
+  "تشخیص-اصالت-استاندارد-و-برگ-آنالیز-فولاد": {
+    src: "/images/art-estandard-analiz.jpg",
+    alt: "برگ آنالیز روی تخته‌شاسی کنار نمونه‌های فولاد و ذره‌بین (تصویر نمایشی)",
+    caption: "برگ آنالیز روی تخته‌شاسی کنار نمونه‌های فولاد و ذره‌بین",
+  },
   "راهنمای-انتخاب-ضخامت-قوطی-پروفیل": {
     src: "/images/art-box-thickness.jpg",
     alt: "اندازه‌گیری ضخامت دیواره قوطی پروفیل فولادی با کولیس دقیق مهندسی پیش از خرید",
@@ -557,12 +608,157 @@ function inferLandingVisualKind(landing: { slug: string; relatedCategorySlugs?: 
   return "profile";
 }
 
+/** تصاویر نمایشی صفحه‌های فرود (تولید هوش مصنوعی؛ عکس انبار آهن آگرین نیستند). */
+export const LANDING_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "خرید-پروفیل": {
+    src: "/images/lp-kharid-profile.jpg",
+    alt: "خریدار در حال بررسی بندیل‌های قوطی و پروفیل فولادی در راهروی انبار (تصویر نمایشی)",
+  },
+  "قیمت-پروفیل": {
+    src: "/images/lp-gheymat-profile.jpg",
+    alt: "ردیف‌های بندیل قوطی پروفیل روی قفسه در انبار بزرگ آهن (تصویر نمایشی)",
+  },
+  "قیمت-قوطی-پروفیل": {
+    src: "/images/lp-gheymat-ghooti.jpg",
+    alt: "نمای نزدیک سر قوطی‌های پروفیل مربع و مستطیل در سایزهای مختلف (تصویر نمایشی)",
+  },
+  "پروفیل-صنعتی": {
+    src: "/images/lp-profile-sanati.jpg",
+    alt: "بلند کردن بندیل پروفیل صنعتی سنگین با قلاب جرثقیل و زنجیر (تصویر نمایشی)",
+  },
+  "پروفیل-ساختمانی": {
+    src: "/images/lp-profile-sakhtemani.jpg",
+    alt: "قاب جوشکاری‌شده از پروفیل ساختمانی برای نرده و درب روی کف کارگاه (تصویر نمایشی)",
+  },
+  "خرید-ورق-سیاه": {
+    src: "/images/lp-kharid-varagh-siah.jpg",
+    alt: "برش ورق سیاه ضخیم با دستگاه پلاسما CNC و جرقه (تصویر نمایشی)",
+  },
+  "قیمت-ورق-سیاه": {
+    src: "/images/lp-gheymat-varagh-siah.jpg",
+    alt: "دسته‌های ورق سیاه نورد گرم در ضخامت‌های مختلف روی تیرک چوبی (تصویر نمایشی)",
+  },
+  "ورق-روغنی": {
+    src: "/images/lp-varagh-roghani.jpg",
+    alt: "کلاف ورق روغنی سردنورد براق روی گهوارهٔ کلاف (تصویر نمایشی)",
+  },
+  "ورق-گالوانیزه": {
+    src: "/images/lp-varagh-galvanize.jpg",
+    alt: "ردیف کلاف‌های ورق گالوانیزه با گل‌های کریستالی در انبار (تصویر نمایشی)",
+  },
+  "ورق-رنگی": {
+    src: "/images/lp-varagh-rangi.jpg",
+    alt: "کلاف‌های ورق رنگی آبی، قرمز، سفید و سبز در انبار (تصویر نمایشی)",
+  },
+  "وزن-پروفیل": {
+    src: "/images/lp-vazn-profile.jpg",
+    alt: "توزین قوطی پروفیل فولادی روی باسکول صنعتی (تصویر نمایشی)",
+  },
+  "محاسبه-وزن-ورق": {
+    src: "/images/lp-mohasebe-vazn-varagh.jpg",
+    alt: "اندازه‌گیری ضخامت لبهٔ ورق فولادی با کولیس دیجیتال و متر (تصویر نمایشی)",
+  },
+  "جدول-وزن-آهن-آلات": {
+    src: "/images/lp-jadval-vazn.jpg",
+    alt: "میلگرد، تیرآهن، نبشی و قوطی کنار هم برای مقایسهٔ وزن (تصویر نمایشی)",
+  },
+  "تفاوت-انواع-پروفیل": {
+    src: "/images/lp-tafavot-profile.jpg",
+    alt: "نمونه‌های برش‌خوردهٔ قوطی، نبشی و ناودانی روی میز فولادی (تصویر نمایشی)",
+  },
+  "استانداردهای-فولاد": {
+    src: "/images/lp-estandard-foolad.jpg",
+    alt: "میز آزمایشگاه متالورژی با دستگاه سختی‌سنج و نمونه‌های فولاد (تصویر نمایشی)",
+  },
+  "راهنمای-خرید-آهن-آلات": {
+    src: "/images/lp-rahnama-kharid.jpg",
+    alt: "بارگیری بندیل‌های آهن روی کامیون با جرثقیل سقفی در غروب (تصویر نمایشی)",
+  },
+  "قیمت-ورق-فولادی": {
+    src: "/images/lp-gheymat-varagh-fooladi.jpg",
+    alt: "انبار ورق با دسته‌های ورق سیاه، گالوانیزه و استیل (تصویر نمایشی)",
+  },
+  "ورق-اسیدشویی": {
+    src: "/images/lp-varagh-asidshooyi.jpg",
+    alt: "کلاف ورق اسیدشویی با سطح طوسی مات روی گهواره (تصویر نمایشی)",
+  },
+  "ورق-آجدار": {
+    src: "/images/lp-varagh-ajdar.jpg",
+    alt: "دستهٔ ورق آجدار طرح الماسی با برجستگی‌های پیدا در نور مایل (تصویر نمایشی)",
+  },
+  "پروفیل-مبلی": {
+    src: "/images/lp-profile-mobli.jpg",
+    alt: "قاب صندلی ساخته‌شده از پروفیل مبلی براق روی میز کارگاه (تصویر نمایشی)",
+  },
+  "پروفیل-گالوانیزه": {
+    src: "/images/lp-profile-galvanize.jpg",
+    alt: "سازهٔ گلخانه از لوله و پروفیل گالوانیزه در حال نصب (تصویر نمایشی)",
+  },
+  "پروفیل-زد": {
+    src: "/images/lp-profile-z.jpg",
+    alt: "پروفیل Z گالوانیزهٔ سوله کنار هم روی تیرک چوبی در محوطه (تصویر نمایشی)",
+  },
+  "ورق-استیل": {
+    src: "/images/lp-varagh-estil.jpg",
+    alt: "ورق‌های استیل خش‌دار و آینه‌ای روی قفسه در انبار استیل (تصویر نمایشی)",
+  },
+  "ورق-فلاشینگ": {
+    src: "/images/lp-varagh-flashing.jpg",
+    alt: "خم‌کاری ورق فلاشینگ گالوانیزه با دستگاه پرس برک (تصویر نمایشی)",
+  },
+  "ورق-شیروانی": {
+    src: "/images/lp-varagh-shirvani.jpg",
+    alt: "سقف سوله پوشیده با ورق شیروانی رنگی نو زیر آسمان آبی (تصویر نمایشی)",
+  },
+  "پروفیل-سبک": {
+    src: "/images/lp-profile-sabok.jpg",
+    alt: "بندیل پروفیل سبک ۲۰×۲۰ روی قفسه در مغازهٔ بازار آهن (تصویر نمایشی)",
+  },
+  "پروفیل-درب-و-پنجره": {
+    src: "/images/lp-profile-dar-panjere.jpg",
+    alt: "پروفیل‌های درب و پنجره کنار یک چارچوب فلزی ساخته‌شده در کارگاه (تصویر نمایشی)",
+  },
+  "پروفیل-استیل": {
+    src: "/images/lp-profile-estil.jpg",
+    alt: "قوطی‌های استیل براق روی قفسه در فروشگاه استیل (تصویر نمایشی)",
+  },
+  "پروفیل-استیل-دکوراتیو": {
+    src: "/images/lp-profile-estil-decor.jpg",
+    alt: "نردهٔ پله از پروفیل استیل طلایی و رزگلد در فضای داخلی (تصویر نمایشی)",
+  },
+  "قیمت-تیرآهن": {
+    src: "/images/lp-gheymat-tirahan.jpg",
+    alt: "ردیف‌های تیرآهن IPE در محوطهٔ آهن با جرثقیل دروازه‌ای (تصویر نمایشی)",
+  },
+  "قیمت-میلگرد": {
+    src: "/images/lp-gheymat-milgerd.jpg",
+    alt: "ردیف بندیل‌های میلگرد آجدار در محوطهٔ روباز (تصویر نمایشی)",
+  },
+  "نبشی-و-ناودانی": {
+    src: "/images/lp-nabshi-navdani.jpg",
+    alt: "دسته‌های نبشی و ناودانی کنار هم روی تیرک چوبی (تصویر نمایشی)",
+  },
+  "لوله-فولادی": {
+    src: "/images/lp-loole-fooladi.jpg",
+    alt: "لوله‌های فولادی قطور در محوطهٔ لوله با سر رو به دوربین (تصویر نمایشی)",
+  },
+};
+
 export function getLandingMedia(landing: {
   slug: string;
   title: string;
   cluster?: string | null;
   relatedCategorySlugs?: string[];
 }): OptionalMediaDescriptor {
+  const preset = LANDING_MEDIA_BY_SLUG[landing.slug];
+  if (preset) {
+    return {
+      src: preset.src,
+      alt: preset.alt,
+      caption: `مشخصات فنی، جدول راهنما و استعلام قیمت روز ${landing.title}`,
+      visualKind: inferLandingVisualKind(landing),
+    };
+  }
   return {
     src: null,
     alt: `${landing.title} — راهنمای تخصصی و ترسیم مهندسی آهن آگرین`,
