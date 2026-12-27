@@ -51,7 +51,7 @@ NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 IP_HASH_SALT="یک-مقدار-تصادفی-طولانی"
 UPLOAD_DIR="./.uploads"
 ADMIN_EMAIL="admin@ahanagrin.local"
-ADMIN_PASSWORD="DevAdmin1404!"
+ADMIN_PASSWORD="<یک-رمز-قوی-و-یکتا-برای-توسعهٔ-محلی>"
 ADMIN_NAME="مدیر ارشد"
 ```
 
