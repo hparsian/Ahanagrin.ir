@@ -711,31 +711,31 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
     <section
       id={cfg.id}
       aria-labelledby={`${cfg.id}-heading`}
-      className="mt-8 rounded-md border border-[#CFD2C8] bg-white p-5 sm:p-6"
+      className="mt-8 rounded-md border border-[#CDD1D6] bg-white p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E7E8E1] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F4F4F2] pb-4">
         <div className="max-w-2xl">
-          <div className="flex items-center gap-1.5 text-2xs font-bold text-[#2D4831]">
+          <div className="flex items-center gap-1.5 text-2xs font-bold text-[#C2410C]">
             <Scale className="h-3.5 w-3.5" aria-hidden="true" />
             <span>دادهٔ فنی مرجع بازار آهن ایران</span>
           </div>
-          <h2 id={`${cfg.id}-heading`} className="mt-1 text-lg font-bold text-[#111412]">
+          <h2 id={`${cfg.id}-heading`} className="mt-1 text-lg font-bold text-[#15181C]">
             {cfg.heading}
           </h2>
-          <p className="mt-1 text-xs leading-6 text-[#424744]">{cfg.subtitle}</p>
+          <p className="mt-1 text-xs leading-6 text-[#474E58]">{cfg.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={cfg.calcHref}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] px-3 py-2 text-2xs font-semibold text-[#111412] transition-colors hover:border-[#24382F]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#CDD1D6] bg-[#FFFFFF] px-3 py-2 text-2xs font-semibold text-[#15181C] transition-colors hover:border-[#1E2228]"
           >
-            <Calculator className="h-3.5 w-3.5 text-[#2D4831]" aria-hidden="true" />
+            <Calculator className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
             <span>{cfg.calcLabel}</span>
           </Link>
           <Link
             href={cfg.quoteHref}
             rel={cfg.quoteHref.includes("?") ? "nofollow" : undefined}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#24382F] px-3 py-2 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#1E2228] px-3 py-2 text-2xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
           >
             <span>{cfg.quoteLabel}</span>
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -747,7 +747,7 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
       <div className="mt-4 hidden md:block">
         <table className="w-full border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#CFD2C8] bg-[#F7F7F3] text-[#424744]">
+            <tr className="border-b border-[#CDD1D6] bg-[#FAFAF9] text-[#474E58]">
               {cfg.colHeaders.map((header) => (
                 <th key={header} className="px-3 py-2.5 text-start font-semibold">
                   {header}
@@ -755,14 +755,14 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E7E8E1]">
+          <tbody className="divide-y divide-[#F4F4F2]">
             {cfg.rows.map((row) => (
-              <tr key={row.spec} className="transition-colors hover:bg-[#F7F7F3]/70">
-                <td className="px-3 py-2.5 font-semibold text-[#111412]">{row.spec}</td>
-                <td className="px-3 py-2.5 text-[#343B36] tabular-nums">{row.dimensions}</td>
-                <td className="px-3 py-2.5 font-semibold text-[#2D4831] tabular-nums">{row.weightLabel}</td>
-                <td className="px-3 py-2.5 text-[#424744]">{row.mills}</td>
-                <td className="px-3 py-2.5 text-[#424744]">{row.usage}</td>
+              <tr key={row.spec} className="transition-colors hover:bg-[#FAFAF9]/70">
+                <td className="px-3 py-2.5 font-semibold text-[#15181C]">{row.spec}</td>
+                <td className="px-3 py-2.5 text-[#353B43] tabular-nums">{row.dimensions}</td>
+                <td className="px-3 py-2.5 font-semibold text-[#C2410C] tabular-nums">{row.weightLabel}</td>
+                <td className="px-3 py-2.5 text-[#474E58]">{row.mills}</td>
+                <td className="px-3 py-2.5 text-[#474E58]">{row.usage}</td>
               </tr>
             ))}
           </tbody>
@@ -772,23 +772,23 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
       {/* نمای شبکه‌ای بدون اسکرول افقی در موبایل */}
       <div className="mt-4 grid gap-2.5 md:hidden">
         {cfg.rows.map((row) => (
-          <div key={row.spec} className="rounded-md border border-[#E7E8E1] bg-[#F7F7F3] p-3.5 text-xs">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E7E8E1] pb-2">
-              <p className="font-bold text-[#111412]">{row.spec}</p>
-              <span className="font-semibold text-[#2D4831] tabular-nums">{row.weightLabel}</span>
+          <div key={row.spec} className="rounded-md border border-[#F4F4F2] bg-[#FAFAF9] p-3.5 text-xs">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#F4F4F2] pb-2">
+              <p className="font-bold text-[#15181C]">{row.spec}</p>
+              <span className="font-semibold text-[#C2410C] tabular-nums">{row.weightLabel}</span>
             </div>
             <dl className="mt-2 space-y-1 text-2xs">
               <div className="flex justify-between gap-2">
-                <dt className="text-[#545A56]">{cfg.colHeaders[1]}:</dt>
-                <dd className="text-end text-[#111412] tabular-nums">{row.dimensions}</dd>
+                <dt className="text-[#5B6470]">{cfg.colHeaders[1]}:</dt>
+                <dd className="text-end text-[#15181C] tabular-nums">{row.dimensions}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#545A56]">{cfg.colHeaders[3]}:</dt>
-                <dd className="text-end text-[#424744]">{row.mills}</dd>
+                <dt className="text-[#5B6470]">{cfg.colHeaders[3]}:</dt>
+                <dd className="text-end text-[#474E58]">{row.mills}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#545A56]">{cfg.colHeaders[4]}:</dt>
-                <dd className="text-end text-[#424744]">{row.usage}</dd>
+                <dt className="text-[#5B6470]">{cfg.colHeaders[4]}:</dt>
+                <dd className="text-end text-[#474E58]">{row.usage}</dd>
               </div>
             </dl>
           </div>
@@ -796,23 +796,23 @@ export function CompetitiveSpecMatrix({ slug }: { slug: string }) {
       </div>
 
       {/* باکس مقایسه کارخانه، انبار شادآباد و مالیات بر ارزش افزوده */}
-      <div className="mt-5 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-4">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#111412]">
-          <Building2 className="h-4 w-4 text-[#24382F]" aria-hidden="true" />
+      <div className="mt-5 rounded-md border border-[#CDD1D6] bg-[#FFFFFF] p-4">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#15181C]">
+          <Building2 className="h-4 w-4 text-[#1E2228]" aria-hidden="true" />
           <h3>{cfg.millsSummary.title}</h3>
         </div>
-        <div className="mt-3 grid gap-3 text-xs leading-6 text-[#343B36] sm:grid-cols-3">
-          <div className="rounded border border-[#CFD2C8] bg-white p-3">
-            <p className="text-2xs font-bold text-[#2D4831]">تحویل درب کارخانه (تناژ کامل)</p>
-            <p className="mt-1 text-2xs leading-5 text-[#424744]">{cfg.millsSummary.factoryBasis}</p>
+        <div className="mt-3 grid gap-3 text-xs leading-6 text-[#353B43] sm:grid-cols-3">
+          <div className="rounded border border-[#CDD1D6] bg-white p-3">
+            <p className="text-2xs font-bold text-[#C2410C]">تحویل درب کارخانه (تناژ کامل)</p>
+            <p className="mt-1 text-2xs leading-5 text-[#474E58]">{cfg.millsSummary.factoryBasis}</p>
           </div>
-          <div className="rounded border border-[#CFD2C8] bg-white p-3">
-            <p className="text-2xs font-bold text-[#2D4831]">بارگیری انبار شادآباد تهران</p>
-            <p className="mt-1 text-2xs leading-5 text-[#424744]">{cfg.millsSummary.warehouseBasis}</p>
+          <div className="rounded border border-[#CDD1D6] bg-white p-3">
+            <p className="text-2xs font-bold text-[#C2410C]">بارگیری انبار شادآباد تهران</p>
+            <p className="mt-1 text-2xs leading-5 text-[#474E58]">{cfg.millsSummary.warehouseBasis}</p>
           </div>
-          <div className="rounded border border-[#CFD2C8] bg-white p-3">
-            <p className="text-2xs font-bold text-[#2D4831]">شفافیت فاکتور و ارزش افزوده (۱۰٪)</p>
-            <p className="mt-1 text-2xs leading-5 text-[#424744]">{cfg.millsSummary.vatNote}</p>
+          <div className="rounded border border-[#CDD1D6] bg-white p-3">
+            <p className="text-2xs font-bold text-[#C2410C]">شفافیت فاکتور و ارزش افزوده (۱۰٪)</p>
+            <p className="mt-1 text-2xs leading-5 text-[#474E58]">{cfg.millsSummary.vatNote}</p>
           </div>
         </div>
       </div>

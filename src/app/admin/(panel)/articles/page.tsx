@@ -74,7 +74,7 @@ export default async function AdminArticlesPage({
         action={
           <Link
             href="/admin/articles/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#24382F] px-3.5 py-2 text-xs font-semibold text-[#F0F0E9] hover:bg-[#111412]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E2228] px-3.5 py-2 text-xs font-semibold text-[#F4F4F2] hover:bg-[#15181C]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>مقالهٔ جدید</span>
@@ -108,19 +108,19 @@ export default async function AdminArticlesPage({
 
           <AdminTable head={["عنوان", "خوشه", "وضعیت", "کلمات و سئو", "زمان انتشار", "آخرین ویرایش", "عملیات"]}>
             {audited.map((article) => (
-              <tr key={article.id} className="hover:bg-[#F0F0E9]/50">
+              <tr key={article.id} className="hover:bg-[#FFFFFF]/50">
                 <td className="px-3.5 py-2.5">
                   <Link
                     href={`/admin/articles/${article.id}`}
-                    className="font-semibold text-[#111412] hover:text-[#24382F] hover:underline"
+                    className="font-semibold text-[#15181C] hover:text-[#1E2228] hover:underline"
                   >
                     {article.title}
                   </Link>
-                  <span className="mt-0.5 block font-mono text-[0.65rem] text-[#545A56]" dir="ltr">
+                  <span className="mt-0.5 block font-mono text-[0.65rem] text-[#5B6470]" dir="ltr">
                     /blog/{article.slug}
                   </span>
                 </td>
-                <td className="px-3.5 py-2.5 text-[#545A56]">{article.cluster ?? "—"}</td>
+                <td className="px-3.5 py-2.5 text-[#5B6470]">{article.cluster ?? "—"}</td>
                 <td className="px-3.5 py-2.5 text-2xs">
                   <span
                     className={
@@ -128,7 +128,7 @@ export default async function AdminArticlesPage({
                         ? "font-semibold text-emerald-700"
                         : article.status === "DRAFT"
                           ? "font-medium text-amber-700"
-                          : "text-[#858B87]"
+                          : "text-[#858D97]"
                     }
                   >
                     {CONTENT_STATUS_LABEL[article.status]}
@@ -144,17 +144,17 @@ export default async function AdminArticlesPage({
                     <span className="mt-0.5 block text-[0.68rem] text-emerald-700">استاندارد کامل</span>
                   )}
                 </td>
-                <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">
                   {article.publishedAt ? formatJalali(article.publishedAt) : "—"}
                 </td>
-                <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">
                   {formatJalali(article.updatedAt)}
                 </td>
                 <td className="px-3.5 py-2.5">
                   <div className="flex items-center gap-1.5">
                     <Link
                       href={`/admin/articles/${article.id}`}
-                      className="rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+                      className="rounded-md border border-[#CDD1D6] bg-white px-2.5 py-1 text-2xs font-medium text-[#1E2228] hover:border-[#1E2228]"
                     >
                       ویرایش
                     </Link>
@@ -162,7 +162,7 @@ export default async function AdminArticlesPage({
                       <Link
                         href={`/blog/${article.slug}`}
                         target="_blank"
-                        className="rounded-md border border-[#CFD2C8] px-2 py-1 text-2xs text-[#545A56] hover:text-[#111412]"
+                        className="rounded-md border border-[#CDD1D6] px-2 py-1 text-2xs text-[#5B6470] hover:text-[#15181C]"
                       >
                         نمایش ↗
                       </Link>

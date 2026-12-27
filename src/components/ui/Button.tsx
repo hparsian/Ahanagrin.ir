@@ -6,13 +6,13 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-[#9BBE72] text-[#111412] font-semibold shadow-sm hover:bg-[#8AB05F] active:bg-[#7DA354] border border-[#7DA354]/60",
+    "bg-[#F26B1D] text-[#15181C] font-semibold shadow-sm hover:bg-[#FF8A3D] active:bg-[#D95A14] border border-[#D95A14]/60",
   secondary:
-    "bg-[#24382F] text-[#F0F0E9] hover:bg-[#192821] border border-[#24382F]",
+    "bg-[#1E2228] text-[#F4F4F2] hover:bg-[#101215] border border-[#1E2228]",
   outline:
-    "bg-[#F0F0E9] text-[#111412] border border-[#CFD2C8] hover:border-[#24382F] hover:bg-white",
-  ghost: "bg-transparent text-[#111412] hover:bg-[#CFD2C8]/40 border border-transparent",
-  dark: "bg-[#24382F]/80 text-[#F0F0E9] border border-[#343B36] hover:border-[#9BBE72] hover:bg-[#24382F]",
+    "bg-[#FFFFFF] text-[#15181C] border border-[#CDD1D6] hover:border-[#1E2228] hover:bg-white",
+  ghost: "bg-transparent text-[#15181C] hover:bg-[#CDD1D6]/40 border border-transparent",
+  dark: "bg-[#1E2228]/80 text-[#F4F4F2] border border-[#353B43] hover:border-[#F26B1D] hover:bg-[#1E2228]",
 };
 
 const sizes: Record<Size, string> = {

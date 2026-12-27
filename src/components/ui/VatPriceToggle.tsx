@@ -44,8 +44,8 @@ export function VatPriceToggle({
           aria-checked={withVat}
           aria-label={`نمایش قیمت با مالیات ارزش افزوده ${formatNumber(VAT_PERCENT)} درصد`}
           onClick={() => setWithVat((value) => !value)}
-          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24382F] ${
-            withVat ? "border-[#24382F] bg-[#24382F]" : "border-steel-300 bg-steel-200"
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E2228] ${
+            withVat ? "border-[#1E2228] bg-[#1E2228]" : "border-steel-300 bg-steel-200"
           }`}
         >
           <span

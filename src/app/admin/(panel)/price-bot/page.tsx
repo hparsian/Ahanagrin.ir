@@ -300,9 +300,9 @@ export default async function AdminPriceBotPage({
       <Flash success={flash.success} error={flash.error} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="flex h-full flex-col justify-between rounded-xl border border-[#CFD2C8] bg-white p-4">
+        <div className="flex h-full flex-col justify-between rounded-xl border border-[#CDD1D6] bg-white p-4">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-2xs font-medium text-[#545A56]">نمایش قیمت در سایت</p>
+            <p className="text-2xs font-medium text-[#5B6470]">نمایش قیمت در سایت</p>
             <span
               className={`text-[0.72rem] font-semibold ${pricesEnabled ? "text-emerald-700" : "text-amber-700"}`}
             >
@@ -310,7 +310,7 @@ export default async function AdminPriceBotPage({
             </span>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[0.7rem] leading-5 text-[#545A56] tabular-nums">
+            <p className="text-[0.7rem] leading-5 text-[#5B6470] tabular-nums">
               اعتبار هر قیمت: {formatNumber(staleHours)} ساعت
             </p>
             <PricesEnabledToggleButton enabled={pricesEnabled} />
@@ -349,13 +349,13 @@ export default async function AdminPriceBotPage({
       ) : null}
 
       {publication ? (
-        <section id="publish-today" className="rounded-xl border border-[#3A5A3E]/40 bg-[#F3F7EC] p-4">
+        <section id="publish-today" className="rounded-xl border border-[#5B6470]/40 bg-[#FFF4EC] p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-[#111412]">
+              <h2 className="text-sm font-semibold text-[#15181C]">
                 {formatNumber(publication.rows.length)} قیمت جدید آمادهٔ انتشار روی سایت
               </h2>
-              <p className="mt-0.5 text-[0.72rem] text-[#343B36]">
+              <p className="mt-0.5 text-[0.72rem] text-[#353B43]">
                 ربات با اجرای روزانه (ساعت ۱۰:۰۰ تهران) یا همین دکمه این قیمت‌ها را زنده می‌کند. قیمت‌های دستی محفوظ می‌مانند.
               </p>
             </div>
@@ -369,19 +369,19 @@ export default async function AdminPriceBotPage({
             </PriceBotApiForm>
           </div>
           <ul
-            className="mt-3 grid gap-2 border-t border-[#CFD6CA] pt-3 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-3 grid gap-2 border-t border-[#D3D7DB] pt-3 sm:grid-cols-2 lg:grid-cols-3"
             aria-label="قیمت‌های آمادهٔ انتشار"
           >
             {publication.rows.map((row) => (
               <li
                 key={row.variantId ?? row.productId}
-                className="min-w-0 break-words rounded-lg border border-[#CFD6CA] bg-white px-3 py-2 text-[0.72rem] leading-5"
+                className="min-w-0 break-words rounded-lg border border-[#D3D7DB] bg-white px-3 py-2 text-[0.72rem] leading-5"
               >
-                <strong className="block truncate text-[#111412]">{row.name}</strong>
-                <span className="font-medium text-[#24382F] tabular-nums">
+                <strong className="block truncate text-[#15181C]">{row.name}</strong>
+                <span className="font-medium text-[#1E2228] tabular-nums">
                   {formatNumber(row.amount)} تومان / {row.unit}
                 </span>
-                <span className="block text-[0.66rem] text-[#545A56] tabular-nums">
+                <span className="block text-[0.66rem] text-[#5B6470] tabular-nums">
                   از {formatNumber(row.domains.length)} منبع مستقل
                 </span>
               </li>
@@ -396,7 +396,7 @@ export default async function AdminPriceBotPage({
         title="قیمت محصولات داخل سایت"
         description="فقط محصولات و تنوع‌های فعال فروشگاه نمایش داده می‌شوند؛ هیچ قیمت متفرقه یا نامرتبطی ذخیره یا نشان داده نمی‌شود."
         headerAction={
-          <Link href="/admin/prices" className="text-xs font-medium text-[#24382F] hover:underline">
+          <Link href="/admin/prices" className="text-xs font-medium text-[#1E2228] hover:underline">
             ثبت دستی قیمت
           </Link>
         }
@@ -404,20 +404,20 @@ export default async function AdminPriceBotPage({
         <PriceBotProductsTable rows={productRows} />
       </Card>
 
-      <details className="group rounded-xl border border-[#CFD2C8] bg-white">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold text-[#111412]">
+      <details className="group rounded-xl border border-[#CDD1D6] bg-white">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold text-[#15181C]">
           <span>
             مدیریت منابع قیمت{" "}
-            <span className="ms-1 text-[0.72rem] font-normal text-[#545A56] tabular-nums">
+            <span className="ms-1 text-[0.72rem] font-normal text-[#5B6470] tabular-nums">
               ({formatNumber(activeSourcesCount)} فعال از {formatNumber(sources.length)})
             </span>
           </span>
-          <ChevronDown className="h-4 w-4 text-[#545A56] transition-transform group-open:rotate-180" aria-hidden="true" />
+          <ChevronDown className="h-4 w-4 text-[#5B6470] transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <div className="space-y-4 border-t border-[#E7E8E1] p-4">
+        <div className="space-y-4 border-t border-[#F4F4F2] p-4">
           <AdminTable head={["نام و نشانی", "وضعیت", "تطبیق در آخرین اجرا", "آخرین اجرا", "خطا", ""]}>
             {sources.map((source) => (
-              <tr key={source.id} className="hover:bg-[#F7F8F4]">
+              <tr key={source.id} className="hover:bg-[#FAFAF9]">
                 <td className="px-3.5 py-2.5">
                   <PriceBotApiForm
                     action="save_source"
@@ -432,7 +432,7 @@ export default async function AdminPriceBotPage({
                       defaultValue={source.name}
                       required
                       aria-label="نام منبع"
-                      className="w-36 rounded-md border border-[#CFD2C8] px-2 py-1 text-[0.7rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
+                      className="w-36 rounded-md border border-[#CDD1D6] px-2 py-1 text-[0.7rem] text-[#15181C] focus:border-[#1E2228] focus:outline-none"
                     />
                     <input
                       name="url"
@@ -440,19 +440,19 @@ export default async function AdminPriceBotPage({
                       required
                       dir="ltr"
                       aria-label="نشانی منبع"
-                      className="w-60 rounded-md border border-[#CFD2C8] px-2 py-1 text-[0.7rem] text-[#111412] focus:border-[#24382F] focus:outline-none"
+                      className="w-60 rounded-md border border-[#CDD1D6] px-2 py-1 text-[0.7rem] text-[#15181C] focus:border-[#1E2228] focus:outline-none"
                     />
                   </PriceBotApiForm>
                 </td>
                 <td className="whitespace-nowrap px-3.5 py-2.5 text-[0.72rem]">
-                  <span className={source.isActive ? "font-medium text-emerald-700" : "text-[#545A56]"}>
+                  <span className={source.isActive ? "font-medium text-emerald-700" : "text-[#5B6470]"}>
                     {source.isActive ? "فعال" : "غیرفعال"}
                   </span>
                 </td>
-                <td className="whitespace-nowrap px-3.5 py-2.5 text-[0.72rem] text-[#111412] tabular-nums">
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-[0.72rem] text-[#15181C] tabular-nums">
                   {formatNumber(source.lastCount)} محصول
                 </td>
-                <td className="whitespace-nowrap px-3.5 py-2.5 text-[0.7rem] text-[#545A56] tabular-nums">
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-[0.7rem] text-[#5B6470] tabular-nums">
                   {source.lastRunAt ? formatJalali(source.lastRunAt, true) : "—"}
                 </td>
                 <td className="max-w-[14rem] truncate px-3.5 py-2.5 text-[0.7rem] text-red-700">
@@ -483,7 +483,7 @@ export default async function AdminPriceBotPage({
             ))}
             {!sources.length ? (
               <tr>
-                <td colSpan={6} className="px-3.5 py-4 text-center text-xs text-[#545A56]">
+                <td colSpan={6} className="px-3.5 py-4 text-center text-xs text-[#5B6470]">
                   هنوز منبعی ثبت نشده است؛ با زدن دکمهٔ «اجرای ربات و به‌روزرسانی قیمت‌ها» منابع پیش‌فرض اضافه و بررسی می‌شوند.
                 </td>
               </tr>
@@ -495,25 +495,25 @@ export default async function AdminPriceBotPage({
             submitLabel="افزودن منبع"
             submitVariant="accent"
             submitSize="md"
-            className="flex flex-wrap items-end gap-2 border-t border-[#E7E8E1] pt-3"
+            className="flex flex-wrap items-end gap-2 border-t border-[#F4F4F2] pt-3"
           >
-            <label className="text-[0.7rem] text-[#545A56]">
+            <label className="text-[0.7rem] text-[#5B6470]">
               نام منبع جدید
               <input
                 name="name"
                 required
                 placeholder="مثلاً پیوان — میلگرد"
-                className="mt-1 block w-44 rounded-md border border-[#CFD2C8] px-2.5 py-1.5 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
+                className="mt-1 block w-44 rounded-md border border-[#CDD1D6] px-2.5 py-1.5 text-xs text-[#15181C] focus:border-[#1E2228] focus:outline-none"
               />
             </label>
-            <label className="text-[0.7rem] text-[#545A56]">
+            <label className="text-[0.7rem] text-[#5B6470]">
               نشانی صفحهٔ قیمت
               <input
                 name="url"
                 required
                 dir="ltr"
                 placeholder="https://example.com/prices"
-                className="mt-1 block w-72 rounded-md border border-[#CFD2C8] px-2.5 py-1.5 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
+                className="mt-1 block w-72 rounded-md border border-[#CDD1D6] px-2.5 py-1.5 text-xs text-[#15181C] focus:border-[#1E2228] focus:outline-none"
               />
             </label>
           </PriceBotApiForm>

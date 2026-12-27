@@ -18,25 +18,25 @@ export default async function LoginPage() {
   const settings = await getSettings();
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#111412] px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center bg-[#15181C] px-4 py-12">
       <div className="blueprint pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
       <div className="relative grid w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-white shadow-lift md:grid-cols-5">
-        <div className="hidden flex-col justify-between bg-[#181E1B] p-8 text-[#F0F0E9] md:col-span-2 md:flex">
+        <div className="hidden flex-col justify-between bg-[#1E2228] p-8 text-[#F4F4F2] md:col-span-2 md:flex">
           <div>
             <Logo brandName={settings.brandName} logoUrl={settings.logoUrl} tone="dark" compact />
             <p className="mt-6 text-lg font-bold leading-snug text-white">میز کار یکپارچهٔ فروش، کاتالوگ و قیمت روز</p>
-            <p className="mt-3 text-xs leading-6 text-[#B8BDB3]">
+            <p className="mt-3 text-xs leading-6 text-[#B3B9C0]">
               مدیریت استعلام‌های مشتریان، به‌روزرسانی گروهی نرخ محصولات و پایش سئو از یک پنل متمرکز.
             </p>
           </div>
-          <div className="space-y-3 border-t border-white/10 pt-5 text-2xs text-[#B8BDB3]">
+          <div className="space-y-3 border-t border-white/10 pt-5 text-2xs text-[#B3B9C0]">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#9BBE72]" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 text-[#F26B1D]" aria-hidden="true" />
               <span>نشست امن و کنترل دسترسی بر پایهٔ نقش (RBAC)</span>
             </div>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-2xs font-medium text-[#9BBE72] hover:underline"
+              className="inline-flex items-center gap-1.5 text-2xs font-medium text-[#F26B1D] hover:underline"
             >
               <span>بازگشت به وب‌سایت عمومی</span>
               <ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -48,8 +48,8 @@ export default async function LoginPage() {
           <div className="md:hidden">
             <Logo brandName={settings.brandName} logoUrl={settings.logoUrl} compact />
           </div>
-          <h1 className="mt-4 text-xl font-bold text-[#111412] md:mt-0">ورود به پنل مدیریت</h1>
-          <p className="mt-1 text-xs leading-6 text-[#545A56]">
+          <h1 className="mt-4 text-xl font-bold text-[#15181C] md:mt-0">ورود به پنل مدیریت</h1>
+          <p className="mt-1 text-xs leading-6 text-[#5B6470]">
             برای مدیریت محصولات، استعلام‌ها و محتوا وارد شوید.
           </p>
           <LoginForm />

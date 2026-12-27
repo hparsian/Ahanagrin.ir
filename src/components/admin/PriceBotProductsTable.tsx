@@ -74,11 +74,11 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
       case "ok":
         return "text-emerald-700";
       case "ready":
-        return "text-[#24382F]";
+        return "text-[#1E2228]";
       case "manual":
         return "text-sky-700";
       default:
-        return "text-[#545A56]";
+        return "text-[#5B6470]";
     }
   };
 
@@ -86,7 +86,7 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F0F0E9] p-1"
+          className="flex flex-wrap items-center gap-1 rounded-lg bg-[#FFFFFF] p-1"
           role="tablist"
           aria-label="فیلتر محصولات"
         >
@@ -100,11 +100,11 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
                 aria-selected={active}
                 onClick={() => setFilter(tab.key)}
                 className={`whitespace-nowrap rounded-md px-3 py-1.5 text-[0.72rem] font-medium transition-colors ${
-                  active ? "bg-white text-[#111412] shadow-sm" : "text-[#545A56] hover:text-[#111412]"
+                  active ? "bg-white text-[#15181C] shadow-sm" : "text-[#5B6470] hover:text-[#15181C]"
                 }`}
               >
                 {tab.label}{" "}
-                <span className="tabular-nums text-[0.68rem] text-[#545A56]">({faNum(counts[tab.key])})</span>
+                <span className="tabular-nums text-[0.68rem] text-[#5B6470]">({faNum(counts[tab.key])})</span>
               </button>
             );
           })}
@@ -112,7 +112,7 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
 
         <div className="relative w-full sm:w-64">
           <Search
-            className="pointer-events-none absolute start-2.5 top-2.5 h-3.5 w-3.5 text-[#858B87]"
+            className="pointer-events-none absolute start-2.5 top-2.5 h-3.5 w-3.5 text-[#858D97]"
             aria-hidden="true"
           />
           <input
@@ -121,14 +121,14 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
             onChange={(e) => setQuery(e.target.value)}
             placeholder="جست‌وجو در محصولات سایت…"
             aria-label="جست‌وجو در محصولات سایت"
-            className="w-full rounded-lg border border-[#CFD2C8] bg-white py-1.5 pe-3 ps-8 text-xs text-[#111412] placeholder:text-[#858B87] focus:border-[#24382F] focus:outline-none"
+            className="w-full rounded-lg border border-[#CDD1D6] bg-white py-1.5 pe-3 ps-8 text-xs text-[#15181C] placeholder:text-[#858D97] focus:border-[#1E2228] focus:outline-none"
           />
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[#CFD2C8] bg-white">
+      <div className="overflow-x-auto rounded-xl border border-[#CDD1D6] bg-white">
         <table className="w-full min-w-[46rem] text-xs">
-          <thead className="border-b border-[#CFD2C8] bg-[#F0F0E9]/85 text-[#343B36]">
+          <thead className="border-b border-[#CDD1D6] bg-[#FFFFFF]/85 text-[#353B43]">
             <tr>
               <th scope="col" className="px-4 py-2.5 text-start text-[0.7rem] font-semibold">
                 محصول / تنوع سایت
@@ -147,30 +147,30 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E7E8E1]">
+          <tbody className="divide-y divide-[#F4F4F2]">
             {filtered.length ? (
               filtered.map((row) => (
-                <tr key={row.key} className="transition-colors hover:bg-[#F7F8F4]">
+                <tr key={row.key} className="transition-colors hover:bg-[#FAFAF9]">
                   <td className="px-4 py-2.5">
                     <Link
                       href={`/admin/products/${row.productId}`}
-                      className="font-medium text-[#111412] hover:text-[#24382F] hover:underline"
+                      className="font-medium text-[#15181C] hover:text-[#1E2228] hover:underline"
                     >
                       {row.name}
                     </Link>
-                    <p className="mt-0.5 text-[0.68rem] text-[#545A56]">{row.categoryName}</p>
+                    <p className="mt-0.5 text-[0.68rem] text-[#5B6470]">{row.categoryName}</p>
                   </td>
 
                   <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">
                     {row.liveAmount !== null ? (
                       <div>
-                        <span className="font-semibold text-[#111412]">
+                        <span className="font-semibold text-[#15181C]">
                           {faNum(row.liveAmount)}{" "}
-                          <span className="text-[0.68rem] font-normal text-[#545A56]">
+                          <span className="text-[0.68rem] font-normal text-[#5B6470]">
                             تومان / {row.liveUnit ?? "کیلوگرم"}
                           </span>
                         </span>
-                        <p className="mt-0.5 text-[0.68rem] text-[#545A56]">
+                        <p className="mt-0.5 text-[0.68rem] text-[#5B6470]">
                           {row.liveKind === "bot"
                             ? "منبع: ربات"
                             : row.liveKind === "manual"
@@ -180,26 +180,26 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
                         </p>
                       </div>
                     ) : (
-                      <span className="text-[0.72rem] text-[#545A56]">استعلامی</span>
+                      <span className="text-[0.72rem] text-[#5B6470]">استعلامی</span>
                     )}
                   </td>
 
                   <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">
                     {row.botAmount !== null ? (
                       <div title={row.botSourcesSummary || undefined}>
-                        <span className="font-semibold text-[#111412]">
+                        <span className="font-semibold text-[#15181C]">
                           {faNum(row.botAmount)}{" "}
-                          <span className="text-[0.68rem] font-normal text-[#545A56]">
+                          <span className="text-[0.68rem] font-normal text-[#5B6470]">
                             تومان / {row.botUnit ?? "کیلوگرم"}
                           </span>
                         </span>
-                        <p className="mt-0.5 text-[0.68rem] text-[#545A56]">
+                        <p className="mt-0.5 text-[0.68rem] text-[#5B6470]">
                           از {faNum(row.botSourceCount)} منبع
                           {row.botSourcesSummary ? ` · ${row.botSourcesSummary}` : ""}
                         </p>
                       </div>
                     ) : (
-                      <span className="text-[0.7rem] text-[#545A56]">{row.botNote ?? "نرخی یافت نشد"}</span>
+                      <span className="text-[0.7rem] text-[#5B6470]">{row.botNote ?? "نرخی یافت نشد"}</span>
                     )}
                   </td>
 
@@ -213,11 +213,11 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
                     <div className="inline-flex items-center gap-3 text-[0.7rem]">
                       <Link
                         href={`/products/${encodeURIComponent(row.slug)}`}
-                        className="text-[#545A56] hover:text-[#111412] hover:underline"
+                        className="text-[#5B6470] hover:text-[#15181C] hover:underline"
                       >
                         صفحه محصول
                       </Link>
-                      <Link href="/admin/prices" className="font-medium text-[#24382F] hover:underline">
+                      <Link href="/admin/prices" className="font-medium text-[#1E2228] hover:underline">
                         ویرایش قیمت
                       </Link>
                     </div>
@@ -226,7 +226,7 @@ export function PriceBotProductsTable({ rows }: { rows: PriceBotProductRow[] }) 
               ))
             ) : (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-xs text-[#545A56]">
+                <td colSpan={5} className="px-4 py-8 text-center text-xs text-[#5B6470]">
                   محصولی با این جست‌وجو یا فیلتر پیدا نشد.
                 </td>
               </tr>

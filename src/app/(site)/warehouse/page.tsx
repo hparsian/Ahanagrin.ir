@@ -157,9 +157,9 @@ export default async function WarehousePage() {
 
         <aside className="lg:col-span-5">
           <div className="sticky top-24 space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-[#343B36] bg-[#111412] text-[#F0F0E9]">
+            <div className="overflow-hidden rounded-2xl border border-[#353B43] bg-[#15181C] text-[#F4F4F2]">
               <figure>
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#141917]">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1A1D22]">
                   {PAGE_MEDIA.warehouse.src ? (
                     <Image
                       src={PAGE_MEDIA.warehouse.src}
@@ -174,12 +174,12 @@ export default async function WarehousePage() {
                     <WarehouseDispatchVisual />
                   )}
                 </div>
-                <figcaption className="border-b border-white/10 bg-[#181E1B] px-5 py-2.5 text-2xs leading-5 text-[#CFD2C8]">
+                <figcaption className="border-b border-white/10 bg-[#1E2228] px-5 py-2.5 text-2xs leading-5 text-[#CDD1D6]">
                   {PAGE_MEDIA.warehouse.caption}
                 </figcaption>
               </figure>
               <div className="p-5">
-                <p className="text-2xs font-semibold text-[#eec888]">انبارهای فعال</p>
+                <p className="text-2xs font-semibold text-[#FF9F66]">انبارهای فعال</p>
                 <div className="mt-2 space-y-1.5 text-sm font-semibold">
                   <p>۱. {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
                   <p className="text-xs font-medium text-steel-200">

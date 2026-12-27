@@ -170,12 +170,12 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
   if (compact) {
     const { result: preview } = calculate("hollow", fields);
     return (
-      <div className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-5 shadow-card">
-        <p className="text-xs font-semibold text-[#343B36]">پیش‌محاسبهٔ وزن قوطی</p>
+      <div className="rounded-md border border-[#CDD1D6] bg-[#FFFFFF] p-5 shadow-card">
+        <p className="text-xs font-semibold text-[#353B43]">پیش‌محاسبهٔ وزن قوطی</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {(["heightMm", "widthMm", "thicknessMm"] as const).map((key) => (
             <div key={key}>
-              <label htmlFor={`preview-${key}`} className="mb-1 block text-2xs text-[#424744]">
+              <label htmlFor={`preview-${key}`} className="mb-1 block text-2xs text-[#474E58]">
                 {LABELS[key]}
               </label>
               <input
@@ -183,24 +183,24 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
                 value={fields[key]}
                 onChange={(event) => setFields({ ...fields, [key]: event.target.value })}
                 inputMode="decimal"
-                className="w-full rounded-md border border-[#CFD2C8] bg-white px-2.5 py-2 text-center text-sm font-medium text-[#111412] focus:border-[#24382F] focus:outline-none"
+                className="w-full rounded-md border border-[#CDD1D6] bg-white px-2.5 py-2 text-center text-sm font-medium text-[#15181C] focus:border-[#1E2228] focus:outline-none"
               />
             </div>
           ))}
         </div>
-        <div className="mt-4 flex items-end justify-between rounded-md border border-[#343B36] bg-[#111412] px-4 py-3 text-[#F0F0E9]">
-          <span className="text-2xs text-[#858B87]">وزن نظری هر شاخه ۶ متری</span>
-          <span className="text-lg font-bold text-[#9BBE72] tabular-nums" dir="ltr">
+        <div className="mt-4 flex items-end justify-between rounded-md border border-[#353B43] bg-[#15181C] px-4 py-3 text-[#F4F4F2]">
+          <span className="text-2xs text-[#858D97]">وزن نظری هر شاخه ۶ متری</span>
+          <span className="text-lg font-bold text-[#F26B1D] tabular-nums" dir="ltr">
             {preview ? `${formatNumber(preview.unitWeightKg, 2)} kg` : "—"}
           </span>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <Link href="/tools/weight-calculator" className="text-xs font-semibold text-[#2D4831] hover:underline">
+          <Link href="/tools/weight-calculator" className="text-xs font-semibold text-[#C2410C] hover:underline">
             محاسبه‌گر کامل وزن آهن آلات ←
           </Link>
           <Link
             href={buildCalculatorQuoteHref("hollow", fields, preview)}
-            className="text-xs font-bold text-[#111412] underline decoration-[#9BBE72] underline-offset-4 hover:text-[#2D4831]"
+            className="text-xs font-bold text-[#15181C] underline decoration-[#F26B1D] underline-offset-4 hover:text-[#C2410C]"
           >
             استعلام همین سایز
           </Link>
@@ -341,7 +341,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
           <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
             <Link
               href={quoteHref}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#9BBE72] px-4 py-2.5 text-xs font-bold text-[#111412] transition-colors hover:bg-[#8AB05F]"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#F26B1D] px-4 py-2.5 text-xs font-bold text-[#15181C] transition-colors hover:bg-[#FF8A3D]"
             >
               <span>استعلام قیمت با این مشخصات</span>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -369,7 +369,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
               >
                 {copiedCalc ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#9BBE72]" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-[#F26B1D]" aria-hidden="true" />
                     <span>نتیجه محاسبه کپی شد</span>
                   </>
                 ) : (

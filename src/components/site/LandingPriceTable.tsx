@@ -53,8 +53,8 @@ export function LandingPriceTable({ table, quoteHref }: Props) {
         نرخ‌ها قیمت فروش قطعی نیستند و پس از پایان اعتبار به‌صورت خودکار حذف می‌شوند. قیمت نهایی پس از تأیید مقدار و مقصد تحویل اعلام می‌شود.
       </p>
       <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
-        <Link href={quoteHref} className="text-[#2D4831] underline underline-offset-4">استعلام قیمت همین سفارش</Link>
-        <Link href={PUBLIC_ROUTES.prices} className="text-[#2D4831] underline underline-offset-4">همهٔ نرخ‌های روز</Link>
+        <Link href={quoteHref} className="text-[#C2410C] underline underline-offset-4">استعلام قیمت همین سفارش</Link>
+        <Link href={PUBLIC_ROUTES.prices} className="text-[#C2410C] underline underline-offset-4">همهٔ نرخ‌های روز</Link>
       </div>
     </section>
   );

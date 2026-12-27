@@ -60,13 +60,13 @@ export function CurrentPricesPanel({ products }: { products: CurrentPriceProduct
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search className="pointer-events-none absolute start-2.5 top-2.5 h-3.5 w-3.5 text-[#858B87]" aria-hidden="true" />
+        <Search className="pointer-events-none absolute start-2.5 top-2.5 h-3.5 w-3.5 text-[#858D97]" aria-hidden="true" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="جست‌وجوی محصول، گروه یا SKU..."
-          className="w-full rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/40 py-1.5 pe-3 ps-8 text-xs text-[#111412] focus:border-[#24382F] focus:bg-white focus:outline-none"
+          className="w-full rounded-lg border border-[#CDD1D6] bg-[#FFFFFF]/40 py-1.5 pe-3 ps-8 text-xs text-[#15181C] focus:border-[#1E2228] focus:bg-white focus:outline-none"
         />
       </div>
 
@@ -85,8 +85,8 @@ export function CurrentPricesPanel({ products }: { products: CurrentPriceProduct
             onClick={() => setFilter(tab.key)}
             className={`rounded-md border px-2.5 py-1 text-[0.68rem] font-medium transition-colors ${
               filter === tab.key
-                ? "border-[#24382F] bg-[#24382F] text-[#F0F0E9]"
-                : "border-[#CFD2C8] bg-white text-[#545A56] hover:border-[#24382F]"
+                ? "border-[#1E2228] bg-[#1E2228] text-[#F4F4F2]"
+                : "border-[#CDD1D6] bg-white text-[#5B6470] hover:border-[#1E2228]"
             }`}
           >
             {tab.label}
@@ -97,16 +97,16 @@ export function CurrentPricesPanel({ products }: { products: CurrentPriceProduct
       <div className="max-h-[34rem] space-y-2 overflow-y-auto pe-1">
         {filtered.length ? (
           filtered.map((product) => (
-            <div key={product.id} className="rounded-lg border border-[#CFD2C8] bg-white p-2.5">
+            <div key={product.id} className="rounded-lg border border-[#CDD1D6] bg-white p-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <Link
                     href={`/admin/products/${product.id}`}
-                    className="block truncate text-2xs font-semibold text-[#111412] hover:text-[#24382F] hover:underline"
+                    className="block truncate text-2xs font-semibold text-[#15181C] hover:text-[#1E2228] hover:underline"
                   >
                     {product.name}
                   </Link>
-                  <p className="text-[0.65rem] text-[#545A56]">{product.categoryName}</p>
+                  <p className="text-[0.65rem] text-[#5B6470]">{product.categoryName}</p>
                 </div>
                 <span
                   className={`shrink-0 text-[0.65rem] font-medium ${
@@ -116,7 +116,7 @@ export function CurrentPricesPanel({ products }: { products: CurrentPriceProduct
                         : "text-emerald-700"
                       : product.priceMode === "FIXED"
                         ? "text-amber-700"
-                        : "text-[#545A56]"
+                        : "text-[#5B6470]"
                   }`}
                 >
                   {product.pricePublished
@@ -131,9 +131,9 @@ export function CurrentPricesPanel({ products }: { products: CurrentPriceProduct
 
               {product.pricePublished && product.priceAmount ? (
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-[#111412] tabular-nums">
+                  <p className="text-xs font-bold text-[#15181C] tabular-nums">
                     {formatNumber(Number(product.priceAmount))}{" "}
-                    <span className="text-[0.65rem] font-normal text-[#545A56]">{product.priceUnit}</span>
+                    <span className="text-[0.65rem] font-normal text-[#5B6470]">{product.priceUnit}</span>
                   </p>
                   <form action={unpublishPriceAction}>
                     <input type="hidden" name="productId" value={product.id} />
@@ -145,26 +145,26 @@ export function CurrentPricesPanel({ products }: { products: CurrentPriceProduct
               ) : null}
 
               {product.priceUpdatedAt ? (
-                <p className="mt-1 text-[0.62rem] text-[#545A56] tabular-nums">
+                <p className="mt-1 text-[0.62rem] text-[#5B6470] tabular-nums">
                   به‌روزرسانی: {formatJalali(product.priceUpdatedAt, true)}
                   {product.priceExpiresAt ? ` · انقضا: ${formatJalali(product.priceExpiresAt, true)}` : ""}
                 </p>
               ) : null}
 
               {product.variants.some((v) => v.pricePublished && v.priceAmount) ? (
-                <div className="mt-2 space-y-1.5 border-t border-[#E7E8E1] pt-2">
+                <div className="mt-2 space-y-1.5 border-t border-[#F4F4F2] pt-2">
                   {product.variants
                     .filter((v) => v.pricePublished && v.priceAmount)
                     .map((v) => (
-                      <div key={v.id} className="rounded-md bg-[#F0F0E9]/65 px-2.5 py-1.5 text-[0.68rem]">
+                      <div key={v.id} className="rounded-md bg-[#FFFFFF]/65 px-2.5 py-1.5 text-[0.68rem]">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate font-medium text-[#111412]">{v.displayTitle}</span>
+                          <span className="truncate font-medium text-[#15181C]">{v.displayTitle}</span>
                           <span className={v.isExpired ? "font-medium text-amber-700" : "font-medium text-emerald-700"}>
                             {v.isExpired ? "منقضی" : "فعال"}
                           </span>
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#111412] tabular-nums">
+                          <span className="font-semibold text-[#15181C] tabular-nums">
                             {formatNumber(Number(v.priceAmount))} {v.priceUnit}
                           </span>
                           <form action={unpublishPriceAction}>
@@ -182,7 +182,7 @@ export function CurrentPricesPanel({ products }: { products: CurrentPriceProduct
             </div>
           ))
         ) : (
-          <p className="py-6 text-center text-2xs text-[#545A56]">موردی با این فیلتر یافت نشد.</p>
+          <p className="py-6 text-center text-2xs text-[#5B6470]">موردی با این فیلتر یافت نشد.</p>
         )}
       </div>
     </div>

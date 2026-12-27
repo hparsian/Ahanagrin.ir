@@ -48,7 +48,7 @@ export function ArticleReadingProgress() {
       className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2.5px] bg-transparent"
     >
       <div
-        className="h-full origin-right bg-[#9BBE72] transition-transform duration-100 ease-out"
+        className="h-full origin-right bg-[#F26B1D] transition-transform duration-100 ease-out"
         style={{ transform: `scaleX(${progress})` }}
       />
     </div>
@@ -90,23 +90,23 @@ export function ArticleShareBar({ title, url }: { title: string; url: string }) 
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-2xs">
-      <span className="inline-flex items-center gap-1.5 font-semibold text-[#424744]">
-        <Share2 className="h-3.5 w-3.5 text-[#2D4831]" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 font-semibold text-[#474E58]">
+        <Share2 className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
         اشتراک‌گذاری:
       </span>
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-md border border-[#cfd6ca] bg-[#f7f8f4] px-3 py-1.5 font-semibold text-[#111412] transition-colors hover:border-[#24382F] hover:bg-white"
+        className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-md border border-[#D3D7DB] bg-[#FAFAF9] px-3 py-1.5 font-semibold text-[#15181C] transition-colors hover:border-[#1E2228] hover:bg-white"
       >
         {copied ? (
           <>
-            <Check className="h-3.5 w-3.5 text-[#2b5b3f]" aria-hidden="true" />
+            <Check className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
             لینک کپی شد
           </>
         ) : (
           <>
-            <Link2 className="h-3.5 w-3.5 text-[#4c544f]" aria-hidden="true" />
+            <Link2 className="h-3.5 w-3.5 text-[#525A65]" aria-hidden="true" />
             کپی لینک
           </>
         )}
@@ -115,7 +115,7 @@ export function ArticleShareBar({ title, url }: { title: string; url: string }) 
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[34px] items-center whitespace-nowrap rounded-md border border-[#cfd6ca] bg-[#f7f8f4] px-3 py-1.5 font-semibold text-[#24382F] transition-colors hover:border-[#24382F] hover:bg-white"
+        className="inline-flex min-h-[34px] items-center whitespace-nowrap rounded-md border border-[#D3D7DB] bg-[#FAFAF9] px-3 py-1.5 font-semibold text-[#1E2228] transition-colors hover:border-[#1E2228] hover:bg-white"
       >
         واتس‌اپ
       </a>
@@ -123,7 +123,7 @@ export function ArticleShareBar({ title, url }: { title: string; url: string }) 
         href={telegramUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[34px] items-center whitespace-nowrap rounded-md border border-[#cfd6ca] bg-[#f7f8f4] px-3 py-1.5 font-semibold text-[#24382F] transition-colors hover:border-[#24382F] hover:bg-white"
+        className="inline-flex min-h-[34px] items-center whitespace-nowrap rounded-md border border-[#D3D7DB] bg-[#FAFAF9] px-3 py-1.5 font-semibold text-[#1E2228] transition-colors hover:border-[#1E2228] hover:bg-white"
       >
         تلگرام
       </a>

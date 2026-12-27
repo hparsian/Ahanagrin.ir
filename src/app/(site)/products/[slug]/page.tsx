@@ -317,7 +317,7 @@ export default async function ProductPage({
           />
 
           {priceHistories.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-steel-200 bg-[#F7F7F3] px-4 py-3 text-xs leading-6 text-steel-600">
+            <div className="mt-6 rounded-xl border border-steel-200 bg-[#FAFAF9] px-4 py-3 text-xs leading-6 text-steel-600">
               {settings.pricesEnabled
                 ? "نمودار روند تغییرات قیمت این محصول فعال است و به‌محض ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار در همین بخش نمایش داده می‌شود."
                 : "نمودار تاریخچهٔ قیمت پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده در همین بخش نمایش داده می‌شود."}
@@ -333,7 +333,7 @@ export default async function ProductPage({
             </p>
             <Link
               href={`/products/${encodeURIComponent(product.slug)}/specifications`}
-              className="font-semibold text-[#2D4831] underline underline-offset-4 hover:text-ember-700"
+              className="font-semibold text-[#C2410C] underline underline-offset-4 hover:text-ember-700"
             >
               صفحهٔ مشخصات فنی کامل {product.name} ←
             </Link>

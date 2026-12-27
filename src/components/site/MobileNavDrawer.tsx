@@ -49,7 +49,7 @@ export function MobileNavDrawer({
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         aria-label={open ? "بستن منو" : "باز کردن منو"}
-        className="flex h-9 w-9 items-center justify-center rounded-md border border-[#CFD2C8] bg-white text-[#111412] transition-colors hover:border-[#24382F]"
+        className="flex h-9 w-9 items-center justify-center rounded-md border border-[#CDD1D6] bg-white text-[#15181C] transition-colors hover:border-[#1E2228]"
       >
         {open ? (
           <X className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
@@ -61,14 +61,14 @@ export function MobileNavDrawer({
       {open ? (
         <>
           <div
-            className="fixed inset-0 top-16 z-40 bg-[#111412]/35 backdrop-blur-[1px]"
+            className="fixed inset-0 top-16 z-40 bg-[#15181C]/35 backdrop-blur-[1px]"
             aria-hidden="true"
             onClick={() => setOpen(false)}
           />
           <nav
             id="mobile-nav-panel"
             aria-label="منوی موبایل"
-            className="absolute end-0 top-12 z-50 max-h-[calc(100dvh-5.5rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-2.5 shadow-lift"
+            className="absolute end-0 top-12 z-50 max-h-[calc(100dvh-5.5rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-md border border-[#CDD1D6] bg-[#FFFFFF] p-2.5 shadow-lift"
           >
             <ul className="space-y-0.5">
               {items.map((item) => {
@@ -80,14 +80,14 @@ export function MobileNavDrawer({
                       onClick={() => setOpen(false)}
                       className={`block rounded px-3 py-2 text-sm font-medium transition-colors ${
                         isActive
-                          ? "bg-[#24382F] text-[#F0F0E9]"
-                          : "text-[#111412] hover:bg-[#E7E8E1]"
+                          ? "bg-[#1E2228] text-[#F4F4F2]"
+                          : "text-[#15181C] hover:bg-[#F4F4F2]"
                       }`}
                     >
                       {item.label}
                     </Link>
                     {item.children.length ? (
-                      <ul className="mb-1 border-s border-[#CFD2C8] ps-3 ms-3">
+                      <ul className="mb-1 border-s border-[#CDD1D6] ps-3 ms-3">
                         {item.children.map((child) => {
                           const childActive = pathname === child.href;
                           return (
@@ -97,8 +97,8 @@ export function MobileNavDrawer({
                                 onClick={() => setOpen(false)}
                                 className={`block rounded px-2.5 py-1.5 text-xs transition-colors ${
                                   childActive
-                                    ? "font-semibold text-[#2D4831] bg-[#E7E8E1]"
-                                    : "text-[#424744] hover:bg-[#E7E8E1]"
+                                    ? "font-semibold text-[#C2410C] bg-[#F4F4F2]"
+                                    : "text-[#474E58] hover:bg-[#F4F4F2]"
                                 }`}
                               >
                                 {child.label}
@@ -113,18 +113,18 @@ export function MobileNavDrawer({
               })}
             </ul>
 
-            <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-[#CFD2C8] pt-2.5">
+            <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-[#CDD1D6] pt-2.5">
               <Link
                 href={PUBLIC_ROUTES.orderInquiry}
                 onClick={() => setOpen(false)}
-                className="flex items-center justify-center rounded-md border border-[#CFD2C8] bg-white px-2.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"
+                className="flex items-center justify-center rounded-md border border-[#CDD1D6] bg-white px-2.5 py-2 text-xs font-medium text-[#15181C] hover:border-[#1E2228]"
               >
                 پیگیری استعلام
               </Link>
               <Link
                 href={PUBLIC_ROUTES.search}
                 onClick={() => setOpen(false)}
-                className="flex items-center justify-center gap-1 rounded-md border border-[#CFD2C8] bg-white px-2.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"
+                className="flex items-center justify-center gap-1 rounded-md border border-[#CDD1D6] bg-white px-2.5 py-2 text-xs font-medium text-[#15181C] hover:border-[#1E2228]"
               >
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
                 جست‌وجو
@@ -134,20 +134,20 @@ export function MobileNavDrawer({
             <Link
               href={PUBLIC_ROUTES.quote}
               onClick={() => setOpen(false)}
-              className="mt-2 block rounded-md bg-[#24382F] px-3 py-2.5 text-center text-sm font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+              className="mt-2 block rounded-md bg-[#1E2228] px-3 py-2.5 text-center text-sm font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
             >
               استعلام قیمت
             </Link>
 
             {phone || SECONDARY_MOBILE ? (
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#CFD2C8] pt-2.5 text-xs text-[#343B36]">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#CDD1D6] pt-2.5 text-xs text-[#353B43]">
                 {phone ? (
                   <a
                     href={telHref(phone)}
                     dir="ltr"
-                    className="inline-flex items-center gap-1.5 font-medium tabular-nums hover:text-[#2D4831]"
+                    className="inline-flex items-center gap-1.5 font-medium tabular-nums hover:text-[#C2410C]"
                   >
-                    <Phone className="h-3.5 w-3.5 text-[#2D4831]" aria-hidden="true" />
+                    <Phone className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
                     {phone}
                   </a>
                 ) : null}
@@ -155,7 +155,7 @@ export function MobileNavDrawer({
                   <a
                     href={telHref(SECONDARY_MOBILE)}
                     dir="ltr"
-                    className="inline-flex items-center gap-1.5 font-medium tabular-nums hover:text-[#2D4831]"
+                    className="inline-flex items-center gap-1.5 font-medium tabular-nums hover:text-[#C2410C]"
                   >
                     {SECONDARY_MOBILE}
                   </a>
@@ -163,7 +163,7 @@ export function MobileNavDrawer({
               </div>
             ) : null}
 
-            <div className="mt-2.5 flex justify-center border-t border-[#CFD2C8] pt-2.5">
+            <div className="mt-2.5 flex justify-center border-t border-[#CDD1D6] pt-2.5">
               <SocialLinks
                 whatsappHref={whatsappHref}
                 telegramHref={telegramHref}

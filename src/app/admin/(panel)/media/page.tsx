@@ -34,12 +34,12 @@ export default async function AdminMediaPage({
         <Card title="بارگذاری فایل جدید">
           <form action={uploadMediaAction} encType="multipart/form-data" className="space-y-3">
             <div>
-              <label htmlFor="file" className="mb-1.5 block text-2xs font-medium text-[#343B36]">
+              <label htmlFor="file" className="mb-1.5 block text-2xs font-medium text-[#353B43]">
                 فایل تصویر (JPG، PNG، WebP، AVIF — حداکثر ۵ مگابایت)
               </label>
-              <div className="rounded-lg border border-dashed border-[#CFD2C8] bg-[#F0F0E9]/45 p-3">
-                <div className="mb-2 flex items-center gap-2 text-2xs text-[#545A56]">
-                  <Upload className="h-3.5 w-3.5 text-[#24382F]" aria-hidden="true" />
+              <div className="rounded-lg border border-dashed border-[#CDD1D6] bg-[#FFFFFF]/45 p-3">
+                <div className="mb-2 flex items-center gap-2 text-2xs text-[#5B6470]">
+                  <Upload className="h-3.5 w-3.5 text-[#1E2228]" aria-hidden="true" />
                   <span>انتخاب تصویر از دستگاه</span>
                 </div>
                 <input
@@ -48,14 +48,14 @@ export default async function AdminMediaPage({
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/avif"
                   required
-                  className="block w-full cursor-pointer text-xs text-[#343B36] file:me-3 file:rounded-md file:border file:border-[#CFD2C8] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#111412]"
+                  className="block w-full cursor-pointer text-xs text-[#353B43] file:me-3 file:rounded-md file:border file:border-[#CDD1D6] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#15181C]"
                 />
               </div>
             </div>
             <Field label="متن جایگزین (alt)" name="alt" hint="برای سئو و دسترس‌پذیری ضروری است." />
             <SubmitButton>بارگذاری تصویر</SubmitButton>
           </form>
-          <p className="mt-3 text-[0.68rem] leading-5 text-[#545A56]">
+          <p className="mt-3 text-[0.68rem] leading-5 text-[#5B6470]">
             پس از بارگذاری، آدرس تصویر را با یک کلیک کپی کرده و در فرم محصول یا گروه قرار دهید. در نبود تصویر واقعی،
             نقشهٔ شماتیک مقطع نمایش داده می‌شود.
           </p>
@@ -66,8 +66,8 @@ export default async function AdminMediaPage({
             {assets.length ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {assets.map((asset) => (
-                  <div key={asset.id} className="overflow-hidden rounded-xl border border-[#CFD2C8] bg-white">
-                    <div className="relative h-36 bg-[#F0F0E9]">
+                  <div key={asset.id} className="overflow-hidden rounded-xl border border-[#CDD1D6] bg-white">
+                    <div className="relative h-36 bg-[#FFFFFF]">
                       <Image
                         src={asset.url}
                         alt={asset.alt ?? asset.filename}
@@ -77,10 +77,10 @@ export default async function AdminMediaPage({
                       />
                     </div>
                     <div className="p-3">
-                      <p className="truncate font-mono text-[0.65rem] text-[#343B36]" dir="ltr">
+                      <p className="truncate font-mono text-[0.65rem] text-[#353B43]" dir="ltr">
                         {asset.url}
                       </p>
-                      <p className="mt-1 text-[0.65rem] text-[#545A56] tabular-nums">
+                      <p className="mt-1 text-[0.65rem] text-[#5B6470] tabular-nums">
                         {formatNumber(Math.round(asset.sizeBytes / 1024))} KB · {formatJalali(asset.createdAt)}
                         {asset.uploadedBy ? ` · ${asset.uploadedBy.name}` : ""}
                       </p>

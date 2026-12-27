@@ -13,12 +13,12 @@ import { InquiryTrendChart } from "@/components/admin/InquiryTrendChart";
 export const dynamic = "force-dynamic";
 
 const INQUIRY_STATUS_TEXT_COLOR: Record<InquiryStatus, string> = {
-  NEW: "text-[#24382F] font-semibold",
-  IN_PROGRESS: "text-[#3A5A3E] font-medium",
+  NEW: "text-[#1E2228] font-semibold",
+  IN_PROGRESS: "text-[#C2410C] font-medium",
   WAITING_CUSTOMER: "text-amber-700 font-medium",
   QUOTED: "text-emerald-700 font-medium",
-  CLOSED: "text-[#545A56]",
-  CANCELLED: "text-[#858B87]",
+  CLOSED: "text-[#5B6470]",
+  CANCELLED: "text-[#858D97]",
   SPAM: "text-red-700",
 };
 
@@ -182,13 +182,13 @@ export default async function AdminDashboardPage() {
           <>
             <Link
               href="/admin/prices"
-              className="rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] transition-colors hover:border-[#24382F]"
+              className="rounded-lg border border-[#CDD1D6] bg-white px-3.5 py-2 text-xs font-medium text-[#15181C] transition-colors hover:border-[#1E2228]"
             >
               ثبت قیمت روز
             </Link>
             <Link
               href="/admin/inquiries?status=NEW"
-              className="rounded-lg bg-[#24382F] px-3.5 py-2 text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+              className="rounded-lg bg-[#1E2228] px-3.5 py-2 text-xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
             >
               استعلام‌های جدید ({formatNumber(newInquiries)})
             </Link>
@@ -251,7 +251,7 @@ export default async function AdminDashboardPage() {
             headerAction={
               <Link
                 href="/admin/inquiries"
-                className="inline-flex items-center gap-1 text-2xs font-medium text-[#24382F] hover:underline"
+                className="inline-flex items-center gap-1 text-2xs font-medium text-[#1E2228] hover:underline"
               >
                 <span>مدیریت صف استعلام‌ها</span>
                 <ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -265,7 +265,7 @@ export default async function AdminDashboardPage() {
             title="آخرین درخواست‌ها"
             description="هشت درخواست اخیر ثبت‌شده از سایت"
             headerAction={
-              <Link href="/admin/inquiries" className="text-2xs font-medium text-[#24382F] hover:underline">
+              <Link href="/admin/inquiries" className="text-2xs font-medium text-[#1E2228] hover:underline">
                 مشاهدهٔ همه
               </Link>
             }
@@ -273,31 +273,31 @@ export default async function AdminDashboardPage() {
             {recent.length ? (
               <AdminTable head={["کد پیگیری", "نوع", "نام / تلفن", "محصول", "وضعیت", "زمان"]}>
                 {recent.map((inquiry) => (
-                  <tr key={inquiry.id} className="hover:bg-[#F0F0E9]/50">
+                  <tr key={inquiry.id} className="hover:bg-[#FFFFFF]/50">
                     <td className="px-3.5 py-2.5 font-mono text-2xs" dir="ltr">
                       <Link
                         href={`/admin/inquiries/${inquiry.id}`}
-                        className="font-semibold text-[#24382F] hover:underline"
+                        className="font-semibold text-[#1E2228] hover:underline"
                       >
                         {inquiry.trackingCode}
                       </Link>
                     </td>
-                    <td className="whitespace-nowrap px-3.5 py-2.5 text-[#545A56]">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-[#5B6470]">
                       {INQUIRY_TYPE_LABEL[inquiry.type]}
                     </td>
                     <td className="px-3.5 py-2.5">
-                      <span className="block font-medium text-[#111412]">{inquiry.name}</span>
-                      <span className="font-mono text-2xs text-[#545A56] tabular-nums" dir="ltr">
+                      <span className="block font-medium text-[#15181C]">{inquiry.name}</span>
+                      <span className="font-mono text-2xs text-[#5B6470] tabular-nums" dir="ltr">
                         {inquiry.phone}
                       </span>
                     </td>
-                    <td className="max-w-[11rem] truncate px-3.5 py-2.5 text-[#545A56]">
+                    <td className="max-w-[11rem] truncate px-3.5 py-2.5 text-[#5B6470]">
                       {inquiry.productNameText ?? "—"}
                     </td>
                     <td className={`whitespace-nowrap px-3.5 py-2.5 text-2xs ${INQUIRY_STATUS_TEXT_COLOR[inquiry.status]}`}>
                       {INQUIRY_STATUS_LABEL[inquiry.status]}
                     </td>
-                    <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">
                       {relativeTimeFa(inquiry.createdAt)}
                     </td>
                   </tr>
@@ -314,7 +314,7 @@ export default async function AdminDashboardPage() {
             title="وضعیت تکمیل زیرساخت سایت"
             description={`${formatNumber(completedChecks)} از ${formatNumber(checks.length)} مورد پیکربندی شده`}
           >
-            <ul className="divide-y divide-[#E7E8E1]">
+            <ul className="divide-y divide-[#F4F4F2]">
               {checks.map((check) => (
                 <li key={check.label} className="flex items-start gap-2.5 py-2.5 first:pt-0 last:pb-0">
                   {check.ok ? (
@@ -325,11 +325,11 @@ export default async function AdminDashboardPage() {
                   <div className="min-w-0 flex-1">
                     <Link
                       href={check.href}
-                      className="text-2xs font-semibold text-[#111412] hover:text-[#24382F] hover:underline"
+                      className="text-2xs font-semibold text-[#15181C] hover:text-[#1E2228] hover:underline"
                     >
                       {check.label}
                     </Link>
-                    <p className="mt-0.5 text-[0.68rem] leading-5 text-[#545A56]">
+                    <p className="mt-0.5 text-[0.68rem] leading-5 text-[#5B6470]">
                       {check.ok ? "تکمیل‌شده و فعال" : check.hint}
                     </p>
                   </div>
@@ -351,10 +351,10 @@ export default async function AdminDashboardPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="flex items-center justify-between rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/40 px-3 py-2.5 text-2xs font-medium text-[#111412] transition-colors hover:border-[#24382F] hover:bg-white"
+                  className="flex items-center justify-between rounded-lg border border-[#CDD1D6] bg-[#FFFFFF]/40 px-3 py-2.5 text-2xs font-medium text-[#15181C] transition-colors hover:border-[#1E2228] hover:bg-white"
                 >
                   <span>{item.label}</span>
-                  <ArrowUpLeft className="h-3.5 w-3.5 text-[#545A56]" aria-hidden="true" />
+                  <ArrowUpLeft className="h-3.5 w-3.5 text-[#5B6470]" aria-hidden="true" />
                 </Link>
               ))}
             </div>
@@ -364,7 +364,7 @@ export default async function AdminDashboardPage() {
             <Card
               title="آخرین رویدادهای سیستم"
               headerAction={
-                <Link href="/admin/audit" className="text-2xs text-[#24382F] hover:underline">
+                <Link href="/admin/audit" className="text-2xs text-[#1E2228] hover:underline">
                   گزارش کامل
                 </Link>
               }
@@ -373,14 +373,14 @@ export default async function AdminDashboardPage() {
                 {recentAudit.map((entry) => (
                   <li key={entry.id} className="flex items-start justify-between gap-2 text-[0.7rem]">
                     <div className="min-w-0">
-                      <p className="truncate font-mono text-[#111412]" dir="ltr">
+                      <p className="truncate font-mono text-[#15181C]" dir="ltr">
                         {entry.action}
                       </p>
-                      <p className="truncate text-[#545A56]">
+                      <p className="truncate text-[#5B6470]">
                         {entry.user?.name ?? entry.actorEmail ?? "سیستم"} · {entry.entity}
                       </p>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[0.65rem] text-[#545A56] tabular-nums">
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[0.65rem] text-[#5B6470] tabular-nums">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {relativeTimeFa(entry.createdAt)}
                     </span>

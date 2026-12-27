@@ -337,9 +337,9 @@ export function ProductVariantSelector({
             </p>
 
             {numericUnitWeight ? (
-              <div className="mt-3 rounded-md border border-[#CFD2C8] bg-[#E7E8E1]/80 p-3">
+              <div className="mt-3 rounded-md border border-[#CDD1D6] bg-[#F4F4F2]/80 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="pdp-weight-qty" className="text-2xs font-medium text-[#111412]">
+                  <label htmlFor="pdp-weight-qty" className="text-2xs font-medium text-[#15181C]">
                     برآورد سریع وزن ({activeUnit}):
                   </label>
                   <input
@@ -349,12 +349,12 @@ export function ProductVariantSelector({
                     dir="ltr"
                     value={previewUnits}
                     onChange={(e) => setPreviewUnits(e.target.value)}
-                    className="w-24 rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-center text-xs font-semibold text-[#111412] tabular-nums focus:border-[#24382F] focus:outline-none"
+                    className="w-24 rounded-md border border-[#CDD1D6] bg-white px-2.5 py-1 text-center text-xs font-semibold text-[#15181C] tabular-nums focus:border-[#1E2228] focus:outline-none"
                   />
                 </div>
-                <p className="mt-2 text-2xs text-[#424744] tabular-nums">
+                <p className="mt-2 text-2xs text-[#474E58] tabular-nums">
                   وزن نظری تقریبی:{" "}
-                  <strong className="text-[#111412]">
+                  <strong className="text-[#15181C]">
                     {estimatedTotalKg !== null ? `${formatNumber(estimatedTotalKg, 1)} کیلوگرم` : "—"}
                   </strong>
                   {estimatedTotalKg !== null && estimatedTotalKg >= 1000
@@ -368,7 +368,7 @@ export function ProductVariantSelector({
               <Link
                 href={`/quote?product=${product.slug}${variantQuery}`}
                 rel="nofollow"
-                className="inline-flex w-full items-center justify-center rounded-md bg-[#24382F] px-5 py-2.5 text-sm font-semibold text-[#F0F0E9] shadow-sm transition-colors hover:bg-[#111412]"
+                className="inline-flex w-full items-center justify-center rounded-md bg-[#1E2228] px-5 py-2.5 text-sm font-semibold text-[#F4F4F2] shadow-sm transition-colors hover:bg-[#15181C]"
               >
                 استعلام قیمت این مشخصه
               </Link>
@@ -446,20 +446,20 @@ export function ProductVariantSelector({
               return (
                 <li
                   key={variant.id}
-                  className={`min-w-0 rounded-md border p-3 ${isActive ? "border-[#3A5A3E] bg-ember-50/70" : "border-[#CFD2C8] bg-[#F0F0E9]"}`}
+                  className={`min-w-0 rounded-md border p-3 ${isActive ? "border-[#5B6470] bg-ember-50/70" : "border-[#CDD1D6] bg-[#FFFFFF]"}`}
                 >
                   <button
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => handleSelect(variant)}
-                    className="flex min-h-[44px] w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded px-1 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24382F]"
+                    className="flex min-h-[44px] w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded px-1 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E2228]"
                   >
                     <span className="min-w-0 break-words text-sm font-bold text-ink-950">{variant.displayTitle}</span>
-                    <span className="text-xs font-semibold text-[#2D4831]" aria-hidden="true">
+                    <span className="text-xs font-semibold text-[#C2410C]" aria-hidden="true">
                       {isActive ? "انتخاب شده" : "انتخاب"}
                     </span>
                   </button>
-                  <dl className="mt-2 grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 border-t border-[#CFD2C8] px-1 pt-2 text-xs tabular-nums">
+                  <dl className="mt-2 grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 border-t border-[#CDD1D6] px-1 pt-2 text-xs tabular-nums">
                     <div className="min-w-0">
                       <dt className="text-steel-600">ابعاد / ضخامت</dt>
                       <dd className="mt-0.5 break-words text-ink-900">{comparisonDimensions(variant)}</dd>
@@ -482,10 +482,10 @@ export function ProductVariantSelector({
             })}
           </ul>
 
-          <div className="mt-3 hidden min-w-0 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] lg:block">
+          <div className="mt-3 hidden min-w-0 rounded-md border border-[#CDD1D6] bg-[#FFFFFF] lg:block">
             <table className="w-full table-fixed break-words text-xs">
               <caption className="sr-only">مقایسهٔ تنوع‌های {product.name}</caption>
-              <thead className="border-b border-[#CFD2C8] bg-[#E7E8E1] text-[#343B36]">
+              <thead className="border-b border-[#CDD1D6] bg-[#F4F4F2] text-[#353B43]">
                 <tr>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">مشخصه / سایز</th>
                   <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">ابعاد / ضخامت</th>
@@ -509,7 +509,7 @@ export function ProductVariantSelector({
                           handleSelect(variant);
                         }
                       }}
-                      className={`cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#24382F] ${
+                      className={`cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1E2228] ${
                         isActive ? "bg-ember-50/70" : "hover:bg-steel-50"
                       }`}
                     >
@@ -615,7 +615,7 @@ export function ProductVariantSelector({
             <Link
               href={`/quote?product=${product.slug}${variantQuery}`}
               rel="nofollow"
-              className="rounded-md bg-[#24382F] px-3.5 py-2 text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+              className="rounded-md bg-[#1E2228] px-3.5 py-2 text-xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
             >
               استعلام قیمت
             </Link>

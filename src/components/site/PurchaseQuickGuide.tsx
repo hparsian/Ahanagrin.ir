@@ -24,7 +24,7 @@ export function PurchaseQuickGuide({ heading, lead, checklist, quoteHref, catego
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <ButtonLink href={quoteHref} variant="dark" size="sm">درخواست استعلام قیمت</ButtonLink>
-        {categoryLink ? <Link className="text-sm font-semibold text-[#2D4831] underline underline-offset-4" href={categoryLink.href}>{categoryLink.label}</Link> : null}
+        {categoryLink ? <Link className="text-sm font-semibold text-[#C2410C] underline underline-offset-4" href={categoryLink.href}>{categoryLink.label}</Link> : null}
       </div>
       {(products.length > 0 || links.length > 0) ? (
         <ul className="mt-4 grid gap-2 border-t border-steel-200 pt-3 sm:grid-cols-2" aria-label="مشخصات کالا و راهنماهای مرتبط">

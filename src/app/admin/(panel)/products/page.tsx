@@ -122,7 +122,7 @@ export default async function AdminProductsPage({
         action={
           <Link
             href="/admin/products/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#24382F] px-3.5 py-2 text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E2228] px-3.5 py-2 text-xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>محصول جدید</span>
@@ -152,8 +152,8 @@ export default async function AdminProductsPage({
               href={linkForState(tab.key || undefined)}
               className={`rounded-lg border px-3 py-1.5 text-2xs font-medium transition-colors tabular-nums ${
                 active
-                  ? "border-[#24382F] bg-[#24382F] text-[#F0F0E9]"
-                  : "border-[#CFD2C8] bg-white text-[#545A56] hover:border-[#24382F] hover:text-[#111412]"
+                  ? "border-[#1E2228] bg-[#1E2228] text-[#F4F4F2]"
+                  : "border-[#CDD1D6] bg-white text-[#5B6470] hover:border-[#1E2228] hover:text-[#15181C]"
               }`}
             >
               {tab.label}
@@ -162,21 +162,21 @@ export default async function AdminProductsPage({
         })}
       </div>
 
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#CFD2C8] bg-white p-3">
+      <form method="get" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#CDD1D6] bg-white p-3">
         {stateFilter ? <input type="hidden" name="state" value={stateFilter} /> : null}
         <div className="relative min-w-[16rem] flex-1">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#858B87]" aria-hidden="true" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#858D97]" aria-hidden="true" />
           <input
             name="q"
             defaultValue={term}
             placeholder="جست‌وجو در نام، نامک یا برند..."
-            className="w-full rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/40 py-2 pe-3 ps-9 text-xs text-[#111412] focus:border-[#24382F] focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-[#CDD1D6] bg-[#FFFFFF]/40 py-2 pe-3 ps-9 text-xs text-[#15181C] focus:border-[#1E2228] focus:bg-white focus:outline-none"
           />
         </div>
         <select
           name="category"
           defaultValue={categoryFilter}
-          className="rounded-lg border border-[#CFD2C8] bg-white px-3 py-2 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
+          className="rounded-lg border border-[#CDD1D6] bg-white px-3 py-2 text-xs text-[#15181C] focus:border-[#1E2228] focus:outline-none"
         >
           <option value="">همهٔ گروه‌ها</option>
           {categories.map((cat) => (
@@ -187,14 +187,14 @@ export default async function AdminProductsPage({
         </select>
         <button
           type="submit"
-          className="rounded-lg bg-[#24382F] px-4 py-2 text-xs font-medium text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+          className="rounded-lg bg-[#1E2228] px-4 py-2 text-xs font-medium text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
         >
           جست‌وجو
         </button>
         {hasFilters ? (
           <Link
             href="/admin/products"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#CFD2C8] px-3 py-2 text-2xs text-[#545A56] hover:border-[#24382F] hover:text-[#111412]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#CDD1D6] px-3 py-2 text-2xs text-[#5B6470] hover:border-[#1E2228] hover:text-[#15181C]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             <span>پاک کردن</span>
@@ -205,17 +205,17 @@ export default async function AdminProductsPage({
       {visibleRows.length ? (
         <AdminTable head={["محصول", "گروه", "تنوع‌ها", "کنترل کیفیت", "موجودی", "قیمت", "تصویر", "آخرین ویرایش", "وضعیت", ""]}>
           {visibleRows.map(({ product, variantsCount, readiness }) => (
-            <tr key={product.id} className="hover:bg-[#F0F0E9]/50">
+            <tr key={product.id} className="hover:bg-[#FFFFFF]/50">
               <td className="px-3.5 py-2.5">
-                <Link href={`/admin/products/${product.id}`} className="font-semibold text-[#111412] hover:text-[#24382F] hover:underline">
+                <Link href={`/admin/products/${product.id}`} className="font-semibold text-[#15181C] hover:text-[#1E2228] hover:underline">
                   {product.name}
                 </Link>
-                <span className="mt-0.5 block font-mono text-[0.65rem] text-[#545A56]" dir="ltr">
+                <span className="mt-0.5 block font-mono text-[0.65rem] text-[#5B6470]" dir="ltr">
                   /products/{product.slug}
                 </span>
               </td>
-              <td className="px-3.5 py-2.5 text-[#545A56]">{product.category.name}</td>
-              <td className="px-3.5 py-2.5 text-2xs text-[#111412] tabular-nums">
+              <td className="px-3.5 py-2.5 text-[#5B6470]">{product.category.name}</td>
+              <td className="px-3.5 py-2.5 text-2xs text-[#15181C] tabular-nums">
                 {formatNumber(variantsCount)} تنوع
               </td>
               <td className="px-3.5 py-2.5 text-2xs">
@@ -242,25 +242,25 @@ export default async function AdminProductsPage({
                   </span>
                 )}
               </td>
-              <td className="px-3.5 py-2.5 text-2xs text-[#545A56]">{AVAILABILITY_LABEL[product.availability]}</td>
+              <td className="px-3.5 py-2.5 text-2xs text-[#5B6470]">{AVAILABILITY_LABEL[product.availability]}</td>
               <td className="px-3.5 py-2.5 text-2xs">
                 {product.pricePublished && product.priceAmount ? (
                   <span className="font-semibold text-emerald-700 tabular-nums">
                     {formatNumber(Number(product.priceAmount))}
-                    <span className="mt-0.5 block font-normal text-[0.65rem] text-[#545A56]">
+                    <span className="mt-0.5 block font-normal text-[0.65rem] text-[#5B6470]">
                       {product.priceUpdatedAt ? formatJalali(product.priceUpdatedAt) : ""}
                     </span>
                   </span>
                 ) : (
-                  <span className="text-[#545A56]">{PRICE_MODE_LABEL[product.priceMode]}</span>
+                  <span className="text-[#5B6470]">{PRICE_MODE_LABEL[product.priceMode]}</span>
                 )}
               </td>
-              <td className="px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">{formatNumber(product._count.images)}</td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+              <td className="px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">{formatNumber(product._count.images)}</td>
+              <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">
                 {formatJalali(product.updatedAt)}
               </td>
               <td className="px-3.5 py-2.5 text-2xs">
-                <span className={product.isActive ? "font-semibold text-emerald-700" : "text-[#858B87]"}>
+                <span className={product.isActive ? "font-semibold text-emerald-700" : "text-[#858D97]"}>
                   {product.isActive ? "فعال" : "غیرفعال"}
                 </span>
               </td>
@@ -268,7 +268,7 @@ export default async function AdminProductsPage({
                 <div className="flex items-center gap-2">
                   <Link
                     href={`/admin/products/${product.id}`}
-                    className="rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+                    className="rounded-md border border-[#CDD1D6] bg-white px-2.5 py-1 text-2xs font-medium text-[#1E2228] hover:border-[#1E2228]"
                   >
                     ویرایش
                   </Link>

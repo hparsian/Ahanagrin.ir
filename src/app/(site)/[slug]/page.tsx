@@ -292,7 +292,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 .map((entry) => ({ href: `/${entry.slug}`, label: entry.label }))}
             />
           ) : null}
-          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#141917]">
+          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#1A1D22]">
             <div className="relative aspect-[16/9] w-full">
               <TechnicalVisualCard
                 kind={landingMedia.visualKind}
@@ -302,7 +302,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 tone="dark"
               />
             </div>
-            <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+            <figcaption className="border-t border-steel-200 bg-[#FAFAF9] px-4 py-2.5 text-2xs leading-6 text-[#474E58]">
               {landingMedia.caption ?? landingMedia.alt}
             </figcaption>
           </figure>
@@ -339,7 +339,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 </div>
                 <Link
                   href={PUBLIC_ROUTES.profileCalculator}
-                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   محاسبه‌گر وزن و جدول پروفیل ←
                 </Link>
@@ -348,13 +348,13 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 {PROFILE_VISUAL_GALLERY.map((item) => (
                   <div
                     key={item.title}
-                    className="overflow-hidden rounded-lg border border-[#CFD2C8] bg-[#F7F7F3] p-3"
+                    className="overflow-hidden rounded-lg border border-[#CDD1D6] bg-[#FAFAF9] p-3"
                   >
-                    <div className="h-28 w-full overflow-hidden rounded border border-[#E7E8E1] bg-[#F0F0E9]">
+                    <div className="h-28 w-full overflow-hidden rounded border border-[#F4F4F2] bg-[#FFFFFF]">
                       <ProfileVisual kind={item.kind} className="h-full w-full" />
                     </div>
-                    <h3 className="mt-2.5 text-xs font-bold text-[#111412]">{item.title}</h3>
-                    <p className="mt-1 text-2xs leading-5 text-[#424744]">{item.subtitle}</p>
+                    <h3 className="mt-2.5 text-xs font-bold text-[#15181C]">{item.title}</h3>
+                    <p className="mt-1 text-2xs leading-5 text-[#474E58]">{item.subtitle}</p>
                   </div>
                 ))}
               </div>
@@ -369,7 +369,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 </h2>
                 <Link
                   href={`${PUBLIC_ROUTES.sheetCalculator}?tab=${sheetToolTab}`}
-                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   باز کردن صفحهٔ کامل ابزارهای ورق ←
                 </Link>
@@ -386,7 +386,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 </h2>
                 <Link
                   href={`${PUBLIC_ROUTES.profileCalculator}?tab=${profileToolTab}`}
-                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   باز کردن صفحهٔ کامل ابزارهای پروفیل ←
                 </Link>
@@ -403,7 +403,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 </h2>
                 <Link
                   href={PUBLIC_ROUTES.calculator}
-                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   محاسبه‌گر کامل وزن تیرآهن، میلگرد و لوله ←
                 </Link>
@@ -428,7 +428,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                       href={`/products/category/${category.slug}`}
                       className="group flex items-center gap-3 rounded-xl border border-steel-200 p-3 transition-colors hover:border-steel-300"
                     >
-                      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#141917]">
+                      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#1A1D22]">
                         <ProfileVisual
                           kind={category.iconKey}
                           tone="dark"

@@ -196,7 +196,7 @@ export default async function CategoryPage({
 
       {priceGuide && !hasFacet && landingBySlug.has(priceGuide.slug) ? (
         <div className="container-page pt-5">
-          <Link className="inline-block text-sm font-semibold text-[#2D4831] underline underline-offset-4" href={`/${priceGuide.slug}`}>
+          <Link className="inline-block text-sm font-semibold text-[#C2410C] underline underline-offset-4" href={`/${priceGuide.slug}`}>
             {priceGuide.label}
           </Link>
         </div>
@@ -348,7 +348,7 @@ export default async function CategoryPage({
               quoteHref={`/quote?category=${encodeURIComponent(category.slug)}`}
             />
           ) : (
-            <div className="mt-8 rounded-xl border border-steel-200 bg-[#F7F7F3] px-4 py-3 text-xs leading-6 text-steel-600">
+            <div className="mt-8 rounded-xl border border-steel-200 bg-[#FAFAF9] px-4 py-3 text-xs leading-6 text-steel-600">
               {settings.pricesEnabled
                 ? `نمودار روند تغییرات قیمت ${category.shortName ?? category.name} فعال است و پس از ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار نمایش داده می‌شود.`
                 : `نمودار تاریخچهٔ قیمت ${category.shortName ?? category.name} پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده فعال می‌شود.`}
@@ -418,7 +418,7 @@ export default async function CategoryPage({
         <aside className="min-w-0 lg:col-span-4">
           <div className="sticky top-24 space-y-4">
             <figure className="overflow-hidden rounded-2xl border border-steel-200 bg-white">
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181E1B]">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#1E2228]">
                 {categoryMediaSrc ? (
                   <Image
                     src={categoryMediaSrc}
@@ -440,7 +440,7 @@ export default async function CategoryPage({
                   />
                 )}
               </div>
-              <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-steel-600">
+              <figcaption className="border-t border-steel-200 bg-[#FAFAF9] px-4 py-2.5 text-2xs leading-6 text-steel-600">
                 {categoryMediaAlt}
               </figcaption>
             </figure>

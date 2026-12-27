@@ -29,9 +29,9 @@ export function ProfileVisual({
   tone?: "light" | "dark";
 }) {
   const uid = useId().replace(/:/g, "");
-  const stroke = tone === "dark" ? "#F0F0E9" : "#24382F";
-  const accent = tone === "dark" ? "#9BBE72" : "#3A5A3E";
-  const faint = tone === "dark" ? "rgba(155, 190, 114, 0.14)" : "rgba(36, 56, 47, 0.12)";
+  const stroke = tone === "dark" ? "#FFFFFF" : "#1E2228";
+  const accent = tone === "dark" ? "#F26B1D" : "#C2410C";
+  const faint = tone === "dark" ? "rgba(242, 107, 29, 0.14)" : "rgba(30, 34, 40, 0.12)";
   const k = (kind ?? "profile") as MotifKind;
   const gradId = `steel-${k}-${uid}`;
 
@@ -46,8 +46,8 @@ export function ProfileVisual({
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={tone === "dark" ? "#24382F" : "#F0F0E9"} />
-          <stop offset="100%" stopColor={tone === "dark" ? "#111412" : "#CFD2C8"} />
+          <stop offset="0%" stopColor={tone === "dark" ? "#1E2228" : "#FFFFFF"} />
+          <stop offset="100%" stopColor={tone === "dark" ? "#15181C" : "#CDD1D6"} />
         </linearGradient>
       </defs>
       <g stroke={faint} strokeWidth="1">
@@ -111,7 +111,7 @@ export function ProfileVisual({
 
       {k === "color-sheet" && (
         <g transform="translate(96 52)">
-          {["#9BBE72", "#24382F", "#3A5A3E"].map((color, i) => (
+          {["#F26B1D", "#1E2228", "#C2410C"].map((color, i) => (
             <rect
               key={color}
               x={i * 26}

@@ -4,12 +4,14 @@
 
 @layer base {
   :root {
-    --brand: #9bbe72;
-    --pine: #24382f;
-    --ink: #111412;
-    --canvas: #e7e8e1;
-    --surface: #f0f0e9;
-    --steel-line: #343b36;
+    --brand: #F26B1D;
+    --brand-hot: #FF8A3D;
+    --brand-text: #C2410C;
+    --pine: #1E2228;
+    --ink: #15181C;
+    --canvas: #F4F4F2;
+    --surface: #FFFFFF;
+    --steel-line: #353B43;
   }
 
   html {
@@ -18,7 +20,7 @@
   }
 
   body {
-    @apply bg-[#E7E8E1] text-[#111412] antialiased;
+    @apply bg-[#F4F4F2] text-[#15181C] antialiased;
     font-feature-settings: "ss01", "ss02";
     text-rendering: optimizeLegibility;
   }
@@ -28,7 +30,7 @@
   h3,
   h4 {
     text-wrap: balance;
-    @apply font-bold text-[#111412];
+    @apply font-bold text-[#15181C];
   }
 
   p {
@@ -36,14 +38,14 @@
   }
 
   :focus-visible {
-    outline: 2px solid #9bbe72;
+    outline: 2px solid #F26B1D;
     outline-offset: 2px;
     border-radius: 3px;
   }
 
   ::selection {
-    background: #24382f;
-    color: #f0f0e9;
+    background: #F26B1D;
+    color: #15181C;
   }
 
   input[type="number"]::-webkit-outer-spin-button,
@@ -59,52 +61,52 @@
   }
 
   .eyebrow {
-    @apply inline-flex items-center gap-2.5 text-xs font-semibold tracking-wide text-[#3A5A3E];
+    @apply inline-flex items-center gap-2.5 text-xs font-semibold tracking-wide text-[#C2410C];
   }
 
   .eyebrow::before {
     content: "";
-    @apply inline-block h-[2px] w-6 bg-[#9BBE72];
+    @apply inline-block h-[2px] w-6 bg-[#F26B1D];
   }
 
   .surface {
-    @apply rounded-md border border-[#CFD2C8] bg-[#F0F0E9] shadow-card;
+    @apply rounded-md border border-[#CDD1D6] bg-[#FFFFFF] shadow-card;
   }
 
   .link-underline {
-    @apply underline decoration-[#858B87] decoration-1 underline-offset-4 transition-colors hover:text-[#2D4831] hover:decoration-[#2D4831];
+    @apply underline decoration-[#858D97] decoration-1 underline-offset-4 transition-colors hover:text-[#C2410C] hover:decoration-[#C2410C];
   }
 
   .blueprint {
     background-image:
-      linear-gradient(to left, rgba(155, 190, 114, 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(155, 190, 114, 0.06) 1px, transparent 1px);
+      linear-gradient(to left, rgba(242, 107, 29, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(242, 107, 29, 0.06) 1px, transparent 1px);
     background-size: 48px 48px;
   }
 
   .blueprint-light {
     background-image:
-      linear-gradient(to left, rgba(36, 56, 47, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(36, 56, 47, 0.07) 1px, transparent 1px);
+      linear-gradient(to left, rgba(30, 34, 40, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(30, 34, 40, 0.07) 1px, transparent 1px);
     background-size: 36px 36px;
   }
 
   .brushed-steel {
     background-image: repeating-linear-gradient(
       90deg,
-      rgba(17, 20, 18, 0.025) 0px,
-      rgba(17, 20, 18, 0.025) 1px,
+      rgba(21, 24, 28, 0.025) 0px,
+      rgba(21, 24, 28, 0.025) 1px,
       transparent 1px,
       transparent 3px
     );
   }
 
   .skip-link {
-    @apply absolute start-4 top-2 z-[100] -translate-y-20 rounded-md bg-[#111412] px-4 py-2 text-sm text-[#F0F0E9] transition-transform focus:translate-y-0;
+    @apply absolute start-4 top-2 z-[100] -translate-y-20 rounded-md bg-[#15181C] px-4 py-2 text-sm text-[#F4F4F2] transition-transform focus:translate-y-0;
   }
 
   .shimmer-surface {
-    background: linear-gradient(100deg, #e7e8e1 25%, #f0f0e9 50%, #e7e8e1 75%);
+    background: linear-gradient(100deg, #F4F4F2 25%, #FFFFFF 50%, #F4F4F2 75%);
     background-size: 220% 100%;
     animation: ahan-shimmer 1.4s ease-in-out infinite;
   }
@@ -120,49 +122,49 @@
 
   /* متن مقاله — بدون وابستگی به پلاگین تایپوگرافی */
   .prose-fa {
-    @apply min-w-0 max-w-full text-[0.975rem] leading-8 text-[#343B36];
+    @apply min-w-0 max-w-full text-[0.975rem] leading-8 text-[#353B43];
   }
   .prose-fa > * + * {
     @apply mt-4;
   }
   .prose-fa h2 {
-    @apply mt-10 text-xl font-bold text-[#111412] sm:text-2xl;
+    @apply mt-10 text-xl font-bold text-[#15181C] sm:text-2xl;
   }
   .prose-fa h3 {
-    @apply mt-8 text-lg font-semibold text-[#111412];
+    @apply mt-8 text-lg font-semibold text-[#15181C];
   }
   .prose-fa p {
     @apply leading-8;
   }
   .prose-fa a {
-    @apply font-medium text-[#2D4831] underline decoration-[#9BBE72] underline-offset-4 hover:decoration-[#2D4831];
+    @apply font-medium text-[#C2410C] underline decoration-[#F26B1D] underline-offset-4 hover:decoration-[#C2410C];
   }
   .prose-fa ul {
-    @apply list-disc space-y-2 ps-6 marker:text-[#3A5A3E];
+    @apply list-disc space-y-2 ps-6 marker:text-[#C2410C];
   }
   .prose-fa ol {
-    @apply list-decimal space-y-2 ps-6 marker:text-[#545A56];
+    @apply list-decimal space-y-2 ps-6 marker:text-[#5B6470];
   }
   .prose-fa strong {
-    @apply font-semibold text-[#111412];
+    @apply font-semibold text-[#15181C];
   }
   .prose-fa blockquote {
-    @apply border-s-2 border-[#9BBE72] bg-[#F0F0E9] px-4 py-3 text-sm text-[#343B36];
+    @apply border-s-2 border-[#F26B1D] bg-[#FFFFFF] px-4 py-3 text-sm text-[#353B43];
   }
   .prose-fa table {
     @apply w-full border-collapse overflow-hidden text-sm;
   }
   .prose-fa th {
-    @apply border border-[#CFD2C8] bg-[#E7E8E1] px-3 py-2 text-start font-semibold text-[#111412];
+    @apply border border-[#CDD1D6] bg-[#F4F4F2] px-3 py-2 text-start font-semibold text-[#15181C];
   }
   .prose-fa td {
-    @apply border border-[#CFD2C8] px-3 py-2;
+    @apply border border-[#CDD1D6] px-3 py-2;
   }
   .prose-fa hr {
-    @apply my-8 border-[#CFD2C8];
+    @apply my-8 border-[#CDD1D6];
   }
   .prose-fa code {
-    @apply rounded bg-[#E7E8E1] px-1.5 py-0.5 font-mono text-[0.85em] text-[#111412];
+    @apply rounded bg-[#F4F4F2] px-1.5 py-0.5 font-mono text-[0.85em] text-[#15181C];
   }
 }
 
@@ -202,5 +204,32 @@
   .article-prose th, .article-prose td {
     overflow-wrap: anywhere;
     padding: .45rem .35rem;
+  }
+}
+
+/* نوار قیمت روز صفحهٔ اصلی — حرکت پیوسته، توقف با هاور/فوکوس */
+.price-ticker-track {
+  animation: price-ticker-scroll var(--ticker-duration, 45s) linear infinite;
+}
+.price-ticker:hover .price-ticker-track,
+.price-ticker:focus-within .price-ticker-track {
+  animation-play-state: paused;
+}
+@keyframes price-ticker-scroll {
+  from { transform: translateX(0); }
+  /* RTL: محتوا به سمت راست حرکت می‌کند و نسخهٔ دوم بی‌درز جایگزین می‌شود */
+  to { transform: translateX(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .price-ticker-track {
+    animation: none !important;
+    transform: none;
+  }
+  .price-ticker-viewport {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .price-ticker-clone {
+    display: none;
   }
 }

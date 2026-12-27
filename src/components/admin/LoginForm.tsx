@@ -18,7 +18,7 @@ export function LoginForm() {
         <FieldLabel htmlFor="email">ایمیل سازمانی</FieldLabel>
         <div className="relative mt-1">
           <Mail
-            className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#858B87]"
+            className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#858D97]"
             aria-hidden="true"
           />
           <input
@@ -28,7 +28,7 @@ export function LoginForm() {
             required
             autoComplete="username"
             dir="ltr"
-            className="w-full rounded-lg border border-[#CFD2C8] bg-white py-2.5 pe-3 ps-9 text-start text-sm text-[#111412] placeholder:text-[#858B87] transition-colors focus:border-[#24382F] focus:outline-none focus:ring-2 focus:ring-[#9BBE72]/30"
+            className="w-full rounded-lg border border-[#CDD1D6] bg-white py-2.5 pe-3 ps-9 text-start text-sm text-[#15181C] placeholder:text-[#858D97] transition-colors focus:border-[#1E2228] focus:outline-none focus:ring-2 focus:ring-[#F26B1D]/30"
             placeholder="admin@example.com"
           />
         </div>
@@ -39,7 +39,7 @@ export function LoginForm() {
         <FieldLabel htmlFor="password">گذرواژه</FieldLabel>
         <div className="relative mt-1">
           <Lock
-            className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#858B87]"
+            className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#858D97]"
             aria-hidden="true"
           />
           <input
@@ -49,14 +49,14 @@ export function LoginForm() {
             required
             autoComplete="current-password"
             dir="ltr"
-            className="w-full rounded-lg border border-[#CFD2C8] bg-white py-2.5 pe-10 ps-9 text-start text-sm text-[#111412] placeholder:text-[#858B87] transition-colors focus:border-[#24382F] focus:outline-none focus:ring-2 focus:ring-[#9BBE72]/30"
+            className="w-full rounded-lg border border-[#CDD1D6] bg-white py-2.5 pe-10 ps-9 text-start text-sm text-[#15181C] placeholder:text-[#858D97] transition-colors focus:border-[#1E2228] focus:outline-none focus:ring-2 focus:ring-[#F26B1D]/30"
             placeholder="••••••••••"
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? "پنهان‌کردن گذرواژه" : "نمایش گذرواژه"}
-            className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#545A56] hover:bg-[#F0F0E9] hover:text-[#111412]"
+            className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#5B6470] hover:bg-[#FFFFFF] hover:text-[#15181C]"
           >
             {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
           </button>
@@ -76,7 +76,7 @@ export function LoginForm() {
 
       <SubmitButton className="w-full py-2.5 text-xs">ورود به پنل مدیریت</SubmitButton>
 
-      <p className="text-2xs leading-6 text-[#545A56]">
+      <p className="text-2xs leading-6 text-[#5B6470]">
         دسترسی فقط برای کاربران مجاز است. همهٔ تلاش‌های ورود در گزارش رویدادها ثبت می‌شود.
       </p>
     </form>

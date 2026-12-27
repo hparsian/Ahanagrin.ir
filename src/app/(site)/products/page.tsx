@@ -122,8 +122,8 @@ export default async function ProductsPage({
         imageSrc={PAGE_MEDIA.products.src}
         imageAlt={PAGE_MEDIA.products.alt}
         aside={
-          <div className="rounded-xl border border-white/20 bg-[#0c1613]/75 px-4 py-3 text-xs text-[#d5ded6] backdrop-blur-sm tabular-nums">
-            <p className="text-2xs text-[#eec888]">گروه‌های فعال</p>
+          <div className="rounded-xl border border-white/20 bg-[#0F1114]/75 px-4 py-3 text-xs text-[#DADDE0] backdrop-blur-sm tabular-nums">
+            <p className="text-2xs text-[#FF9F66]">گروه‌های فعال</p>
             <p className="mt-1 text-base font-bold text-white">{formatNumber(categories.length)} گروه محصول</p>
           </div>
         }
@@ -154,7 +154,7 @@ export default async function ProductsPage({
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-lg border border-steel-200 bg-steel-50/70 px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+                className="rounded-lg border border-steel-200 bg-steel-50/70 px-2.5 py-1 text-2xs font-medium text-[#1E2228] hover:border-[#1E2228]"
               >
                 {item.label}
               </Link>

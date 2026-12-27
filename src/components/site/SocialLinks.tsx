@@ -29,8 +29,8 @@ export function SocialLinks({
 
   const baseTone =
     tone === "dark"
-      ? "border border-[#343B36] bg-white/[0.06] text-white"
-      : "border border-[#CFD2C8] bg-white text-[#111412] shadow-xs";
+      ? "border border-[#353B43] bg-white/[0.06] text-white"
+      : "border border-[#CDD1D6] bg-white text-[#15181C] shadow-xs";
 
 
   return (

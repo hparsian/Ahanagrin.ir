@@ -65,13 +65,13 @@ export function CommandPalette({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-9 items-center gap-2 rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/60 px-3 text-xs text-[#545A56] transition-colors hover:border-[#24382F] hover:text-[#111412]"
+        className="flex h-9 items-center gap-2 rounded-lg border border-[#CDD1D6] bg-[#FFFFFF]/60 px-3 text-xs text-[#5B6470] transition-colors hover:border-[#1E2228] hover:text-[#15181C]"
       >
         <Search className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="hidden sm:inline">دسترسی سریع بخش‌ها…</span>
         <span className="sm:hidden">جست‌وجو</span>
         <kbd
-          className="hidden rounded border border-[#CFD2C8] bg-white px-1.5 py-0.5 font-mono text-[0.6rem] text-[#545A56] md:inline-block"
+          className="hidden rounded border border-[#CDD1D6] bg-white px-1.5 py-0.5 font-mono text-[0.6rem] text-[#5B6470] md:inline-block"
           dir="ltr"
         >
           Ctrl+K
@@ -85,7 +85,7 @@ export function CommandPalette({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14 }}
-            className="fixed inset-0 z-50 flex items-start justify-center bg-[#111412]/55 px-4 pt-[12vh] backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-[#15181C]/55 px-4 pt-[12vh] backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           >
             <motion.div
@@ -97,10 +97,10 @@ export function CommandPalette({
               role="dialog"
               aria-modal="true"
               aria-label="جست‌وجوی سریع در پنل مدیریت"
-              className="w-full max-w-lg overflow-hidden rounded-xl border border-[#CFD2C8] bg-white shadow-lift"
+              className="w-full max-w-lg overflow-hidden rounded-xl border border-[#CDD1D6] bg-white shadow-lift"
             >
-              <div className="flex items-center gap-2.5 border-b border-[#E7E8E1] px-4 py-3">
-                <Search className="h-4 w-4 shrink-0 text-[#545A56]" aria-hidden="true" />
+              <div className="flex items-center gap-2.5 border-b border-[#F4F4F2] px-4 py-3">
+                <Search className="h-4 w-4 shrink-0 text-[#5B6470]" aria-hidden="true" />
                 <input
                   type="text"
                   autoFocus
@@ -113,13 +113,13 @@ export function CommandPalette({
                     }
                   }}
                   placeholder="نام بخش، صفحه یا اقدام (مثلاً قیمت، محصول، سئو، استعلام)..."
-                  className="w-full bg-transparent text-xs text-[#111412] placeholder:text-[#858B87] focus:outline-none"
+                  className="w-full bg-transparent text-xs text-[#15181C] placeholder:text-[#858D97] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="بستن"
-                  className="rounded-md p-1 text-[#545A56] hover:bg-[#F0F0E9] hover:text-[#111412]"
+                  className="rounded-md p-1 text-[#5B6470] hover:bg-[#FFFFFF] hover:text-[#15181C]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -136,17 +136,17 @@ export function CommandPalette({
                             setOpen(false);
                             setQuery("");
                           }}
-                          className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs text-[#111412] transition-colors hover:bg-[#F0F0E9]"
+                          className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-xs text-[#15181C] transition-colors hover:bg-[#FFFFFF]"
                         >
                           <span className="flex items-center gap-2.5">
                             {item.group === "اقدام سریع" ? (
-                              <Plus className="h-4 w-4 text-[#3A5A3E]" aria-hidden="true" />
+                              <Plus className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
                             ) : (
-                              <AdminIcon name={item.icon} className="h-4 w-4 text-[#545A56]" />
+                              <AdminIcon name={item.icon} className="h-4 w-4 text-[#5B6470]" />
                             )}
                             <span className="font-medium">{item.label}</span>
                           </span>
-                          <span className="flex items-center gap-2 text-[0.68rem] text-[#545A56]">
+                          <span className="flex items-center gap-2 text-[0.68rem] text-[#5B6470]">
                             <span>{item.group}</span>
                             <CornerDownLeft className="h-3 w-3 opacity-50" aria-hidden="true" />
                           </span>
@@ -155,7 +155,7 @@ export function CommandPalette({
                     ))}
                   </ul>
                 ) : (
-                  <p className="py-8 text-center text-xs text-[#545A56]">نتیجه‌ای یافت نشد.</p>
+                  <p className="py-8 text-center text-xs text-[#5B6470]">نتیجه‌ای یافت نشد.</p>
                 )}
               </div>
             </motion.div>

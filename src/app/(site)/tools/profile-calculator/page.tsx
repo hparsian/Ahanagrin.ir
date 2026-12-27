@@ -88,25 +88,25 @@ export default async function ProfileCalculatorPage({
 
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-6">
-            <section className="rounded-md border border-[#CFD2C8] bg-white p-5 sm:p-6">
-              <h2 className="text-base font-bold text-[#111412]">چگالی استاندارد در محاسبهٔ انواع پروفیل</h2>
+            <section className="rounded-md border border-[#CDD1D6] bg-white p-5 sm:p-6">
+              <h2 className="text-base font-bold text-[#15181C]">چگالی استاندارد در محاسبهٔ انواع پروفیل</h2>
               <div className="mt-3 hidden md:block">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-[#CFD2C8] text-[#545A56]">
+                    <tr className="border-b border-[#CDD1D6] text-[#5B6470]">
                       <th className="py-2 text-start font-semibold">جنس پروفیل</th>
                       <th className="py-2 text-start font-semibold">چگالی (g/cm³)</th>
                       <th className="py-2 text-start font-semibold">کاربرد رایج</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E7E8E1]">
+                  <tbody className="divide-y divide-[#F4F4F2]">
                     {PROFILE_DENSITY_ROWS.map((row) => (
                       <tr key={row.material}>
-                        <td className="py-2 font-medium text-[#111412]">{row.material}</td>
-                        <td className="py-2 font-mono tabular-nums text-[#2D4831]" dir="ltr">
+                        <td className="py-2 font-medium text-[#15181C]">{row.material}</td>
+                        <td className="py-2 font-mono tabular-nums text-[#C2410C]" dir="ltr">
                           {row.density}
                         </td>
-                        <td className="py-2 text-[#424744]">{row.usage}</td>
+                        <td className="py-2 text-[#474E58]">{row.usage}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -114,21 +114,21 @@ export default async function ProfileCalculatorPage({
               </div>
               <div className="mt-3 grid gap-2.5 md:hidden">
                 {PROFILE_DENSITY_ROWS.map((row) => (
-                  <div key={row.material} className="rounded border border-[#E7E8E1] bg-[#F7F7F3] p-3 text-xs">
+                  <div key={row.material} className="rounded border border-[#F4F4F2] bg-[#FAFAF9] p-3 text-xs">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-semibold text-[#111412]">{row.material}</p>
-                      <span className="shrink-0 font-mono text-[0.72rem] font-bold text-[#2D4831] tabular-nums" dir="ltr">
+                      <p className="font-semibold text-[#15181C]">{row.material}</p>
+                      <span className="shrink-0 font-mono text-[0.72rem] font-bold text-[#C2410C] tabular-nums" dir="ltr">
                         {row.density} g/cm³
                       </span>
                     </div>
-                    <p className="mt-1 text-2xs leading-5 text-[#424744]">{row.usage}</p>
+                    <p className="mt-1 text-2xs leading-5 text-[#474E58]">{row.usage}</p>
                   </div>
                 ))}
               </div>
             </section>
 
             <section>
-              <h2 className="text-base font-bold text-[#111412]">صفحات تخصصی مرتبط با خوشهٔ پروفیل</h2>
+              <h2 className="text-base font-bold text-[#15181C]">صفحات تخصصی مرتبط با خوشهٔ پروفیل</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {[
                   { label: "خرید پروفیل فولادی", href: "/خرید-پروفیل" },
@@ -150,7 +150,7 @@ export default async function ProfileCalculatorPage({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="rounded-md border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] transition-colors hover:border-[#24382F] hover:text-[#2D4831]"
+                    className="rounded-md border border-[#CDD1D6] bg-white px-3.5 py-2 text-xs font-medium text-[#15181C] transition-colors hover:border-[#1E2228] hover:text-[#C2410C]"
                   >
                     {item.label}
                   </Link>

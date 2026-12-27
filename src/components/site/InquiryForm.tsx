@@ -201,7 +201,7 @@ export function InquiryForm({
               rel="noopener noreferrer"
               aria-label="ارسال جزئیات و کد پیگیری در واتس‌اپ"
               title="ارسال جزئیات در واتس‌اپ"
-              className="inline-flex items-center gap-2 rounded-md bg-[#24382F] px-4 py-2 text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+              className="inline-flex items-center gap-2 rounded-md bg-[#1E2228] px-4 py-2 text-xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
             >
               <WhatsAppIcon className="h-4 w-4 text-white" />
               <span>ارسال جزئیات و کد پیگیری</span>
@@ -249,14 +249,14 @@ export function InquiryForm({
       ) : null}
 
       {canImportCart && !importedCart ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24382F]/30 bg-[#F7F7F3] px-3.5 py-3 text-xs text-ink-900">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1E2228]/30 bg-[#FAFAF9] px-3.5 py-3 text-xs text-ink-900">
           <span>
             شما <strong className="font-semibold tabular-nums">{formatNumber(cartItems.length)} قلم</strong> در سبد استعلام چندقلمی دارید.
           </span>
           <button
             type="button"
             onClick={handleImportCart}
-            className="rounded-lg bg-[#24382F] px-3 py-1.5 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+            className="rounded-lg bg-[#1E2228] px-3 py-1.5 text-2xs font-semibold text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
           >
             درج همهٔ اقلام در این فرم
           </button>

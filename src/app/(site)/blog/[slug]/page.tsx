@@ -104,7 +104,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   return (
     <article>
       <ArticleReadingProgress />
-      <div className="border-b border-[#cfd6ca] bg-[#f7f8f4]">
+      <div className="border-b border-[#D3D7DB] bg-[#FAFAF9]">
         <div className="container-page py-8">
           <Breadcrumbs items={breadcrumbs} />
           <div className="mt-4 flex flex-wrap items-center gap-2 text-2xs text-steel-500">
@@ -131,7 +131,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#181E1B]">
+          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#1E2228]">
             <div className="relative aspect-[16/9] w-full">
               {media.src ? (
                 <Image
@@ -156,7 +156,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 />
               )}
             </div>
-            <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+            <figcaption className="border-t border-steel-200 bg-[#FAFAF9] px-4 py-2.5 text-2xs leading-6 text-[#474E58]">
               {media.caption ?? media.alt}
             </figcaption>
           </figure>
@@ -165,13 +165,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             {headings.length >= 3 ? (
               <nav
                 aria-label="فهرست مطالب مقاله"
-                className="mb-7 rounded-xl border border-[#CFD2C8] bg-[#F7F7F3] p-4 sm:p-5"
+                className="mb-7 rounded-xl border border-[#CDD1D6] bg-[#FAFAF9] p-4 sm:p-5"
               >
-                <p className="text-xs font-bold text-[#111412]">فهرست مطالب این راهنما</p>
+                <p className="text-xs font-bold text-[#15181C]">فهرست مطالب این راهنما</p>
                 <ul className="mt-2.5 space-y-1.5 text-xs">
                   {headings.map((h) => (
                     <li key={h.id} className={h.level === 3 ? "ps-4 text-2xs" : ""}>
-                      <a href={`#${h.id}`} className="text-[#2D4831] hover:underline">
+                      <a href={`#${h.id}`} className="text-[#C2410C] hover:underline">
                         {h.text}
                       </a>
                     </li>
@@ -183,15 +183,15 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             <Prose content={articleContent} className="article-prose max-w-none" />
             {editorial ? <ArticleEditorialChart chart={editorial.chart} /> : null}
 
-            <div className="mt-8 flex flex-col gap-4 border-t border-[#CFD2C8] pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-8 flex flex-col gap-4 border-t border-[#CDD1D6] pt-5 sm:flex-row sm:items-center sm:justify-between">
               {article.tags.length ? (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xs text-[#4c544f]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xs text-[#525A65]">
                   {article.tags.map((tag, idx) => (
                     <span key={tag} className="inline-flex items-center gap-3">
-                      {idx > 0 ? <span aria-hidden="true" className="text-[#9ba39c]">·</span> : null}
+                      {idx > 0 ? <span aria-hidden="true" className="text-[#9AA1AA]">·</span> : null}
                       <Link
                         href={`/blog?q=${encodeURIComponent(tag)}`}
-                        className="font-medium text-[#2D4831] hover:underline"
+                        className="font-medium text-[#C2410C] hover:underline"
                       >
                         {tag}
                       </Link>
@@ -203,9 +203,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
 
-          <div className="mt-8 rounded-2xl border border-[#23362d] bg-[#101815] p-6 text-white sm:p-7">
+          <div className="mt-8 rounded-2xl border border-[#1E2228] bg-[#121418] p-6 text-white sm:p-7">
             <h2 className="text-lg font-bold text-white">برای همین موضوع استعلام بگیرید</h2>
-            <p className="mt-2 text-xs leading-7 text-[#cfd6ca]">
+            <p className="mt-2 text-xs leading-7 text-[#D3D7DB]">
               مشخصات مقطع، ضخامت و مقدار مورد نیاز را ثبت کنید تا کارشناس فروش قیمت و شرایط تحویل را برای همان
               سفارش اعلام کند.
             </p>

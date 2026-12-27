@@ -22,7 +22,7 @@ const vazirmatn = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#111412",
+  themeColor: "#15181C",
   width: "device-width",
   initialScale: 1,
 };
@@ -92,7 +92,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const settings = await getSettings();
   return (
     <html lang="fa-IR" dir="rtl" className={vazirmatn.variable}>
-      <body className="min-h-screen bg-[#E7E8E1] font-sans text-[#111412]">
+      <body className="min-h-screen bg-[#F4F4F2] font-sans text-[#15181C]">
         <a href="#main" className="skip-link">
           پرش به محتوای اصلی
         </a>
