@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۴۷ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۷۱ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -66,6 +66,30 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-weight-calc.jpg",
   "/images/page-prices-board.jpg",
   "/images/page-blog-engineering.jpg",
+  "/images/prod-black-sheet-t6.jpg",
+  "/images/prod-box-50x50-t2.jpg",
+  "/images/prod-box-80x40-t3.jpg",
+  "/images/prod-building-20x20-t15.jpg",
+  "/images/prod-channel-10.jpg",
+  "/images/prod-color-sheet-white.jpg",
+  "/images/prod-flashing-sheet.jpg",
+  "/images/prod-galv-sheet-t1.jpg",
+  "/images/prod-ibeam-ipb200.jpg",
+  "/images/prod-ibeam-ipe200.jpg",
+  "/images/prod-industrial-40x40-t25.jpg",
+  "/images/prod-light-tube-20x20.jpg",
+  "/images/prod-oiled-sheet-t2.jpg",
+  "/images/prod-pipe-seamless-4in.jpg",
+  "/images/prod-pipe-welded-2in.jpg",
+  "/images/prod-rebar-12-a2.jpg",
+  "/images/prod-rebar-16-a3.jpg",
+  "/images/prod-roof-sheet-colored.jpg",
+  "/images/prod-stainless-201-tube.jpg",
+  "/images/prod-stainless-304-tube.jpg",
+  "/images/prod-stainless-316-tube.jpg",
+  "/images/prod-stainless-430-sheet.jpg",
+  "/images/prod-stainless-decor-sheet.jpg",
+  "/images/prod-stainless-gold-tube.jpg",
 ]);
 
 /** تصاویر انحصاری گالری هیروی صفحهٔ اصلی */
@@ -259,6 +283,102 @@ export function getCategoryImage(iconKey?: string | null, slug?: string | null):
 
 /** محصولات منتخب دارای عکس واقعی انحصاری هستند؛ سایر محصولات از ترسیم مهندسی مقطع استفاده می‌کنند. */
 export const PRODUCT_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "قوطی-پروفیل-80x40-ضخامت-3": {
+    src: "/images/prod-box-80x40-t3.jpg",
+    alt: "بندیل قوطی پروفیل مستطیل ۸۰×۴۰ ضخامت ۳ میلی‌متر بسته‌شده با تسمه فولادی (تصویر نمایشی)",
+  },
+  "پروفیل-صنعتی-40x40-ضخامت-25": {
+    src: "/images/prod-industrial-40x40-t25.jpg",
+    alt: "دسته پروفیل صنعتی مربع ۴۰×۴۰ ضخامت ۲٫۵ میلی‌متر روی تیرک چوبی (تصویر نمایشی)",
+  },
+  "پروفیل-ساختمانی-20x20-ضخامت-15": {
+    src: "/images/prod-building-20x20-t15.jpg",
+    alt: "بندیل پروفیل ساختمانی ۲۰×۲۰ ضخامت ۱٫۵ میلی‌متر با نمای مقطع مربع (تصویر نمایشی)",
+  },
+  "ورق-سیاه-ضخامت-6": {
+    src: "/images/prod-black-sheet-t6.jpg",
+    alt: "پلیت‌های ورق سیاه نورد گرم ضخامت ۶ میلی‌متر با پوستهٔ اکسیدی روی چوب (تصویر نمایشی)",
+  },
+  "ورق-روغنی-ضخامت-2": {
+    src: "/images/prod-oiled-sheet-t2.jpg",
+    alt: "بستهٔ ورق روغنی سردنورد ضخامت ۲ میلی‌متر با سطح صاف و براق (تصویر نمایشی)",
+  },
+  "ورق-گالوانیزه-ضخامت-1": {
+    src: "/images/prod-galv-sheet-t1.jpg",
+    alt: "ورق گالوانیزه ضخامت ۱ میلی‌متر با گل‌های کریستالی روی پالت (تصویر نمایشی)",
+  },
+  "ورق-رنگی-ضخامت-05-سفید": {
+    src: "/images/prod-color-sheet-white.jpg",
+    alt: "ورق رنگی سفید ضخامت ۰٫۵ با فیلم محافظ برگشته در گوشه (تصویر نمایشی)",
+  },
+  "تیرآهن-ipe-200": {
+    src: "/images/prod-ibeam-ipe200.jpg",
+    alt: "شاخه‌های تیرآهن IPE ۲۰۰ کنار هم با نمای مقطع I در محوطهٔ آهن (تصویر نمایشی)",
+  },
+  "میلگرد-آجدار-16-a3": {
+    src: "/images/prod-rebar-16-a3.jpg",
+    alt: "بندیل میلگرد آجدار ۱۶ گرید A3 بسته‌شده با سیم از نمای سر شاخه (تصویر نمایشی)",
+  },
+  "میلگرد-آجدار-12-a2": {
+    src: "/images/prod-rebar-12-a2.jpg",
+    alt: "شاخه‌های بلند میلگرد آجدار ۱۲ گرید A2 بسته‌شده روی تیرک چوبی (تصویر نمایشی)",
+  },
+  "ناودانی-10": {
+    src: "/images/prod-channel-10.jpg",
+    alt: "چند شاخه ناودانی ۱۰ (UNP 100) کنار هم با دهانهٔ U رو به بالا (تصویر نمایشی)",
+  },
+  "لوله-درزدار-2-اینچ": {
+    src: "/images/prod-pipe-welded-2in.jpg",
+    alt: "بندیل لوله درزدار سیاه ۲ اینچ از نمای سر لوله‌ها (تصویر نمایشی)",
+  },
+  "لوله-بدون-درز-4-اینچ": {
+    src: "/images/prod-pipe-seamless-4in.jpg",
+    alt: "لوله‌های بدون درز ۴ اینچ با دیوارهٔ ضخیم روی قفسهٔ چوبی (تصویر نمایشی)",
+  },
+  "قوطی-پروفیل-50x50-ضخامت-2": {
+    src: "/images/prod-box-50x50-t2.jpg",
+    alt: "بندیل قوطی پروفیل مربع ۵۰×۵۰ ضخامت ۲ میلی‌متر روی پالت (تصویر نمایشی)",
+  },
+  "تیرآهن-ipb-200": {
+    src: "/images/prod-ibeam-ipb200.jpg",
+    alt: "تیرآهن بال‌پهن IPB ۲۰۰ با مقطع H روی تیرک‌های چوبی (تصویر نمایشی)",
+  },
+  "ورق-استیل-430-بگیر": {
+    src: "/images/prod-stainless-430-sheet.jpg",
+    alt: "ورق استیل ۴۳۰ ضخامت ۰٫۸ با فیلم آبی محافظ و سطح خش‌دار (تصویر نمایشی)",
+  },
+  "ورق-استیل-دکوراتیو": {
+    src: "/images/prod-stainless-decor-sheet.jpg",
+    alt: "ورق استیل دکوراتیو آینه‌ای و خش‌دار کنار هم با بازتاب نور (تصویر نمایشی)",
+  },
+  "ورق-فلاشینگ-نما-و-دیوار": {
+    src: "/images/prod-flashing-sheet.jpg",
+    alt: "پروفیل‌های خم‌شدهٔ ورق فلاشینگ گالوانیزه برای نما و دیوار (تصویر نمایشی)",
+  },
+  "ورق-شیروانی-گالوانیزه-رنگی-6-متری": {
+    src: "/images/prod-roof-sheet-colored.jpg",
+    alt: "ورق شیروانی ذوزنقه‌ای رنگی قرمز و طوسی ۶ متری روی پالت (تصویر نمایشی)",
+  },
+  "پروفیل-استیل-304-نگیر": {
+    src: "/images/prod-stainless-304-tube.jpg",
+    alt: "بندیل پروفیل استیل ۳۰۴ نگیر با سطح ساتن روشن (تصویر نمایشی)",
+  },
+  "پروفیل-استیل-201-اقتصادی": {
+    src: "/images/prod-stainless-201-tube.jpg",
+    alt: "دستهٔ کوچک پروفیل استیل ۲۰۱ در دو سایز روی میز کار (تصویر نمایشی)",
+  },
+  "پروفیل-استیل-316-ضداسید": {
+    src: "/images/prod-stainless-316-tube.jpg",
+    alt: "دستهٔ پروفیل استیل ۳۱۶ ضداسید با سطح براشد روی پالت (تصویر نمایشی)",
+  },
+  "پروفیل-استیل-دکوراتیو-طلایی": {
+    src: "/images/prod-stainless-gold-tube.jpg",
+    alt: "پروفیل استیل دکوراتیو طلایی PVD کنار پروفیل‌های خش‌دار نقره‌ای (تصویر نمایشی)",
+  },
+  "پروفیل-سبک-20x20-ضخامت-09": {
+    src: "/images/prod-light-tube-20x20.jpg",
+    alt: "بندیل قوطی و پروفیل سبک ۲۰×۲۰ ضخامت ۰٫۹ روی قفسه (تصویر نمایشی)",
+  },
   "قوطی-پروفیل-40x40-ضخامت-2": {
     src: "/images/prod-box-40x40-t2.jpg",
     alt: "بندیل قوطی پروفیل ۴۰×۴۰ ضخامت ۲ میلی‌متر ساختمانی شاخه ۶ متری در انبار آهن آگرین",
