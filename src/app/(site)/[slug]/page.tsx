@@ -296,7 +296,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             />
           ) : null}
           <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#1A1D22]">
-            <div className="relative aspect-[16/9] w-full">
+            <div className="relative aspect-[16/9] w-full sm:aspect-[3/1]">
               <TechnicalVisualCard
                 kind={landingMedia.visualKind}
                 badge={page.cluster ?? "راهنمای تخصصی"}
