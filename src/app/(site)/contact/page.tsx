@@ -70,7 +70,7 @@ export default async function ContactPage() {
                 className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
               >
                 <div>
-                  <p className="text-2xs text-steel-400">تلفن دفتر مرکزی</p>
+                  <p className="text-2xs font-semibold text-steel-500">تلفن دفتر مرکزی</p>
                   <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
                     {phone}
                   </p>
@@ -89,7 +89,7 @@ export default async function ContactPage() {
                 className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
               >
                 <div>
-                  <p className="text-2xs text-steel-400">تلفن همراه فروش</p>
+                  <p className="text-2xs font-semibold text-steel-500">تلفن همراه فروش</p>
                   <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
                     {settings.mobile}
                   </p>
@@ -104,7 +104,7 @@ export default async function ContactPage() {
                 className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-ember-300"
               >
                 <div>
-                  <p className="text-2xs text-steel-400">خط مستقیم فروش و مشاوره</p>
+                  <p className="text-2xs font-semibold text-steel-500">خط مستقیم فروش و مشاوره</p>
                   <p className="mt-1 font-semibold text-ink-950 tabular-nums" dir="ltr">
                     {SECONDARY_MOBILE}
                   </p>
@@ -116,7 +116,7 @@ export default async function ContactPage() {
             {wa || tg ? (
               <div className="surface flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
-                  <p className="text-2xs text-steel-400">پیام‌رسان‌ها و شبکه‌های اجتماعی</p>
+                  <p className="text-2xs font-semibold text-steel-500">پیام‌رسان‌ها و شبکه‌های اجتماعی</p>
                   <p className="mt-1 font-semibold text-ink-950">گفت‌وگوی مستقیم با واحد فروش</p>
                 </div>
                 <SocialLinks
@@ -130,7 +130,7 @@ export default async function ContactPage() {
 
             {settings.landline && settings.landline !== phone ? (
               <div className="surface p-5">
-                <p className="text-2xs text-steel-400">تلفن ثابت دفتر</p>
+                <p className="text-2xs font-semibold text-steel-500">تلفن ثابت دفتر</p>
                 <p className="mt-1 text-sm font-medium text-ink-950" dir="ltr">
                   {settings.landline}
                 </p>
@@ -139,7 +139,7 @@ export default async function ContactPage() {
 
             {settings.email ? (
               <a href={`mailto:${settings.email}`} className="surface block p-5 transition-colors hover:border-ember-300">
-                <p className="text-2xs text-steel-400">ایمیل</p>
+                <p className="text-2xs font-semibold text-steel-500">ایمیل</p>
                 <p className="mt-1 text-sm font-medium text-ink-950" dir="ltr">
                   {settings.email}
                 </p>
@@ -153,7 +153,7 @@ export default async function ContactPage() {
               className="surface flex items-center justify-between gap-3 p-5 transition-colors hover:border-[#E4405F]/50"
             >
               <div>
-                <p className="text-2xs text-steel-400">اینستاگرام رسمی</p>
+                <p className="text-2xs font-semibold text-steel-500">اینستاگرام رسمی</p>
                 <p className="mt-1 text-sm font-medium text-ink-950" dir="ltr">
                   {INSTAGRAM_HANDLE}
                 </p>
@@ -164,7 +164,7 @@ export default async function ContactPage() {
             </a>
 
             <div className="surface p-5">
-              <p className="text-2xs text-steel-400">دفتر مرکزی</p>
+              <p className="text-2xs font-semibold text-steel-500">دفتر مرکزی</p>
               <p className="mt-2 text-sm leading-7 text-ink-900">
                 {settings.officeAddress ?? "نشانی دفتر هنوز ثبت نشده است."}
               </p>
@@ -187,7 +187,7 @@ export default async function ContactPage() {
             </div>
 
             <div className="surface p-5">
-              <p className="text-2xs text-steel-400">انبارها</p>
+              <p className="text-2xs font-semibold text-steel-500">انبارها</p>
               <div className="mt-2 space-y-2.5 text-sm leading-7 text-ink-900">
                 <div>
                   <span className="block text-2xs text-steel-500">{WAREHOUSE_1_LABEL}</span>
@@ -205,7 +205,7 @@ export default async function ContactPage() {
 
             {settings.managerName ? (
               <div className="surface p-5">
-                <p className="text-2xs text-steel-400">مدیریت فروش</p>
+                <p className="text-2xs font-semibold text-steel-500">مدیریت فروش</p>
                 <p className="mt-1 text-sm font-medium text-ink-900">{settings.managerName}</p>
               </div>
             ) : null}

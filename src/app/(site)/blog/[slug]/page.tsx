@@ -104,15 +104,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   return (
     <article>
       <ArticleReadingProgress />
-      <div className="border-b border-[#cfd6ca] bg-[#f7f8f4]">
-        <div className="container-page py-8">
-          <Breadcrumbs items={breadcrumbs} />
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-2xs text-steel-500">
+      <div className="relative overflow-hidden border-b border-white/10 bg-[#15181C] text-white">
+        <div
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(242,107,29,0.14),transparent_60%)]"
+          aria-hidden="true"
+        />
+        <div className="blueprint pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+        <div className="container-page relative py-8 sm:py-11">
+          <Breadcrumbs items={breadcrumbs} tone="dark" />
+          <div className="mt-5 flex flex-wrap items-center gap-2 text-2xs text-[#B9BFC6] tabular-nums">
             {article.cluster ? (
               <>
                 <Link
                   href={`/blog?cluster=${encodeURIComponent(article.cluster)}`}
-                  className="font-semibold text-ember-700 hover:underline"
+                  className="font-semibold text-[#FF9F66] hover:underline"
                 >
                   {article.cluster}
                 </Link>
@@ -124,14 +129,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             {article.publishedAt ? <span>· {formatJalali(article.publishedAt)}</span> : null}
             <span>· نویسنده: {article.author?.name ?? article.authorName ?? "تحریریهٔ آهن آگرین"}</span>
           </div>
-          <h1 className="mt-3 max-w-3xl text-2xl leading-tight sm:text-[2.2rem]">{article.title}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-steel-600">{truncate(article.excerpt, 240)}</p>
+          <h1 className="mt-3 max-w-3xl text-[1.65rem] font-extrabold leading-[1.35] text-white sm:text-[2.35rem]">{article.title}</h1>
+          <p className="mt-3 max-w-[68ch] text-sm leading-7 text-[#C5CAD0] sm:text-[0.95rem] sm:leading-8">{truncate(article.excerpt, 240)}</p>
         </div>
       </div>
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#181E1B]">
+          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#1E2228]">
             <div className="relative aspect-[16/9] w-full">
               {media.src ? (
                 <Image
@@ -156,7 +161,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 />
               )}
             </div>
-            <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+            <figcaption className="border-t border-steel-200 bg-white px-4 py-2.5 text-2xs leading-6 text-[#474E58]">
               {media.caption ?? media.alt}
             </figcaption>
           </figure>
@@ -165,13 +170,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             {headings.length >= 3 ? (
               <nav
                 aria-label="فهرست مطالب مقاله"
-                className="mb-7 rounded-xl border border-[#CFD2C8] bg-[#F7F7F3] p-4 sm:p-5"
+                className="mb-7 rounded-xl border border-[#CDD1D6] bg-white p-4 sm:p-5"
               >
-                <p className="text-xs font-bold text-[#111412]">فهرست مطالب این راهنما</p>
+                <p className="text-xs font-bold text-[#15181C]">فهرست مطالب این راهنما</p>
                 <ul className="mt-2.5 space-y-1.5 text-xs">
                   {headings.map((h) => (
                     <li key={h.id} className={h.level === 3 ? "ps-4 text-2xs" : ""}>
-                      <a href={`#${h.id}`} className="text-[#2D4831] hover:underline">
+                      <a href={`#${h.id}`} className="text-[#C2410C] hover:underline">
                         {h.text}
                       </a>
                     </li>
@@ -183,15 +188,15 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             <Prose content={articleContent} className="article-prose max-w-none" />
             {editorial ? <ArticleEditorialChart chart={editorial.chart} /> : null}
 
-            <div className="mt-8 flex flex-col gap-4 border-t border-[#CFD2C8] pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-8 flex flex-col gap-4 border-t border-[#CDD1D6] pt-5 sm:flex-row sm:items-center sm:justify-between">
               {article.tags.length ? (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xs text-[#4c544f]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xs text-[#525A65]">
                   {article.tags.map((tag, idx) => (
                     <span key={tag} className="inline-flex items-center gap-3">
-                      {idx > 0 ? <span aria-hidden="true" className="text-[#9ba39c]">·</span> : null}
+                      {idx > 0 ? <span aria-hidden="true" className="text-[#9AA1AA]">·</span> : null}
                       <Link
                         href={`/blog?q=${encodeURIComponent(tag)}`}
-                        className="font-medium text-[#2D4831] hover:underline"
+                        className="font-medium text-[#C2410C] hover:underline"
                       >
                         {tag}
                       </Link>
@@ -203,9 +208,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
 
-          <div className="mt-8 rounded-2xl border border-[#23362d] bg-[#101815] p-6 text-white sm:p-7">
+          <div className="mt-8 rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-6 text-white sm:p-7">
             <h2 className="text-lg font-bold text-white">برای همین موضوع استعلام بگیرید</h2>
-            <p className="mt-2 text-xs leading-7 text-[#cfd6ca]">
+            <p className="mt-2 text-xs leading-7 text-[#CDD1D6]">
               مشخصات مقطع، ضخامت و مقدار مورد نیاز را ثبت کنید تا کارشناس فروش قیمت و شرایط تحویل را برای همان
               سفارش اعلام کند.
             </p>
@@ -255,12 +260,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 این مطلب برای راهنمایی خریداران نوشته شده است. اعداد و مشخصات نمونه‌های بازار ممکن است بر اساس
                 کارخانه و استاندارد متفاوت باشد؛ پیش از سفارش، مشخصات را تأیید کنید.
               </p>
-              <p className="mt-2 text-2xs text-steel-400">
+              <p className="mt-2 text-2xs text-steel-500">
                 آخرین ویرایش: {formatJalali(updatedAt)}
               </p>
             </div>
             <div className="surface p-5">
-              <p className="text-2xs text-steel-400">محصولات مرتبط</p>
+              <p className="text-2xs font-semibold text-steel-500">محصولات مرتبط</p>
               <ul className="mt-2 space-y-2">
                 {relatedProducts.length ? (
                   relatedProducts.map((product) => (
@@ -268,7 +273,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                       <Link href={`/products/${product.slug}`} className="block text-xs font-medium text-ink-900 hover:text-ember-700">
                         {product.name}
                       </Link>
-                      <span className="block text-[0.68rem] text-steel-400">
+                      <span className="block text-[0.68rem] text-steel-500">
                         {product.category.name}
                         {product.dimensions ? ` · ${product.dimensions}` : ""}
                       </span>
@@ -285,7 +290,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </div>
             {clusterLandings.length ? (
               <div className="surface p-5">
-                <p className="text-2xs text-steel-400">
+                <p className="text-2xs font-semibold text-steel-500">
                   {clusterCtx.clusterDef ? `راهنماهای ${clusterCtx.clusterDef.name}` : "راهنماهای تخصصی مرتبط"}
                 </p>
                 <ul className="mt-2 space-y-1.5">
@@ -301,7 +306,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             ) : null}
             {clusterCategories.length ? (
               <div className="surface p-5">
-                <p className="text-2xs text-steel-400">گروه‌های محصول مرتبط</p>
+                <p className="text-2xs font-semibold text-steel-500">گروه‌های محصول مرتبط</p>
                 <ul className="mt-2 space-y-1.5">
                   {clusterCategories.map((cat) => (
                     <li key={cat.slug}>

@@ -25,10 +25,10 @@ type ApiResponse = {
 };
 
 const BUTTON_STYLES = {
-  primary: "bg-[#24382F] text-[#F0F0E9] hover:bg-[#111412] border border-transparent",
-  accent: "bg-[#3A5A3E] text-white hover:bg-[#2D4831] border border-transparent",
+  primary: "bg-[#1E2228] text-[#F4F4F2] hover:bg-[#15181C] border border-transparent",
+  accent: "bg-[#2A2F36] text-white hover:bg-[#2A2F36] border border-transparent",
   danger: "bg-red-700 text-white hover:bg-red-800 border border-transparent",
-  outline: "border border-[#CFD2C8] bg-white text-[#111412] hover:border-[#24382F] hover:bg-[#F0F0E9]/60",
+  outline: "border border-[#CDD1D6] bg-white text-[#15181C] hover:border-[#1E2228] hover:bg-[#FFFFFF]/60",
 } as const;
 
 const BUTTON_SIZES = {

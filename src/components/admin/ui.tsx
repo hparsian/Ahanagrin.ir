@@ -20,10 +20,10 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   const styles = {
-    primary: "bg-[#24382F] text-[#F0F0E9] hover:bg-[#111412] border border-transparent",
-    accent: "bg-[#3A5A3E] text-white hover:bg-[#2D4831] border border-transparent",
+    primary: "bg-[#F26B1D] text-[#15181C] font-semibold hover:bg-[#FF8A3D] border border-[#D95A14]/60",
+    accent: "bg-[#15181C] text-white hover:bg-[#1E2228] border border-transparent",
     danger: "bg-red-700 text-white hover:bg-red-800 border border-transparent",
-    outline: "border border-[#CFD2C8] bg-white text-[#111412] hover:border-[#24382F] hover:bg-[#F0F0E9]/60",
+    outline: "border border-[#B3B9C0] bg-white text-[#15181C] hover:border-[#15181C]",
   } as const;
   const sizes = {
     sm: "px-2.5 py-1 text-[0.7rem]",
@@ -95,7 +95,7 @@ export function CopyTextButton({
     <button
       type="button"
       onClick={handleCopy}
-      className={`inline-flex items-center gap-1 rounded-md border border-[#CFD2C8] bg-white px-2 py-1 text-[0.68rem] font-medium text-[#343B36] transition-colors hover:border-[#24382F] hover:text-[#111412] ${className}`}
+      className={`inline-flex items-center gap-1 rounded-md border border-[#CDD1D6] bg-white px-2 py-1 text-[0.68rem] font-medium text-[#353B43] transition-colors hover:border-[#1E2228] hover:text-[#15181C] ${className}`}
       title={value}
     >
       {copied ? (
@@ -105,7 +105,7 @@ export function CopyTextButton({
         </>
       ) : (
         <>
-          <Copy className="h-3 w-3 text-[#545A56]" aria-hidden="true" />
+          <Copy className="h-3 w-3 text-[#5B6470]" aria-hidden="true" />
           <span>{label}</span>
         </>
       )}

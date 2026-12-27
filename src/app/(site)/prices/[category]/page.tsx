@@ -77,12 +77,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
             : `در حال حاضر نرخ معتبر و تاریخ‌دار برای ${category.name} منتشر نشده است. قیمت روز را از فرم استعلام دریافت کنید.`
         }
         breadcrumbs={breadcrumbs}
-        aside={
-          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card">
-            <p className="text-2xs text-steel-400">آخرین به‌روزرسانی</p>
-            <p className="mt-1 font-semibold text-ink-950">{table?.updatedAtText ?? "بر اساس استعلام"}</p>
-          </div>
-        }
+        stat={{ label: "آخرین به‌روزرسانی", value: table?.updatedAtText ?? "بر اساس استعلام" }}
       />
 
       <div className="container-page py-10">
@@ -91,7 +86,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
         ) : (
           <div className="rounded-xl border border-steel-200 bg-white p-6 text-sm leading-7 text-ink-950">
             <p>برای {category.name} امروز نرخ فعال منتشر نشده است.</p>
-            <Link href={quoteHref} className="mt-3 inline-block font-semibold text-[#2D4831] hover:underline">
+            <Link href={quoteHref} className="mt-3 inline-block font-semibold text-[#C2410C] hover:underline">
               درخواست استعلام قیمت {category.name}
             </Link>
           </div>
@@ -103,20 +98,20 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
           </div>
         ) : null}
 
-        <section className="mt-10 border-t border-[#CFD2C8] pt-8" aria-labelledby="group-links">
-          <h2 id="group-links" className="text-base font-bold text-[#111412]">
+        <section className="mt-10 border-t border-[#CDD1D6] pt-8" aria-labelledby="group-links">
+          <h2 id="group-links" className="text-base font-bold text-[#15181C]">
             مشخصات و خرید {category.name}
           </h2>
           <div className="mt-3 flex flex-wrap gap-3 text-sm">
-            <Link href={categoryHref} className="font-semibold text-[#2D4831] hover:underline">
+            <Link href={categoryHref} className="font-semibold text-[#C2410C] hover:underline">
               همهٔ محصولات {category.name}
             </Link>
-            <span className="text-[#858B87]">·</span>
-            <Link href={quoteHref} className="font-semibold text-[#2D4831] hover:underline">
+            <span className="text-[#858D97]">·</span>
+            <Link href={quoteHref} className="font-semibold text-[#C2410C] hover:underline">
               استعلام قیمت برای مقدار و مقصد شما
             </Link>
-            <span className="text-[#858B87]">·</span>
-            <Link href={PUBLIC_ROUTES.prices} className="font-semibold text-[#2D4831] hover:underline">
+            <span className="text-[#858D97]">·</span>
+            <Link href={PUBLIC_ROUTES.prices} className="font-semibold text-[#C2410C] hover:underline">
               قیمت روز همهٔ آهن آلات
             </Link>
           </div>
@@ -124,7 +119,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
 
         {otherGroups.length ? (
           <section className="mt-8" aria-labelledby="other-groups">
-            <h2 id="other-groups" className="text-base font-bold text-[#111412]">
+            <h2 id="other-groups" className="text-base font-bold text-[#15181C]">
               قیمت روز گروه‌های دیگر
             </h2>
             <ul className="mt-3 flex flex-wrap gap-2">
@@ -132,7 +127,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
                 <li key={item.slug}>
                   <Link
                     href={`${PUBLIC_ROUTES.prices}/${item.slug}`}
-                    className="inline-block rounded-full border border-[#CFD2C8] bg-[#F7F7F3] px-3 py-1.5 text-xs font-medium text-[#2D4831] hover:bg-white"
+                    className="inline-block rounded-full border border-[#CDD1D6] bg-white px-3 py-1.5 text-xs font-medium text-[#C2410C] hover:bg-white"
                   >
                     قیمت {item.name}
                   </Link>

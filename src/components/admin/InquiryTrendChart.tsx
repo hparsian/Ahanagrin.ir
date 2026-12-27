@@ -15,12 +15,12 @@ export type StatusSummaryPoint = {
 };
 
 const PIPELINE_TONE: Record<InquiryStatus, string> = {
-  NEW: "bg-[#24382F]",
-  IN_PROGRESS: "bg-[#3A5A3E]",
+  NEW: "bg-[#1E2228]",
+  IN_PROGRESS: "bg-[#2A2F36]",
   WAITING_CUSTOMER: "bg-amber-600",
   QUOTED: "bg-emerald-600",
-  CLOSED: "bg-[#858B87]",
-  CANCELLED: "bg-[#B8BDB3]",
+  CLOSED: "bg-[#858D97]",
+  CANCELLED: "bg-[#B3B9C0]",
   SPAM: "bg-red-600",
 };
 
@@ -40,30 +40,30 @@ export function InquiryTrendChart({
     <div className="grid gap-6 lg:grid-cols-5">
       <div className="lg:col-span-3">
         <div className="mb-3 flex items-baseline justify-between gap-2">
-          <p className="text-xs font-semibold text-[#111412]">روند ۷ روز اخیر</p>
-          <p className="text-2xs text-[#545A56] tabular-nums">
-            مجموع ۷ روز: <span className="font-semibold text-[#111412]">{formatNumber(weekTotal)}</span> درخواست
+          <p className="text-xs font-semibold text-[#15181C]">روند ۷ روز اخیر</p>
+          <p className="text-2xs text-[#5B6470] tabular-nums">
+            مجموع ۷ روز: <span className="font-semibold text-[#15181C]">{formatNumber(weekTotal)}</span> درخواست
           </p>
         </div>
 
-        <div className="flex h-36 items-end gap-2 rounded-lg border border-[#E7E8E1] bg-[#F0F0E9]/45 px-3 pb-2.5 pt-6">
+        <div className="flex h-36 items-end gap-2 rounded-lg border border-[#E6E7E8] bg-[#FFFFFF]/45 px-3 pb-2.5 pt-6">
           {days.map((day) => {
             const heightPct = day.count === 0 ? 4 : Math.max(12, Math.round((day.count / maxDay) * 100));
             return (
               <div key={day.dateKey} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                <span className="text-[0.65rem] font-semibold text-[#111412] tabular-nums">
+                <span className="text-[0.65rem] font-semibold text-[#15181C] tabular-nums">
                   {day.count > 0 ? formatNumber(day.count) : "۰"}
                 </span>
                 <div className="flex w-full flex-1 items-end justify-center">
                   <div
                     className={`w-full max-w-[2.25rem] rounded-t-md transition-all ${
-                      day.count > 0 ? "bg-[#24382F]" : "bg-[#CFD2C8]/70"
+                      day.count > 0 ? "bg-[#1E2228]" : "bg-[#CDD1D6]/70"
                     }`}
                     style={{ height: `${heightPct}%` }}
                     title={`${day.label}: ${formatNumber(day.count)} درخواست`}
                   />
                 </div>
-                <span className="truncate text-[0.62rem] text-[#545A56]">{day.label}</span>
+                <span className="truncate text-[0.62rem] text-[#5B6470]">{day.label}</span>
               </div>
             );
           })}
@@ -72,8 +72,8 @@ export function InquiryTrendChart({
 
       <div className="lg:col-span-2">
         <div className="mb-3 flex items-baseline justify-between gap-2">
-          <p className="text-xs font-semibold text-[#111412]">توزیع وضعیت‌ها</p>
-          <p className="text-2xs text-[#545A56] tabular-nums">کل: {formatNumber(totalInquiries)}</p>
+          <p className="text-xs font-semibold text-[#15181C]">توزیع وضعیت‌ها</p>
+          <p className="text-2xs text-[#5B6470] tabular-nums">کل: {formatNumber(totalInquiries)}</p>
         </div>
 
         <div className="space-y-2.5">
@@ -83,17 +83,17 @@ export function InquiryTrendChart({
               <Link
                 key={row.status}
                 href={`/admin/inquiries?status=${row.status}`}
-                className="group block rounded-md px-1 py-0.5 transition-colors hover:bg-[#F0F0E9]/70"
+                className="group block rounded-md px-1 py-0.5 transition-colors hover:bg-[#FFFFFF]/70"
               >
                 <div className="mb-1 flex items-center justify-between text-[0.7rem]">
-                  <span className="font-medium text-[#343B36] group-hover:text-[#111412]">
+                  <span className="font-medium text-[#353B43] group-hover:text-[#15181C]">
                     {INQUIRY_STATUS_LABEL[row.status]}
                   </span>
-                  <span className="font-mono text-[#545A56] tabular-nums">
+                  <span className="font-mono text-[#5B6470] tabular-nums">
                     {formatNumber(row.count)} ({formatNumber(pct)}٪)
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E7E8E1]">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F4F4F2]">
                   <div
                     className={`h-full rounded-full ${PIPELINE_TONE[row.status]}`}
                     style={{ width: `${Math.max(row.count > 0 ? 4 : 0, pct)}%` }}

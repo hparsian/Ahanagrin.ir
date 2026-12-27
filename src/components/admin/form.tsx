@@ -4,7 +4,7 @@ import { ArrowRight, Inbox } from "lucide-react";
 import { AdminIcon } from "@/components/admin/Icon";
 
 const control =
-  "w-full rounded-lg border border-[#CFD2C8] bg-white px-3 py-2 text-xs text-[#111412] placeholder:text-[#858B87] transition-colors focus:border-[#24382F] focus:outline-none focus:ring-2 focus:ring-[#9BBE72]/30 disabled:bg-[#F0F0E9] disabled:text-[#858B87]";
+  "w-full rounded-lg border border-[#B3B9C0] bg-white px-3 py-2 text-xs text-[#15181C] placeholder:text-[#858D97] transition-colors focus:border-[#F26B1D] focus:outline-none focus:ring-2 focus:ring-[#F26B1D]/30 disabled:bg-[#F4F4F2] disabled:text-[#858D97]";
 
 export function AdminPageHeader({
   title,
@@ -20,22 +20,22 @@ export function AdminPageHeader({
   meta?: string;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#CFD2C8] pb-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#CDD1D6] pb-4">
       <div className="min-w-0">
         {breadcrumb ? (
           <Link
             href={breadcrumb.href}
-            className="mb-1.5 inline-flex items-center gap-1.5 text-2xs font-medium text-[#545A56] transition-colors hover:text-[#24382F]"
+            className="mb-1.5 inline-flex items-center gap-1.5 text-2xs font-medium text-[#5B6470] transition-colors hover:text-[#1E2228]"
           >
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{breadcrumb.label}</span>
           </Link>
         ) : null}
-        <h1 className="text-xl font-bold tracking-tight text-[#111412] sm:text-2xl">{title}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-[#15181C] sm:text-2xl">{title}</h1>
         {description ? (
-          <p className="mt-1 max-w-2xl text-xs leading-6 text-[#545A56]">{description}</p>
+          <p className="mt-1 max-w-2xl text-xs leading-6 text-[#5B6470]">{description}</p>
         ) : null}
-        {meta ? <p className="mt-1 text-[0.7rem] text-[#545A56] tabular-nums">{meta}</p> : null}
+        {meta ? <p className="mt-1 text-[0.7rem] text-[#5B6470] tabular-nums">{meta}</p> : null}
       </div>
       {action ? <div className="flex shrink-0 flex-wrap items-center gap-2 whitespace-nowrap">{action}</div> : null}
     </div>
@@ -58,18 +58,18 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-xl border border-[#CFD2C8] bg-white ${className}`}>
+    <section className={`rounded-xl border border-[#CDD1D6] bg-white ${className}`}>
       {title ? (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E8E1] px-4 py-3.5">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E7E8] px-4 py-3.5">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[#111412]">{title}</h2>
-            {description ? <p className="mt-0.5 text-2xs leading-5 text-[#545A56]">{description}</p> : null}
+            <h2 className="text-sm font-semibold text-[#15181C]">{title}</h2>
+            {description ? <p className="mt-0.5 text-2xs leading-5 text-[#5B6470]">{description}</p> : null}
           </div>
           {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
         </header>
       ) : null}
       <div className="p-4">{children}</div>
-      {footer ? <footer className="border-t border-[#E7E8E1] bg-[#F0F0E9]/40 px-4 py-3">{footer}</footer> : null}
+      {footer ? <footer className="border-t border-[#E6E7E8] bg-[#F4F4F2]/60 px-4 py-3">{footer}</footer> : null}
     </section>
   );
 }
@@ -107,7 +107,7 @@ export function Field({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-2xs font-medium text-[#343B36]">
+      <label htmlFor={name} className="mb-1.5 block text-2xs font-medium text-[#353B43]">
         {label}
         {required ? <span className="text-red-600"> *</span> : null}
       </label>
@@ -127,7 +127,7 @@ export function Field({
         list={list}
         className={`${control} ${type === "number" ? "tabular-nums" : ""}`}
       />
-      {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#545A56]">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#5B6470]">{hint}</p> : null}
     </div>
   );
 }
@@ -155,7 +155,7 @@ export function Textarea({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-2xs font-medium text-[#343B36]">
+      <label htmlFor={name} className="mb-1.5 block text-2xs font-medium text-[#353B43]">
         {label}
         {required ? <span className="text-red-600"> *</span> : null}
       </label>
@@ -170,7 +170,7 @@ export function Textarea({
         placeholder={placeholder}
         className={`${control} leading-6`}
       />
-      {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#545A56]">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#5B6470]">{hint}</p> : null}
     </div>
   );
 }
@@ -190,7 +190,7 @@ export function Select({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-2xs font-medium text-[#343B36]">
+      <label htmlFor={name} className="mb-1.5 block text-2xs font-medium text-[#353B43]">
         {label}
       </label>
       <select id={name} name={name} defaultValue={defaultValue ?? undefined} className={control}>
@@ -200,7 +200,7 @@ export function Select({
           </option>
         ))}
       </select>
-      {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#545A56]">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#5B6470]">{hint}</p> : null}
     </div>
   );
 }
@@ -217,16 +217,16 @@ export function Checkbox({
   hint?: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-2.5 text-2xs font-medium text-[#343B36]">
+    <label className="flex cursor-pointer items-start gap-2.5 text-2xs font-medium text-[#353B43]">
       <input
         type="checkbox"
         name={name}
         defaultChecked={defaultChecked}
-        className="mt-0.5 h-4 w-4 rounded border-[#858B87] accent-[#24382F]"
+        className="mt-0.5 h-4 w-4 rounded border-[#858D97] accent-[#1E2228]"
       />
       <span>
         {label}
-        {hint ? <span className="mt-0.5 block font-normal text-[0.68rem] leading-5 text-[#545A56]">{hint}</span> : null}
+        {hint ? <span className="mt-0.5 block font-normal text-[0.68rem] leading-5 text-[#5B6470]">{hint}</span> : null}
       </span>
     </label>
   );
@@ -242,10 +242,10 @@ export function AdminTable({
   caption?: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#CFD2C8] bg-white">
+    <div className="overflow-x-auto rounded-xl border border-[#CDD1D6] bg-white">
       <table className="w-full min-w-[42rem] text-xs">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
-        <thead className="border-b border-[#CFD2C8] bg-[#F0F0E9]/85 text-[#343B36]">
+        <thead className="border-b border-[#CDD1D6] bg-[#FFFFFF]/85 text-[#353B43]">
           <tr>
             {head.map((cell, index) => (
               <th
@@ -258,7 +258,7 @@ export function AdminTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#E7E8E1]">{children}</tbody>
+        <tbody className="divide-y divide-[#E6E7E8]">{children}</tbody>
       </table>
     </div>
   );
@@ -274,12 +274,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#CFD2C8] bg-white px-6 py-10 text-center">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[#E7E8E1] bg-[#F0F0E9] text-[#545A56]">
+    <div className="rounded-xl border border-dashed border-[#CDD1D6] bg-white px-6 py-10 text-center">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[#E6E7E8] bg-[#FFFFFF] text-[#5B6470]">
         <Inbox className="h-5 w-5" aria-hidden="true" />
       </div>
-      <p className="mt-3 text-sm font-semibold text-[#111412]">{title}</p>
-      {body ? <p className="mx-auto mt-1 max-w-md text-xs leading-6 text-[#545A56]">{body}</p> : null}
+      <p className="mt-3 text-sm font-semibold text-[#15181C]">{title}</p>
+      {body ? <p className="mx-auto mt-1 max-w-md text-xs leading-6 text-[#5B6470]">{body}</p> : null}
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
   );
@@ -301,14 +301,14 @@ export function StatCard({
   icon?: string;
 }) {
   const tones = {
-    default: "border-[#CFD2C8] bg-white",
-    ember: "border-[#3A5A3E]/35 bg-[#F3F7EC]/70",
+    default: "border-[#CDD1D6] bg-white",
+    ember: "border-[#5B6470]/35 bg-[#FFF4EC]/70",
     green: "border-emerald-300/80 bg-emerald-50/50",
     amber: "border-amber-300/80 bg-amber-50/55",
   } as const;
   const iconTones = {
-    default: "bg-[#F0F0E9] text-[#343B36]",
-    ember: "bg-[#24382F] text-[#9BBE72]",
+    default: "bg-[#FFFFFF] text-[#353B43]",
+    ember: "bg-[#1E2228] text-[#F26B1D]",
     green: "bg-emerald-100 text-emerald-800",
     amber: "bg-amber-100 text-amber-800",
   } as const;
@@ -316,11 +316,11 @@ export function StatCard({
   const content = (
     <div
       className={`group flex h-full flex-col justify-between rounded-xl border p-4 transition-colors ${tones[tone]} ${
-        href ? "hover:border-[#24382F]" : ""
+        href ? "hover:border-[#1E2228]" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-2xs font-medium text-[#545A56]">{label}</p>
+        <p className="text-2xs font-medium text-[#5B6470]">{label}</p>
         {icon ? (
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${iconTones[tone]}`}>
             <AdminIcon name={icon} className="h-3.5 w-3.5" />
@@ -328,8 +328,8 @@ export function StatCard({
         ) : null}
       </div>
       <div className="mt-2.5">
-        <p className="text-xl font-bold tracking-tight text-[#111412] tabular-nums">{value}</p>
-        {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#545A56]">{hint}</p> : null}
+        <p className="text-xl font-bold tracking-tight text-[#15181C] tabular-nums">{value}</p>
+        {hint ? <p className="mt-1 text-[0.68rem] leading-5 text-[#5B6470]">{hint}</p> : null}
       </div>
     </div>
   );

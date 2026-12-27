@@ -28,7 +28,7 @@ export function OrderTrackingLookup() {
             با وارد کردن کد پیگیری و شمارهٔ تماس ثبت‌شده، وضعیت فعلی درخواست خود را مشاهده کنید.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] px-2.5 py-1 text-2xs font-semibold text-[#24382F]">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#CDD1D6] bg-[#FFFFFF] px-2.5 py-1 text-2xs font-semibold text-[#1E2228]">
           <Search className="h-3.5 w-3.5" aria-hidden="true" />
           رهگیری آنلاین
         </span>
@@ -75,7 +75,7 @@ export function OrderTrackingLookup() {
       {(state.status === "error" || state.status === "not_found") && state.message ? (
         <p
           role="alert"
-          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900"
+          className="mt-4 note px-4 py-3 text-xs leading-6"
         >
           {state.message}
         </p>
@@ -85,11 +85,11 @@ export function OrderTrackingLookup() {
         <div
           role="status"
           aria-live="polite"
-          className="mt-5 rounded-xl border border-[#CFD2C8] bg-[#F7F7F3] p-4 sm:p-5"
+          className="mt-5 rounded-xl border border-[#CDD1D6] bg-white p-4 sm:p-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CFD2C8] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CDD1D6] pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="font-mono text-sm font-bold text-[#111412]" dir="ltr">
+              <span className="font-mono text-sm font-bold text-[#15181C]" dir="ltr">
                 {state.result.trackingCode}
               </span>
               <span className="text-2xs text-steel-500">· {state.result.typeLabel}</span>
@@ -141,9 +141,9 @@ export function OrderTrackingLookup() {
           </dl>
 
           {state.result.events.length ? (
-            <div className="mt-4 border-t border-[#CFD2C8] pt-3">
-              <p className="flex items-center gap-1.5 text-2xs font-semibold text-[#343B36]">
-                <Clock className="h-3.5 w-3.5 text-[#2D4831]" aria-hidden="true" />
+            <div className="mt-4 border-t border-[#CDD1D6] pt-3">
+              <p className="flex items-center gap-1.5 text-2xs font-semibold text-[#353B43]">
+                <Clock className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
                 روند پیگیری پرونده
               </p>
               <ul className="mt-2 space-y-1.5 text-2xs text-steel-600">

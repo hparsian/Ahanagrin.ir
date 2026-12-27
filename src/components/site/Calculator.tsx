@@ -170,12 +170,12 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
   if (compact) {
     const { result: preview } = calculate("hollow", fields);
     return (
-      <div className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-5 shadow-card">
-        <p className="text-xs font-semibold text-[#343B36]">پیش‌محاسبهٔ وزن قوطی</p>
+      <div className="rounded-md border border-[#CDD1D6] bg-[#FFFFFF] p-5 shadow-card">
+        <p className="text-xs font-semibold text-[#353B43]">پیش‌محاسبهٔ وزن قوطی</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {(["heightMm", "widthMm", "thicknessMm"] as const).map((key) => (
             <div key={key}>
-              <label htmlFor={`preview-${key}`} className="mb-1 block text-2xs text-[#424744]">
+              <label htmlFor={`preview-${key}`} className="mb-1 block text-2xs text-[#474E58]">
                 {LABELS[key]}
               </label>
               <input
@@ -183,24 +183,24 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
                 value={fields[key]}
                 onChange={(event) => setFields({ ...fields, [key]: event.target.value })}
                 inputMode="decimal"
-                className="w-full rounded-md border border-[#CFD2C8] bg-white px-2.5 py-2 text-center text-sm font-medium text-[#111412] focus:border-[#24382F] focus:outline-none"
+                className="field px-2.5 py-2 text-center text-sm font-medium"
               />
             </div>
           ))}
         </div>
-        <div className="mt-4 flex items-end justify-between rounded-md border border-[#343B36] bg-[#111412] px-4 py-3 text-[#F0F0E9]">
-          <span className="text-2xs text-[#858B87]">وزن نظری هر شاخه ۶ متری</span>
-          <span className="text-lg font-bold text-[#9BBE72] tabular-nums" dir="ltr">
+        <div className="mt-4 flex items-end justify-between rounded-md border border-[#353B43] bg-[#15181C] px-4 py-3 text-[#F4F4F2]">
+          <span className="text-2xs text-[#858D97]">وزن نظری هر شاخه ۶ متری</span>
+          <span className="text-lg font-bold text-[#F26B1D] tabular-nums" dir="ltr">
             {preview ? `${formatNumber(preview.unitWeightKg, 2)} kg` : "—"}
           </span>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <Link href="/tools/weight-calculator" className="text-xs font-semibold text-[#2D4831] hover:underline">
+          <Link href="/tools/weight-calculator" className="text-xs font-semibold text-[#C2410C] hover:underline">
             محاسبه‌گر کامل وزن آهن آلات ←
           </Link>
           <Link
             href={buildCalculatorQuoteHref("hollow", fields, preview)}
-            className="text-xs font-bold text-[#111412] underline decoration-[#9BBE72] underline-offset-4 hover:text-[#2D4831]"
+            className="text-xs font-bold text-[#15181C] underline decoration-[#F26B1D] underline-offset-4 hover:text-[#C2410C]"
           >
             استعلام همین سایز
           </Link>
@@ -259,26 +259,26 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
           مکعب است.
         </Hint>
 
-        <div className="mt-4 rounded-xl bg-steel-50 px-4 py-3 text-xs leading-6 text-steel-600">
+        <div className="mt-4 rounded-md border border-[#E6E7E8] border-s-2 border-s-[#F26B1D] bg-[#F4F4F2] px-4 py-3 text-xs leading-6 text-steel-600">
           <strong className="font-semibold text-ink-900">روش محاسبه:</strong> وزن نظری = سطح مقطع (mm²) × طول (mm) ×
           چگالی (g/cm³) ÷ ۱٬۰۰۰٬۰۰۰
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-xl border border-steel-200">
-          <table className="w-full text-xs">
+        <div className="mt-6 overflow-hidden rounded-md border border-steel-200">
+          <table className="data-table text-xs">
             <caption className="sr-only">جدول وزن نظری میلگردهای استاندارد</caption>
-            <thead className="bg-steel-50 text-steel-600">
+            <thead>
               <tr>
                 <th className="px-3 py-2 text-start font-medium">قطر میلگرد (mm)</th>
                 <th className="px-3 py-2 text-start font-medium">وزن نظری (kg/m)</th>
                 <th className="px-3 py-2 text-start font-medium">شاخه ۱۲ متری (kg)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-steel-100">
+            <tbody className="bg-white">
               {REBAR_TABLE.map((row) => (
                 <tr key={row.diameter}>
                   <td className="px-3 py-2 text-steel-700">{formatNumber(row.diameter)}</td>
-                  <td className="px-3 py-2 font-medium text-ink-900">{formatNumber(row.perMeterKg, 3)}</td>
+                  <td className="data-price px-3 py-2">{formatNumber(row.perMeterKg, 3)}</td>
                   <td className="px-3 py-2 text-steel-600">{formatNumber(row.perMeterKg * 12, 2)}</td>
                 </tr>
               ))}
@@ -288,7 +288,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
       </div>
 
       <div className="lg:col-span-2">
-        <div className="sticky top-24 rounded-2xl border border-ink-800 bg-ink-950 p-5 text-white">
+        <div className="sticky top-24 rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
           <p className="text-2xs uppercase tracking-wider text-steel-400">نتیجهٔ محاسبه</p>
           {error ? (
             <p role="alert" className="mt-3 rounded-lg bg-red-500/15 px-3 py-2 text-xs leading-6 text-red-200">
@@ -330,7 +330,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
                 </ul>
               </details>
               {result.warnings.length ? (
-                <ul className="mt-3 space-y-1.5 text-2xs leading-5 text-amber-200/90">
+                <ul className="mt-3 space-y-1.5 text-2xs leading-5 text-ember-200/90">
                   {result.warnings.map((warning) => (
                     <li key={warning}>• {warning}</li>
                   ))}
@@ -341,7 +341,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
           <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
             <Link
               href={quoteHref}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#9BBE72] px-4 py-2.5 text-xs font-bold text-[#111412] transition-colors hover:bg-[#8AB05F]"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#F26B1D] px-4 py-2.5 text-xs font-bold text-[#15181C] transition-colors hover:bg-[#FF8A3D]"
             >
               <span>استعلام قیمت با این مشخصات</span>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -369,7 +369,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
               >
                 {copiedCalc ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#9BBE72]" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-[#F26B1D]" aria-hidden="true" />
                     <span>نتیجه محاسبه کپی شد</span>
                   </>
                 ) : (

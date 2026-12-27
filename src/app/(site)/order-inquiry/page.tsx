@@ -60,14 +60,14 @@ export default async function OrderInquiryPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-ink-950 p-5 text-white">
+            <div className="rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
               <p className="text-sm font-semibold">پیگیری تلفنی</p>
               {phone ? (
                 <a href={telHref(phone)} dir="ltr" className="mt-2 block text-sm text-steel-200 tabular-nums hover:text-white">
                   {phone}
                 </a>
               ) : (
-                <p className="mt-2 text-xs text-steel-400">شمارهٔ تماس هنوز ثبت نشده است.</p>
+                <p className="mt-2 text-xs text-steel-500">شمارهٔ تماس هنوز ثبت نشده است.</p>
               )}
               {SECONDARY_MOBILE !== phone && SECONDARY_MOBILE !== settings.mobile ? (
                 <a href={telHref(SECONDARY_MOBILE)} dir="ltr" className="mt-1 block text-xs text-steel-200 tabular-nums hover:text-white">

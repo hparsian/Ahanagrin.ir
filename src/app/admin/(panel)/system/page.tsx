@@ -119,9 +119,9 @@ export default async function AdminSystemPage() {
               ["نشست‌های منقضی", expiredSessions],
               ["رکوردهای محدودیت نرخ", rateRows],
             ].map(([label, value]) => (
-              <div key={String(label)} className="flex justify-between border-b border-[#E7E8E1] pb-1.5 last:border-b-0">
-                <dt className="text-[#545A56]">{label}</dt>
-                <dd className="font-semibold text-[#111412]">{formatNumber(Number(value))}</dd>
+              <div key={String(label)} className="flex justify-between border-b border-[#E6E7E8] pb-1.5 last:border-b-0">
+                <dt className="text-[#5B6470]">{label}</dt>
+                <dd className="font-semibold text-[#15181C]">{formatNumber(Number(value))}</dd>
               </div>
             ))}
           </dl>
@@ -132,7 +132,7 @@ export default async function AdminSystemPage() {
             {envChecks.map((check) => (
               <li
                 key={check.key}
-                className="flex items-start gap-2.5 rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/35 px-3 py-2.5"
+                className="flex items-start gap-2.5 rounded-lg border border-[#CDD1D6] bg-[#FFFFFF]/35 px-3 py-2.5"
               >
                 {check.ok ? (
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
@@ -140,17 +140,17 @@ export default async function AdminSystemPage() {
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                 )}
                 <div>
-                  <p className="font-mono text-[0.7rem] font-semibold text-[#111412]" dir="ltr">
+                  <p className="font-mono text-[0.7rem] font-semibold text-[#15181C]" dir="ltr">
                     {check.key}
                   </p>
-                  <p className="text-[0.68rem] text-[#545A56]">
+                  <p className="text-[0.68rem] text-[#5B6470]">
                     {check.ok ? "تنظیم شده" : "تنظیم نشده"} — {check.note}
                   </p>
                 </div>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[0.68rem] leading-5 text-[#545A56]">
+          <p className="mt-3 text-[0.68rem] leading-5 text-[#5B6470]">
             مقادیر متغیرها نمایش داده نمی‌شود؛ فقط وجود یا نبود آن‌ها بررسی می‌شود.
           </p>
         </Card>
@@ -158,29 +158,29 @@ export default async function AdminSystemPage() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card title="پشتیبان‌گیری از پایگاه داده">
-          <p className="text-2xs leading-6 text-[#343B36]">
+          <p className="text-2xs leading-6 text-[#353B43]">
             پشتیبان‌گیری کامل با pg_dump انجام می‌شود. نمونهٔ دستور (روی سرور، با کاربر اجرایی برنامه):
           </p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-[#111412] p-3 font-mono text-[0.68rem] leading-6 text-[#E7E8E1]" dir="ltr">
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-[#15181C] p-3 font-mono text-[0.68rem] leading-6 text-[#F4F4F2]" dir="ltr">
 {`# روزانه — نگهداری ۱۴ نسخه
 mkdir -p /var/backups/ahanagrin
 pg_dump "$DATABASE_URL" | gzip \\
   > /var/backups/ahanagrin/db-$(date +%F-%H%M).sql.gz
 find /var/backups/ahanagrin -name 'db-*.sql.gz' -mtime +14 -delete`}
           </pre>
-          <p className="mt-2 text-[0.68rem] leading-5 text-[#545A56]">
+          <p className="mt-2 text-[0.68rem] leading-5 text-[#5B6470]">
             فایل‌های رسانه (public/media) و پیوست‌ها (UPLOAD_DIR) نیز باید در همان زمان پشتیبان‌گیری شوند.
           </p>
         </Card>
 
         <Card title="بازگردانی و به‌روزرسانی">
-          <p className="text-2xs leading-6 text-[#343B36]">ترتیب صحیح بازگردانی:</p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-[#111412] p-3 font-mono text-[0.68rem] leading-6 text-[#E7E8E1]" dir="ltr">
+          <p className="text-2xs leading-6 text-[#353B43]">ترتیب صحیح بازگردانی:</p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-[#15181C] p-3 font-mono text-[0.68rem] leading-6 text-[#F4F4F2]" dir="ltr">
 {`gunzip -c db-YYYY-MM-DD-HHMM.sql.gz | psql "$DATABASE_URL"
 npx prisma migrate deploy
 npm run build && systemctl restart ahanagrin`}
           </pre>
-          <p className="mt-2 text-[0.68rem] leading-5 text-[#545A56]">
+          <p className="mt-2 text-[0.68rem] leading-5 text-[#5B6470]">
             پیش از هر به‌روزرسانی، ابتدا پشتیبان بگیرید. بازگشت به نسخهٔ قبل با checkout تگ قبلی و اجرای مجدد build
             انجام می‌شود. مهاجرت‌های Prisma را بدون پشتیبان اجرا نکنید.
           </p>

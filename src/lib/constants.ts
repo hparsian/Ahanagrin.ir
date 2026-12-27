@@ -54,7 +54,7 @@ export const INQUIRY_STATUS_LABEL: Record<InquiryStatus, string> = {
 
 export const INQUIRY_STATUS_STYLE: Record<InquiryStatus, string> = {
   NEW: "bg-ember-50 text-ember-800 ring-ember-300",
-  IN_PROGRESS: "bg-[#24382F]/10 text-[#24382F] ring-[#24382F]/25",
+  IN_PROGRESS: "bg-[#1E2228]/10 text-[#1E2228] ring-[#1E2228]/25",
   WAITING_CUSTOMER: "bg-amber-50 text-amber-800 ring-amber-200",
   QUOTED: "bg-emerald-50 text-emerald-800 ring-emerald-200",
   CLOSED: "bg-steel-100 text-steel-600 ring-steel-200",

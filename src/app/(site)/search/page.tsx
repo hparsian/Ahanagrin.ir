@@ -58,15 +58,15 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             name="q"
             defaultValue={query}
             placeholder="مثلاً قوطی ۴۰×۴۰، ورق سیاه، وزن پروفیل"
-            className="w-full rounded-xl border border-steel-300 px-4 py-2.5 text-sm focus:border-ember-500 focus:outline-none"
+            className="field px-4 py-2.5 text-sm"
           />
-          <button type="submit" className="rounded-xl bg-ink-900 px-4 py-2.5 text-sm text-white">
+          <button type="submit" className="btn btn-primary shrink-0 px-5 py-2.5">
             جست‌وجو
           </button>
         </form>
 
         {limited ? (
-          <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-6 text-amber-900">
+          <p className="mt-6 note p-4 text-xs leading-6">
             تعداد جست‌وجوهای شما در یک دقیقه بیش از حد مجاز بوده است. لطفاً کمی بعد دوباره تلاش کنید.
           </p>
         ) : null}

@@ -21,7 +21,11 @@ test("mobile banner fits the viewport and keeps the two buying routes visible", 
   });
   await expect(illustration).toBeVisible();
   await expect.poll(() => illustration.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByRole("heading", { name: "تابلوی قیمت و استعلام" })).toBeVisible();
+  // The old price-board preview was replaced by PriceTicker, which renders only when real published prices exist.
+  const ticker = page.getByRole("region", { name: "نوار قیمت روز" });
+  if (await ticker.count()) {
+    await expect(ticker.getByRole("link", { name: /قیمت روز/ })).toHaveAttribute("href", "/prices");
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   expect(await banner.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   const box = await banner.boundingBox();

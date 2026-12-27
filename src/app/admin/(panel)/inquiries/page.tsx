@@ -13,12 +13,12 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 20;
 
 const STATUS_DOT_COLOR: Record<InquiryStatus, string> = {
-  NEW: "text-[#24382F] font-semibold",
-  IN_PROGRESS: "text-[#3A5A3E] font-medium",
+  NEW: "text-[#1E2228] font-semibold",
+  IN_PROGRESS: "text-[#C2410C] font-medium",
   WAITING_CUSTOMER: "text-amber-700 font-medium",
   QUOTED: "text-emerald-700 font-medium",
-  CLOSED: "text-[#545A56]",
-  CANCELLED: "text-[#858B87]",
+  CLOSED: "text-[#5B6470]",
+  CANCELLED: "text-[#858D97]",
   SPAM: "text-red-700 font-medium",
 };
 
@@ -103,7 +103,7 @@ export default async function InquiriesPage({
         action={
           <a
             href={`/admin/inquiries/export${exportParams.size ? `?${exportParams.toString()}` : ""}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] transition-colors hover:border-[#24382F]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CDD1D6] bg-white px-3.5 py-2 text-xs font-medium text-[#15181C] transition-colors hover:border-[#1E2228]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>خروجی CSV</span>
@@ -117,8 +117,8 @@ export default async function InquiriesPage({
           href={linkFor({ status: undefined, page: undefined })}
           className={`rounded-lg border px-3 py-1.5 text-2xs font-medium transition-colors tabular-nums ${
             !params.status
-              ? "border-[#24382F] bg-[#24382F] text-[#F0F0E9]"
-              : "border-[#CFD2C8] bg-white text-[#545A56] hover:border-[#24382F] hover:text-[#111412]"
+              ? "border-[#1E2228] bg-[#1E2228] text-[#F4F4F2]"
+              : "border-[#CDD1D6] bg-white text-[#5B6470] hover:border-[#1E2228] hover:text-[#15181C]"
           }`}
         >
           همه ({formatNumber(totalAll)})
@@ -129,8 +129,8 @@ export default async function InquiriesPage({
             href={linkFor({ status, page: undefined })}
             className={`rounded-lg border px-3 py-1.5 text-2xs font-medium transition-colors tabular-nums ${
               params.status === status
-                ? "border-[#24382F] bg-[#24382F] text-[#F0F0E9]"
-                : "border-[#CFD2C8] bg-white text-[#545A56] hover:border-[#24382F] hover:text-[#111412]"
+                ? "border-[#1E2228] bg-[#1E2228] text-[#F4F4F2]"
+                : "border-[#CDD1D6] bg-white text-[#5B6470] hover:border-[#1E2228] hover:text-[#15181C]"
             }`}
           >
             {INQUIRY_STATUS_LABEL[status]} ({formatNumber(countFor(status))})
@@ -138,21 +138,21 @@ export default async function InquiriesPage({
         ))}
       </div>
 
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#CFD2C8] bg-white p-3">
+      <form method="get" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#CDD1D6] bg-white p-3">
         {params.status ? <input type="hidden" name="status" value={params.status} /> : null}
         <div className="relative min-w-[16rem] flex-1">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#858B87]" aria-hidden="true" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#858D97]" aria-hidden="true" />
           <input
             name="q"
             defaultValue={term}
             placeholder="جست‌وجو: نام، تلفن، کد پیگیری، شرکت یا محصول..."
-            className="w-full rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/40 py-2 pe-3 ps-9 text-xs text-[#111412] focus:border-[#24382F] focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-[#CDD1D6] bg-[#FFFFFF]/40 py-2 pe-3 ps-9 text-xs text-[#15181C] focus:border-[#1E2228] focus:bg-white focus:outline-none"
           />
         </div>
         <select
           name="type"
           defaultValue={params.type ?? ""}
-          className="rounded-lg border border-[#CFD2C8] bg-white px-3 py-2 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
+          className="rounded-lg border border-[#CDD1D6] bg-white px-3 py-2 text-xs text-[#15181C] focus:border-[#1E2228] focus:outline-none"
         >
           <option value="">همهٔ انواع درخواست</option>
           {(Object.keys(INQUIRY_TYPE_LABEL) as InquiryType[]).map((type) => (
@@ -163,14 +163,14 @@ export default async function InquiriesPage({
         </select>
         <button
           type="submit"
-          className="rounded-lg bg-[#24382F] px-4 py-2 text-xs font-medium text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+          className="rounded-lg bg-[#1E2228] px-4 py-2 text-xs font-medium text-[#F4F4F2] transition-colors hover:bg-[#15181C]"
         >
           اعمال فیلتر
         </button>
         {hasFilters ? (
           <Link
             href="/admin/inquiries"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#CFD2C8] px-3 py-2 text-2xs text-[#545A56] hover:border-[#24382F] hover:text-[#111412]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#CDD1D6] px-3 py-2 text-2xs text-[#5B6470] hover:border-[#1E2228] hover:text-[#15181C]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             <span>پاک کردن</span>
@@ -182,35 +182,35 @@ export default async function InquiriesPage({
         <>
           <AdminTable head={["کد پیگیری", "نوع", "نام / تلفن", "شرکت", "محصول", "مقدار", "شهر", "وضعیت", "تاریخ", ""]}>
             {items.map((inquiry) => (
-              <tr key={inquiry.id} className="hover:bg-[#F0F0E9]/50">
+              <tr key={inquiry.id} className="hover:bg-[#FFFFFF]/50">
                 <td className="px-3.5 py-2.5 font-mono text-2xs" dir="ltr">
-                  <Link href={`/admin/inquiries/${inquiry.id}`} className="font-semibold text-[#24382F] hover:underline">
+                  <Link href={`/admin/inquiries/${inquiry.id}`} className="font-semibold text-[#1E2228] hover:underline">
                     {inquiry.trackingCode}
                   </Link>
                 </td>
-                <td className="whitespace-nowrap px-3.5 py-2.5 text-[#545A56]">{INQUIRY_TYPE_LABEL[inquiry.type]}</td>
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-[#5B6470]">{INQUIRY_TYPE_LABEL[inquiry.type]}</td>
                 <td className="px-3.5 py-2.5">
-                  <span className="block font-medium text-[#111412]">{inquiry.name}</span>
-                  <span className="font-mono text-2xs text-[#545A56] tabular-nums" dir="ltr">
+                  <span className="block font-medium text-[#15181C]">{inquiry.name}</span>
+                  <span className="font-mono text-2xs text-[#5B6470] tabular-nums" dir="ltr">
                     {inquiry.phone}
                   </span>
                 </td>
-                <td className="px-3.5 py-2.5 text-[#545A56]">{inquiry.company ?? "—"}</td>
-                <td className="max-w-[12rem] truncate px-3.5 py-2.5 text-[#545A56]">{inquiry.productNameText ?? "—"}</td>
-                <td className="whitespace-nowrap px-3.5 py-2.5 text-[#545A56] tabular-nums">
+                <td className="px-3.5 py-2.5 text-[#5B6470]">{inquiry.company ?? "—"}</td>
+                <td className="max-w-[12rem] truncate px-3.5 py-2.5 text-[#5B6470]">{inquiry.productNameText ?? "—"}</td>
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-[#5B6470] tabular-nums">
                   {inquiry.quantity ? `${formatNumber(inquiry.quantity)} ${inquiry.unit ?? ""}` : "—"}
                 </td>
-                <td className="px-3.5 py-2.5 text-[#545A56]">{inquiry.city ?? "—"}</td>
+                <td className="px-3.5 py-2.5 text-[#5B6470]">{inquiry.city ?? "—"}</td>
                 <td className={`whitespace-nowrap px-3.5 py-2.5 text-2xs ${STATUS_DOT_COLOR[inquiry.status]}`}>
                   {INQUIRY_STATUS_LABEL[inquiry.status]}
                 </td>
-                <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">
                   {formatJalali(inquiry.createdAt)}
                 </td>
                 <td className="px-3.5 py-2.5">
                   <Link
                     href={`/admin/inquiries/${inquiry.id}`}
-                    className="inline-flex rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-2xs font-medium text-[#24382F] transition-colors hover:border-[#24382F]"
+                    className="inline-flex rounded-md border border-[#CDD1D6] bg-white px-2.5 py-1 text-2xs font-medium text-[#1E2228] transition-colors hover:border-[#1E2228]"
                   >
                     بررسی
                   </Link>
@@ -230,8 +230,8 @@ export default async function InquiriesPage({
                     aria-current={pageNumber === page ? "page" : undefined}
                     className={`flex h-8 w-8 items-center justify-center rounded-lg border text-2xs tabular-nums ${
                       pageNumber === page
-                        ? "border-[#24382F] bg-[#24382F] text-[#F0F0E9]"
-                        : "border-[#CFD2C8] bg-white text-[#545A56] hover:border-[#24382F]"
+                        ? "border-[#1E2228] bg-[#1E2228] text-[#F4F4F2]"
+                        : "border-[#CDD1D6] bg-white text-[#5B6470] hover:border-[#1E2228]"
                     }`}
                   >
                     {formatNumber(pageNumber)}
@@ -249,7 +249,7 @@ export default async function InquiriesPage({
             hasFilters ? (
               <Link
                 href="/admin/inquiries"
-                className="rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"
+                className="rounded-lg border border-[#CDD1D6] bg-white px-3.5 py-2 text-xs font-medium text-[#15181C] hover:border-[#1E2228]"
               >
                 نمایش همهٔ درخواست‌ها
               </Link>

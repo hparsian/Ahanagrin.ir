@@ -121,12 +121,7 @@ export default async function ProductsPage({
         breadcrumbs={breadcrumbs}
         imageSrc={PAGE_MEDIA.products.src}
         imageAlt={PAGE_MEDIA.products.alt}
-        aside={
-          <div className="rounded-xl border border-white/20 bg-[#0c1613]/75 px-4 py-3 text-xs text-[#d5ded6] backdrop-blur-sm tabular-nums">
-            <p className="text-2xs text-[#eec888]">گروه‌های فعال</p>
-            <p className="mt-1 text-base font-bold text-white">{formatNumber(categories.length)} گروه محصول</p>
-          </div>
-        }
+        stat={{ label: "گروه‌های فعال", value: `${formatNumber(categories.length)} گروه محصول` }}
       />
 
       <div className="container-page py-10">
@@ -154,7 +149,7 @@ export default async function ProductsPage({
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-lg border border-steel-200 bg-steel-50/70 px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+                className="rounded-lg border border-steel-200 bg-steel-50/70 px-2.5 py-1 text-2xs font-medium text-[#1E2228] hover:border-[#1E2228]"
               >
                 {item.label}
               </Link>
@@ -196,7 +191,7 @@ export default async function ProductsPage({
                   name="q"
                   defaultValue={q}
                   placeholder="جست‌وجوی نام، سایز (مثلاً ۴۰×۴۰)، استاندارد یا کد SKU"
-                  className="w-full rounded-xl border border-steel-300 bg-white px-3.5 py-2 text-xs text-ink-900 placeholder:text-steel-400 focus:border-ember-500 focus:outline-none"
+                  className="field px-3.5 py-2 text-xs"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -207,7 +202,7 @@ export default async function ProductsPage({
                   id="catalog-avail"
                   name="availability"
                   defaultValue={availability ?? ""}
-                  className="w-full rounded-xl border border-steel-300 bg-white px-3 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                  className="field px-3 py-2 text-xs"
                 >
                   <option value="">همهٔ وضعیت‌های تأمین</option>
                   <option value="IN_STOCK">فقط موجود در انبار</option>
@@ -222,7 +217,7 @@ export default async function ProductsPage({
                   id="catalog-sort"
                   name="sort"
                   defaultValue={sort}
-                  className="w-full rounded-xl border border-steel-300 bg-white px-3 py-2 text-xs text-ink-900 focus:border-ember-500 focus:outline-none"
+                  className="field px-3 py-2 text-xs"
                 >
                   <option value="featured">پیشنهادی</option>
                   <option value="name">حروف الفبا</option>
@@ -232,7 +227,7 @@ export default async function ProductsPage({
               <div className="flex gap-2 sm:col-span-2">
                 <button
                   type="submit"
-                  className="flex-1 rounded-xl bg-ink-950 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-900"
+                  className="btn btn-primary min-h-9 flex-1 px-3 py-2 text-xs"
                 >
                   اعمال
                 </button>

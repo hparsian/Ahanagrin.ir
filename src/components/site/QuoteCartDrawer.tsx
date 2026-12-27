@@ -35,11 +35,11 @@ export function QuoteCartDrawer({ whatsappBaseHref }: { whatsappBaseHref: string
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label={`مشاهده سبد استعلام (${formatNumber(items.length)} قلم)`}
-          className="fixed bottom-20 start-4 z-40 inline-flex items-center gap-2 rounded-full border border-[#24382F] bg-[#24382F] px-4 py-2.5 text-xs font-semibold text-[#F0F0E9] shadow-lift transition-transform hover:scale-[1.02] hover:bg-[#111412] lg:bottom-6 lg:start-6"
+          className="fixed bottom-20 start-4 z-40 inline-flex items-center gap-2 rounded-full border border-[#1E2228] bg-[#15181C] px-4 py-2.5 text-xs font-semibold text-white shadow-lift transition-transform hover:scale-[1.02] hover:bg-[#F26B1D] hover:text-[#15181C] lg:bottom-6 lg:start-6"
         >
-          <ClipboardList className="h-4 w-4 text-[#9BBE72]" aria-hidden="true" />
+          <ClipboardList className="h-4 w-4 text-[#F26B1D]" aria-hidden="true" />
           <span>سبد استعلام</span>
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#9BBE72] px-1.5 text-[0.7rem] font-bold text-[#111412] tabular-nums">
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F26B1D] px-1.5 text-[0.7rem] font-bold text-[#15181C] tabular-nums">
             {formatNumber(items.length)}
           </span>
         </button>
@@ -79,7 +79,7 @@ export function QuoteCartDrawer({ whatsappBaseHref }: { whatsappBaseHref: string
               ) : (
                 <ul className="space-y-3">
                   {items.map((item) => (
-                    <li key={item.key} className="rounded-xl border border-steel-200 bg-[#FAFBF7] p-3.5">
+                    <li key={item.key} className="rounded-xl border border-steel-200 bg-white p-3.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <Link
@@ -143,11 +143,11 @@ export function QuoteCartDrawer({ whatsappBaseHref }: { whatsappBaseHref: string
             </div>
 
             {items.length > 0 ? (
-              <footer className="space-y-2 border-t border-steel-200 bg-[#F7F7F3] px-5 py-4">
+              <footer className="space-y-2 border-t border-steel-200 bg-white px-5 py-4">
                 <Link
                   href={`${PUBLIC_ROUTES.quote}?fromCart=1`}
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex w-full items-center justify-center rounded-md bg-[#24382F] px-4 py-2.5 text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+                  className="inline-flex w-full items-center justify-center rounded-md bg-[#15181C] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#F26B1D] hover:text-[#15181C]"
                 >
                   ثبت استعلام همهٔ اقلام در فرم
                 </Link>

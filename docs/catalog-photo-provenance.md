@@ -14,3 +14,9 @@
 - `art-box-thickness.jpg` and the newly added/updated warehouse, yard, stainless, standards, and dispatch photographs were regenerated in grounded, documentary-style realism without exaggerated scale, studio staging, garbled caliper/label text, or human-face artifacts.
 - All newly added or regenerated images are representative reference imagery only — do not present them as verified photography of specific Ahan Agrin premises, stock, producers, or compliance certificates until owner-supplied photos replace them.
 - Duplicate draft generations under `src/assets/images/` were removed before push to keep the repository lightweight.
+- On 2026-12-27 the following 15 files were regenerated as documentary-style representative imagery (Tehran steel-market setting: corrugated sheds, packed-earth/concrete yards, overcast or available light; no faces, readable text, or logos), replacing earlier staged/studio/CGI-looking versions at the same paths and pixel dimensions. Like the other generated images, they are representative only and are not verified photographs of Ahan Agrin premises, stock, producers, or certifications:
+  - `art-profile-types.jpg`, `art-sheet-comparison.jpg`, `art-stainless-grades.jpg`, `art-weight-calc.jpg`
+  - `cat-black-sheet.jpg`, `cat-box-profile.jpg`, `cat-flashing-sheet.jpg`, `cat-galvanized-sheet.jpg`
+  - `page-blog-engineering.jpg`, `page-prices-board.jpg`
+  - `prod-black-sheet-t10.jpg`, `prod-black-sheet-t2.jpg`, `prod-box-40x40-t2.jpg`, `prod-oiled-sheet-t1.jpg`, `prod-stainless-304.jpg`
+- The owner-supplied-bundle matches `cat-deck-sheet.jpg`, `cat-shear-stud.jpg`, `prod-stud-ferrule.jpg`, and `prod-stud-row.jpg` were intentionally left unchanged.

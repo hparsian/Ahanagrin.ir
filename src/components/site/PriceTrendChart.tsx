@@ -62,12 +62,12 @@ export function PriceTrendChart({
   return (
     <section
       aria-labelledby={headingId}
-      className="mt-10 rounded-xl border border-steel-200 bg-white p-5 sm:p-6"
+      className="card mt-10 p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id={headingId} className="flex items-center gap-2 text-base font-bold text-ink-950">
-            <TrendingUp className="h-4 w-4 text-[#24382F]" />
+            <TrendingUp className="h-4 w-4 text-[#F26B1D]" />
             {title}
           </h2>
           <p className="mt-1 break-words text-xs text-steel-500">
@@ -88,8 +88,8 @@ export function PriceTrendChart({
               onClick={() => setRange(r.key)}
               className={`rounded border px-2.5 py-1 text-[0.72rem] font-medium transition-colors ${
                 range === r.key
-                  ? "border-[#24382F] bg-[#24382F] text-white"
-                  : "border-steel-300 bg-white text-steel-600 hover:border-ink-700"
+                  ? "border-[#15181C] bg-[#15181C] text-white"
+                  : "border-steel-300 bg-white text-steel-600 hover:border-[#15181C]"
               }`}
             >
               {r.label}
@@ -100,10 +100,10 @@ export function PriceTrendChart({
 
       {latest && first ? (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-[#F0F0E9] p-3 text-xs sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 rounded-md border border-[#E6E7E8] bg-[#F4F4F2] p-3 text-xs sm:grid-cols-4">
             <div>
               <span className="text-[0.68rem] text-steel-500">آخرین نرخ بازه</span>
-              <p className="mt-0.5 font-bold text-ink-950 tabular-nums">
+              <p className="mt-0.5 font-bold text-[#C2410C] tabular-nums">
                 {formatNumber(latest.amount)} {currencyLabel}
               </p>
             </div>
@@ -122,7 +122,7 @@ export function PriceTrendChart({
             </div>
             <div>
               <span className="text-[0.68rem] text-steel-500">تغییر بازه</span>
-              <p className="mt-0.5 font-bold text-[#24382F] tabular-nums" dir="ltr">
+              <p className="mt-0.5 font-bold text-[#15181C] tabular-nums" dir="ltr">
                 {deltaPct === null ? "—" : `${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%`}
               </p>
             </div>
@@ -130,17 +130,25 @@ export function PriceTrendChart({
           {filteredPoints.length === 1 ? (
             <p className="mt-3 text-xs text-steel-600">فقط یک نرخ در این بازه ثبت شده است؛ روند قابل محاسبه نیست.</p>
           ) : null}
-          <div className="mt-4 overflow-hidden rounded-lg border border-steel-100 bg-[#FAFBF7] p-3" dir="ltr">
+          <div className="mt-4 overflow-hidden rounded-md border border-[#2A2F36] bg-[#15181C] p-3" dir="ltr">
             <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full" role="img" aria-label={title}>
               {[padY, height / 2, height - padY].map((line) => (
-                <line key={line} x1={padX} y1={line} x2={width - padX} y2={line} stroke="#CFD2C8" strokeDasharray="4 4" />
+                <line key={line} x1={padX} y1={line} x2={width - padX} y2={line} stroke="#353B43" strokeDasharray="4 4" />
               ))}
               {segments.filter((segment) => segment.length >= 2).map((segment) => (
-                <polyline key={segment[0].id} fill="none" stroke="#24382F" strokeWidth="2.5"
+                <polygon key={`area-${segment[0].id}`} fill="#F26B1D" fillOpacity="0.1" stroke="none"
+                  points={[
+                    `${x(segment[0].day)},${height - padY}`,
+                    ...segment.map((point) => `${x(point.day)},${y(point.amount)}`),
+                    `${x(segment[segment.length - 1].day)},${height - padY}`,
+                  ].join(" ")} />
+              ))}
+              {segments.filter((segment) => segment.length >= 2).map((segment) => (
+                <polyline key={segment[0].id} fill="none" stroke="#F26B1D" strokeWidth="2.5" strokeLinejoin="round"
                   points={segment.map((point) => `${x(point.day)},${y(point.amount)}`).join(" ")} />
               ))}
               {filteredPoints.map((point) => (
-                <circle key={point.id} cx={x(point.day)} cy={y(point.amount)} r="4" fill="#9BBE72" stroke="#111412" strokeWidth="1.5">
+                <circle key={point.id} cx={x(point.day)} cy={y(point.amount)} r="4" fill="#15181C" stroke="#FF8A3D" strokeWidth="2">
                   <title>{`${point.dateLabel}: ${formatNumber(point.amount)} ${currencyLabel}`}</title>
                 </circle>
               ))}
@@ -158,14 +166,14 @@ export function PriceTrendChart({
           </details>
         </>
       ) : (
-        <p className="mt-4 rounded-lg bg-[#F0F0E9] p-3 text-xs text-[#343B36]">
+        <p className="mt-4 rounded-md border border-[#E6E7E8] bg-[#F4F4F2] p-3 text-xs text-[#353B43]">
           در این بازه نرخ ثبت‌شده‌ای وجود ندارد. بازهٔ دیگری انتخاب کنید.
         </p>
       )}
       <Link
         href={quoteHref}
         rel={quoteHref.includes("?") ? "nofollow" : undefined}
-        className="mt-4 inline-block text-xs font-semibold text-[#2D4831] underline"
+        className="btn btn-primary mt-4 min-h-9 px-3.5 py-2 text-xs"
       >
         {ctaLabel}
       </Link>

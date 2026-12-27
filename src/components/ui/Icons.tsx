@@ -89,17 +89,17 @@ export function SectionHeading({
     >
       <div className="max-w-2xl">
         {eyebrow ? (
-          <p className={`eyebrow ${tone === "dark" ? "!text-[#9BBE72]" : "text-[#3A5A3E]"}`}>{eyebrow}</p>
+          <p className={`eyebrow ${tone === "dark" ? "!text-[#F26B1D]" : "text-[#C2410C]"}`}>{eyebrow}</p>
         ) : null}
         <h2
           className={`mt-3 text-2xl leading-tight sm:text-[1.95rem] ${
-            tone === "dark" ? "text-[#F0F0E9]" : "text-[#111412]"
+            tone === "dark" ? "text-[#F4F4F2]" : "text-[#15181C]"
           }`}
         >
           {title}
         </h2>
         {subtitle ? (
-          <p className={`mt-3 text-sm leading-7 ${tone === "dark" ? "text-[#858B87]" : "text-[#424744]"}`}>{subtitle}</p>
+          <p className={`mt-3 text-sm leading-7 ${tone === "dark" ? "text-[#858D97]" : "text-[#474E58]"}`}>{subtitle}</p>
         ) : null}
       </div>
       {action ? (
@@ -107,8 +107,8 @@ export function SectionHeading({
           href={action.href}
           className={`group inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-medium transition-colors ${
             tone === "dark"
-              ? "border-[#343B36] bg-[#24382F]/50 text-[#F0F0E9] hover:border-[#9BBE72] hover:text-[#9BBE72]"
-              : "border-[#CFD2C8] bg-[#F0F0E9] text-[#111412] hover:border-[#24382F] hover:text-[#2D4831]"
+              ? "border-[#353B43] bg-[#1E2228]/50 text-[#F4F4F2] hover:border-[#F26B1D] hover:text-[#F26B1D]"
+              : "border-[#CDD1D6] bg-[#FFFFFF] text-[#15181C] hover:border-[#1E2228] hover:text-[#C2410C]"
           }`}
         >
           {action.label}

@@ -55,12 +55,7 @@ export default async function WarehousePage() {
           { name: "صفحهٔ اصلی", href: "/" },
           { name: "انبار و حمل‌ونقل", href: "/warehouse" },
         ]}
-        aside={
-          <div className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs text-steel-200">
-            <p className="text-2xs text-steel-400">پوشش ارسال</p>
-            <p className="mt-1 font-medium text-white">{settings.salesCoverage ?? "تهران و سراسر ایران"}</p>
-          </div>
-        }
+        stat={{ label: "پوشش ارسال", value: <span className="text-sm">{settings.salesCoverage ?? "تهران و سراسر ایران"}</span> }}
       />
 
       <div className="container-page grid gap-10 py-12 lg:grid-cols-12">
@@ -129,7 +124,7 @@ export default async function WarehousePage() {
                 </div>
               ))}
             </div>
-            <p className="mt-4 rounded-xl bg-amber-50 p-4 text-xs leading-6 text-amber-800">
+            <p className="mt-4 note p-4 text-xs leading-6">
               زمان و هزینهٔ حمل، پیش از ارسال به‌صورت شفاف اعلام می‌شود. هیچ زمان تحویلی بدون هماهنگی قطعی تلقی
               نمی‌شود.
             </p>
@@ -157,9 +152,9 @@ export default async function WarehousePage() {
 
         <aside className="lg:col-span-5">
           <div className="sticky top-24 space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-[#343B36] bg-[#111412] text-[#F0F0E9]">
+            <div className="overflow-hidden rounded-2xl border border-[#353B43] bg-[#15181C] text-[#F4F4F2]">
               <figure>
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#141917]">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1A1D22]">
                   {PAGE_MEDIA.warehouse.src ? (
                     <Image
                       src={PAGE_MEDIA.warehouse.src}
@@ -174,12 +169,12 @@ export default async function WarehousePage() {
                     <WarehouseDispatchVisual />
                   )}
                 </div>
-                <figcaption className="border-b border-white/10 bg-[#181E1B] px-5 py-2.5 text-2xs leading-5 text-[#CFD2C8]">
+                <figcaption className="border-b border-white/10 bg-[#1E2228] px-5 py-2.5 text-2xs leading-5 text-[#CDD1D6]">
                   {PAGE_MEDIA.warehouse.caption}
                 </figcaption>
               </figure>
               <div className="p-5">
-                <p className="text-2xs font-semibold text-[#eec888]">انبارهای فعال</p>
+                <p className="text-2xs font-semibold text-[#FF9F66]">انبارهای فعال</p>
                 <div className="mt-2 space-y-1.5 text-sm font-semibold">
                   <p>۱. {settings.warehouseAddress ?? WAREHOUSE_1_ADDRESS}</p>
                   <p className="text-xs font-medium text-steel-200">

@@ -257,18 +257,16 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
         title={page.title}
         description={page.summary}
         breadcrumbs={breadcrumbs}
-        aside={
-          <div className="rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs shadow-card">
-            <p className="text-2xs text-steel-400">قیمت‌گذاری</p>
-            {todayPrices ? (
-              <a href="#today-prices" className="mt-1 block font-semibold text-ink-950 hover:underline">
-                نرخ روز{todayPrices.updatedAtText ? ` · ${todayPrices.updatedAtText}` : ""}
-              </a>
-            ) : (
-              <p className="mt-1 font-semibold text-ink-950">بر اساس استعلام همان سفارش</p>
-            )}
-          </div>
-        }
+        stat={{
+          label: "قیمت‌گذاری",
+          value: todayPrices ? (
+            <a href="#today-prices" className="text-sm hover:underline">
+              نرخ روز{todayPrices.updatedAtText ? ` · ${todayPrices.updatedAtText}` : ""}
+            </a>
+          ) : (
+            <span className="text-sm">بر اساس استعلام همان سفارش</span>
+          ),
+        }}
       />
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
@@ -292,7 +290,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 .map((entry) => ({ href: `/${entry.slug}`, label: entry.label }))}
             />
           ) : null}
-          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#141917]">
+          <figure className="mb-6 overflow-hidden rounded-xl border border-steel-200 bg-[#1A1D22]">
             <div className="relative aspect-[16/9] w-full">
               <TechnicalVisualCard
                 kind={landingMedia.visualKind}
@@ -302,7 +300,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 tone="dark"
               />
             </div>
-            <figcaption className="border-t border-steel-200 bg-[#F7F7F3] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+            <figcaption className="border-t border-steel-200 bg-white px-4 py-2.5 text-2xs leading-6 text-[#474E58]">
               {landingMedia.caption ?? landingMedia.alt}
             </figcaption>
           </figure>
@@ -339,7 +337,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 </div>
                 <Link
                   href={PUBLIC_ROUTES.profileCalculator}
-                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   محاسبه‌گر وزن و جدول پروفیل ←
                 </Link>
@@ -348,13 +346,13 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 {PROFILE_VISUAL_GALLERY.map((item) => (
                   <div
                     key={item.title}
-                    className="overflow-hidden rounded-lg border border-[#CFD2C8] bg-[#F7F7F3] p-3"
+                    className="overflow-hidden rounded-lg border border-[#CDD1D6] bg-white p-3"
                   >
-                    <div className="h-28 w-full overflow-hidden rounded border border-[#E7E8E1] bg-[#F0F0E9]">
+                    <div className="h-28 w-full overflow-hidden rounded border border-[#E6E7E8] bg-[#FFFFFF]">
                       <ProfileVisual kind={item.kind} className="h-full w-full" />
                     </div>
-                    <h3 className="mt-2.5 text-xs font-bold text-[#111412]">{item.title}</h3>
-                    <p className="mt-1 text-2xs leading-5 text-[#424744]">{item.subtitle}</p>
+                    <h3 className="mt-2.5 text-xs font-bold text-[#15181C]">{item.title}</h3>
+                    <p className="mt-1 text-2xs leading-5 text-[#474E58]">{item.subtitle}</p>
                   </div>
                 ))}
               </div>
@@ -369,7 +367,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 </h2>
                 <Link
                   href={`${PUBLIC_ROUTES.sheetCalculator}?tab=${sheetToolTab}`}
-                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   باز کردن صفحهٔ کامل ابزارهای ورق ←
                 </Link>
@@ -386,7 +384,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 </h2>
                 <Link
                   href={`${PUBLIC_ROUTES.profileCalculator}?tab=${profileToolTab}`}
-                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   باز کردن صفحهٔ کامل ابزارهای پروفیل ←
                 </Link>
@@ -403,7 +401,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                 </h2>
                 <Link
                   href={PUBLIC_ROUTES.calculator}
-                  className="text-xs font-semibold text-[#2D4831] hover:underline"
+                  className="text-xs font-semibold text-[#C2410C] hover:underline"
                 >
                   محاسبه‌گر کامل وزن تیرآهن، میلگرد و لوله ←
                 </Link>
@@ -428,7 +426,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
                       href={`/products/category/${category.slug}`}
                       className="group flex items-center gap-3 rounded-xl border border-steel-200 p-3 transition-colors hover:border-steel-300"
                     >
-                      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#141917]">
+                      <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#1A1D22]">
                         <ProfileVisual
                           kind={category.iconKey}
                           tone="dark"
@@ -510,7 +508,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
 
         <aside className="min-w-0 lg:col-span-4">
           <div className="sticky top-24 space-y-4">
-            <div className="rounded-2xl bg-ink-950 p-5 text-white">
+            <div className="rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
               <p className="text-sm font-semibold">قیمت را استعلام کنید</p>
               <p className="mt-2 text-xs leading-6 text-steel-300">
                 مشخصات مقطع، ضخامت، مقدار و مقصد تحویل را بفرستید؛ کارشناس فروش قیمت را برای همان سفارش اعلام می‌کند.
@@ -525,7 +523,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
               </div>
             </div>
             <div className="surface p-5">
-              <p className="text-2xs text-steel-400">
+              <p className="text-2xs font-semibold text-steel-500">
                 {clusterCtx.clusterDef ? `لینک‌های ${clusterCtx.clusterDef.name}` : "راهنماهای مرتبط"}
               </p>
               <ul className="mt-2 space-y-1.5">

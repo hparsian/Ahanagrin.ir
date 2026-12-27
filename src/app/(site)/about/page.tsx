@@ -61,7 +61,7 @@ export default async function AboutPage() {
 
       <div className="container-page grid gap-12 py-12 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <figure className="mb-8 overflow-hidden rounded-2xl border border-[#cfd6ca] bg-[#141917] shadow-card">
+          <figure className="mb-8 overflow-hidden rounded-2xl border border-[#CDD1D6] bg-[#1A1D22] shadow-card">
             <div className="relative aspect-[16/9] w-full overflow-hidden">
               {PAGE_MEDIA.about.src ? (
                 <Image
@@ -77,7 +77,7 @@ export default async function AboutPage() {
                 <AboutSupplyVisual />
               )}
             </div>
-            <figcaption className="border-t border-[#cfd6ca] bg-[#f7f8f4] px-4 py-2.5 text-2xs leading-6 text-[#424744]">
+            <figcaption className="border-t border-[#CDD1D6] bg-white px-4 py-2.5 text-2xs leading-6 text-[#474E58]">
               {PAGE_MEDIA.about.caption}
             </figcaption>
           </figure>
@@ -163,13 +163,13 @@ export default async function AboutPage() {
                   <Link href={`/products/category/${category.slug}`} className="text-steel-700 hover:text-ember-700">
                     {category.name}
                   </Link>
-                  <span className="text-2xs text-steel-400 tabular-nums">{new Intl.NumberFormat("fa-IR").format(category.productCount)} محصول</span>
+                  <span className="text-2xs text-steel-500 tabular-nums">{new Intl.NumberFormat("fa-IR").format(category.productCount)} محصول</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="mt-4 rounded-2xl bg-ink-950 p-5 text-white">
+          <div className="mt-4 rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
             <div className="flex items-center gap-2 text-ember-400">
               <Icon name="warehouse" className="h-4 w-4" />
               <span className="text-2xs">دفتر و انبار</span>
@@ -222,11 +222,11 @@ export default async function AboutPage() {
             <p className="font-semibold text-ink-900">اطلاعات تماس رسمی</p>
             <p className="mt-2">
               مکاتبات، پیش‌فاکتورها و هماهنگی بارگیری تنها از طریق شماره‌ها و نشانی‌های درج‌شده در همین وب‌سایت،{" "}
-              <Link href={PUBLIC_ROUTES.contact} className="font-medium text-[#2D4831] hover:underline">
+              <Link href={PUBLIC_ROUTES.contact} className="font-medium text-[#C2410C] hover:underline">
                 صفحهٔ تماس با ما
               </Link>{" "}
               و{" "}
-              <Link href={PUBLIC_ROUTES.warehouse} className="font-medium text-[#2D4831] hover:underline">
+              <Link href={PUBLIC_ROUTES.warehouse} className="font-medium text-[#C2410C] hover:underline">
                 صفحهٔ انبارها
               </Link>{" "}
               معتبر است.

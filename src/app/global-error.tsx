@@ -22,7 +22,7 @@ export default function GlobalError({
 
   return (
     <html lang="fa" dir="rtl">
-      <body style={{ margin: 0, background: "#F0F0E9", color: "#111412", fontFamily: "system-ui, sans-serif" }}>
+      <body style={{ margin: 0, background: "#15181C", color: "#FFFFFF", fontFamily: "system-ui, sans-serif" }}>
         <main
           style={{
             minHeight: "100vh",
@@ -35,16 +35,16 @@ export default function GlobalError({
             textAlign: "center",
           }}
         >
-          <h1 style={{ fontSize: "1.25rem", margin: 0 }}>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 800, margin: 0, color: "#FFFFFF" }}>
             {chunkError ? "نسخهٔ سایت به‌روزرسانی شده است" : "سایت موقتاً در دسترس نیست"}
           </h1>
-          <p style={{ margin: 0, fontSize: "0.9rem", color: "#545A56", maxWidth: "26rem", lineHeight: 1.9 }}>
+          <p style={{ margin: 0, fontSize: "0.9rem", color: "#C5CAD0", maxWidth: "26rem", lineHeight: 1.9 }}>
             {chunkError
               ? "فایل‌های سایت روی سرور به‌روز شده‌اند. برای ادامه، صفحه را تازه‌سازی کنید."
               : "خطا برای بررسی ثبت شد و به‌زودی برطرف می‌شود. لطفاً چند لحظه بعد دوباره تلاش کنید."}
           </p>
           {error.digest ? (
-            <p style={{ margin: 0, fontSize: "0.7rem", color: "#7A8079", direction: "ltr" }}>کد پیگیری: {error.digest}</p>
+            <p style={{ margin: 0, fontSize: "0.7rem", color: "#9AA1AA", direction: "ltr" }}>کد پیگیری: {error.digest}</p>
           ) : null}
           <button
             type="button"
@@ -52,9 +52,10 @@ export default function GlobalError({
             style={{
               marginTop: "0.5rem",
               border: 0,
-              borderRadius: "0.5rem",
-              background: "#24382F",
-              color: "#F0F0E9",
+              borderRadius: "0.25rem",
+              background: "#F26B1D",
+              color: "#15181C",
+              boxShadow: "0 6px 18px -8px rgba(242,107,29,0.65)",
               padding: "0.55rem 1rem",
               fontSize: "0.9rem",
               fontWeight: 600,

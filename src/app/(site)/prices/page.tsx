@@ -257,14 +257,14 @@ export default async function PricesPage({
         breadcrumbs={breadcrumbs}
         imageSrc={PAGE_MEDIA.prices.src}
         imageAlt={PAGE_MEDIA.prices.alt}
-        aside={
-          <div className="rounded-md border border-[#343B36] bg-[#181E1B] px-4 py-3 text-xs">
-            <p className="text-2xs text-[#858B87]">آخرین به‌روزرسانی قیمت منتشرشده</p>
-            <p className="mt-1 font-semibold text-[#9BBE72] tabular-nums">
+        stat={{
+          label: "آخرین به‌روزرسانی قیمت منتشرشده",
+          value: (
+            <span className="text-sm text-[#FF9F66]">
               {lastUpdate ? formatJalali(lastUpdate, true) : "همهٔ اقلام در وضعیت استعلامی"}
-            </p>
-          </div>
-        }
+            </span>
+          ),
+        }}
       />
 
       <div className="container-page py-10">
@@ -291,15 +291,15 @@ export default async function PricesPage({
             ))}
           </div>
         ) : (
-          <div className="mt-8 rounded-xl border border-[#CFD2C8] bg-[#F7F7F3] px-4 py-3 text-xs leading-6 text-[#424744]">
+          <div className="mt-8 rounded-xl border border-[#CDD1D6] bg-white px-4 py-3 text-xs leading-6 text-[#474E58]">
             {settings.pricesEnabled
               ? "نمودارهای روند قیمت گروه‌های ورق، پروفیل و مقاطع ساختمانی فعال هستند و به‌محض ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار در همین بخش نمایش داده می‌شوند."
               : "نمودارهای تاریخچهٔ قیمت پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده در همین بخش فعال می‌شوند."}
           </div>
         )}
 
-        <section className="mt-10 border-t border-[#CFD2C8] pt-8" aria-labelledby="group-price-pages">
-          <h2 id="group-price-pages" className="text-base font-bold text-[#111412]">
+        <section className="mt-10 border-t border-[#CDD1D6] pt-8" aria-labelledby="group-price-pages">
+          <h2 id="group-price-pages" className="text-base font-bold text-[#15181C]">
             قیمت روز هر گروه
           </h2>
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -307,7 +307,7 @@ export default async function PricesPage({
               <li key={item.slug}>
                 <Link
                   href={`/prices/${item.slug}`}
-                  className="inline-block rounded-full border border-[#CFD2C8] bg-[#F7F7F3] px-3 py-1.5 text-xs font-medium text-[#2D4831] hover:bg-white"
+                  className="inline-block rounded-full border border-[#CDD1D6] bg-white px-3 py-1.5 text-xs font-medium text-[#C2410C] hover:bg-white"
                 >
                   قیمت {item.name} امروز
                 </Link>
@@ -316,8 +316,8 @@ export default async function PricesPage({
           </ul>
         </section>
 
-        <section className="mt-12 border-t border-[#CFD2C8] pt-8" aria-labelledby="price-method">
-          <h2 id="price-method" className="text-lg font-bold text-[#111412]">
+        <section className="mt-12 border-t border-[#CDD1D6] pt-8" aria-labelledby="price-method">
+          <h2 id="price-method" className="text-lg font-bold text-[#15181C]">
             قیمت آهن آلات چگونه تعیین می‌شود؟
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -327,28 +327,28 @@ export default async function PricesPage({
               { t: "مقدار سفارش", b: "خرید یک شاخه با خرید چند تن، شرایط قیمتی و حمل متفاوتی دارد." },
               { t: "مقصد تحویل", b: "هزینهٔ حمل و روش بارگیری در قیمت نهایی اثر دارد." },
             ].map((item, idx) => (
-              <div key={item.t} className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-4">
-                <span className="font-mono text-2xs font-bold text-[#3A5A3E]" dir="ltr">
+              <div key={item.t} className="rounded-md border border-[#CDD1D6] bg-[#FFFFFF] p-4">
+                <span className="font-mono text-2xs font-bold text-[#C2410C]" dir="ltr">
                   0{idx + 1}
                 </span>
-                <h3 className="mt-1.5 text-sm font-bold text-[#111412]">{item.t}</h3>
-                <p className="mt-1.5 text-xs leading-6 text-[#424744]">{item.b}</p>
+                <h3 className="mt-1.5 text-sm font-bold text-[#15181C]">{item.t}</h3>
+                <p className="mt-1.5 text-xs leading-6 text-[#474E58]">{item.b}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="mt-10 border-t border-[#CFD2C8] pt-8" aria-labelledby="price-clusters">
+        <section className="mt-10 border-t border-[#CDD1D6] pt-8" aria-labelledby="price-clusters">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="price-clusters" className="text-base font-bold text-[#111412]">
+            <h2 id="price-clusters" className="text-base font-bold text-[#15181C]">
               مسیرهای تخصصی قیمت و محاسبهٔ ورق و پروفیل
             </h2>
             <div className="flex flex-wrap gap-2 text-xs">
-              <Link href="/tools/sheet-calculator" className="font-semibold text-[#2D4831] underline-offset-4 hover:underline">
+              <Link href="/tools/sheet-calculator" className="font-semibold text-[#C2410C] underline-offset-4 hover:underline">
                 محاسبه‌گر وزن و قیمت ورق
               </Link>
-              <span className="text-[#858B87]">·</span>
-              <Link href="/tools/profile-calculator" className="font-semibold text-[#2D4831] underline-offset-4 hover:underline">
+              <span className="text-[#858D97]">·</span>
+              <Link href="/tools/profile-calculator" className="font-semibold text-[#C2410C] underline-offset-4 hover:underline">
                 محاسبه‌گر وزن و قیمت پروفیل
               </Link>
             </div>
@@ -387,16 +387,16 @@ export default async function PricesPage({
                 ],
               },
             ].map((group) => (
-              <div key={group.heading} className="rounded-xl border border-[#cfd6ca] bg-[#f7f8f4] p-4">
-                <h3 className="text-xs font-bold text-[#111412]">{group.heading}</h3>
-                <ul className="mt-3 space-y-2 border-t border-[#CFD2C8]/70 pt-3">
+              <div key={group.heading} className="rounded-xl border border-[#CDD1D6] bg-white p-4">
+                <h3 className="text-xs font-bold text-[#15181C]">{group.heading}</h3>
+                <ul className="mt-3 space-y-2 border-t border-[#CDD1D6]/70 pt-3">
                   {group.links.map((item) => (
                     <li key={item.href}>
                       <Link
                         href={item.href}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2D4831] transition-colors hover:text-[#111412] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C2410C] transition-colors hover:text-[#15181C] hover:underline"
                       >
-                        <span aria-hidden="true" className="text-[#858B87]">←</span>
+                        <span aria-hidden="true" className="text-[#858D97]">←</span>
                         {item.label}
                       </Link>
                     </li>

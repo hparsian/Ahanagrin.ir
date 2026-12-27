@@ -23,17 +23,17 @@ export default function GlobalSegmentError({
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
-      <p className="text-2xs font-semibold tracking-wide text-[#B45309]">خطای غیرمنتظره</p>
-      <h1 className="text-xl font-bold text-[#111412]">
+      <p className="eyebrow">خطای غیرمنتظره</p>
+      <h1 className="text-2xl font-extrabold text-[#15181C]">
         {chunkError ? "نسخهٔ صفحه به‌روزرسانی شده است" : "این صفحه باز نشد"}
       </h1>
-      <p className="text-sm leading-6 text-[#545A56]">
+      <p className="text-sm leading-6 text-[#5B6470]">
         {chunkError
           ? "فایل‌های صفحه روی سرور به‌روز شده‌اند. برای دریافت نسخهٔ جدید، صفحه را تازه‌سازی کنید."
           : "خطا به‌صورت خودکار برای بررسی ثبت شد. می‌توانید دوباره تلاش کنید یا به صفحهٔ اصلی برگردید."}
       </p>
       {error.digest ? (
-        <p className="font-mono text-[0.68rem] text-[#7A8079]" dir="ltr">
+        <p className="font-mono text-[0.68rem] text-[#7C848F]" dir="ltr">
           کد پیگیری: {error.digest}
         </p>
       ) : null}
@@ -41,11 +41,11 @@ export default function GlobalSegmentError({
         <button
           type="button"
           onClick={() => (chunkError ? window.location.reload() : reset())}
-          className="rounded-lg bg-[#24382F] px-4 py-2 text-sm font-semibold text-[#F0F0E9] hover:bg-[#1B2B24]"
+          className="btn btn-primary"
         >
           {chunkError ? "بارگذاری نسخهٔ جدید" : "تلاش دوباره"}
         </button>
-        <Link href="/" className="rounded-lg border border-[#CFD2C8] px-4 py-2 text-sm font-semibold text-[#24382F]">
+        <Link href="/" className="btn btn-secondary">
           صفحهٔ اصلی
         </Link>
       </div>

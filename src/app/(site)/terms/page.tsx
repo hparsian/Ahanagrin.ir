@@ -65,7 +65,7 @@ export default function TermsPage() {
       />
       <div className="container-page max-w-3xl py-10">
         <Prose content={content} />
-        <p className="mt-8 text-2xs text-steel-400">آخرین بازنگری قوانین و مقررات: آذر ۱۴۰۵</p>
+        <p className="mt-8 text-2xs text-steel-500">آخرین بازنگری قوانین و مقررات: آذر ۱۴۰۵</p>
       </div>
       <div className="container-page">
         <EditorialGuide guide={getStaticEditorial("/terms")} headingId="page-editorial-guide" />

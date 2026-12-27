@@ -113,7 +113,7 @@ export default async function PreInvoicePage({
               </ol>
             </div>
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-2xs leading-7 text-amber-900">
+            <div className="note p-4 text-2xs leading-7">
               <p className="font-semibold">نکتهٔ مهم</p>
               <p className="mt-1">
                 پیش‌فاکتور سند قطعی فروش نیست و تا زمان تأیید و پرداخت، قیمت و موجودی می‌تواند تغییر کند. اعتبار

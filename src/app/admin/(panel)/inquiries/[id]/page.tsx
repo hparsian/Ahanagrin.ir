@@ -93,9 +93,9 @@ export default async function InquiryDetailPage({
             <CopyTextButton value={inquiry.trackingCode} label="کپی کد" />
             <a
               href={`tel:${inquiry.phone}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFD2C8] bg-white px-3 py-1.5 text-2xs font-medium text-[#111412] hover:border-[#24382F]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CDD1D6] bg-white px-3 py-1.5 text-2xs font-medium text-[#15181C] hover:border-[#1E2228]"
             >
-              <Phone className="h-3.5 w-3.5 text-[#24382F]" aria-hidden="true" />
+              <Phone className="h-3.5 w-3.5 text-[#1E2228]" aria-hidden="true" />
               <span>تماس</span>
             </a>
             {inquiry.phone ? (
@@ -103,9 +103,9 @@ export default async function InquiryDetailPage({
                 href={`https://wa.me/98${inquiry.phone.replace(/^0/, "")}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#24382F] px-3 py-1.5 text-2xs font-medium text-[#F0F0E9] hover:bg-[#111412]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E2228] px-3 py-1.5 text-2xs font-medium text-[#F4F4F2] hover:bg-[#15181C]"
               >
-                <MessageCircle className="h-3.5 w-3.5 text-[#9BBE72]" aria-hidden="true" />
+                <MessageCircle className="h-3.5 w-3.5 text-[#F26B1D]" aria-hidden="true" />
                 <span>واتس‌اپ</span>
               </a>
             ) : null}
@@ -114,11 +114,11 @@ export default async function InquiryDetailPage({
       />
       <Flash success={flash.success} error={flash.error} />
 
-      <div className="mb-4 rounded-xl border border-[#CFD2C8] bg-white p-4">
+      <div className="mb-4 rounded-xl border border-[#CDD1D6] bg-white p-4">
         <div className="mb-2 flex items-center justify-between text-2xs">
-          <span className="font-semibold text-[#111412]">مرحلهٔ فعلی: {INQUIRY_STATUS_LABEL[inquiry.status]}</span>
+          <span className="font-semibold text-[#15181C]">مرحلهٔ فعلی: {INQUIRY_STATUS_LABEL[inquiry.status]}</span>
           {inquiry.assignedTo ? (
-            <span className="text-[#545A56]">مسئول: {inquiry.assignedTo.name}</span>
+            <span className="text-[#5B6470]">مسئول: {inquiry.assignedTo.name}</span>
           ) : (
             <span className="text-amber-700">بدون مسئول اختصاص‌یافته</span>
           )}
@@ -132,19 +132,19 @@ export default async function InquiryDetailPage({
                 key={step}
                 className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[0.7rem] ${
                   isCurrent
-                    ? "border-[#24382F] bg-[#24382F] font-semibold text-[#F0F0E9]"
+                    ? "border-[#1E2228] bg-[#1E2228] font-semibold text-[#F4F4F2]"
                     : reached
                       ? "border-emerald-300 bg-emerald-50/70 font-medium text-emerald-900"
-                      : "border-[#E7E8E1] bg-[#F0F0E9]/45 text-[#545A56]"
+                      : "border-[#E6E7E8] bg-[#FFFFFF]/45 text-[#5B6470]"
                 }`}
               >
                 <span
                   className={`flex h-4 w-4 shrink-0 items-center justify-center rounded text-[0.6rem] tabular-nums ${
                     isCurrent
-                      ? "bg-[#9BBE72] font-bold text-[#111412]"
+                      ? "bg-[#F26B1D] font-bold text-[#15181C]"
                       : reached
                         ? "bg-emerald-600 text-white"
-                        : "bg-[#CFD2C8]/60 text-[#343B36]"
+                        : "bg-[#CDD1D6]/60 text-[#353B43]"
                   }`}
                 >
                   {reached && !isCurrent ? <Check className="h-3 w-3" aria-hidden="true" /> : formatNumber(index + 1)}
@@ -161,10 +161,10 @@ export default async function InquiryDetailPage({
           <Card title="اطلاعات درخواست">
             <dl className="grid gap-3 sm:grid-cols-2">
               {rows.map((row) => (
-                <div key={row.label} className="rounded-lg border border-[#E7E8E1] bg-[#F0F0E9]/40 px-3 py-2">
-                  <dt className="text-[0.68rem] text-[#545A56]">{row.label}</dt>
+                <div key={row.label} className="rounded-lg border border-[#E6E7E8] bg-[#FFFFFF]/40 px-3 py-2">
+                  <dt className="text-[0.68rem] text-[#5B6470]">{row.label}</dt>
                   <dd
-                    className="mt-0.5 break-words text-xs font-medium text-[#111412]"
+                    className="mt-0.5 break-words text-xs font-medium text-[#15181C]"
                     dir={row.dir}
                   >
                     {row.value ?? "—"}
@@ -173,16 +173,16 @@ export default async function InquiryDetailPage({
               ))}
             </dl>
             {inquiry.description ? (
-              <div className="mt-3 rounded-lg border border-[#CFD2C8] bg-white p-3">
-                <p className="text-[0.68rem] font-medium text-[#545A56]">توضیحات مشتری</p>
-                <p className="mt-1 whitespace-pre-line text-xs leading-6 text-[#111412]">{inquiry.description}</p>
+              <div className="mt-3 rounded-lg border border-[#CDD1D6] bg-white p-3">
+                <p className="text-[0.68rem] font-medium text-[#5B6470]">توضیحات مشتری</p>
+                <p className="mt-1 whitespace-pre-line text-xs leading-6 text-[#15181C]">{inquiry.description}</p>
               </div>
             ) : null}
             <div className="mt-3 flex flex-wrap items-center gap-3">
               {inquiry.attachmentPath ? (
                 <a
                   href={`/admin/inquiries/${inquiry.id}/attachment`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFD2C8] bg-white px-3 py-1.5 text-2xs font-medium text-[#111412] hover:border-[#24382F]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CDD1D6] bg-white px-3 py-1.5 text-2xs font-medium text-[#15181C] hover:border-[#1E2228]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>دانلود پیوست: {inquiry.attachmentName ?? "فایل"}</span>
@@ -192,7 +192,7 @@ export default async function InquiryDetailPage({
                 <Link
                   href={`/products/${inquiry.product.slug}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1 text-2xs font-medium text-[#24382F] hover:underline"
+                  className="inline-flex items-center gap-1 text-2xs font-medium text-[#1E2228] hover:underline"
                 >
                   <span>مشاهدهٔ صفحهٔ محصول</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -208,18 +208,18 @@ export default async function InquiryDetailPage({
             >
               <div className="grid gap-3 sm:grid-cols-2">
                 {specsSnapshot ? (
-                  <div className="rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/45 p-3 text-2xs">
-                    <p className="font-semibold text-[#111412]">مشخصات فنی ثبت‌شده</p>
-                    <dl className="mt-2 space-y-1 text-[#343B36]">
+                  <div className="rounded-lg border border-[#CDD1D6] bg-[#FFFFFF]/45 p-3 text-2xs">
+                    <p className="font-semibold text-[#15181C]">مشخصات فنی ثبت‌شده</p>
+                    <dl className="mt-2 space-y-1 text-[#353B43]">
                       {specsSnapshot.variantTitle ? (
                         <div>
-                          <dt className="inline text-[#545A56]">تنوع: </dt>
+                          <dt className="inline text-[#5B6470]">تنوع: </dt>
                           <dd className="inline font-medium">{String(specsSnapshot.variantTitle)}</dd>
                         </div>
                       ) : null}
                       {specsSnapshot.variantSku ? (
                         <div>
-                          <dt className="inline text-[#545A56]">SKU: </dt>
+                          <dt className="inline text-[#5B6470]">SKU: </dt>
                           <dd className="inline font-mono" dir="ltr">
                             {String(specsSnapshot.variantSku)}
                           </dd>
@@ -227,19 +227,19 @@ export default async function InquiryDetailPage({
                       ) : null}
                       {specsSnapshot.dimensions ? (
                         <div>
-                          <dt className="inline text-[#545A56]">ابعاد: </dt>
+                          <dt className="inline text-[#5B6470]">ابعاد: </dt>
                           <dd className="inline">{String(specsSnapshot.dimensions)}</dd>
                         </div>
                       ) : null}
                       {specsSnapshot.standard ? (
                         <div>
-                          <dt className="inline text-[#545A56]">استاندارد: </dt>
+                          <dt className="inline text-[#5B6470]">استاندارد: </dt>
                           <dd className="inline">{String(specsSnapshot.standard)}</dd>
                         </div>
                       ) : null}
                       {specsSnapshot.manufacturer ? (
                         <div>
-                          <dt className="inline text-[#545A56]">کارخانه: </dt>
+                          <dt className="inline text-[#5B6470]">کارخانه: </dt>
                           <dd className="inline">{String(specsSnapshot.manufacturer)}</dd>
                         </div>
                       ) : null}
@@ -247,24 +247,24 @@ export default async function InquiryDetailPage({
                   </div>
                 ) : null}
                 {priceSnapshot ? (
-                  <div className="rounded-lg border border-[#CFD2C8] bg-[#F0F0E9]/45 p-3 text-2xs">
-                    <p className="font-semibold text-[#111412]">وضعیت قیمت هنگام ثبت</p>
-                    <dl className="mt-2 space-y-1 text-[#343B36]">
+                  <div className="rounded-lg border border-[#CDD1D6] bg-[#FFFFFF]/45 p-3 text-2xs">
+                    <p className="font-semibold text-[#15181C]">وضعیت قیمت هنگام ثبت</p>
+                    <dl className="mt-2 space-y-1 text-[#353B43]">
                       <div>
-                        <dt className="inline text-[#545A56]">نمایش در سایت: </dt>
+                        <dt className="inline text-[#5B6470]">نمایش در سایت: </dt>
                         <dd className="inline font-medium">{String(priceSnapshot.displayText ?? "—")}</dd>
                       </div>
                       <div>
-                        <dt className="inline text-[#545A56]">حالت مؤثر: </dt>
+                        <dt className="inline text-[#5B6470]">حالت مؤثر: </dt>
                         <dd className="inline">{String(priceSnapshot.effectiveKind ?? "—")}</dd>
                       </div>
                       <div>
-                        <dt className="inline text-[#545A56]">منقضی‌شده در لحظه ثبت: </dt>
+                        <dt className="inline text-[#5B6470]">منقضی‌شده در لحظه ثبت: </dt>
                         <dd className="inline">{priceSnapshot.isExpired ? "بله" : "خیر"}</dd>
                       </div>
                       {priceSnapshot.rawSource ? (
                         <div>
-                          <dt className="inline text-[#545A56]">منبع قیمت: </dt>
+                          <dt className="inline text-[#5B6470]">منبع قیمت: </dt>
                           <dd className="inline">{String(priceSnapshot.rawSource)}</dd>
                         </div>
                       ) : null}
@@ -313,50 +313,50 @@ export default async function InquiryDetailPage({
             {inquiry.events.length ? (
               <ol className="space-y-3">
                 {inquiry.events.map((event) => (
-                  <li key={event.id} className="border-s-2 border-[#CFD2C8] ps-3">
-                    <p className="text-2xs font-medium text-[#111412]">
+                  <li key={event.id} className="border-s-2 border-[#CDD1D6] ps-3">
+                    <p className="text-2xs font-medium text-[#15181C]">
                       {event.status ? INQUIRY_STATUS_LABEL[event.status] : "یادداشت"}
-                      {event.user ? <span className="font-normal text-[#545A56]"> — {event.user.name}</span> : null}
+                      {event.user ? <span className="font-normal text-[#5B6470]"> — {event.user.name}</span> : null}
                     </p>
-                    {event.note ? <p className="mt-0.5 text-[0.68rem] leading-5 text-[#343B36]">{event.note}</p> : null}
-                    <p className="mt-0.5 text-[0.62rem] text-[#545A56] tabular-nums">{formatJalali(event.createdAt, true)}</p>
+                    {event.note ? <p className="mt-0.5 text-[0.68rem] leading-5 text-[#353B43]">{event.note}</p> : null}
+                    <p className="mt-0.5 text-[0.62rem] text-[#5B6470] tabular-nums">{formatJalali(event.createdAt, true)}</p>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="text-2xs text-[#545A56]">رخدادی ثبت نشده است.</p>
+              <p className="text-2xs text-[#5B6470]">رخدادی ثبت نشده است.</p>
             )}
           </Card>
 
           <Card title="سابقهٔ مشتری">
-            <p className="text-2xs text-[#545A56] tabular-nums">
+            <p className="text-2xs text-[#5B6470] tabular-nums">
               {inquiry.customer
                 ? `${formatNumber(inquiry.customer.inquiryCount)} درخواست ثبت‌شده با این شماره`
                 : "مشتری ثبت نشده است."}
             </p>
             {history.length ? (
-              <ul className="mt-2.5 space-y-2 border-t border-[#E7E8E1] pt-2.5">
+              <ul className="mt-2.5 space-y-2 border-t border-[#E6E7E8] pt-2.5">
                 {history.map((item) => (
                   <li key={item.id}>
                     <Link
                       href={`/admin/inquiries/${item.id}`}
-                      className="flex items-center justify-between gap-2 text-2xs text-[#343B36] hover:text-[#24382F]"
+                      className="flex items-center justify-between gap-2 text-2xs text-[#353B43] hover:text-[#1E2228]"
                     >
                       <span className="font-mono font-medium" dir="ltr">
                         {item.trackingCode}
                       </span>
                       <span>{INQUIRY_STATUS_LABEL[item.status]}</span>
-                      <span className="text-[#545A56] tabular-nums">{formatJalali(item.createdAt)}</span>
+                      <span className="text-[#5B6470] tabular-nums">{formatJalali(item.createdAt)}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-2xs text-[#545A56]">درخواست دیگری از این شماره ثبت نشده است.</p>
+              <p className="mt-2 text-2xs text-[#5B6470]">درخواست دیگری از این شماره ثبت نشده است.</p>
             )}
             <Link
               href={`/admin/customers?q=${encodeURIComponent(inquiry.phone)}`}
-              className="mt-3 inline-block text-2xs font-medium text-[#24382F] hover:underline"
+              className="mt-3 inline-block text-2xs font-medium text-[#1E2228] hover:underline"
             >
               مشاهدهٔ پروندهٔ مشتری
             </Link>
@@ -365,26 +365,26 @@ export default async function InquiryDetailPage({
           <Card title="اطلاعات فنی ثبت">
             <dl className="space-y-2 text-2xs">
               <div className="flex justify-between gap-2">
-                <dt className="text-[#545A56]">شناسه</dt>
-                <dd className="font-mono text-[#111412]" dir="ltr">
+                <dt className="text-[#5B6470]">شناسه</dt>
+                <dd className="font-mono text-[#15181C]" dir="ltr">
                   {inquiry.id}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#545A56]">هش IP</dt>
-                <dd className="font-mono text-[#111412]" dir="ltr">
+                <dt className="text-[#5B6470]">هش IP</dt>
+                <dd className="font-mono text-[#15181C]" dir="ltr">
                   {inquiry.ipHash ? `${inquiry.ipHash.slice(0, 12)}…` : "—"}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#545A56]">مرورگر</dt>
-                <dd className="max-w-[10rem] truncate text-[#111412]" dir="ltr">
+                <dt className="text-[#5B6470]">مرورگر</dt>
+                <dd className="max-w-[10rem] truncate text-[#15181C]" dir="ltr">
                   {inquiry.userAgent ?? "—"}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#545A56]">نقش‌های مجاز پیگیری</dt>
-                <dd className="text-[#111412]">{ROLE_LABEL.SALES_OPERATOR} و بالاتر</dd>
+                <dt className="text-[#5B6470]">نقش‌های مجاز پیگیری</dt>
+                <dd className="text-[#15181C]">{ROLE_LABEL.SALES_OPERATOR} و بالاتر</dd>
               </div>
             </dl>
           </Card>

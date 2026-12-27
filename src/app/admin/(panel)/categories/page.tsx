@@ -33,7 +33,7 @@ export default async function AdminCategoriesPage({
         action={
           <Link
             href="/admin/categories/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#24382F] px-3.5 py-2 text-xs font-semibold text-[#F0F0E9] hover:bg-[#111412]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E2228] px-3.5 py-2 text-xs font-semibold text-[#F4F4F2] hover:bg-[#15181C]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>گروه جدید</span>
@@ -45,31 +45,31 @@ export default async function AdminCategoriesPage({
       {categories.length ? (
         <AdminTable head={["گروه", "نامک", "زیرگروه والد", "محصولات", "مشخصه‌ها", "وضعیت", ""]}>
           {categories.map((category) => (
-            <tr key={category.id} className="hover:bg-[#F0F0E9]/50">
+            <tr key={category.id} className="hover:bg-[#FFFFFF]/50">
               <td className="px-3.5 py-2.5">
                 <Link
                   href={`/admin/categories/${category.id}`}
-                  className="font-semibold text-[#111412] hover:text-[#24382F] hover:underline"
+                  className="font-semibold text-[#15181C] hover:text-[#1E2228] hover:underline"
                 >
                   {category.name}
                 </Link>
-                {category.featured ? <span className="ms-2 text-[0.65rem] font-medium text-[#3A5A3E]">· منتخب</span> : null}
+                {category.featured ? <span className="ms-2 text-[0.65rem] font-medium text-[#C2410C]">· منتخب</span> : null}
               </td>
-              <td className="px-3.5 py-2.5 font-mono text-2xs text-[#545A56]" dir="ltr">
+              <td className="px-3.5 py-2.5 font-mono text-2xs text-[#5B6470]" dir="ltr">
                 {category.slug}
               </td>
-              <td className="px-3.5 py-2.5 text-[#545A56]">{category.parent?.name ?? "—"}</td>
-              <td className="px-3.5 py-2.5 text-[#111412] tabular-nums">{formatNumber(category._count.products)}</td>
-              <td className="px-3.5 py-2.5 text-[#111412] tabular-nums">{formatNumber(category._count.specFields)}</td>
+              <td className="px-3.5 py-2.5 text-[#5B6470]">{category.parent?.name ?? "—"}</td>
+              <td className="px-3.5 py-2.5 text-[#15181C] tabular-nums">{formatNumber(category._count.products)}</td>
+              <td className="px-3.5 py-2.5 text-[#15181C] tabular-nums">{formatNumber(category._count.specFields)}</td>
               <td className="px-3.5 py-2.5 text-2xs">
-                <span className={category.isActive ? "font-semibold text-emerald-700" : "text-[#858B87]"}>
+                <span className={category.isActive ? "font-semibold text-emerald-700" : "text-[#858D97]"}>
                   {category.isActive ? "فعال" : "غیرفعال"}
                 </span>
               </td>
               <td className="px-3.5 py-2.5">
                 <Link
                   href={`/admin/categories/${category.id}`}
-                  className="rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+                  className="rounded-md border border-[#CDD1D6] bg-white px-2.5 py-1 text-2xs font-medium text-[#1E2228] hover:border-[#1E2228]"
                 >
                   ویرایش
                 </Link>

@@ -69,12 +69,12 @@ export function AdminShell({
     <>
       <div className="border-b border-white/10 px-4 py-4">
         <Logo brandName={brandName} logoUrl={logoUrl} tone="dark" compact />
-        <p className="mt-2 text-[0.68rem] text-[#858B87]">میز کار مدیریت و عملیات فروش</p>
+        <p className="mt-2 text-[0.68rem] text-[#858D97]">میز کار مدیریت و عملیات فروش</p>
       </div>
       <nav aria-label="منوی مدیریت" className="flex-1 overflow-y-auto px-2.5 py-4">
         {groups.map((group) => (
           <div key={group.title} className="mb-5 last:mb-0">
-            <p className="px-3 pb-1.5 text-[0.65rem] font-semibold tracking-wide text-[#858B87]">
+            <p className="px-3 pb-1.5 text-[0.65rem] font-semibold tracking-wide text-[#858D97]">
               {group.title}
             </p>
             <ul className="space-y-0.5">
@@ -87,17 +87,17 @@ export function AdminShell({
                       aria-current={active ? "page" : undefined}
                       className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors ${
                         active
-                          ? "bg-[#24382F] font-semibold text-[#F0F0E9]"
-                          : "text-[#CFD2C8] hover:bg-white/5 hover:text-white"
+                          ? "border-s-2 border-[#F26B1D] bg-[#1E2228] font-semibold text-white"
+                          : "text-[#CDD1D6] hover:bg-white/5 hover:text-white"
                       }`}
                     >
                       <AdminIcon
                         name={item.icon}
-                        className={`h-4 w-4 shrink-0 ${active ? "text-[#9BBE72]" : "text-[#858B87]"}`}
+                        className={`h-4 w-4 shrink-0 ${active ? "text-[#F26B1D]" : "text-[#858D97]"}`}
                       />
                       <span className="flex-1 truncate">{item.label}</span>
                       {item.href === "/admin/inquiries" && newInquiries > 0 ? (
-                        <span className="rounded-md bg-[#9BBE72] px-1.5 py-0.5 font-mono text-[0.65rem] font-bold text-[#111412] tabular-nums">
+                        <span className="rounded-md bg-[#F26B1D] px-1.5 py-0.5 font-mono text-[0.65rem] font-bold text-[#15181C] tabular-nums">
                           {new Intl.NumberFormat("fa-IR").format(newInquiries)}
                         </span>
                       ) : null}
@@ -113,7 +113,7 @@ export function AdminShell({
         <Link
           href="/"
           target="_blank"
-          className="inline-flex items-center gap-1.5 text-2xs text-[#B8BDB3] transition-colors hover:text-[#9BBE72]"
+          className="inline-flex items-center gap-1.5 text-2xs text-[#B3B9C0] transition-colors hover:text-[#F26B1D]"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           <span>مشاهدهٔ وب‌سایت عمومی</span>
@@ -123,8 +123,8 @@ export function AdminShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F0F0E9] text-[#111412] lg:flex">
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-[#232825] bg-[#111412] lg:sticky lg:top-0 lg:flex lg:h-screen">
+    <div className="min-h-screen bg-[#F4F4F2] text-[#15181C] lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col border-e border-[#23282E] bg-[#15181C] lg:sticky lg:top-0 lg:flex lg:h-screen">
         {renderSidebarNav()}
       </aside>
 
@@ -135,7 +135,7 @@ export function AdminShell({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 flex bg-[#111412]/60 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-0 z-50 flex bg-[#15181C]/60 backdrop-blur-[2px] lg:hidden"
             onClick={() => setDrawerOpen(false)}
           >
             <motion.aside
@@ -144,13 +144,13 @@ export function AdminShell({
               exit={{ x: "100%" }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               onClick={(e) => e.stopPropagation()}
-              className="relative flex h-full w-72 max-w-[85vw] flex-col border-e border-[#232825] bg-[#111412] shadow-lift"
+              className="relative flex h-full w-72 max-w-[85vw] flex-col border-e border-[#23282E] bg-[#15181C] shadow-lift"
             >
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="بستن منو"
-                className="absolute end-3 top-3 rounded-lg p-1.5 text-[#CFD2C8] hover:bg-white/10 hover:text-white"
+                className="absolute end-3 top-3 rounded-lg p-1.5 text-[#CDD1D6] hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -161,41 +161,41 @@ export function AdminShell({
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b border-[#CFD2C8] bg-white/95 backdrop-blur">
+        <header className="sticky top-0 z-40 border-b border-[#CDD1D6] bg-white/95 backdrop-blur">
           <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="منوی مدیریت"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CFD2C8] bg-white text-[#111412] hover:border-[#24382F] lg:hidden"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CDD1D6] bg-white text-[#15181C] hover:border-[#1E2228] lg:hidden"
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
               <div className="hidden min-w-0 items-center gap-2 text-xs sm:flex">
-                <span className="text-[#545A56]">{activeInfo.group}</span>
-                <span className="text-[#B8BDB3]">/</span>
-                <span className="truncate font-semibold text-[#111412]">{activeInfo.label}</span>
+                <span className="text-[#5B6470]">{activeInfo.group}</span>
+                <span className="text-[#B3B9C0]">/</span>
+                <span className="truncate font-semibold text-[#15181C]">{activeInfo.label}</span>
               </div>
               <div className="min-w-0 sm:hidden">
-                <p className="truncate text-xs font-semibold text-[#111412]">{activeInfo.label}</p>
+                <p className="truncate text-xs font-semibold text-[#15181C]">{activeInfo.label}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2.5">
               <CommandPalette items={paletteItems} quickActions={quickActions} />
 
-              <div className="hidden items-center gap-2 border-s border-[#E7E8E1] ps-3 sm:flex">
+              <div className="hidden items-center gap-2 border-s border-[#E6E7E8] ps-3 sm:flex">
                 <div className="text-end">
-                  <p className="text-xs font-semibold text-[#111412]">{user.name}</p>
-                  <p className="text-[0.65rem] text-[#545A56]">{ROLE_LABEL[user.role]}</p>
+                  <p className="text-xs font-semibold text-[#15181C]">{user.name}</p>
+                  <p className="text-[0.65rem] text-[#5B6470]">{ROLE_LABEL[user.role]}</p>
                 </div>
               </div>
 
               <form action="/admin/logout" method="post">
                 <button
                   type="submit"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CFD2C8] bg-white px-3 text-2xs font-medium text-[#343B36] transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CDD1D6] bg-white px-3 text-2xs font-medium text-[#353B43] transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>خروج</span>

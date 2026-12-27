@@ -57,7 +57,7 @@ export default async function AdminLandingPage({
         action={
           <Link
             href="/admin/landing/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#24382F] px-3.5 py-2 text-xs font-semibold text-[#F0F0E9] hover:bg-[#111412]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E2228] px-3.5 py-2 text-xs font-semibold text-[#F4F4F2] hover:bg-[#15181C]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>صفحهٔ جدید</span>
@@ -91,22 +91,22 @@ export default async function AdminLandingPage({
 
           <AdminTable head={["عنوان و متا", "آدرس", "خوشه", "وضعیت", "کیفیت و سئو", "آخرین ویرایش", "عملیات"]}>
             {audited.map((page) => (
-              <tr key={page.id} className="hover:bg-[#F0F0E9]/50">
+              <tr key={page.id} className="hover:bg-[#FFFFFF]/50">
                 <td className="px-3.5 py-2.5">
                   <Link
                     href={`/admin/landing/${page.id}`}
-                    className="font-semibold text-[#111412] hover:text-[#24382F] hover:underline"
+                    className="font-semibold text-[#15181C] hover:text-[#1E2228] hover:underline"
                   >
                     {page.title}
                   </Link>
-                  <span className="mt-0.5 block text-[0.65rem] text-[#545A56]">{page.metaTitle}</span>
+                  <span className="mt-0.5 block text-[0.65rem] text-[#5B6470]">{page.metaTitle}</span>
                 </td>
-                <td className="px-3.5 py-2.5 font-mono text-2xs text-[#545A56]" dir="ltr">
+                <td className="px-3.5 py-2.5 font-mono text-2xs text-[#5B6470]" dir="ltr">
                   /{page.slug}
                 </td>
-                <td className="px-3.5 py-2.5 text-[#545A56]">{page.cluster ?? "—"}</td>
+                <td className="px-3.5 py-2.5 text-[#5B6470]">{page.cluster ?? "—"}</td>
                 <td className="px-3.5 py-2.5 text-2xs">
-                  <span className={page.isActive ? "font-semibold text-emerald-700" : "text-[#858B87]"}>
+                  <span className={page.isActive ? "font-semibold text-emerald-700" : "text-[#858D97]"}>
                     {page.isActive ? "فعال" : "غیرفعال"}
                   </span>
                 </td>
@@ -122,14 +122,14 @@ export default async function AdminLandingPage({
                     <span className="mt-0.5 block text-[0.68rem] text-emerald-700">استاندارد کامل</span>
                   )}
                 </td>
-                <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+                <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">
                   {formatJalali(page.updatedAt)}
                 </td>
                 <td className="px-3.5 py-2.5">
                   <div className="flex items-center gap-1.5">
                     <Link
                       href={`/admin/landing/${page.id}`}
-                      className="rounded-md border border-[#CFD2C8] bg-white px-2.5 py-1 text-2xs font-medium text-[#24382F] hover:border-[#24382F]"
+                      className="rounded-md border border-[#CDD1D6] bg-white px-2.5 py-1 text-2xs font-medium text-[#1E2228] hover:border-[#1E2228]"
                     >
                       ویرایش
                     </Link>
@@ -137,7 +137,7 @@ export default async function AdminLandingPage({
                       <Link
                         href={`/${page.slug}`}
                         target="_blank"
-                        className="rounded-md border border-[#CFD2C8] px-2 py-1 text-2xs text-[#545A56] hover:text-[#111412]"
+                        className="rounded-md border border-[#CDD1D6] px-2 py-1 text-2xs text-[#5B6470] hover:text-[#15181C]"
                       >
                         نمایش ↗
                       </Link>

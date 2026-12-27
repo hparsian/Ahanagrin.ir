@@ -90,7 +90,7 @@ export function HomeProductBanner() {
     <div
       role="group"
       aria-label="گالری تصاویر انبار و مقاطع فولادی آهن آگرین"
-      className="relative isolate flex min-w-0 flex-col overflow-hidden border-t border-white/10 bg-[#101815] text-white lg:border-s lg:border-t-0"
+      className="relative isolate flex min-w-0 flex-col overflow-hidden border-t border-white/10 bg-[#15181C] text-white lg:border-s lg:border-t-0"
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
       onFocusCapture={(event) => {
@@ -128,14 +128,14 @@ export function HomeProductBanner() {
 
         {/* لایه گرادیان سینمایی برای خوانایی متن */}
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b1310]/95 via-[#0b1310]/30 to-[#0b1310]/15"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1114]/95 via-[#0F1114]/30 to-[#0F1114]/15"
           aria-hidden="true"
         />
 
         {/* کنترل پخش خودکار و شمارنده تصویر در بالا */}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3 sm:p-4">
           <span
-            className="inline-flex items-center rounded-md border border-white/15 bg-[#0c1613]/75 px-2.5 py-1 text-[0.7rem] font-semibold text-[#f3dfb8] backdrop-blur-sm tabular-nums"
+            className="inline-flex items-center rounded-md border border-white/15 bg-[#0F1114]/75 px-2.5 py-1 text-[0.7rem] font-semibold text-[#FFC59E] backdrop-blur-sm tabular-nums"
             aria-hidden="true"
           >
             {panel.num} / ۰۵
@@ -147,7 +147,7 @@ export function HomeProductBanner() {
               aria-label={paused ? "پخش خودکار گالری" : "توقف پخش خودکار"}
               title={paused ? "پخش خودکار گالری" : "توقف پخش خودکار"}
               onClick={() => setPaused((prev) => !prev)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/20 bg-[#0c1613]/75 text-[#f3dfb8] backdrop-blur-sm transition-colors hover:bg-[#1a2b24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f0cb8b]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/20 bg-[#0F1114]/75 text-[#FFC59E] backdrop-blur-sm transition-colors hover:bg-[#1E2228] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF9F66]"
             >
               {paused ? <Play aria-hidden="true" className="h-3.5 w-3.5" /> : <Pause aria-hidden="true" className="h-3.5 w-3.5" />}
             </button>
@@ -156,13 +156,13 @@ export function HomeProductBanner() {
 
         {/* زیرنویس و عنوان ادیتوریال اسلاید فعال */}
         <div className="absolute inset-x-0 bottom-0 px-4 pb-4 pt-10 sm:px-6 sm:pb-5">
-          <p className="text-[0.7rem] font-medium text-[#eed29d] sm:text-xs">{panel.subtitle}</p>
+          <p className="text-[0.7rem] font-medium text-[#FFC59E] sm:text-xs">{panel.subtitle}</p>
           <p className="mt-1 text-base font-extrabold leading-snug text-white sm:text-2xl">{panel.title}</p>
         </div>
       </div>
 
       {/* نوار فیلم‌استریپ ۵ تصویری در پایین گالری */}
-      <div className="border-t border-white/15 bg-[#0c1512] p-2 sm:p-2.5">
+      <div className="border-t border-white/15 bg-[#0F1114] p-2 sm:p-2.5">
         <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
           {panels.map((item, index) => {
             const isActive = active === index;
@@ -177,10 +177,10 @@ export function HomeProductBanner() {
                   setActive(index);
                   setPaused(true);
                 }}
-                className={`group relative flex min-w-0 flex-col overflow-hidden rounded-md border transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f0cb8b] ${
+                className={`group relative flex min-w-0 flex-col overflow-hidden rounded-md border transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF9F66] ${
                   isActive
-                    ? "border-[#eec888] bg-[#1a2b24]"
-                    : "border-white/10 bg-[#141f1b] opacity-75 hover:border-white/30 hover:opacity-100"
+                    ? "border-[#FF9F66] bg-[#1E2228]"
+                    : "border-white/10 bg-[#1E2228] opacity-75 hover:border-white/30 hover:opacity-100"
                 }`}
               >
                 <span className="relative block aspect-[16/10] w-full overflow-hidden">
@@ -195,12 +195,12 @@ export function HomeProductBanner() {
                     }`}
                   />
                   {isActive ? (
-                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#eec888]" aria-hidden="true" />
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#FF9F66]" aria-hidden="true" />
                   ) : null}
                 </span>
                 <span
                   className={`hidden truncate px-1.5 py-1.5 text-center text-[0.68rem] font-semibold sm:block ${
-                    isActive ? "text-[#ffe6b8]" : "text-[#cdd8d0]"
+                    isActive ? "text-[#FFE4CF]" : "text-[#CDD1D6]"
                   }`}
                 >
                   {item.shortLabel}

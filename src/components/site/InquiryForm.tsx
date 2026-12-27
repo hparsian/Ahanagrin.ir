@@ -154,7 +154,7 @@ export function InquiryForm({
           {state.message ?? "کارشناس فروش درخواست شما را بررسی می‌کند."}
         </p>
         {state.trackingCode && state.trackingCode !== "—" ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-steel-200 bg-steel-50 px-4 py-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-steel-200 bg-steel-50 px-4 py-3">
             <div>
               <span className="text-xs text-steel-500">کد پیگیری استعلام</span>
               <p className="mt-1 font-mono text-lg font-semibold tracking-wider text-ink-950 tabular-nums" dir="ltr">
@@ -189,7 +189,7 @@ export function InquiryForm({
             </button>
           </div>
         ) : null}
-        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
+        <p className="mt-4 rounded-md border border-[#FFC59E] border-s-2 border-s-[#F26B1D] bg-[#FFF4EC] px-4 py-3 text-xs leading-6 text-[#7C2D12]">
           این یک «درخواست استعلام» است و به معنی تأیید سفارش، قیمت یا موجودی نیست. برای نهایی‌سازی، واحد فروش
           با شما تماس می‌گیرد.
         </p>
@@ -201,16 +201,16 @@ export function InquiryForm({
               rel="noopener noreferrer"
               aria-label="ارسال جزئیات و کد پیگیری در واتس‌اپ"
               title="ارسال جزئیات در واتس‌اپ"
-              className="inline-flex items-center gap-2 rounded-md bg-[#24382F] px-4 py-2 text-xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+              className="btn btn-dark min-h-9 px-4 py-2 text-xs"
             >
               <WhatsAppIcon className="h-4 w-4 text-white" />
               <span>ارسال جزئیات و کد پیگیری</span>
             </a>
           ) : null}
-          <Link href="/order-inquiry" className="rounded-lg border border-steel-300 px-3.5 py-2 text-xs hover:border-ink-700">
+          <Link href="/order-inquiry" className="btn btn-secondary min-h-9 px-3.5 py-2 text-xs">
             پیگیری با کد استعلام
           </Link>
-          <Link href="/products" className="rounded-lg bg-ink-900 px-3.5 py-2 text-xs text-white hover:bg-ink-800">
+          <Link href="/products" className="btn btn-dark min-h-9 px-3.5 py-2 text-xs">
             مشاهدهٔ محصولات
           </Link>
         </div>
@@ -240,7 +240,7 @@ export function InquiryForm({
       {description ? <p className="mt-2 text-sm leading-7 text-steel-600">{description}</p> : null}
 
       {variantTitle ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ember-300/70 bg-ember-50 px-3.5 py-2.5 text-xs text-ink-900">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-ember-300/70 bg-ember-50 px-3.5 py-2.5 text-xs text-ink-900">
           <span>
             تنوع / مشخصه انتخاب‌شده: <strong className="font-semibold">{variantTitle}</strong>
           </span>
@@ -249,20 +249,20 @@ export function InquiryForm({
       ) : null}
 
       {canImportCart && !importedCart ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#24382F]/30 bg-[#F7F7F3] px-3.5 py-3 text-xs text-ink-900">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#15181C]/30 bg-white px-3.5 py-3 text-xs text-ink-900">
           <span>
             شما <strong className="font-semibold tabular-nums">{formatNumber(cartItems.length)} قلم</strong> در سبد استعلام چندقلمی دارید.
           </span>
           <button
             type="button"
             onClick={handleImportCart}
-            className="rounded-lg bg-[#24382F] px-3 py-1.5 text-2xs font-semibold text-[#F0F0E9] transition-colors hover:bg-[#111412]"
+            className="btn btn-dark min-h-8 px-3 py-1.5 text-2xs"
           >
             درج همهٔ اقلام در این فرم
           </button>
         </div>
       ) : importedCart ? (
-        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-2xs text-emerald-800">
+        <div className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-2xs text-emerald-800">
           اقلام سبد استعلام در بخش توضیحات درج شدند؛ پس از ثبت موفق درخواست، سبد به‌صورت خودکار خالی می‌شود.
         </div>
       ) : null}
@@ -447,13 +447,13 @@ export function InquiryForm({
             name="attachment"
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,.webp"
-            className="block w-full cursor-pointer rounded-xl border border-dashed border-steel-300 bg-steel-50/60 px-3 py-3 text-xs text-steel-600 file:me-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink-800 file:shadow-sm"
+            className="block w-full cursor-pointer rounded-md border border-dashed border-steel-300 bg-steel-50 px-3 py-3 text-xs text-steel-600 file:me-3 file:rounded file:border-0 file:bg-[#15181C] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
           />
           <Hint>PDF یا تصویر، حداکثر ۵ مگابایت.</Hint>
           <FieldError message={errors.attachment} />
         </div>
         <fieldset className="sm:col-span-2">
-          <legend className="mb-2 text-[0.8rem] font-medium text-ink-800">روش ترجیحی ارتباط</legend>
+          <legend className="mb-2 text-[0.8rem] font-semibold text-ink-950">روش ترجیحی ارتباط</legend>
           <div className="flex flex-wrap gap-2">
             {[
               { value: "PHONE", label: "تماس تلفنی" },
@@ -464,7 +464,7 @@ export function InquiryForm({
               <label
                 key={option.value}
                 title={option.label}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-steel-300 px-3 py-2 text-xs text-steel-700 transition-colors has-[:checked]:border-ember-500 has-[:checked]:bg-ember-50 has-[:checked]:text-ink-950"
+                className="flex cursor-pointer items-center gap-2 rounded-md border border-steel-300 bg-white px-3 py-2 text-xs text-steel-700 transition-colors has-[:checked]:border-ember-500 has-[:checked]:bg-ember-50 has-[:checked]:text-ink-950"
               >
                 <input
                   type="radio"
@@ -488,7 +488,7 @@ export function InquiryForm({
       </div>
 
       {state.status === "error" && state.message ? (
-        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-xs leading-6 text-red-700">
+        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs leading-6 text-red-700">
           {state.message}
         </p>
       ) : null}
@@ -501,7 +501,7 @@ export function InquiryForm({
           ثبت درخواست به معنی سفارش قطعی نیست. اطلاعات شما فقط برای پاسخ به همین استعلام استفاده می‌شود.
         </p>
       </div>
-      <p className="mt-3 text-2xs leading-5 text-steel-400">
+      <p className="mt-3 text-2xs leading-5 text-steel-500">
         {INQUIRY_TYPE_LABEL[type]} — پاسخ‌گویی در ساعات کاری دفتر مرکزی انجام می‌شود.
       </p>
     </form>

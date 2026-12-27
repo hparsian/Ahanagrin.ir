@@ -322,12 +322,12 @@ export function SheetCalculatorSuite({
               onClick={() => setTab(item.key)}
               className={`flex flex-col items-start rounded-md border px-3 py-2.5 text-start transition-colors ${
                 active
-                  ? "border-[#24382F] bg-[#111412] text-[#F0F0E9]"
-                  : "border-[#CFD2C8] bg-white text-[#343B36] hover:border-[#24382F]"
+                  ? "border-[#1E2228] bg-[#15181C] text-[#F4F4F2]"
+                  : "border-[#CDD1D6] bg-white text-[#353B43] hover:border-[#1E2228]"
               }`}
             >
               <span className="text-xs font-bold">{item.label}</span>
-              <span className={`mt-0.5 text-[0.68rem] ${active ? "text-[#9BBE72]" : "text-[#545A56]"}`}>
+              <span className={`mt-0.5 text-[0.68rem] ${active ? "text-[#F26B1D]" : "text-[#5B6470]"}`}>
                 {item.shortDesc}
               </span>
             </button>
@@ -337,11 +337,11 @@ export function SheetCalculatorSuite({
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* ورودی‌ها */}
-        <div className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-5 lg:col-span-7">
+        <div className="rounded-md border border-[#CDD1D6] bg-[#FFFFFF] p-5 lg:col-span-7">
           {tab === "weight" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#111412]">
-                <Layers className="h-4 w-4 text-[#24382F]" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[#15181C]">
+                <Layers className="h-4 w-4 text-[#1E2228]" />
                 <h2>محاسبه‌گر وزن ورق فولادی (بر اساس چگالی متریال)</h2>
               </div>
               <div>
@@ -379,7 +379,7 @@ export function SheetCalculatorSuite({
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 text-[0.72rem]">
-                <span className="text-[#424744]">ابعاد آماده:</span>
+                <span className="text-[#474E58]">ابعاد آماده:</span>
                 {[
                   { label: "۲ میل (۱۲۵۰×۲۵۰۰)", w: "1250", l: "2500", t: "2" },
                   { label: "۱ میل (۱۰۰۰×۲۰۰۰)", w: "1000", l: "2000", t: "1" },
@@ -394,7 +394,7 @@ export function SheetCalculatorSuite({
                       setWLength(preset.l);
                       setWThickness(preset.t);
                     }}
-                    className="rounded border border-[#CFD2C8] bg-white px-2.5 py-1 text-[#24382F] hover:border-[#24382F]"
+                    className="rounded border border-[#CDD1D6] bg-white px-2.5 py-1 text-[#1E2228] hover:border-[#1E2228]"
                   >
                     {preset.label}
                   </button>
@@ -405,11 +405,11 @@ export function SheetCalculatorSuite({
 
           {tab === "price" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#111412]">
-                <Coins className="h-4 w-4 text-[#24382F]" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[#15181C]">
+                <Coins className="h-4 w-4 text-[#1E2228]" />
                 <h2>محاسبه‌گر قیمت کل ورق بر اساس وزن و نرخ روز</h2>
               </div>
-              <p className="text-xs leading-6 text-[#424744]">
+              <p className="text-xs leading-6 text-[#474E58]">
                 وزن کل سفارش (یا وزن به‌دست‌آمده از تب قبل) و نرخ هر کیلوگرم اعلامی روز را وارد کنید تا ارزش کل
                 ورق و هزینهٔ احتمالی برش محاسبه شود.
               </p>
@@ -444,8 +444,8 @@ export function SheetCalculatorSuite({
 
           {tab === "galvanized" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#111412]">
-                <ShieldCheck className="h-4 w-4 text-[#24382F]" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[#15181C]">
+                <ShieldCheck className="h-4 w-4 text-[#1E2228]" />
                 <h2>محاسبه‌گر وزن ورق گالوانیزه (ساده و ۶ متری)</h2>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -477,7 +477,7 @@ export function SheetCalculatorSuite({
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 text-[0.72rem]">
-                <span className="text-[#424744]">شیت‌های پرتکرار:</span>
+                <span className="text-[#474E58]">شیت‌های پرتکرار:</span>
                 {[
                   { label: "گالوانیزه ۶ متری ۰٫۵ میل", w: "1000", l: "6000", t: "0.5" },
                   { label: "گالوانیزه ۱ میل (۱۲۵۰×۲۵۰۰)", w: "1250", l: "2500", t: "1" },
@@ -491,7 +491,7 @@ export function SheetCalculatorSuite({
                       setGLength(preset.l);
                       setGThickness(preset.t);
                     }}
-                    className="rounded border border-[#CFD2C8] bg-white px-2.5 py-1 text-[#24382F] hover:border-[#24382F]"
+                    className="rounded border border-[#CDD1D6] bg-white px-2.5 py-1 text-[#1E2228] hover:border-[#1E2228]"
                   >
                     {preset.label}
                   </button>
@@ -502,8 +502,8 @@ export function SheetCalculatorSuite({
 
           {tab === "stainless" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#111412]">
-                <ShieldCheck className="h-4 w-4 text-[#24382F]" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[#15181C]">
+                <ShieldCheck className="h-4 w-4 text-[#1E2228]" />
                 <h2>محاسبه‌گر وزن ورق استیل (نگیر ۳۰۴/۳۱۶ و بگیر ۴۳۰)</h2>
               </div>
               <div>
@@ -542,8 +542,8 @@ export function SheetCalculatorSuite({
 
           {tab === "roofing" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#111412]">
-                <Home className="h-4 w-4 text-[#24382F]" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[#15181C]">
+                <Home className="h-4 w-4 text-[#1E2228]" />
                 <h2>محاسبه‌گر ورق شیروانی، کرکره و سقفی (تعداد شیت و وزن)</h2>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -584,11 +584,11 @@ export function SheetCalculatorSuite({
 
           {tab === "flashing" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#111412]">
-                <Ruler className="h-4 w-4 text-[#24382F]" />
+              <div className="flex items-center gap-2 text-sm font-bold text-[#15181C]">
+                <Ruler className="h-4 w-4 text-[#1E2228]" />
                 <h2>محاسبه‌گر ورق فلاشینگ دیوار، نما و جان‌پناه</h2>
               </div>
-              <p className="text-xs leading-6 text-[#424744]">
+              <p className="text-xs leading-6 text-[#474E58]">
                 ابعاد هر ضلع خم فلاشینگ (از لبهٔ آب‌چکان تا رویه و برگشت دیوار) را به میلی‌متر وارد کنید تا عرض بازشده
                 (گستردهٔ ورق) و وزن کل محاسبه شود.
               </p>
@@ -633,13 +633,13 @@ export function SheetCalculatorSuite({
         </div>
 
         {/* پنل خروجی و نتیجه */}
-        <div className="rounded-md border border-[#343B36] bg-[#111412] p-5 text-[#F0F0E9] lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-[#343B36] pb-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9BBE72]">
+        <div className="rounded-md border border-[#353B43] bg-[#15181C] p-5 text-[#F4F4F2] lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-[#353B43] pb-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F26B1D]">
               <CalcIcon className="h-3.5 w-3.5" />
               خروجی محاسبهٔ فنی
             </span>
-            <span className="font-mono text-[0.68rem] text-[#858B87]">THEORETICAL ESTIMATE</span>
+            <span className="font-mono text-[0.68rem] text-[#858D97]">THEORETICAL ESTIMATE</span>
           </div>
 
           {tab === "weight" && (
@@ -648,20 +648,20 @@ export function SheetCalculatorSuite({
                 <p role="alert" className="text-xs text-red-300">{weightCalc.error}</p>
               ) : weightCalc.data ? (
                 <>
-                  <p className="text-3xl font-bold text-[#9BBE72] tabular-nums" dir="ltr">
-                    {formatNumber(weightCalc.data.weightKg, 2)} <span className="text-sm font-normal text-[#F0F0E9]">kg</span>
+                  <p className="text-3xl font-bold text-[#F26B1D] tabular-nums" dir="ltr">
+                    {formatNumber(weightCalc.data.weightKg, 2)} <span className="text-sm font-normal text-[#F4F4F2]">kg</span>
                   </p>
-                  <dl className="space-y-2 border-t border-[#343B36] pt-3 text-xs">
+                  <dl className="space-y-2 border-t border-[#353B43] pt-3 text-xs">
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">وزن هر برگ</dt>
+                      <dt className="text-[#858D97]">وزن هر برگ</dt>
                       <dd>{formatNumber(weightCalc.data.unitWeightKg, 2)} کیلوگرم</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">چگالی مبنا</dt>
+                      <dt className="text-[#858D97]">چگالی مبنا</dt>
                       <dd>{formatNumber(weightCalc.preset.density, 2)} g/cm³</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">متراژ سطح کل</dt>
+                      <dt className="text-[#858D97]">متراژ سطح کل</dt>
                       <dd>{formatNumber((parseNum(wWidth) * parseNum(wLength) * (parseNum(wPieces) || 1)) / 1_000_000, 2)} m²</dd>
                     </div>
                   </dl>
@@ -673,27 +673,27 @@ export function SheetCalculatorSuite({
           {tab === "price" && (
             <div className="mt-4 space-y-3">
               {priceCalc.waitingForRate ? (
-                <p className="rounded border border-[#343B36] bg-[#181E1B] p-3 text-xs leading-6 text-[#CFD2C8]">
+                <p className="rounded border border-[#353B43] bg-[#1E2228] p-3 text-xs leading-6 text-[#CDD1D6]">
                   برای محاسبهٔ مبلغ تخمینی، قیمت هر کیلوگرم (بر اساس استعلام روز) را در فیلد مقابل وارد کنید.
                 </p>
               ) : priceCalc.error ? (
                 <p role="alert" className="text-xs text-red-300">{priceCalc.error}</p>
               ) : priceCalc.data ? (
                 <>
-                  <p className="text-2xl font-bold text-[#9BBE72] tabular-nums">
-                    {formatNumber(priceCalc.data.grandTotal)} <span className="text-xs font-normal text-[#F0F0E9]">تومان</span>
+                  <p className="text-2xl font-bold text-[#F26B1D] tabular-nums">
+                    {formatNumber(priceCalc.data.grandTotal)} <span className="text-xs font-normal text-[#F4F4F2]">تومان</span>
                   </p>
-                  <dl className="space-y-2 border-t border-[#343B36] pt-3 text-xs">
+                  <dl className="space-y-2 border-t border-[#353B43] pt-3 text-xs">
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">ارزش متریال</dt>
+                      <dt className="text-[#858D97]">ارزش متریال</dt>
                       <dd>{formatNumber(priceCalc.data.materialCost)} تومان</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">هزینه برش/خدمات</dt>
+                      <dt className="text-[#858D97]">هزینه برش/خدمات</dt>
                       <dd>{formatNumber(priceCalc.data.cuttingFeeTotal)} تومان</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">میانگین هر برگ</dt>
+                      <dt className="text-[#858D97]">میانگین هر برگ</dt>
                       <dd>{formatNumber(priceCalc.data.costPerPiece)} تومان</dd>
                     </div>
                   </dl>
@@ -708,24 +708,24 @@ export function SheetCalculatorSuite({
                 <p role="alert" className="text-xs text-red-300">{galvanizedCalc.error}</p>
               ) : galvanizedCalc.data ? (
                 <>
-                  <p className="text-3xl font-bold text-[#9BBE72] tabular-nums" dir="ltr">
-                    {formatNumber(galvanizedCalc.data.weightKg, 2)} <span className="text-sm font-normal text-[#F0F0E9]">kg</span>
+                  <p className="text-3xl font-bold text-[#F26B1D] tabular-nums" dir="ltr">
+                    {formatNumber(galvanizedCalc.data.weightKg, 2)} <span className="text-sm font-normal text-[#F4F4F2]">kg</span>
                   </p>
-                  <dl className="space-y-2 border-t border-[#343B36] pt-3 text-xs">
+                  <dl className="space-y-2 border-t border-[#353B43] pt-3 text-xs">
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">وزن هر شیت / برگ</dt>
+                      <dt className="text-[#858D97]">وزن هر شیت / برگ</dt>
                       <dd>{formatNumber(galvanizedCalc.data.unitWeightKg, 2)} کیلوگرم</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">ورق پایه فولادی</dt>
+                      <dt className="text-[#858D97]">ورق پایه فولادی</dt>
                       <dd>{formatNumber(galvanizedCalc.data.baseWeightKg, 2)} کیلوگرم</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">جرم پوشش روی (Z)</dt>
+                      <dt className="text-[#858D97]">جرم پوشش روی (Z)</dt>
                       <dd>{formatNumber(galvanizedCalc.data.zincWeightKg, 2)} کیلوگرم</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">مساحت کل</dt>
+                      <dt className="text-[#858D97]">مساحت کل</dt>
                       <dd>{formatNumber(galvanizedCalc.data.areaM2, 2)} m²</dd>
                     </div>
                   </dl>
@@ -740,20 +740,20 @@ export function SheetCalculatorSuite({
                 <p role="alert" className="text-xs text-red-300">{stainlessCalc.error}</p>
               ) : stainlessCalc.data ? (
                 <>
-                  <p className="text-3xl font-bold text-[#9BBE72] tabular-nums" dir="ltr">
-                    {formatNumber(stainlessCalc.data.weightKg, 2)} <span className="text-sm font-normal text-[#F0F0E9]">kg</span>
+                  <p className="text-3xl font-bold text-[#F26B1D] tabular-nums" dir="ltr">
+                    {formatNumber(stainlessCalc.data.weightKg, 2)} <span className="text-sm font-normal text-[#F4F4F2]">kg</span>
                   </p>
-                  <dl className="space-y-2 border-t border-[#343B36] pt-3 text-xs">
+                  <dl className="space-y-2 border-t border-[#353B43] pt-3 text-xs">
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">وزن هر برگ</dt>
+                      <dt className="text-[#858D97]">وزن هر برگ</dt>
                       <dd>{formatNumber(stainlessCalc.data.unitWeightKg, 2)} کیلوگرم</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">رفتار مغناطیسی</dt>
+                      <dt className="text-[#858D97]">رفتار مغناطیسی</dt>
                       <dd>{stainlessCalc.data.magnetic ? "بگیر (جذب آهنربا)" : "نگیر (غیرمغناطیسی)"}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">چگالی استاندارد</dt>
+                      <dt className="text-[#858D97]">چگالی استاندارد</dt>
                       <dd>{formatNumber(stainlessCalc.data.density, 2)} g/cm³</dd>
                     </div>
                   </dl>
@@ -769,30 +769,30 @@ export function SheetCalculatorSuite({
               ) : roofingCalc.data ? (
                 <>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-2xl font-bold text-[#9BBE72] tabular-nums">
+                    <p className="text-2xl font-bold text-[#F26B1D] tabular-nums">
                       {formatNumber(roofingCalc.data.sheetCount)} برگ ورق
                     </p>
-                    <p className="text-base font-bold text-[#F0F0E9] tabular-nums" dir="ltr">
+                    <p className="text-base font-bold text-[#F4F4F2] tabular-nums" dir="ltr">
                       {formatNumber(roofingCalc.data.totalWeightKg, 1)} kg
                     </p>
                   </div>
-                  <dl className="space-y-2 border-t border-[#343B36] pt-3 text-xs">
+                  <dl className="space-y-2 border-t border-[#353B43] pt-3 text-xs">
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">تعداد ردیف عرضی × طولی</dt>
+                      <dt className="text-[#858D97]">تعداد ردیف عرضی × طولی</dt>
                       <dd>
                         {formatNumber(roofingCalc.data.columnsAcross)} × {formatNumber(roofingCalc.data.rowsAlongSlope)}
                       </dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">مساحت خالص سقف</dt>
+                      <dt className="text-[#858D97]">مساحت خالص سقف</dt>
                       <dd>{formatNumber(roofingCalc.data.roofAreaM2, 1)} m²</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">مساحت ورق مصرفی (با همپوشانی)</dt>
+                      <dt className="text-[#858D97]">مساحت ورق مصرفی (با همپوشانی)</dt>
                       <dd>{formatNumber(roofingCalc.data.orderedAreaM2, 1)} m²</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">وزن هر شیت</dt>
+                      <dt className="text-[#858D97]">وزن هر شیت</dt>
                       <dd>{formatNumber(roofingCalc.data.unitWeightKg, 2)} کیلوگرم</dd>
                     </div>
                   </dl>
@@ -808,24 +808,24 @@ export function SheetCalculatorSuite({
               ) : flashingCalc.data ? (
                 <>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-2xl font-bold text-[#9BBE72] tabular-nums" dir="ltr">
+                    <p className="text-2xl font-bold text-[#F26B1D] tabular-nums" dir="ltr">
                       {formatNumber(flashingCalc.data.totalWeightKg, 2)} kg
                     </p>
-                    <p className="text-xs text-[#CFD2C8]">
+                    <p className="text-xs text-[#CDD1D6]">
                       عرض بازشده: {formatNumber(flashingCalc.girth)} میلی‌متر
                     </p>
                   </div>
-                  <dl className="space-y-2 border-t border-[#343B36] pt-3 text-xs">
+                  <dl className="space-y-2 border-t border-[#353B43] pt-3 text-xs">
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">وزن هر شاخه فلاشینگ</dt>
+                      <dt className="text-[#858D97]">وزن هر شاخه فلاشینگ</dt>
                       <dd>{formatNumber(flashingCalc.data.unitWeightKg, 2)} کیلوگرم</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">مساحت هر شاخه</dt>
+                      <dt className="text-[#858D97]">مساحت هر شاخه</dt>
                       <dd>{formatNumber(flashingCalc.data.areaPerPieceM2, 2)} m²</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-[#858B87]">مساحت کل شاخه‌ها</dt>
+                      <dt className="text-[#858D97]">مساحت کل شاخه‌ها</dt>
                       <dd>{formatNumber(flashingCalc.data.totalAreaM2, 2)} m²</dd>
                     </div>
                   </dl>
@@ -834,16 +834,16 @@ export function SheetCalculatorSuite({
             </div>
           )}
 
-          <div className="mt-5 border-t border-[#343B36] pt-4">
+          <div className="mt-5 border-t border-[#353B43] pt-4">
             <Link
               href={quoteHref}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#9BBE72] px-4 py-2.5 text-xs font-bold text-[#111412] transition-colors hover:bg-[#8AB05F]"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-[#F26B1D] px-4 py-2.5 text-xs font-bold text-[#15181C] transition-colors hover:bg-[#FF8A3D]"
             >
               <span>دریافت استعلام قیمت و پیش‌فاکتور این مشخصات</span>
               <ArrowLeft className="h-3.5 w-3.5" />
             </Link>
             {!compact ? (
-              <p className="mt-3 text-[0.68rem] leading-5 text-[#858B87]">
+              <p className="mt-3 text-[0.68rem] leading-5 text-[#858D97]">
                 توجه: تمامی مقادیر وزن نظری بر اساس ابعاد اسمی محاسبه می‌شوند؛ مبنای تسویهٔ مالی در بازار آهن وزن باسکول است.
               </p>
             ) : null}

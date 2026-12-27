@@ -317,7 +317,7 @@ export default async function ProductPage({
           />
 
           {priceHistories.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-steel-200 bg-[#F7F7F3] px-4 py-3 text-xs leading-6 text-steel-600">
+            <div className="mt-6 rounded-xl border border-steel-200 bg-white px-4 py-3 text-xs leading-6 text-steel-600">
               {settings.pricesEnabled
                 ? "نمودار روند تغییرات قیمت این محصول فعال است و به‌محض ثبت حداقل ۲ روز متوالی نرخ منتشرشده، به‌صورت خودکار در همین بخش نمایش داده می‌شود."
                 : "نمودار تاریخچهٔ قیمت پس از فعال‌سازی نمایش قیمت‌های روز و ثبت حداقل ۲ روز متوالی نرخ منتشرشده در همین بخش نمایش داده می‌شود."}
@@ -333,7 +333,7 @@ export default async function ProductPage({
             </p>
             <Link
               href={`/products/${encodeURIComponent(product.slug)}/specifications`}
-              className="font-semibold text-[#2D4831] underline underline-offset-4 hover:text-ember-700"
+              className="font-semibold text-[#C2410C] underline underline-offset-4 hover:text-ember-700"
             >
               صفحهٔ مشخصات فنی کامل {product.name} ←
             </Link>
@@ -380,7 +380,7 @@ export default async function ProductPage({
 
         <aside className="min-w-0 lg:col-span-4">
           <div className="sticky top-24 space-y-4">
-            <div className="rounded-2xl bg-ink-950 p-5 text-white">
+            <div className="rounded-md border border-white/10 border-t-2 border-t-[#F26B1D] bg-[#15181C] p-5 text-white">
               <p className="text-sm font-semibold">نیاز به مشاورهٔ فنی دارید؟</p>
               <p className="mt-2 text-xs leading-6 text-steel-300">
                 انتخاب ضخامت، استاندارد و طول شاخه را با واحد فروش بررسی کنید تا سفارش متناسب با پروژه ثبت شود.
@@ -403,7 +403,7 @@ export default async function ProductPage({
 
             {clusterGuides.length ? (
               <div className="surface p-4">
-                <p className="text-2xs text-steel-400">
+                <p className="text-2xs font-semibold text-steel-500">
                   {clusterCtx.clusterDef ? `راهنماهای ${clusterCtx.clusterDef.name}` : "راهنماهای مرتبط"}
                 </p>
                 <ul className="mt-2 space-y-1.5">
@@ -419,7 +419,7 @@ export default async function ProductPage({
             ) : null}
 
             <div className="surface p-4">
-              <p className="text-2xs text-steel-400">همین گروه</p>
+              <p className="text-2xs font-semibold text-steel-500">همین گروه</p>
               <ul className="mt-2 space-y-1.5">
                 {categories.map((category) => (
                   <li key={category.id}>
@@ -438,7 +438,7 @@ export default async function ProductPage({
 
             {product.tags.length ? (
               <div className="surface p-4">
-                <p className="text-2xs text-steel-400">برچسب‌ها</p>
+                <p className="text-2xs font-semibold text-steel-500">برچسب‌ها</p>
                 <p className="mt-2 text-xs leading-6 text-steel-600">{product.tags.join(" · ")}</p>
               </div>
             ) : null}

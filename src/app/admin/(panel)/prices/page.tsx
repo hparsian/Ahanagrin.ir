@@ -121,7 +121,7 @@ export default async function AdminPricesPage({
         action={
           <Link
             href="/admin/settings"
-            className="rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"
+            className="rounded-lg border border-[#CDD1D6] bg-white px-3.5 py-2 text-xs font-medium text-[#15181C] hover:border-[#1E2228]"
           >
             تنظیمات قیمت روز
           </Link>
@@ -129,22 +129,22 @@ export default async function AdminPricesPage({
       />
       <Flash success={flash.success} error={flash.error} />
 
-      <div className="mb-5 rounded-xl border border-[#CFD2C8] bg-white p-4">
+      <div className="mb-5 rounded-xl border border-[#CDD1D6] bg-white p-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-xs font-semibold text-[#111412]">
-              <RefreshCw className="h-4 w-4 text-[#24382F]" aria-hidden="true" />
+            <p className="flex items-center gap-2 text-xs font-semibold text-[#15181C]">
+              <RefreshCw className="h-4 w-4 text-[#1E2228]" aria-hidden="true" />
               بررسی نرخ‌های مرجع بازار
             </p>
-            <p className="mt-1.5 text-2xs leading-6 text-[#545A56]">
+            <p className="mt-1.5 text-2xs leading-6 text-[#5B6470]">
               ربات فقط قیمت محصولات داخل سایت را بررسی می‌کند و هر روز ساعت ۱۰:۰۰ یا با دکمهٔ روبه‌رو، قیمت‌های جدید را (با میانگین‌گیری خودکار وقتی چند منبع هم‌خوان باشند) روی سایت زنده قرار می‌دهد. قیمت‌های دستیِ معتبر عوض نمی‌شوند.
             </p>
-            <p className="mt-1.5 text-[0.68rem] text-[#545A56] tabular-nums">
+            <p className="mt-1.5 text-[0.68rem] text-[#5B6470] tabular-nums">
               {activeSources ? `${formatNumber(activeSources)} منبع فعال` : "هنوز منبعی فعال نیست"}
               {failingSources ? ` · ${formatNumber(failingSources)} منبع خطا دارد` : ""}
               {" · "}آخرین بررسی: {lastBotRun ? formatJalali(lastBotRun, true) : "هنوز اجرا نشده"}
               {" · "}
-              <span className="font-medium text-[#24382F]">{formatNumber(readyQuotes)} پیشنهاد متصل بازار</span>
+              <span className="font-medium text-[#1E2228]">{formatNumber(readyQuotes)} پیشنهاد متصل بازار</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -157,7 +157,7 @@ export default async function AdminPricesPage({
             />
             <Link
               href="/admin/price-bot#publish-today"
-              className="rounded-lg border border-[#CFD2C8] bg-white px-3.5 py-2 text-xs font-medium text-[#111412] hover:border-[#24382F]"
+              className="rounded-lg border border-[#CDD1D6] bg-white px-3.5 py-2 text-xs font-medium text-[#15181C] hover:border-[#1E2228]"
             >
               انتشار قیمت‌های امروز
             </Link>
@@ -209,25 +209,25 @@ export default async function AdminPricesPage({
                 {entries.map((entry) => {
                   const isExpired = entry.expiresAt != null && nowMs > new Date(entry.expiresAt).getTime();
                   return (
-                    <tr key={entry.id} className="hover:bg-[#F0F0E9]/50">
+                    <tr key={entry.id} className="hover:bg-[#FFFFFF]/50">
                       <td className="px-3.5 py-2.5">
                         <Link
                           href={`/admin/products/${entry.productId}`}
-                          className="font-medium text-[#111412] hover:text-[#24382F] hover:underline"
+                          className="font-medium text-[#15181C] hover:text-[#1E2228] hover:underline"
                         >
                           {entry.product.name}
                         </Link>
                         {entry.variant ? (
-                          <span className="mt-0.5 block text-[0.65rem] text-[#545A56]">
+                          <span className="mt-0.5 block text-[0.65rem] text-[#5B6470]">
                             {entry.variant.displayTitle} ({entry.variant.sku})
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-3.5 py-2.5 font-semibold text-[#111412] tabular-nums">
+                      <td className="px-3.5 py-2.5 font-semibold text-[#15181C] tabular-nums">
                         {formatNumber(Number(entry.amount))}
                       </td>
-                      <td className="px-3.5 py-2.5 text-[#545A56]">{entry.unit}</td>
-                      <td className="px-3.5 py-2.5 text-[#545A56]">{entry.source ?? "—"}</td>
+                      <td className="px-3.5 py-2.5 text-[#5B6470]">{entry.unit}</td>
+                      <td className="px-3.5 py-2.5 text-[#5B6470]">{entry.source ?? "—"}</td>
                       <td className="px-3.5 py-2.5 text-2xs">
                         <span
                           className={
@@ -235,25 +235,25 @@ export default async function AdminPricesPage({
                               ? isExpired
                                 ? "font-medium text-amber-700"
                                 : "font-medium text-emerald-700"
-                              : "text-[#545A56]"
+                              : "text-[#5B6470]"
                           }
                         >
                           {entry.published ? (isExpired ? "منقضی‌شده" : "منتشرشده") : "پیش‌نویس"}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+                      <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">
                         {entry.expiresAt ? formatJalali(entry.expiresAt, true) : "—"}
                       </td>
-                      <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#545A56] tabular-nums">
+                      <td className="whitespace-nowrap px-3.5 py-2.5 text-2xs text-[#5B6470] tabular-nums">
                         {formatJalali(entry.createdAt, true)}
                       </td>
-                      <td className="px-3.5 py-2.5 text-2xs text-[#545A56]">{entry.createdBy?.name ?? "—"}</td>
+                      <td className="px-3.5 py-2.5 text-2xs text-[#5B6470]">{entry.createdBy?.name ?? "—"}</td>
                     </tr>
                   );
                 })}
               </AdminTable>
             ) : (
-              <p className="text-2xs text-[#545A56]">هنوز قیمتی ثبت نشده است.</p>
+              <p className="text-2xs text-[#5B6470]">هنوز قیمتی ثبت نشده است.</p>
             )}
           </Card>
         </div>

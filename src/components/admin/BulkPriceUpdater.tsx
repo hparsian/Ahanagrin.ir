@@ -101,26 +101,26 @@ export function BulkPriceUpdater({ products, currency }: { products: PriceFormPr
       <input type="hidden" name="viewedCurrency" value={currency} />
       <input type="hidden" name="targetsJson" value={JSON.stringify(selectedPayload)} />
 
-      <div className="rounded-md border border-[#CFD2C8] bg-[#F0F0E9]/60 p-3">
+      <div className="rounded-md border border-[#CDD1D6] bg-[#FFFFFF]/60 p-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#111412]">
-            <Layers className="h-4 w-4 text-[#24382F]" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#15181C]">
+            <Layers className="h-4 w-4 text-[#1E2228]" aria-hidden="true" />
             <span>انتخاب اقلام هدف ({formatNumber(selectedKeys.length)} مورد انتخاب‌شده)</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={selectVisible}
-              className="inline-flex items-center gap-1 rounded border border-[#CFD2C8] bg-white px-2.5 py-1 text-[0.7rem] font-medium text-[#111412] transition-colors hover:border-[#24382F]"
+              className="inline-flex items-center gap-1 rounded border border-[#CDD1D6] bg-white px-2.5 py-1 text-[0.7rem] font-medium text-[#15181C] transition-colors hover:border-[#1E2228]"
             >
-              <CheckSquare className="h-3.5 w-3.5 text-[#24382F]" aria-hidden="true" />
+              <CheckSquare className="h-3.5 w-3.5 text-[#1E2228]" aria-hidden="true" />
               انتخاب همهٔ موارد فیلترشده ({formatNumber(filteredTargets.length)})
             </button>
             {selectedKeys.length > 0 ? (
               <button
                 type="button"
                 onClick={clearSelection}
-                className="inline-flex items-center gap-1 rounded border border-[#CFD2C8] bg-white px-2.5 py-1 text-[0.7rem] font-medium text-[#545A56] transition-colors hover:text-[#111412]"
+                className="inline-flex items-center gap-1 rounded border border-[#CDD1D6] bg-white px-2.5 py-1 text-[0.7rem] font-medium text-[#5B6470] transition-colors hover:text-[#15181C]"
               >
                 <Square className="h-3.5 w-3.5" aria-hidden="true" />
                 پاک کردن انتخاب‌ها
@@ -131,19 +131,19 @@ export function BulkPriceUpdater({ products, currency }: { products: PriceFormPr
 
         <div className="mb-2.5 grid gap-2 sm:grid-cols-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute start-2.5 top-2.5 h-3.5 w-3.5 text-[#545A56]" aria-hidden="true" />
+            <Search className="pointer-events-none absolute start-2.5 top-2.5 h-3.5 w-3.5 text-[#5B6470]" aria-hidden="true" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="فیلتر نام محصول، سایز یا SKU..."
-              className="w-full rounded-md border border-[#CFD2C8] bg-white py-1.5 pe-3 ps-8 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
+              className="w-full rounded-md border border-[#CDD1D6] bg-white py-1.5 pe-3 ps-8 text-xs text-[#15181C] focus:border-[#1E2228] focus:outline-none"
             />
           </div>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="w-full rounded-md border border-[#CFD2C8] bg-white px-3 py-1.5 text-xs text-[#111412] focus:border-[#24382F] focus:outline-none"
+            className="w-full rounded-md border border-[#CDD1D6] bg-white px-3 py-1.5 text-xs text-[#15181C] focus:border-[#1E2228] focus:outline-none"
           >
             <option value="ALL">همهٔ دسته‌بندی‌ها ({formatNumber(allTargets.length)})</option>
             {categories.map((cat) => (
@@ -154,9 +154,9 @@ export function BulkPriceUpdater({ products, currency }: { products: PriceFormPr
           </select>
         </div>
 
-        <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-[#CFD2C8] bg-white p-2">
+        <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-[#CDD1D6] bg-white p-2">
           {filteredTargets.length === 0 ? (
-            <p className="py-4 text-center text-2xs text-[#545A56]">موردی با این فیلتر یافت نشد.</p>
+            <p className="py-4 text-center text-2xs text-[#5B6470]">موردی با این فیلتر یافت نشد.</p>
           ) : (
             filteredTargets.map((item) => {
               const checked = selectedSet.has(item.key);
@@ -164,7 +164,7 @@ export function BulkPriceUpdater({ products, currency }: { products: PriceFormPr
                 <label
                   key={item.key}
                   className={`flex cursor-pointer items-center justify-between gap-2 rounded px-2.5 py-1.5 text-xs transition-colors ${
-                    checked ? "bg-[#24382F]/10 text-[#111412]" : "hover:bg-[#E7E8E1]/60"
+                    checked ? "bg-[#1E2228]/10 text-[#15181C]" : "hover:bg-[#F4F4F2]/60"
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
@@ -172,11 +172,11 @@ export function BulkPriceUpdater({ products, currency }: { products: PriceFormPr
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleKey(item.key)}
-                      className="h-3.5 w-3.5 rounded border-[#858B87] text-[#24382F] focus:ring-[#24382F]"
+                      className="h-3.5 w-3.5 rounded border-[#858D97] text-[#1E2228] focus:ring-[#1E2228]"
                     />
                     <span className="truncate font-medium">{item.label}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-[0.65rem] text-[#545A56]" dir="ltr">
+                  <span className="shrink-0 font-mono text-[0.65rem] text-[#5B6470]" dir="ltr">
                     {item.sublabel}
                   </span>
                 </label>
@@ -218,7 +218,7 @@ export function BulkPriceUpdater({ products, currency }: { products: PriceFormPr
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#CFD2C8] bg-[#F0F0E9] p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#CDD1D6] bg-[#FFFFFF] p-3">
         <Checkbox
           label="تأیید قیمت فروش و انتشار در سایت"
           name="published"

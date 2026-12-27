@@ -10,11 +10,11 @@ export function Badge({
   className?: string;
 }) {
   const tones = {
-    steel: "bg-[#E7E8E1] text-[#343B36] ring-[#CFD2C8]",
-    ember: "bg-[#F3F7EC] text-[#24382F] ring-[#C9DEB0]",
-    dark: "bg-[#111412] text-[#F0F0E9] ring-[#343B36]",
-    white: "bg-[#24382F]/80 text-[#F0F0E9] ring-[#343B36]",
-    green: "bg-[#F3F7EC] text-[#2D4831] ring-[#9BBE72]/50",
+    steel: "bg-[#F4F4F2] text-[#353B43] ring-[#CDD1D6]",
+    ember: "bg-[#FFF4EC] text-[#1E2228] ring-[#FFC59E]",
+    dark: "bg-[#15181C] text-[#F4F4F2] ring-[#353B43]",
+    white: "bg-[#1E2228]/80 text-[#F4F4F2] ring-[#353B43]",
+    green: "bg-[#FFF4EC] text-[#C2410C] ring-[#F26B1D]/50",
   } as const;
   return (
     <span
@@ -35,15 +35,15 @@ export function FieldLabel({
   optional?: boolean;
 }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 flex items-center gap-1.5 text-[0.8rem] font-medium text-[#111412]">
+    <label htmlFor={htmlFor} className="mb-1.5 flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#15181C]">
       {children}
-      {optional ? <span className="text-2xs font-normal text-[#545A56]">(اختیاری)</span> : null}
+      {optional ? <span className="text-2xs font-normal text-[#5B6470]">(اختیاری)</span> : null}
     </label>
   );
 }
 
 export const inputClass =
-  "w-full rounded-md border border-[#CFD2C8] bg-white px-3.5 py-2.5 text-sm text-[#111412] shadow-sm transition-colors placeholder:text-[#858B87] hover:border-[#858B87] focus:border-[#24382F] focus:outline-none focus:ring-2 focus:ring-[#9BBE72]/40 disabled:bg-[#E7E8E1]";
+  "field";
 
 export function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -55,5 +55,5 @@ export function FieldError({ message }: { message?: string }) {
 }
 
 export function Hint({ children }: { children: ReactNode }) {
-  return <p className="mt-1.5 text-2xs leading-5 text-[#545A56]">{children}</p>;
+  return <p className="mt-1.5 text-2xs leading-5 text-[#5B6470]">{children}</p>;
 }
