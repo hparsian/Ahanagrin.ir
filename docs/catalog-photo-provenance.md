@@ -20,3 +20,7 @@
   - `page-blog-engineering.jpg`, `page-prices-board.jpg`
   - `prod-black-sheet-t10.jpg`, `prod-black-sheet-t2.jpg`, `prod-box-40x40-t2.jpg`, `prod-oiled-sheet-t1.jpg`, `prod-stainless-304.jpg`
 - The owner-supplied-bundle matches `cat-deck-sheet.jpg`, `cat-shear-stud.jpg`, `prod-stud-ferrule.jpg`, and `prod-stud-row.jpg` were intentionally left unchanged.
+
+## Illustrative product photos (2026-12-27)
+
+The 24 `public/images/prod-*.jpg` files added for products that had no photo (box/industrial/building profiles, black/oiled/galvanized/color sheets, IPE/IPB beams, rebar, channel, pipes, stainless sheets and tubes, flashing, roofing, light tubes) are AI-generated illustrative images. Their alt text ends with «(تصویر نمایشی)». They must not be presented as photos of Ahan Agrin's own warehouse or stock.
