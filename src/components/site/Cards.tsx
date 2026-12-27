@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { formatJalali, formatNumber, truncate } from "@/lib/format";
 import { AVAILABILITY_LABEL } from "@/lib/constants";
-import { displayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
+import { cardDisplayPrice, type CategoryCard as CategoryCardData, type ProductCardData } from "@/lib/catalog";
 import { getArticleMedia, getCategoryImage, getProductMedia, resolveCategoryImageAlt, resolveStoredMediaUrl } from "@/lib/category-media";
 import { getSettings } from "@/lib/settings";
 import { ArrowIcon } from "@/components/ui/Icons";
@@ -86,7 +86,7 @@ export function CategoryCard({
 
 export async function ProductCard({ product }: { product: ProductCardData }) {
   const settings = await getSettings();
-  const price = displayPrice(product, settings);
+  const price = cardDisplayPrice(product, settings);
   const href = `/products/${product.slug}`;
   const specChips = [
     product.dimensions ? { label: "ابعاد", value: product.dimensions } : null,

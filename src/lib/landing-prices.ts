@@ -204,3 +204,41 @@ export async function latestPublishedPriceAt(settings: PublicSettings): Promise<
   const dates = [variant?.priceUpdatedAt, product?.priceUpdatedAt].filter((d): d is Date => d instanceof Date);
   return dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null;
 }
+
+/**
+ * کمترین نرخ فعال (همان قاعدهٔ `displayPrice`) برای هر محصول؛ برای فهرست‌های کوتاه نمونه‌محصول.
+ * محصولی که نرخ فعال ندارد در نتیجه نیست و باید «استعلام قیمت» نشان دهد.
+ */
+export async function getLowestActivePrices(
+  productSlugs: string[],
+  settings: PublicSettings,
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  const slugs = productSlugs.map((s) => s.trim()).filter(Boolean);
+  if (!settings.pricesEnabled || !slugs.length) return result;
+  const products = await prisma.product.findMany({
+    where: { isActive: true, slug: { in: slugs } },
+    select: {
+      slug: true,
+      ...priceSelect,
+      variants: {
+        where: { isActive: true },
+        orderBy: [{ isDefault: "desc" }, { sortOrder: "asc" }],
+        select: priceSelect,
+      },
+    },
+  });
+  for (const product of products) {
+    // Only compare prices quoted in the same unit (kg vs sheet/branch would mislead).
+    let best: { amount: number; text: string; unit: string | null } | null = null;
+    for (const fields of [...product.variants, product]) {
+      const price = activePrice(fields, settings);
+      if (price.kind !== "price" || fields.priceAmount == null) continue;
+      if (best && best.unit !== fields.priceUnit) continue;
+      const amount = Number(fields.priceAmount);
+      if (!best || amount < best.amount) best = { amount, text: price.text, unit: fields.priceUnit };
+    }
+    if (best) result.set(product.slug, best.text);
+  }
+  return result;
+}

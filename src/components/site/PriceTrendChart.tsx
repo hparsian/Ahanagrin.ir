@@ -44,7 +44,11 @@ export function PriceTrendChart({
   const amounts = filteredPoints.map((p) => p.amount);
   const minAmount = amounts.length ? Math.min(...amounts) : 0;
   const maxAmount = amounts.length ? Math.max(...amounts) : 0;
-  const span = maxAmount - minAmount || Math.max(1, maxAmount * 0.1);
+  // Pad the value axis to at least ±2% of the price so a tiny move (e.g. 0.4%) is not drawn as a cliff.
+  const minSpan = Math.max(1, maxAmount * 0.04);
+  const rawSpan = maxAmount - minAmount;
+  const span = Math.max(rawSpan, minSpan);
+  const axisMin = minAmount - (span - rawSpan) / 2;
   const latest = filteredPoints[filteredPoints.length - 1];
   const first = filteredPoints[0];
   const deltaPct = first && latest && filteredPoints.length >= 2
@@ -52,11 +56,20 @@ export function PriceTrendChart({
 
   const width = 640;
   const height = 200;
-  const padX = 20;
-  const padY = 20;
+  const padLeft = 64;
+  const padRight = 20;
+  const padTop = 16;
+  const padBottom = 28;
 
-  const x = (day: number) => padX + ((day - firstDay) / (days - 1)) * (width - padX * 2);
-  const y = (amount: number) => height - padY - ((amount - minAmount) / span) * (height - padY * 2);
+  // Scale the time axis to the days that actually have data, so a short history fills the chart
+  // instead of being squeezed against the right edge of a 30/90-day frame.
+  const domainStart = filteredPoints.length ? Math.min(firstDay + days - 1, filteredPoints[0].day) : firstDay;
+  const domainDays = Math.max(1, lastDay - domainStart);
+  const x = (day: number) =>
+    filteredPoints.length < 2
+      ? (padLeft + width - padRight) / 2
+      : padLeft + ((day - domainStart) / domainDays) * (width - padLeft - padRight);
+  const y = (amount: number) => height - padBottom - ((amount - axisMin) / span) * (height - padTop - padBottom);
   const segments = splitPriceGaps(filteredPoints);
 
   return (
@@ -132,15 +145,26 @@ export function PriceTrendChart({
           ) : null}
           <div className="mt-4 overflow-hidden rounded-md border border-[#2A2F36] bg-[#15181C] p-3" dir="ltr">
             <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full" role="img" aria-label={title}>
-              {[padY, height / 2, height - padY].map((line) => (
-                <line key={line} x1={padX} y1={line} x2={width - padX} y2={line} stroke="#353B43" strokeDasharray="4 4" />
+              {[axisMin + span, axisMin + span / 2, axisMin].map((value) => (
+                <g key={value}>
+                  <line x1={padLeft} y1={y(value)} x2={width - padRight} y2={y(value)} stroke="#353B43" strokeDasharray="4 4" />
+                  <text x={padLeft - 8} y={y(value) + 4} textAnchor="end" fontSize="11" fill="#858D97">
+                    {formatNumber(Math.round(value / 100) * 100)}
+                  </text>
+                </g>
               ))}
+              {filteredPoints.length >= 2 ? (
+                <>
+                  <text x={padLeft} y={height - 8} textAnchor="start" fontSize="11" fill="#858D97">{first.dateLabel}</text>
+                  <text x={width - padRight} y={height - 8} textAnchor="end" fontSize="11" fill="#858D97">{latest.dateLabel}</text>
+                </>
+              ) : null}
               {segments.filter((segment) => segment.length >= 2).map((segment) => (
                 <polygon key={`area-${segment[0].id}`} fill="#F26B1D" fillOpacity="0.1" stroke="none"
                   points={[
-                    `${x(segment[0].day)},${height - padY}`,
+                    `${x(segment[0].day)},${height - padBottom}`,
                     ...segment.map((point) => `${x(point.day)},${y(point.amount)}`),
-                    `${x(segment[segment.length - 1].day)},${height - padY}`,
+                    `${x(segment[segment.length - 1].day)},${height - padBottom}`,
                   ].join(" ")} />
               ))}
               {segments.filter((segment) => segment.length >= 2).map((segment) => (
