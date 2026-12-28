@@ -14,6 +14,8 @@ import {
   isRetryableSourceError,
   DEFAULT_PRICE_SOURCES,
   FETCH_CONCURRENCY,
+  INTERNAL_FETCH_TIMEOUT_MS,
+  INTERNAL_PRICE_BOT_RUN_BUDGET_MS,
   PRICE_BOT_RUN_BUDGET_MS,
   SOURCE_WORST_CASE_MS,
   normalizeFa,
@@ -569,6 +571,19 @@ describe("استخراج‌گرهای تخصصی و کنترل خطاهای تط
     expect(quotes[1]?.amount).toBe(254_545);
   });
 
+  it("صفحهٔ عرشهٔ آهن پرایس را با زمینهٔ «ورق عرشه فولادی» می‌خواند", () => {
+    const html = `
+      <title>قیمت عرشه فولادی | خرید عرشه فولادی | آهن پرایس</title>
+      <h1>قیمت عرشه فولادی</h1>
+      <table>
+        <tr><th>ضخامت</th><th>مشخصات محصول</th><th>قیمت <small>(تومانءءء)</small></th><th>نوسان <small>(تومانءءء)</small></th><th>تاریخ</th><th>دسترسی</th></tr>
+        <tr><td>0.8</td><td>قیمت عرشه فولادی 0.8 میل هفت الماس</td><td>۲۲۳٬۷۲۷</td><td>0</td><td>1405/10/06</td><td></td></tr>
+      </table>`;
+    const quotes = parserFor("https://ahanprice.com/Price/عرشه-فولادی")(html);
+    expect(quotes).toHaveLength(1);
+    expect(quotes[0]).toMatchObject({ label: "ورق عرشه فولادی 0.8 میل هفت الماس", amount: 223_727 });
+  });
+
   it("کسرهای اعشاری فارسی، اینچی لوله و تطبیق تیرآهن/پروفیل/استیل را بدون خطا جدا می‌کند", () => {
     expect(normalizeFa("ورق گالوانیزه ۰/۵")).toBe("ورق گالوانیزه 0.5");
     expect(normalizeFa("لوله درز مستقیم صنعتی 1/2 2 اینچ")).toContain("2.5 اینچ");
@@ -677,6 +692,13 @@ describe("تلاش دوباره برای خطای گذرا (PB-13)", () => {
   it("بودجهٔ زمان اجرا زیر مهلت ۱۲۰ ثانیه‌ای Nginx می‌ماند", () => {
     expect(PRICE_BOT_RUN_BUDGET_MS).toBeGreaterThan(90_000);
     expect(PRICE_BOT_RUN_BUDGET_MS).toBeLessThan(115_000);
+  });
+
+  it("اجرای داخلی مهلت بیشتری برای هر صفحه و کل اجرا دارد", () => {
+    expect(INTERNAL_FETCH_TIMEOUT_MS).toBeGreaterThan(30_000);
+    expect(INTERNAL_PRICE_BOT_RUN_BUDGET_MS).toBeGreaterThan(PRICE_BOT_RUN_BUDGET_MS);
+    // هر صفحه حداقل دو تلاش کامل در بودجهٔ اجرای داخلی جا می‌شود
+    expect(INTERNAL_FETCH_TIMEOUT_MS * 2).toBeLessThan(INTERNAL_PRICE_BOT_RUN_BUDGET_MS);
   });
 
   it("بدترین زمان همهٔ منابع پیش‌فرض از بودجهٔ اجرا بیشتر نیست", () => {

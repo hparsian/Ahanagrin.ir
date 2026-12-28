@@ -105,13 +105,16 @@ async function runDailyAttempt(): Promise<void> {
     })) return;
 
     schedulerGlobal.__ahanagrinPriceBotSchedulerLastAttemptAt = now.getTime();
-    const { PRICE_BOT_RUN_BUDGET_MS, runPriceBot } = await import("@/lib/price-bot");
+    const { INTERNAL_FETCH_TIMEOUT_MS, INTERNAL_PRICE_BOT_RUN_BUDGET_MS, runPriceBot } = await import("@/lib/price-bot");
     const { autoPublishReviewedMarket, isAutoPublishEligible } = await import("@/lib/price-bot-daily");
     const { logAudit } = await import("@/lib/audit");
 
     let result;
     try {
-      result = await runPriceBot({ maxDurationMs: PRICE_BOT_RUN_BUDGET_MS });
+      result = await runPriceBot({
+        maxDurationMs: INTERNAL_PRICE_BOT_RUN_BUDGET_MS,
+        fetchTimeoutMs: INTERNAL_FETCH_TIMEOUT_MS,
+      });
     } catch (error) {
       if (error instanceof Error && error.message === "PRICE_BOT_ALREADY_RUNNING") return;
       throw error;

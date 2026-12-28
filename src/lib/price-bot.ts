@@ -333,11 +333,19 @@ export const PER_HOST_CONCURRENCY = 2;
  */
 export const PRICE_BOT_RUN_BUDGET_MS = 105_000;
 /**
+ * اجرای زمان‌بند داخلی سرور (۱۰ تا ۱۵ تهران) پشت Nginx نیست و سقف ۱۲۰ ثانیه ندارد.
+ * از VPS بعضی سایت‌ها (آهن ملل، آهن بازار، مرکزآهن) گاهی بیش از ۱۵ ثانیه طول می‌کشند و
+ * با مهلت کوتاه هر روز تایم‌اوت می‌شدند؛ برای اجرای داخلی مهلت هر صفحه و کل اجرا بیشتر است.
+ */
+export const INTERNAL_FETCH_TIMEOUT_MS = 40_000;
+export const INTERNAL_PRICE_BOT_RUN_BUDGET_MS = 360_000;
+/**
  * اگر چند صفحهٔ یک دامنه در یک اجرا خطای اتصال بدهد، بقیهٔ صفحه‌های همان دامنه
  * در این اجرا بررسی نمی‌شوند تا بودجهٔ زمان صرف دامنهٔ مرده نشود.
  */
 const MAX_HOST_FAILURES_PER_RUN = 3;
-const BOT_LOCK_MAX_AGE_MS = 120_000;
+/** قفل باید از طولانی‌ترین اجرا (اجرای داخلی) بیشتر بماند تا اجرای دوم هم‌زمان شروع نشود. */
+const BOT_LOCK_MAX_AGE_MS = INTERNAL_PRICE_BOT_RUN_BUDGET_MS + 60_000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_REDIRECTS = 3;
 const MAX_QUOTES_PER_SOURCE = 500;
@@ -639,6 +647,8 @@ function detectPageProductContext(html: string): string {
     .replace(/\u0643/g, "ک")
     .replace(/\u200c/g, " ");
 
+  // صفحهٔ عرشه (مثلاً آهن پرایس «قیمت عرشه فولادی») ردیف‌هایی بدون کلمهٔ «ورق» دارد؛ بدون این زمینه همه رد می‌شدند.
+  if (/عرشه/.test(contextText)) return "ورق عرشه فولادی";
   if (/ورق\s*گالوانیزه\s*رنگی|ورق\s*رنگی/.test(contextText)) return "ورق رنگی";
   if (/ورق\s*گالوانیزه/.test(contextText)) return "ورق گالوانیزه";
   if (/ورق\s*روغنی/.test(contextText)) return "ورق روغنی";
@@ -993,7 +1003,14 @@ function parseAhanPrice(html: string): ExtractedQuote[] {
       const specText = specIdx >= 0 ? cells[specIdx] ?? "" : cells.slice(0, priceIdx).join(" ");
       const stdText = stdIdx >= 0 ? cells[stdIdx] ?? "" : "";
       const baseLabel = [specText, stdText].filter(Boolean).join(" ").replace(/^قیمت\s+/, "");
-      const label = hasKeyword(baseLabel) ? baseLabel : pageSubtype ? `${pageSubtype} ${baseLabel}` : baseLabel;
+      const subtypeTail = pageSubtype.replace(/^ورق\s+/, "");
+      const label = hasKeyword(baseLabel)
+        ? baseLabel
+        : pageSubtype
+          ? subtypeTail !== pageSubtype && baseLabel.startsWith(subtypeTail)
+            ? `ورق ${baseLabel}`
+            : `${pageSubtype} ${baseLabel}`
+          : baseLabel;
 
       const dateRaw = dateIdx >= 0 ? cells[dateIdx] ?? "" : "";
       const declaredAt = dateRaw ? jalaliToDate(dateRaw) : null;
@@ -2088,7 +2105,11 @@ export function isRetryableSourceError(error: unknown): boolean {
  * دریافت HTML منبع با یک تلاش دوباره برای خطای گذرا.
  * زمان هر تلاش و فاصلهٔ انتظار با بودجهٔ باقی‌ماندهٔ اجرا محدود می‌شود تا از سقف کل رد نشود.
  */
-async function fetchSourceHtmlWithRetry(url: string, deadlineMs: number): Promise<string> {
+async function fetchSourceHtmlWithRetry(
+  url: string,
+  deadlineMs: number,
+  fetchTimeoutMs: number = FETCH_TIMEOUT_MS,
+): Promise<string> {
   let lastError: unknown = null;
 
   for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt += 1) {
@@ -2101,7 +2122,7 @@ async function fetchSourceHtmlWithRetry(url: string, deadlineMs: number): Promis
     }
 
     try {
-      return await fetchSourceHtml(url, { timeoutMs: Math.min(FETCH_TIMEOUT_MS, deadlineMs - Date.now()) });
+      return await fetchSourceHtml(url, { timeoutMs: Math.min(fetchTimeoutMs, deadlineMs - Date.now()) });
     } catch (error) {
       lastError = error;
       if (!isRetryableSourceError(error) || attempt === FETCH_ATTEMPTS) break;
@@ -2176,6 +2197,8 @@ const globalForBotLock = globalThis as unknown as {
 
 export type BotRunOptions = {
   maxDurationMs?: number;
+  /** مهلت هر تلاش خواندن یک صفحه؛ پیش‌فرض FETCH_TIMEOUT_MS */
+  fetchTimeoutMs?: number;
   onProgress?: (progress: { completed: number; total: number; currentSource: string }) => void;
 };
 
@@ -2344,7 +2367,7 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
           if ((hostFailures.get(host) ?? 0) >= MAX_HOST_FAILURES_PER_RUN) {
             throw new Error(`دامنهٔ ${host} در این اجرا در دسترس نبود؛ این صفحه بررسی نشد.`);
           }
-          html = await fetchSourceHtmlWithRetry(source.url, runDeadlineMs);
+          html = await fetchSourceHtmlWithRetry(source.url, runDeadlineMs, options.fetchTimeoutMs ?? FETCH_TIMEOUT_MS);
         } finally {
           releaseHost(host);
         }
