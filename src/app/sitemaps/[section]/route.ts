@@ -19,6 +19,7 @@ import { getLandingPriceTable, landingPriceInput, latestPublishedPriceAt } from 
 import { getPurchaseIntent } from "@/lib/purchase-intent";
 import { getSettings } from "@/lib/settings";
 import { productLivePrice } from "@/lib/product-price-seo";
+import { getReportDays } from "@/lib/market-report";
 
 export const dynamic = "force-dynamic";
 
@@ -328,7 +329,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
     } catch {
       return unavailable();
     }
-    const entries: SitemapEntry[] = articles.map((article) => {
+    // گزارش روزانهٔ بازار: هر روز یک آدرس تازه با lastmod آخرین به‌روزرسانی همان روز.
+    const reportDays = await getReportDays().catch(() => []);
+    const reportEntries: SitemapEntry[] = reportDays.length
+      ? [
+          { loc: "/prices/report", lastmod: reportDays[0].updatedAt, changefreq: "hourly" as const, priority: 0.8 },
+          ...reportDays.map((item, index) => ({
+            loc: `/prices/report/${item.slug}`,
+            lastmod: item.updatedAt,
+            changefreq: index === 0 ? ("hourly" as const) : ("monthly" as const),
+            priority: index === 0 ? 0.8 : 0.5,
+          })),
+        ]
+      : [];
+    const articleEntries: SitemapEntry[] = articles.map((article) => {
       const baseMedia = getArticleMedia(article);
       const media = !baseMedia.src ? getArticleEditorialDiagram(article.slug) ?? baseMedia : baseMedia;
       return {
@@ -342,7 +356,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
         images: media.src ? [{ loc: media.src, title: article.title, caption: media.alt }] : [],
       };
     });
-    return xmlResponse(urlset(entries));
+    return xmlResponse(urlset([...reportEntries, ...articleEntries]));
   }
 
   return new Response("not found", { status: 404 });
