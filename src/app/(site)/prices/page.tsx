@@ -268,6 +268,13 @@ export default async function PricesPage({
       />
 
       <div className="container-page py-10">
+        <Link
+          href="/prices/report"
+          className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#F26B1D]/40 bg-white px-4 py-3 text-sm font-semibold text-[#15181C] hover:border-[#F26B1D]"
+        >
+          <span>گزارش امروز بازار آهن: گران‌شده‌ها، ارزان‌شده‌ها و مقایسه با روز قبل</span>
+          <span className="text-[#C2410C]">مشاهده ←</span>
+        </Link>
         <LivePriceBoard
           categories={categories.map((c) => ({ slug: c.slug, name: c.name, shortName: c.shortName }))}
           publishedRows={publishedRows}
