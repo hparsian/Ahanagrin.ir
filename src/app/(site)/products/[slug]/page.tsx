@@ -27,6 +27,7 @@ import { buildMetadata, faqJsonLd, productJsonLd, webPageJsonLd } from "@/lib/se
 import { PUBLIC_ROUTES } from "@/lib/constants";
 import { formatJalali, truncate } from "@/lib/format";
 import { getProductPriceHistories } from "@/lib/price-history";
+import { productDatedDescription, productDatedTitle, productLivePrice } from "@/lib/product-price-seo";
 
 export const dynamic = "force-dynamic";
 
@@ -45,9 +46,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     standard: product.standard,
   });
   const productMedia = getProductMedia(product);
+  // محصول دارای نرخ زنده: «قیمت … امروز ۷ دی ۱۴۰۵ | از X تومان»؛ تاریخ از آخرین به‌روزرسانی واقعی نرخ.
+  const settings = await getSettings();
+  const live = productLivePrice([product, ...product.variants], settings);
+  const baseDescription = reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160));
   return buildMetadata({
-    title: product.seoTitle ?? defaultTitle,
-    description: reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160)),
+    title: productDatedTitle(product.name, live, product.seoTitle ?? defaultTitle),
+    description: productDatedDescription(live, baseDescription),
     path: `/products/${product.slug}`,
     image: productMedia.src,
     imageAlt: productMedia.alt,

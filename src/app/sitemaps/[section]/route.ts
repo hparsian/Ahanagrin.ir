@@ -18,8 +18,18 @@ import { urlset, xmlResponse, withEditorialLastmod, type SitemapEntry } from "@/
 import { getLandingPriceTable, landingPriceInput, latestPublishedPriceAt } from "@/lib/landing-prices";
 import { getPurchaseIntent } from "@/lib/purchase-intent";
 import { getSettings } from "@/lib/settings";
+import { productLivePrice } from "@/lib/product-price-seo";
 
 export const dynamic = "force-dynamic";
+
+const PRICE_SELECT = {
+  priceMode: true,
+  pricePublished: true,
+  priceAmount: true,
+  priceUnit: true,
+  priceUpdatedAt: true,
+  priceExpiresAt: true,
+} as const;
 
 const staticPages: SitemapEntry[] = [
   {
@@ -176,6 +186,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
       updatedAt: Date;
       category: { slug: string; iconKey: string | null; name: string };
       images: { url: string; alt: string | null }[];
+      priceMode: "QUOTE" | "FIXED";
+      pricePublished: boolean;
+      priceAmount: { toString(): string } | null;
+      priceUnit: string | null;
+      priceUpdatedAt: Date | null;
+      priceExpiresAt: Date | null;
+      variants: {
+        priceMode: "QUOTE" | "FIXED";
+        pricePublished: boolean;
+        priceAmount: { toString(): string } | null;
+        priceUnit: string | null;
+        priceUpdatedAt: Date | null;
+        priceExpiresAt: Date | null;
+      }[];
     }[];
     try {
       [categories, products] = await Promise.all([
@@ -198,6 +222,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
             updatedAt: true,
             category: { select: { slug: true, iconKey: true, name: true } },
             images: { select: { url: true, alt: true }, orderBy: { sortOrder: "asc" }, take: 5 },
+            ...PRICE_SELECT,
+            variants: { where: { isActive: true }, select: PRICE_SELECT },
           },
           orderBy: { updatedAt: "desc" },
           take: 5000,
@@ -206,6 +232,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
     } catch {
       return unavailable();
     }
+    const catalogSettings = await getSettings();
     const entries: SitemapEntry[] = [
       ...categories.map((category) => {
         const fallback = getCategoryImage(category.iconKey, category.slug);
@@ -228,6 +255,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
       }),
       ...products.map((product) => {
         const fallback = getProductMedia(product);
+        // محصول دارای نرخ زنده: lastmod از آخرین به‌روزرسانی واقعی نرخ و changefreq روزانه.
+        const asPrice = (row: (typeof product.variants)[number]) => ({
+          ...row,
+          priceAmount: row.priceAmount ? row.priceAmount.toString() : null,
+        });
+        const live = productLivePrice([asPrice(product), ...product.variants.map(asPrice)], catalogSettings);
+        const productLastmod = withEditorialLastmod(product.updatedAt, Boolean(getProductEditorial(product.slug)));
+        const priceLastmod =
+          live && (!productLastmod || live.latestUpdatedAt.getTime() > productLastmod.getTime())
+            ? live.latestUpdatedAt
+            : productLastmod;
         const validImgs = product.images.filter(
           (img) =>
             img.url &&
@@ -246,8 +284,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sec
         return [
           {
             loc: `/products/${product.slug}`,
-            lastmod: withEditorialLastmod(product.updatedAt, Boolean(getProductEditorial(product.slug))),
-            changefreq: "weekly" as const,
+            lastmod: priceLastmod,
+            changefreq: live ? ("daily" as const) : ("weekly" as const),
             priority: 0.7,
             images: imgs,
           },
