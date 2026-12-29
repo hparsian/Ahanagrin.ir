@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۰ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۱ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -123,6 +123,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-gheymat-milgerd.jpg",
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
+  "/images/art-sheet-storage.jpg",
   "/images/art-coating-area.jpg",
   "/images/art-weighbridge.jpg",
   "/images/art-sheet-layout.jpg",
@@ -481,6 +482,11 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "نگهداری-ورق-در-انبار": {
+    src: "/images/art-sheet-storage.jpg",
+    alt: "بسته‌های جداگانه ورق فلزی و ورق آبی روی زیرسری در انبار مسقف",
+    caption: "تفکیک بسته‌های ورق در انبار خشک (تصویرسازی)",
+  },
   "محاسبه-سطح-رنگ-کاری-آهن": {
     src: "/images/art-coating-area.jpg",
     alt: "پروفیل مستطیلی، لوله و نبشی فولادی با پوشش قرمز در کنار غلتک رنگ",

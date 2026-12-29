@@ -18,6 +18,27 @@ export const dynamic = "force-dynamic";
 /** بیشترین ردیف جدول قیمت هر گروه؛ همهٔ سایزهای قیمت‌دار یک گروه در این سقف جا می‌شوند. */
 const GROUP_PRICE_ROWS = 200;
 
+const storageTips = new Map([
+  ["ورق-رنگی", {
+    title: "کد رنگ و هزینه بسته‌بندی",
+    meta: "قیمت ورق رنگی را با کد رنگ، ضخامت پایه، پوشش پشت و رو و تعداد بسته مقایسه کنید. مثال تقسیم هزینه بسته‌بندی بین برگ‌های یک سفارش.",
+    question: "بسته‌بندی جدا برای هر مرحله نصب چقدر هزینه دارد؟",
+    example: "برای ۹۰ برگ یک‌رنگ، اگر فروشنده بابت تفکیک سه بسته در مجموع ۹۰۰ هزار تومان اضافه بگیرد، سهم هر برگ ۱۰ هزار تومان است. این مثال فرضی را با هزینه جابه‌جایی دوباره در محل مقایسه کنید. برای یک نما، کد رنگ، میزان براقیت، روی نمایان و شماره بچ تولید هر بسته را هم بخواهید.",
+  }],
+  ["ورق-استیل", {
+    title: "پرداخت سطح و روکش محافظ",
+    meta: "برای مقایسه قیمت ورق استیل، گرید، پرداخت سطح، جهت خش و تعداد رویه‌های دارای فیلم محافظ را کنترل کنید. روش محاسبه هزینه روکش هر برگ.",
+    question: "هزینه فیلم محافظ استیل را برای چند مترمربع حساب کنیم؟",
+    example: "برای ۱۲ برگ ۱ در ۲ متر، روکش یک‌طرفه ۲۴ مترمربع و دوطرفه ۴۸ مترمربع سطح دارد. اگر اجرت بر اساس سطح واقعی فیلم است، نرخ را در متراژ مربوط ضرب کنید. برای استیل خش‌دار، جهت خش نسبت به ضلع بلند و سمت نمایان را پیش از برش تأیید کنید.",
+  }],
+  ["ورق-گالوانیزه", {
+    title: "جرم پوشش روی و تحویل بار",
+    meta: "قیمت ورق گالوانیزه را با مبنای ضخامت و جرم پوشش یکسان بسنجید. مثال تبدیل گرم بر مترمربع به وزن پوشش و کنترل وضعیت بسته هنگام تحویل.",
+    question: "آیا وزن پوشش روی را باید به وزن فاکتور اضافه کنیم؟",
+    example: "اگر مشخصات سفارش مجموع پوشش دو طرف را ۲۷۵ گرم بر مترمربع اعلام کند، برای ۴۰ مترمربع ورق، جرم اسمی پوشش ۱۱ کیلوگرم می‌شود. اگر تسویه با وزن واقعی ورق پوشش‌دار است، این عدد را دوباره اضافه نکنید. هنگام تحویل، لبه بسته را از نظر رطوبت و لکه سفید بررسی کنید.",
+  }],
+]);
+
 const coatingTips = new Map([
   ["لوله-فولادی", {
     title: "قطر بیرونی و هزینه پوشش",
@@ -78,7 +99,7 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   if (!group) return { title: "صفحه یافت نشد", robots: { index: false, follow: false } };
   const { category, table } = group;
   const latest = table?.latestUpdatedAt ?? null;
-  const tip = coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
+  const tip = storageTips.get(category.slug) ?? coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
   const count = table?.rows.length ?? 0;
   return buildMetadata({
     title: groupPriceTitle(category.name, latest) + (tip ? " | " + tip.title : ""),
@@ -97,7 +118,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
   if (!group) notFound();
   const { category, settings, table } = group;
   const latest = table?.latestUpdatedAt ?? null;
-  const tip = coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
+  const tip = storageTips.get(category.slug) ?? coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
   const title = groupPriceTitle(category.name, latest) + (tip ? " | " + tip.title : "");
   const categoryHref = `${PUBLIC_ROUTES.products}/category/${category.slug}`;
   const quoteHref = `${PUBLIC_ROUTES.quote}?category=${encodeURIComponent(category.slug)}`;
@@ -140,7 +161,9 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
           <section className="card my-6 space-y-3 p-6 leading-8">
             <h2 className="text-xl font-bold">{tip.question}</h2>
             <p>{tip.example}</p>
-            {coatingTips.has(category.slug) ? (
+            {storageTips.has(category.slug) ? (
+              <Link className="underline" href="/blog/نگهداری-ورق-در-انبار">راهنمای تحویل و نگهداری ورق در انبار و بررسی رطوبت بین برگ‌ها</Link>
+            ) : coatingTips.has(category.slug) ? (
               <Link className="underline" href="/blog/محاسبه-سطح-رنگ-کاری-آهن">محاسبه مساحت رنگ‌کاری آهن و مقدار رنگ مورد نیاز</Link>
             ) : (
               <Link className="underline" href="/blog/خواندن-قبض-باسکول-آهن">بررسی وزن خالص بار و اختلاف قبض باسکول با فاکتور</Link>
