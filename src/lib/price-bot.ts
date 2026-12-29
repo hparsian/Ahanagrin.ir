@@ -1098,6 +1098,47 @@ function parseAhanBazar(html: string): ExtractedQuote[] {
   return out.length > 0 ? out : extractQuotes(html);
 }
 
+/** بازهٔ معقول قیمت کیلویی آهن‌آلات (تومان)؛ نرخ ترب بیرون از آن، مبنای نامشخص دارد. */
+export const TOROB_KILO_MIN = 60_000;
+export const TOROB_KILO_MAX = 1_600_000;
+
+/**
+ * پاسخ JSON جست‌وجوی ترب: هر نتیجه یک کالای پایه با کمترین قیمت فروشگاه‌ها.
+ * مبنا فقط وقتی پذیرفته می‌شود که عنوان صریحاً بگوید (شاخه/برگ/کیلو) یا قیمت در بازهٔ کیلویی باشد؛
+ * ناموجود و قیمت صفر کنار گذاشته می‌شود.
+ */
+export function parseTorob(body: string): ExtractedQuote[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch {
+    return [];
+  }
+  const results = (data as { results?: unknown }).results;
+  if (!Array.isArray(results)) return [];
+  const out: ExtractedQuote[] = [];
+  const seen = new Set<string>();
+  for (const raw of results) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as { name1?: unknown; name2?: unknown; price?: unknown; price_text?: unknown; stock_status?: unknown };
+    const label = [item.name1, item.name2].filter((v): v is string => typeof v === "string" && v.trim() !== "").join(" ");
+    const price = typeof item.price === "number" ? item.price : Number(item.price);
+    if (!label || !Number.isSafeInteger(price) || price <= 0) continue;
+    if (typeof item.price_text === "string" && /ناموجود/.test(item.price_text)) continue;
+    const explicit = detectBasis(label);
+    const basis: PriceBasis | null = explicit ?? (price >= TOROB_KILO_MIN && price <= TOROB_KILO_MAX ? "KILO" : null);
+    if (!basis) continue;
+    pushQuote(out, seen, label, String(price), label, "torob-v1", {
+      basis,
+      taxStatus: detectTaxStatus(label),
+      deliveryLocation: detectDeliveryLocation(label),
+      declaredAt: null,
+      declaredDateOnly: false,
+    });
+  }
+  return out;
+}
+
 type SourceParser = (html: string) => ExtractedQuote[];
 
 const SOURCE_PARSERS: Record<string, SourceParser> = {
@@ -1106,6 +1147,7 @@ const SOURCE_PARSERS: Record<string, SourceParser> = {
   "pivan.co": parsePivan,
   "ahanprice.com": parseAhanPrice,
   "ahanbazar.com": parseAhanBazar,
+  "api.torob.com": parseTorob,
 };
 
 export function parserFor(url: string): SourceParser {
@@ -2034,7 +2076,8 @@ export async function fetchSourceHtml(
       contentType &&
       !contentType.includes("text/html") &&
       !contentType.includes("application/xhtml+xml") &&
-      !contentType.includes("text/plain")
+      !contentType.includes("text/plain") &&
+      !contentType.includes("application/json")
     ) {
       throw new Error(`نوع محتوای غیرمجاز (${contentType})`);
     }
@@ -2194,6 +2237,32 @@ const globalForBotLock = globalThis as unknown as {
   __ahanagrinBotRunning?: boolean;
   __ahanagrinBotStartedAt?: number;
 };
+
+/** منبع‌های ترب (جست‌وجوی JSON سریع) */
+export function isTorobUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname.toLowerCase() === "api.torob.com";
+  } catch {
+    return false;
+  }
+}
+
+/** بیشترین عمر برداشت ثبت‌شدهٔ ترب که ربات می‌خواند */
+export const TOROB_SNAPSHOT_MAX_AGE_MS = 26 * 3600_000;
+
+/** آخرین برداشت ترب به همان شکل پاسخ JSON جست‌وجو؛ کهنه یا نبود برداشت = خطای منبع. */
+async function readTorobSnapshot(now = Date.now()): Promise<string> {
+  const latest = await prisma.externalPriceSnapshot.findFirst({
+    where: { source: "torob" },
+    orderBy: { createdAt: "desc" },
+    select: { body: true, createdAt: true },
+  });
+  if (!latest) throw new Error("برداشت روزانهٔ ترب هنوز ثبت نشده است");
+  if (now - latest.createdAt.getTime() > TOROB_SNAPSHOT_MAX_AGE_MS) {
+    throw new Error("برداشت ترب کهنه است (بیش از ۲۶ ساعت)");
+  }
+  return latest.body;
+}
 
 export type BotRunOptions = {
   maxDurationMs?: number;
@@ -2367,7 +2436,9 @@ export async function runPriceBot(options: BotRunOptions = {}): Promise<BotRunRe
           if ((hostFailures.get(host) ?? 0) >= MAX_HOST_FAILURES_PER_RUN) {
             throw new Error(`دامنهٔ ${host} در این اجرا در دسترس نبود؛ این صفحه بررسی نشد.`);
           }
-          html = await fetchSourceHtmlWithRetry(source.url, runDeadlineMs, options.fetchTimeoutMs ?? FETCH_TIMEOUT_MS);
+          html = isTorobUrl(source.url)
+            ? await readTorobSnapshot()
+            : await fetchSourceHtmlWithRetry(source.url, runDeadlineMs, options.fetchTimeoutMs ?? FETCH_TIMEOUT_MS);
         } finally {
           releaseHost(host);
         }

@@ -18,6 +18,7 @@ import {
   INTERNAL_PRICE_BOT_RUN_BUDGET_MS,
   PRICE_BOT_RUN_BUDGET_MS,
   SOURCE_WORST_CASE_MS,
+  isTorobUrl,
   normalizeFa,
   sourceErrorMessage,
   normalizeSourceUrl,
@@ -702,7 +703,8 @@ describe("تلاش دوباره برای خطای گذرا (PB-13)", () => {
   });
 
   it("بدترین زمان همهٔ منابع پیش‌فرض از بودجهٔ اجرا بیشتر نیست", () => {
-    const sources = DEFAULT_PRICE_SOURCES.length;
+    // برداشت ترب از پایگاه داده خوانده می‌شود، نه از شبکه.
+    const sources = DEFAULT_PRICE_SOURCES.filter((source) => !isTorobUrl(source.url)).length;
     const waves = Math.ceil(sources / FETCH_CONCURRENCY);
     const worstRunMs = waves * SOURCE_WORST_CASE_MS;
     // اگر این تست رد شد یعنی باید بودجه یا تعداد صفحه‌ها تنظیم شود.

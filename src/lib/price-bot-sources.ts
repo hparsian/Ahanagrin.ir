@@ -5,6 +5,15 @@ export const PRIORITY_PRICE_SOURCES = [
   { name: "پیوان — پروفیل ۴۰×۴۰", url: "https://pivan.co/product-category/profile/profile-size-40x40/" },
 ];
 
+/**
+ * ترب (موتور مقایسهٔ قیمت) درخواست خودکار سرور را با کپچا می‌بندد؛ پس نتایج جست‌وجوی ترب
+ * روزانه با مرورگر خوانده و در پنل مدیریت (/admin/prices/torob) ثبت می‌شود.
+ * این منبع شبکه‌ای نیست: ربات آخرین برداشت ثبت‌شده (حداکثر ۲۶ ساعت) را می‌خواند.
+ * همهٔ نتایج یک «سایت» حساب می‌شوند و نرخ تنهای ترب فقط با دو آگهی هم‌خوان منتشر می‌شود.
+ */
+export const TOROB_SNAPSHOT_URL = "https://api.torob.com/v4/base-product/search/?snapshot=daily";
+export const TOROB_PRICE_SOURCES = [{ name: "ترب — برداشت روزانه", url: TOROB_SNAPSHOT_URL }];
+
 export const DEFAULT_PRICE_SOURCES = [
   ...PRIORITY_PRICE_SOURCES,
   // ورق سیاه (۲ صفحه در این گروه + آهن بازار/مرکزآهن پایین فهرست)
@@ -54,6 +63,7 @@ export const DEFAULT_PRICE_SOURCES = [
   { name: "آهن بازار — لوله", url: "https://ahanbazar.com/product-category/pipe/" },
   { name: "مرکزآهن — ورق", url: "https://www.markazeahan.com/product-category/ورق/" },
   { name: "مرکزآهن — نبشی", url: "https://www.markazeahan.com/product-category/نبشی/" },
+  ...TOROB_PRICE_SOURCES,
 ];
 
 /** نشانی‌های قدیمی/خراب که دیگر دادهٔ سالم برنمی‌گردانند و در اجرای خودکار غیرفعال می‌شوند */
