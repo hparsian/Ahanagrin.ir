@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۰۷ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۰۸ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -123,6 +123,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-gheymat-milgerd.jpg",
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
+  "/images/art-sheet-layout.jpg",
   "/images/art-tirahan-milgerd.jpg",
   "/images/art-loole-nabshi.jpg",
   "/images/art-estandard-analiz.jpg",
@@ -478,6 +479,11 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "محاسبه-تعداد-ورق-و-پرت-برش": {
+    src: "/images/art-sheet-layout.jpg",
+    alt: "متر و مداد روی دسته ورق‌های فولادی در کنار قطعه برش‌خورده",
+    caption: "اندازه‌گیری ورق پیش از تهیه نقشه برش (تصویرسازی)",
+  },
   "راهنمای-انتخاب-تیرآهن-و-میلگرد": {
     src: "/images/art-tirahan-milgerd.jpg",
     alt: "ستون‌های تیرآهن و قفسهٔ میلگرد در کارگاه ساختمانی پیش از بتن‌ریزی (تصویر نمایشی)",

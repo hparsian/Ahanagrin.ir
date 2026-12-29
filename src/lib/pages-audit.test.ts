@@ -263,11 +263,11 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام ۱۰۷ تصویر واقعی سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+  it("تمام ۱۰۸ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
     const imagesDir = path.join(process.cwd(), "public", "images");
     const filesOnDisk = fs.readdirSync(imagesDir).sort();
-    expect(filesOnDisk.length).toBe(107);
-    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(107);
+    expect(filesOnDisk.length).toBe(108);
+    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(108);
     for (const file of filesOnDisk) {
       expect(EXCLUSIVE_PHOTO_SRCS.has(`/images/${file}`), `Unreferenced file on disk: ${file}`).toBe(true);
     }
@@ -354,6 +354,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       }
     }
 
+    const layoutGuide = getArticleMedia({slug: "محاسبه-تعداد-ورق-و-پرت-برش", title: "محاسبه تعداد ورق و پرت برش"});
+    assertEntityMedia(layoutGuide.src, layoutGuide.alt, "sheet layout guide");
     for (const art of demoArticles) {
       const artMedia = getArticleMedia(art);
       assertEntityMedia(artMedia.src, artMedia.alt, `article ${art.slug}`);
@@ -369,15 +371,15 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       HERO_GALLERY_MEDIA.length +
       demoCategories.length +
       demoProducts.length +
-      demoArticles.length +
+      demoArticles.length + 1 +
       demoLandings.length;
     const productsWithUnverifiedPhotos = new Set(["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"]);
     for (const product of demoProducts.filter((item) => productsWithUnverifiedPhotos.has(item.slug))) {
       expect(product.gallery?.length ?? 0, `Expected published gallery for ${product.slug}`).toBeGreaterThan(0);
     }
     expect(galleryImageCount).toBe(5);
-    expect(seenSrcs.size).toBe(102 + galleryImageCount);
-    expect(seenHashes.size).toBe(102 + galleryImageCount);
+    expect(seenSrcs.size).toBe(103 + galleryImageCount);
+    expect(seenHashes.size).toBe(103 + galleryImageCount);
     expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
 
     // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
