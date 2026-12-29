@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۲ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۳ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -123,6 +123,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-gheymat-milgerd.jpg",
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
+  "/images/art-steel-finishes.jpg",
   "/images/art-bend-blank.jpg",
   "/images/art-sheet-storage.jpg",
   "/images/art-coating-area.jpg",
@@ -483,6 +484,11 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "راهنمای-پرداخت-سطح-استیل": {
+    src: "/images/art-steel-finishes.jpg",
+    alt: "چهار نمونه ورق استیل با بازتاب متفاوت از مات تا خش‌دار و آینه‌ای",
+    caption: "تفاوت بازتاب نور روی نمونه‌های استیل (تصویرسازی)",
+  },
   "محاسبه-طول-گسترده-ورق": {
     src: "/images/art-bend-blank.jpg",
     alt: "نمونه ورق خم‌شده با مقطع ال و یو در کنار کولیس و ورق تخت",
