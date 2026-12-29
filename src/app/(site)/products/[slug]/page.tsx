@@ -31,8 +31,33 @@ import { productDatedDescription, productDatedTitle, productLivePrice } from "@/
 
 export const dynamic = "force-dynamic";
 
+const finishGuides = new Map([
+  ["ورق-استیل-304-نگیر", {
+    heading: "انتخاب سطح 2B یا BA",
+    title: "ورق استیل ۳۰۴ نگیر | مقایسه پرداخت 2B و BA",
+    meta: "برای خرید ورق استیل ۳۰۴ نگیر، سطح 2B و BA را زیر نور محل نصب مقایسه کنید. هزینه پرداخت و فیلم محافظ را جدا بخواهید.",
+    question: "برای قطعه خم‌کاری‌شده 2B بگیریم یا BA؟",
+    example: "اگر بازتاب نور در نمای کار مهم است، نمونه هر دو سطح را پس از خم کنار هم ببینید. BA معمولاً براق‌تر است. برای ۸ برگ ۱ در ۲ متر، اگر فقط یک رو نمایان باشد، ۱۶ مترمربع سطح برای مقایسه اجرت فیلم دارید. پیش از سفارش، پرداخت موجود و سمت محافظت‌شده را استعلام کنید.",
+  }],
+  ["ورق-استیل-430-بگیر", {
+    heading: "کنترل ظاهر پنل",
+    title: "ورق استیل ۴۳۰ بگیر | استعلام ضخامت و پرداخت سطح",
+    meta: "برای سفارش ورق استیل ۴۳۰ بگیر، ضخامت، گرید و پرداخت سطح را جداگانه کنترل کنید. نمونه محاسبه تعداد پنل و روش مقایسه ظاهر پس از پرس.",
+    question: "آیا جذب آهنربا برای تأیید ورق ۴۳۰ کافی است؟",
+    example: "جذب آهنربا به‌تنهایی گرید یا پرداخت را ثابت نمی‌کند. شناسه بسته را با مدرک ماده تطبیق دهید. اگر برای ۳۰ پنل دو نمونه در آزمون پرس مصرف می‌شود، ۳۲ قطعه تخت در برنامه برش بگذارید. نمونه فرم‌گرفته را زیر نور محل نصب از نظر تفاوت براقیت گوشه و وسط بررسی کنید.",
+  }],
+  ["ورق-استیل-دکوراتیو", {
+    heading: "تأیید نمونه نما",
+    title: "ورق استیل دکوراتیو خش‌دار و میرور | قیمت و جهت خش",
+    meta: "برای خرید ورق استیل دکوراتیو، جهت خش، وضوح تصویر میرور و سمت فیلم را مشخص کنید. نمونه چیدمان پنل‌های هم‌جهت پیش از برش را ببینید.",
+    question: "جهت خش چطور تعداد برش را تغییر می‌دهد؟",
+    example: "روی برگ ۱۰۰۰ در ۲۰۰۰ میلی‌متر، قطعه ۴۵۰ در ۶۰۰ با ضلع بلند موازی طول برگ در دو ستون و سه ردیف جا می‌شود. اگر ضلع بلند حتماً موازی عرض برگ باشد، یک ستون چهار‌تایی دارید. این مقایسه برای چیدمان منظم است. فاصله ابزار و حاشیه را با برشکار کنترل کنید و جهت نصب را روی نقشه علامت بزنید.",
+  }],
+]);
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
+  const finish = finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -50,11 +75,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const settings = await getSettings();
   const live = productLivePrice([product, ...product.variants], settings);
   const flashing = slug === "ورق-فلاشینگ-نما-و-دیوار";
-  const baseDescription = flashing && (!product.seoDescription || product.seoDescription === "ورق فلاشینگ نما و دیوار — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.")
+  const baseDescription = finish && (!product.seoDescription || product.seoDescription.endsWith("— مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین."))
+    ? finish.meta
+    : flashing && (!product.seoDescription || product.seoDescription === "ورق فلاشینگ نما و دیوار — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.")
     ? "برای استعلام فلاشینگ نما و دیوار، عرض گسترده، تعداد خم، طول قطعه و سمت رنگ را مشخص کنید. نمونه محاسبه متراژ ورق برای سفارش فلاشینگ."
     : reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160));
   return buildMetadata({
-    title: productDatedTitle(product.name, live, flashing && (!product.seoTitle || product.seoTitle === "ورق فلاشینگ نما و دیوار | مشخصات و استعلام قیمت") ? "فلاشینگ نما و دیوار | قیمت بر اساس عرض گسترده و خم" : (product.seoTitle ?? defaultTitle)),
+    title: productDatedTitle(product.name, live, finish && (!product.seoTitle || product.seoTitle.endsWith("| مشخصات و استعلام قیمت")) ? finish.title : flashing && (!product.seoTitle || product.seoTitle === "ورق فلاشینگ نما و دیوار | مشخصات و استعلام قیمت") ? "فلاشینگ نما و دیوار | قیمت بر اساس عرض گسترده و خم" : (product.seoTitle ?? defaultTitle)),
     description: productDatedDescription(live, baseDescription),
     path: `/products/${product.slug}`,
     image: productMedia.src,
@@ -71,6 +98,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
+  const finish = finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -277,7 +305,7 @@ export default async function ProductPage({
     <>
       <PageHero
         eyebrow={product.category.name}
-        title={slug === "ورق-فلاشینگ-نما-و-دیوار" ? product.name + "؛ عرض گسترده و تعداد خم" : product.name}
+        title={finish ? product.name + "؛ " + finish.heading : slug === "ورق-فلاشینگ-نما-و-دیوار" ? product.name + "؛ عرض گسترده و تعداد خم" : product.name}
         description={truncate(product.description, 180)}
         breadcrumbs={breadcrumbs}
       />
@@ -352,6 +380,13 @@ export default async function ProductPage({
               <h2 className="text-lg font-bold">برای ۲۴ متر فلاشینگ چه مقدار ورق لازم است؟</h2>
               <p>در یک سفارش فرضی با عرض گسترده تأییدشده ۴۰ سانتی‌متر و ۱۲ قطعه دو متری، سطح خالص ورق ۹٫۶ مترمربع است. اگر هر قطعه دو خم سرتاسری داشته باشد، برای مقایسه اجرت، ۲۴ خط خم دو متری اعلام کنید. برای پوشاندن ۲۴ متر واقعی، طول هم‌پوشانی و قطعات گوشه را هم از نقشه بگیرید.</p>
               <Link className="underline" href="/blog/محاسبه-طول-گسترده-ورق">روش محاسبه عرض نوار از روی ابعاد بیرونی فلاشینگ</Link>
+            </section>
+          )}
+          {finish && (
+            <section className="mt-8 space-y-3 leading-8">
+              <h2 className="text-lg font-bold">{finish.question}</h2>
+              <p>{finish.example}</p>
+              <Link className="underline" href="/blog/راهنمای-پرداخت-سطح-استیل">مقایسه سطح 2B، BA، خش‌دار و میرور با نمونه واقعی</Link>
             </section>
           )}
           <section className="mt-8" aria-labelledby="description">
