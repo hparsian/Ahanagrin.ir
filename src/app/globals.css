@@ -284,7 +284,7 @@
 
 /* نوار قیمت روز صفحهٔ اصلی — حرکت پیوسته، توقف با هاور/فوکوس */
 .price-ticker-track {
-  animation: price-ticker-scroll var(--ticker-duration, 45s) linear infinite;
+  animation: price-ticker-scroll var(--ticker-duration, 90s) linear infinite;
 }
 .price-ticker:hover .price-ticker-track,
 .price-ticker:focus-within .price-ticker-track {

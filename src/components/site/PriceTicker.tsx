@@ -21,7 +21,8 @@ export function PriceTicker({ items, href }: { items: PriceTickerItem[]; href: s
   // برای نوارهای کوتاه، فهرست تکرار می‌شود تا عرض نوار پر شود (همان داده‌ها، بدون قیمت جدید)
   const loop: PriceTickerItem[] = [];
   while (loop.length < Math.max(8, items.length)) loop.push(...items);
-  const duration = `${Math.max(30, loop.length * 5)}s`;
+  // سرعت نصف شد تا نرخ‌ها راحت خوانده شوند (۱۰ ثانیه برای هر مورد).
+  const duration = `${Math.max(60, loop.length * 10)}s`;
 
   const renderItems = (copy: 0 | 1) =>
     loop.map((item, index) => {
