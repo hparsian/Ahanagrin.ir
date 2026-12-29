@@ -31,6 +31,30 @@ import { productDatedDescription, productDatedTitle, productLivePrice } from "@/
 
 export const dynamic = "force-dynamic";
 
+const cutGuides = new Map([
+  ["قوطی-پروفیل-40x40-ضخامت-2", {
+    heading: "تعداد قطعه در شاخه",
+    title: "قوطی مربع ۲۰×۲۰ تا ۴۰×۴۰ | محاسبه تعداد برش",
+    meta: "برای خرید قوطی مربع، طول مفید و عرض برش را کنترل کنید. مثال تعداد قطعات یک‌متری از شاخه شش‌متری را ببینید.",
+    question: "از شاخه شش‌متری چند قطعه یک‌متری می‌گیریم؟",
+    example: "از شاخه دقیقاً ۶۰۰۰ میلی‌متری با مسیر برش ۳ میلی‌متر، شش قطعه کامل یک‌متری به دست نمی‌آید. حتی پنج برش بین قطعات ۱۵ میلی‌متر طول می‌خواهد. با فرض سالم بودن ابتدای شاخه، پنج قطعه و پنج برش، ۹۸۵ میلی‌متر باقی می‌گذارد. طول واقعی را پیش از سفارش بپرسید.",
+  }],
+  ["قوطی-پروفیل-50x50-ضخامت-2", {
+    heading: "مقایسه خرید شاخه و قطعه",
+    title: "قوطی مربع ۵۰×۵۰ تا ۱۰۰×۱۰۰ | هزینه برش هر قطعه",
+    meta: "خرید قوطی مربع را با سفارش برش‌خورده مقایسه کنید. تأثیر اجرت برش و ارزش تکه برگشتی بر هزینه هر قطعه را بسنجید.",
+    question: "چطور پیشنهاد فروش شاخه کامل را با قطعه آماده مقایسه کنیم؟",
+    example: "اگر خرید یک شاخه و برش آن در مجموع ۲ میلیون تومان باشد و فروش تکه برگشتی ۲۰۰ هزار تومان عایدتان کند، هزینه خالص سه قطعه سالم از این شاخه، هر کدام ۶۰۰ هزار تومان است. در این مثال فرضی اگر تکه نزد فروشنده بماند، سهم هر قطعه حدود ۶۶۷ هزار تومان خواهد بود.",
+  }],
+  ["قوطی-پروفیل-80x40-ضخامت-3", {
+    heading: "جهت مقطع و برش فارسی",
+    title: "قوطی مستطیل ۴۰×۲۰ تا ۱۲۰×۶۰ | استعلام برش زاویه‌دار",
+    meta: "برای برش قوطی مستطیلی، وجه مرجع، زاویه و طول نوک بلند را مشخص کنید. تفاوت دو جهت مقطع ۸۰ در ۴۰ را با مثال ببینید.",
+    question: "در برش ۴۵ درجه قوطی ۸۰ در ۴۰ کدام وجه را مشخص کنیم؟",
+    example: "در برش ساده ۴۵ درجه از راستای عمود بر محور، اگر شیب در عرض ۸۰ میلی‌متری باشد، اختلاف طول دو لبه در یک سر ۸۰ میلی‌متر است. با تغییر جهت به عرض ۴۰ این اختلاف ۴۰ میلی‌متر می‌شود. در طرح سفارش، نمای روبه‌رو و محل نوک بلند هر دو سر را علامت بزنید.",
+  }],
+]);
+
 const finishGuides = new Map([
   ["ورق-استیل-304-نگیر", {
     heading: "انتخاب سطح 2B یا BA",
@@ -57,7 +81,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = finishGuides.get(slug);
+  const finish = cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -98,7 +122,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = finishGuides.get(slug);
+  const finish = cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -386,7 +410,11 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              <Link className="underline" href="/blog/راهنمای-پرداخت-سطح-استیل">مقایسه سطح 2B، BA، خش‌دار و میرور با نمونه واقعی</Link>
+              {cutGuides.has(slug) ? (
+                <Link className="underline" href="/blog/لیست-برش-پروفیل">لیست برش پروفیل و محاسبه تعداد شاخه مورد نیاز</Link>
+              ) : (
+                <Link className="underline" href="/blog/راهنمای-پرداخت-سطح-استیل">مقایسه سطح 2B، BA، خش‌دار و میرور با نمونه واقعی</Link>
+              )}
             </section>
           )}
           <section className="mt-8" aria-labelledby="description">
