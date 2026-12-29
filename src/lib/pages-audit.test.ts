@@ -1,3 +1,4 @@
+import { getPublishedArticles } from "@/lib/content";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -444,7 +445,9 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
     const diagrams = [...sitemapImageLocs].filter((loc) => new URL(loc).pathname.startsWith("/editorial-diagrams/"));
     expect(diagrams).toHaveLength(0);
-    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount);
+    const hasGuide = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-تعداد-ورق-و-پرت-برش");
+    expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-sheet-layout.jpg"))).toBe(hasGuide);
+    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide));
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",

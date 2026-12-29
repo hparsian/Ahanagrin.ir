@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { extractMarkdownHeadings } from "@/components/ui/Prose";
 import { getArticleMedia } from "@/lib/category-media";
-import { getRelatedArticles, getRelatedProductsBySlugs } from "@/lib/content";
+import { getPublishedArticles, getRelatedArticles, getRelatedProductsBySlugs } from "@/lib/content";
 import { articleJsonLd } from "@/lib/seo";
 import { SEO_CLUSTERS, resolveArticleClusterContext } from "@/lib/seo-clusters";
 import { demoProducts } from "../../prisma/seed-data/catalog";
@@ -159,7 +159,9 @@ describe("ممیزی جامع مقالات فنی و بلاگ (Articles Quality 
     const relatedSheet = await getRelatedArticles("تفاوت-ورق-سیاه-روغنی-و-گالوانیزه", "ورق فولادی", 3);
     expect(relatedSheet.length).toBe(3);
     expect(relatedSheet.some((item) => item.slug === "تفاوت-ورق-سیاه-روغنی-و-گالوانیزه")).toBe(false);
-    expect(relatedSheet[0]?.slug).toBe("راهنمای-خرید-ورق-شیروانی-و-فلاشینگ");
+    const newest = (await getPublishedArticles(1000)).find(a => a.cluster === "ورق فولادی" && a.slug !== "تفاوت-ورق-سیاه-روغنی-و-گالوانیزه");
+    expect(relatedSheet[0]?.cluster).toBe("ورق فولادی");
+    expect(relatedSheet[0]?.slug).toBe(newest?.slug);
 
     const relatedCalc = await getRelatedArticles("محاسبه-وزن-پروفیل-و-ورق", "محاسبات فنی", 3);
     expect(relatedCalc.length).toBe(3);
