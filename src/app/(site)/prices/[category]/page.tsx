@@ -18,6 +18,21 @@ export const dynamic = "force-dynamic";
 /** بیشترین ردیف جدول قیمت هر گروه؛ همهٔ سایزهای قیمت‌دار یک گروه در این سقف جا می‌شوند. */
 const GROUP_PRICE_ROWS = 200;
 
+const bendingTips = new Map([
+  ["ورق-سیاه", {
+    title: "هزینه ورق و خم هر قطعه",
+    meta: "قیمت ورق سیاه را با وزن قطعه تخت و اجرت خم مقایسه کنید. نمونه محاسبه سهم هر قطعه از هزینه تنظیم دستگاه و خرید ورق گرم.",
+    question: "هزینه ساخت یک براکت از ورق سیاه چقدر است؟",
+    example: "برای قطعه تخت ۲۰۰ در ۳۰۰ میلی‌متر با ضخامت ۳ میلی‌متر، وزن نظری حدود ۱٫۴۱۳ کیلوگرم است. این مقدار را در نرخ هر کیلو ضرب کنید. اگر تنظیم اولیه دستگاه برای ۵۰ قطعه یکسان در مجموع ۵۰۰ هزار تومان باشد، سهم هر قطعه ۱۰ هزار تومان است. پرت خرید، برش و اجرت هر خم را جدا بپرسید.",
+  }],
+  ["ورق-روغنی", {
+    title: "مقایسه هزینه قطعات پرسی",
+    meta: "قیمت ورق روغنی را با تعداد قطعات سالم، گرید ورق سرد و هزینه نمونه خم مقایسه کنید. یک مثال برای برآورد خرید پیش از تولید سری.",
+    question: "قیمت ورق مصرفی هر قطعه خم‌کاری‌شده را چطور بسنجیم؟",
+    example: "اگر از یک برگ ورق روغنی ۱ میل به ابعاد ۱ در ۲ متر، ۲۰ قطعه تخت بگیرید و دو قطعه صرف آزمون خم شوند، سهم خرید هر یک از ۱۸ قطعه تحویلی حدود ۰٫۸۷۲ کیلوگرم از وزن نظری ۱۵٫۷ کیلوگرمی برگ است. برای برآورد هزینه ماده اولیه، این سهم را در نرخ کیلویی ضرب کنید. ارزش باقیمانده قابل فروش را جدا در نظر بگیرید.",
+  }],
+]);
+
 const storageTips = new Map([
   ["ورق-رنگی", {
     title: "کد رنگ و هزینه بسته‌بندی",
@@ -99,7 +114,7 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   if (!group) return { title: "صفحه یافت نشد", robots: { index: false, follow: false } };
   const { category, table } = group;
   const latest = table?.latestUpdatedAt ?? null;
-  const tip = storageTips.get(category.slug) ?? coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
+  const tip = bendingTips.get(category.slug) ?? storageTips.get(category.slug) ?? coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
   const count = table?.rows.length ?? 0;
   return buildMetadata({
     title: groupPriceTitle(category.name, latest) + (tip ? " | " + tip.title : ""),
@@ -118,7 +133,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
   if (!group) notFound();
   const { category, settings, table } = group;
   const latest = table?.latestUpdatedAt ?? null;
-  const tip = storageTips.get(category.slug) ?? coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
+  const tip = bendingTips.get(category.slug) ?? storageTips.get(category.slug) ?? coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
   const title = groupPriceTitle(category.name, latest) + (tip ? " | " + tip.title : "");
   const categoryHref = `${PUBLIC_ROUTES.products}/category/${category.slug}`;
   const quoteHref = `${PUBLIC_ROUTES.quote}?category=${encodeURIComponent(category.slug)}`;
@@ -161,7 +176,9 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
           <section className="card my-6 space-y-3 p-6 leading-8">
             <h2 className="text-xl font-bold">{tip.question}</h2>
             <p>{tip.example}</p>
-            {storageTips.has(category.slug) ? (
+            {bendingTips.has(category.slug) ? (
+              <Link className="underline" href="/blog/محاسبه-طول-گسترده-ورق">محاسبه طول گسترده ورق پیش از برش و خم</Link>
+            ) : storageTips.has(category.slug) ? (
               <Link className="underline" href="/blog/نگهداری-ورق-در-انبار">راهنمای تحویل و نگهداری ورق در انبار و بررسی رطوبت بین برگ‌ها</Link>
             ) : coatingTips.has(category.slug) ? (
               <Link className="underline" href="/blog/محاسبه-سطح-رنگ-کاری-آهن">محاسبه مساحت رنگ‌کاری آهن و مقدار رنگ مورد نیاز</Link>
