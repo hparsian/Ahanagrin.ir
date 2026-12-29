@@ -264,11 +264,11 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام ۱۰۹ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+  it("تمام ۱۱۰ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
     const imagesDir = path.join(process.cwd(), "public", "images");
     const filesOnDisk = fs.readdirSync(imagesDir).sort();
-    expect(filesOnDisk.length).toBe(109);
-    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(109);
+    expect(filesOnDisk.length).toBe(110);
+    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(110);
     for (const file of filesOnDisk) {
       expect(EXCLUSIVE_PHOTO_SRCS.has(`/images/${file}`), `Unreferenced file on disk: ${file}`).toBe(true);
     }
@@ -355,6 +355,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       }
     }
 
+    const coating = getArticleMedia({slug: "محاسبه-سطح-رنگ-کاری-آهن", title: "سطح رنگ‌کاری"});
+    assertEntityMedia(coating.src, coating.alt, "coating guide");
     const weighing = getArticleMedia({slug: "خواندن-قبض-باسکول-آهن", title: "قبض باسکول"});
     assertEntityMedia(weighing.src, weighing.alt, "weighbridge guide");
     const layoutGuide = getArticleMedia({slug: "محاسبه-تعداد-ورق-و-پرت-برش", title: "محاسبه تعداد ورق و پرت برش"});
@@ -374,15 +376,15 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       HERO_GALLERY_MEDIA.length +
       demoCategories.length +
       demoProducts.length +
-      demoArticles.length + 2 +
+      demoArticles.length + 3 +
       demoLandings.length;
     const productsWithUnverifiedPhotos = new Set(["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"]);
     for (const product of demoProducts.filter((item) => productsWithUnverifiedPhotos.has(item.slug))) {
       expect(product.gallery?.length ?? 0, `Expected published gallery for ${product.slug}`).toBeGreaterThan(0);
     }
     expect(galleryImageCount).toBe(5);
-    expect(seenSrcs.size).toBe(104 + galleryImageCount);
-    expect(seenHashes.size).toBe(104 + galleryImageCount);
+    expect(seenSrcs.size).toBe(105 + galleryImageCount);
+    expect(seenHashes.size).toBe(105 + galleryImageCount);
     expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
 
     // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
@@ -447,11 +449,13 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
     const diagrams = [...sitemapImageLocs].filter((loc) => new URL(loc).pathname.startsWith("/editorial-diagrams/"));
     expect(diagrams).toHaveLength(0);
+    const hasCoating = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-سطح-رنگ-کاری-آهن");
+    expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-coating-area.jpg"))).toBe(hasCoating);
     const hasWeighing = (await getPublishedArticles(1000)).some(a => a.slug === "خواندن-قبض-باسکول-آهن");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-weighbridge.jpg"))).toBe(hasWeighing);
     const hasGuide = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-تعداد-ورق-و-پرت-برش");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-sheet-layout.jpg"))).toBe(hasGuide);
-    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide) + Number(hasWeighing));
+    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide) + Number(hasWeighing) + Number(hasCoating));
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",

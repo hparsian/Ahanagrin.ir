@@ -18,6 +18,27 @@ export const dynamic = "force-dynamic";
 /** بیشترین ردیف جدول قیمت هر گروه؛ همهٔ سایزهای قیمت‌دار یک گروه در این سقف جا می‌شوند. */
 const GROUP_PRICE_ROWS = 200;
 
+const coatingTips = new Map([
+  ["لوله-فولادی", {
+    title: "قطر بیرونی و هزینه پوشش",
+    meta: "قیمت لوله فولادی را با قطر بیرونی، ضخامت و طول شاخه مقایسه کنید. مثال محاسبه سطح خارجی لوله برای استعلام هزینه رنگ‌کاری هر متر.",
+    question: "برای استعلام رنگ لوله کدام قطر را بفرستیم؟",
+    example: "قطر بیرونی را از جدول همان لوله بگیرید. برای ۱۰ شاخه ۶ متری با قطر بیرونی ۶۰٫۳ میلی‌متر، سطح جانبی خارجی حدود ۱۱٫۳۷ مترمربع است. اگر اجرت پوشش بر حسب مترمربع اعلام شد، نرخ هر مترمربع را در ۰٫۱۸۹۴ ضرب کنید تا اجرت یک متر طول به دست آید. پوشش داخل و اتصالات را جداگانه استعلام کنید.",
+  }],
+  ["پروفیل-صنعتی-و-ساختمانی", {
+    title: "هزینه هر متر پروفیل رنگ‌شده",
+    meta: "برای مقایسه قیمت پروفیل صنعتی و ساختمانی، وزن هر متر و هزینه پوشش را جدا حساب کنید. نمونه برآورد برای مقطع مستطیلی ۸۰ در ۴۰ میلی‌متر.",
+    question: "افزایش ضخامت پروفیل چه اثری بر هزینه رنگ دارد؟",
+    example: "برای مقطع ۸۰ در ۴۰ میلی‌متر با گوشه‌های فرضی تیز، هر متر طول حدود ۰٫۲۴ مترمربع سطح بیرونی دارد. با ثابت ماندن ابعاد خارجی، ضخامت بیشتر وزن خرید را بالا می‌برد اما سطح بیرونی تقریباً ثابت می‌ماند. نرخ کیلویی را در وزن هر متر و نرخ پوشش را در ۰٫۲۴ ضرب کنید و دو مبلغ را جمع بزنید.",
+  }],
+  ["نبشی-و-ناودانی", {
+    title: "مقایسه اجرت رنگ هر شاخه",
+    meta: "قیمت نبشی و ناودانی را با طول، نوع مقطع و خدمات یکسان بسنجید. روش محاسبه سطح دو طرف بال و جان برای برآورد اجرت هر شاخه را ببینید.",
+    question: "آیا برای رنگ‌کاری نبشی فقط عرض دو بال را جمع کنیم؟",
+    example: "برای نبشی ۵۰ در ۵۰، اگر هر دو روی بال‌ها و لبه‌ها رنگ بخورند، محیط تقریبی مقطع ۲۰۰ میلی‌متر است. یک شاخه ۶ متری حدود ۱٫۲ مترمربع سطح جانبی دارد. برای ناودانی، طول مسیر دور جان و هر دو بال را از جدول مقطع یا نقشه بگیرید. پیش از مقایسه پیشنهادها، سطح‌های تماس و هزینه آماده‌سازی را مشخص کنید.",
+  }],
+]);
+
 const receivingTips = new Map([
   ["میلگرد", {
     title: "وزن بندیل و شاخه",
@@ -57,7 +78,7 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   if (!group) return { title: "صفحه یافت نشد", robots: { index: false, follow: false } };
   const { category, table } = group;
   const latest = table?.latestUpdatedAt ?? null;
-  const tip = receivingTips.get(category.slug);
+  const tip = coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
   const count = table?.rows.length ?? 0;
   return buildMetadata({
     title: groupPriceTitle(category.name, latest) + (tip ? " | " + tip.title : ""),
@@ -76,7 +97,7 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
   if (!group) notFound();
   const { category, settings, table } = group;
   const latest = table?.latestUpdatedAt ?? null;
-  const tip = receivingTips.get(category.slug);
+  const tip = coatingTips.get(category.slug) ?? receivingTips.get(category.slug);
   const title = groupPriceTitle(category.name, latest) + (tip ? " | " + tip.title : "");
   const categoryHref = `${PUBLIC_ROUTES.products}/category/${category.slug}`;
   const quoteHref = `${PUBLIC_ROUTES.quote}?category=${encodeURIComponent(category.slug)}`;
@@ -119,7 +140,11 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
           <section className="card my-6 space-y-3 p-6 leading-8">
             <h2 className="text-xl font-bold">{tip.question}</h2>
             <p>{tip.example}</p>
-            <Link className="underline" href="/blog/خواندن-قبض-باسکول-آهن">بررسی وزن خالص بار و اختلاف قبض باسکول با فاکتور</Link>
+            {coatingTips.has(category.slug) ? (
+              <Link className="underline" href="/blog/محاسبه-سطح-رنگ-کاری-آهن">محاسبه مساحت رنگ‌کاری آهن و مقدار رنگ مورد نیاز</Link>
+            ) : (
+              <Link className="underline" href="/blog/خواندن-قبض-باسکول-آهن">بررسی وزن خالص بار و اختلاف قبض باسکول با فاکتور</Link>
+            )}
           </section>
         )}
 
