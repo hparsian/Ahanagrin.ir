@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۱ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۲ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -123,6 +123,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-gheymat-milgerd.jpg",
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
+  "/images/art-bend-blank.jpg",
   "/images/art-sheet-storage.jpg",
   "/images/art-coating-area.jpg",
   "/images/art-weighbridge.jpg",
@@ -482,6 +483,11 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "محاسبه-طول-گسترده-ورق": {
+    src: "/images/art-bend-blank.jpg",
+    alt: "نمونه ورق خم‌شده با مقطع ال و یو در کنار کولیس و ورق تخت",
+    caption: "بررسی ابعاد قطعه پس از خم‌کاری (تصویرسازی)",
+  },
   "نگهداری-ورق-در-انبار": {
     src: "/images/art-sheet-storage.jpg",
     alt: "بسته‌های جداگانه ورق فلزی و ورق آبی روی زیرسری در انبار مسقف",

@@ -49,9 +49,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // محصول دارای نرخ زنده: «قیمت … امروز ۷ دی ۱۴۰۵ | از X تومان»؛ تاریخ از آخرین به‌روزرسانی واقعی نرخ.
   const settings = await getSettings();
   const live = productLivePrice([product, ...product.variants], settings);
-  const baseDescription = reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160));
+  const flashing = slug === "ورق-فلاشینگ-نما-و-دیوار";
+  const baseDescription = flashing && (!product.seoDescription || product.seoDescription === "ورق فلاشینگ نما و دیوار — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.")
+    ? "برای استعلام فلاشینگ نما و دیوار، عرض گسترده، تعداد خم، طول قطعه و سمت رنگ را مشخص کنید. نمونه محاسبه متراژ ورق برای سفارش فلاشینگ."
+    : reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160));
   return buildMetadata({
-    title: productDatedTitle(product.name, live, product.seoTitle ?? defaultTitle),
+    title: productDatedTitle(product.name, live, flashing && (!product.seoTitle || product.seoTitle === "ورق فلاشینگ نما و دیوار | مشخصات و استعلام قیمت") ? "فلاشینگ نما و دیوار | قیمت بر اساس عرض گسترده و خم" : (product.seoTitle ?? defaultTitle)),
     description: productDatedDescription(live, baseDescription),
     path: `/products/${product.slug}`,
     image: productMedia.src,
@@ -274,7 +277,7 @@ export default async function ProductPage({
     <>
       <PageHero
         eyebrow={product.category.name}
-        title={product.name}
+        title={slug === "ورق-فلاشینگ-نما-و-دیوار" ? product.name + "؛ عرض گسترده و تعداد خم" : product.name}
         description={truncate(product.description, 180)}
         breadcrumbs={breadcrumbs}
       />
@@ -344,6 +347,13 @@ export default async function ProductPage({
             </Link>
           </div>
 
+          {slug === "ورق-فلاشینگ-نما-و-دیوار" && (
+            <section className="mt-8 space-y-3 leading-8">
+              <h2 className="text-lg font-bold">برای ۲۴ متر فلاشینگ چه مقدار ورق لازم است؟</h2>
+              <p>در یک سفارش فرضی با عرض گسترده تأییدشده ۴۰ سانتی‌متر و ۱۲ قطعه دو متری، سطح خالص ورق ۹٫۶ مترمربع است. اگر هر قطعه دو خم سرتاسری داشته باشد، برای مقایسه اجرت، ۲۴ خط خم دو متری اعلام کنید. برای پوشاندن ۲۴ متر واقعی، طول هم‌پوشانی و قطعات گوشه را هم از نقشه بگیرید.</p>
+              <Link className="underline" href="/blog/محاسبه-طول-گسترده-ورق">روش محاسبه عرض نوار از روی ابعاد بیرونی فلاشینگ</Link>
+            </section>
+          )}
           <section className="mt-8" aria-labelledby="description">
             <h2 id="description" className="text-lg">
               توضیحات محصول
