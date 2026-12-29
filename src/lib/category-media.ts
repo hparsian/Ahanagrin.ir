@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۵ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۶ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -123,6 +123,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-gheymat-milgerd.jpg",
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
+  "/images/art-zinc-mass.jpg",
   "/images/art-beam-tables.jpg",
   "/images/art-profile-cuts.jpg",
   "/images/art-steel-finishes.jpg",
@@ -486,6 +487,11 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "پوشش-روی-ورق-گالوانیزه": {
+    src: "/images/art-zinc-mass.jpg",
+    alt: "ضخامت‌سنج پوشش روی سطح تخت ورق گالوانیزه در انبار",
+    caption: "تصویرسازی کنترل موضعی ضخامت روی در بخش تخت ورق",
+  },
   "خواندن-جدول-اشتال-تیرآهن": {
     src: "/images/art-beam-tables.jpg",
     alt: "نمای انتهایی سه تیرآهن با عرض بال متفاوت روی زیرسری چوبی",
