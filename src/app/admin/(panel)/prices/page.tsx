@@ -156,6 +156,12 @@ export default async function AdminPricesPage({
               size="md"
             />
             <Link
+              href="/admin/prices/torob"
+              className="rounded-lg border border-[#CDD1D6] bg-white px-3.5 py-2 text-xs font-medium text-[#15181C] hover:border-[#1E2228]"
+            >
+              برداشت ترب
+            </Link>
+            <Link
               href="/admin/price-bot#publish-today"
               className="rounded-lg border border-[#CDD1D6] bg-white px-3.5 py-2 text-xs font-medium text-[#15181C] hover:border-[#1E2228]"
             >

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { MANUAL_MATCH_SCORE, MIN_MATCH_SCORE } from "@/lib/price-bot";
 import {
   consensusForProductTarget,
+  siteKeyOf,
   type ConsensusQuote,
   type DeliveryLocation,
   type TaxStatus,
@@ -22,6 +23,28 @@ const MAX_PRICES = 300;
 export const PUBLICATION_MIN_SOURCES = 1;
 export const PUBLICATION_MAX_DEVIATION = 0.2;
 export const PUBLICATION_MAX_SPREAD = 0.25;
+
+export const TOROB_SITE_KEY = "api.torob.com";
+/** فاصلهٔ مجاز آگهی‌های ترب از نرخ اجماع وقتی ترب تنها منبع است */
+export const TOROB_SOLO_AGREEMENT = 0.1;
+
+/**
+ * ترب یک موتور مقایسه است و مبنای قیمت (کیلو/شاخه) را صریح نمی‌گوید. وقتی تنها منبعِ یک نرخ ترب باشد،
+ * فقط با دست‌کم دو آگهی متفاوت ترب که حداکثر ۱۰٪ با نرخ فاصله دارند منتشر می‌شود.
+ */
+export function torobOnlyIsCorroborated(
+  used: readonly { domain: string }[],
+  listings: readonly { label: string; amount: number }[],
+  amount: number,
+): boolean {
+  if (used.length === 0 || used.some((item) => item.domain !== TOROB_SITE_KEY)) return true;
+  const agreeing = new Set(
+    listings
+      .filter((item) => amount > 0 && Math.abs(item.amount - amount) / amount <= TOROB_SOLO_AGREEMENT)
+      .map((item) => `${item.label.trim()}|${item.amount}`),
+  );
+  return agreeing.size >= 2;
+}
 const DEFAULT_MAX_AGE_HOURS = 72;
 const ACTION = "price.publish_reviewed_market";
 
@@ -118,6 +141,7 @@ export async function reviewedMarketPreview(
       observedTax: true,
       observedDelivery: true,
       fetchedAt: true,
+      rawLabel: true,
       declaredAt: true,
       declaredDateOnly: true,
       matchScore: true,
@@ -153,6 +177,7 @@ export async function reviewedMarketPreview(
       updatedAt: string;
       unit: string;
       evidence: ConsensusQuote[];
+      torobListings: { label: string; amount: number }[];
     }
   >();
 
@@ -184,7 +209,9 @@ export async function reviewedMarketPreview(
       updatedAt: JSON.stringify([product.updatedAt, target.updatedAt]),
       unit: target.unitOfSale,
       evidence: [],
+      torobListings: [],
     };
+    if (siteKeyOf(o.source.url) === TOROB_SITE_KEY) item.torobListings.push({ label: o.rawLabel, amount: Number(o.amount) });
     item.evidence.push({
       id: o.id,
       sourceName: o.source.name,
@@ -222,7 +249,8 @@ export async function reviewedMarketPreview(
         result.used.length < PUBLICATION_MIN_SOURCES ||
         !Number.isSafeInteger(result.amount) ||
         result.amount <= 0 ||
-        result.amount >= 1e14
+        result.amount >= 1e14 ||
+        !torobOnlyIsCorroborated(result.used, target.torobListings, result.amount)
       ) {
         return [];
       }

@@ -1422,3 +1422,23 @@ export async function saveSeoAction(formData: FormData): Promise<void> {
   revalidatePath("/", "layout");
   flash("/admin/seo", "success", "تنظیمات سئو و تحلیل ذخیره شد.");
 }
+
+/* ————————————— برداشت روزانهٔ ترب ————————————— */
+
+export async function saveTorobSnapshotAction(formData: FormData) {
+  const user = await guard("prices.manage");
+  const { parseTorobPaste, saveTorobSnapshot } = await import("@/lib/torob-snapshot");
+  const items = parseTorobPaste(String(formData.get("paste") ?? "").slice(0, 300_000));
+  if (items.length === 0) flash("/admin/prices/torob", "error", "هیچ ردیف معتبری (عنوان | قیمت) پیدا نشد.");
+  const saved = await saveTorobSnapshot(items, user.id);
+  await logAudit({
+    action: "price_bot.torob_snapshot",
+    entity: "ExternalPriceSnapshot",
+    entityId: saved.id,
+    userId: user.id,
+    actorEmail: user.email,
+    meta: { items: saved.itemCount },
+  });
+  revalidatePath("/admin/prices/torob");
+  flash("/admin/prices/torob", "success", `برداشت ترب با ${saved.itemCount} ردیف ثبت شد؛ اجرای بعدی ربات از آن استفاده می‌کند.`);
+}

@@ -636,3 +636,15 @@ model ErrorLog {
   @@index([environment, lastSeenAt])
   @@index([lastSeenAt])
 }
+
+/// برداشت روزانهٔ قیمت از منبعی که خواندن خودکارش ممکن نیست (مثلاً ترب)؛ ربات آخرین برداشت تازه را می‌خواند.
+model ExternalPriceSnapshot {
+  id          String   @id @default(cuid())
+  source      String
+  body        String   @db.Text
+  itemCount   Int      @default(0)
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([source, createdAt])
+}
