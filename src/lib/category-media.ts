@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۳ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۴ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -123,6 +123,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-gheymat-milgerd.jpg",
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
+  "/images/art-profile-cuts.jpg",
   "/images/art-steel-finishes.jpg",
   "/images/art-bend-blank.jpg",
   "/images/art-sheet-storage.jpg",
@@ -484,6 +485,11 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "لیست-برش-پروفیل": {
+    src: "/images/art-profile-cuts.jpg",
+    alt: "قطعات برش‌خورده قوطی مربع و مستطیل در کنار متر روی میز کار",
+    caption: "تفکیک مقاطع پیش از تنظیم لیست برش (تصویرسازی)",
+  },
   "راهنمای-پرداخت-سطح-استیل": {
     src: "/images/art-steel-finishes.jpg",
     alt: "چهار نمونه ورق استیل با بازتاب متفاوت از مات تا خش‌دار و آینه‌ای",
