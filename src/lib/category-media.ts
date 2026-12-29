@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۰۹ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۰ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -123,6 +123,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-gheymat-milgerd.jpg",
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
+  "/images/art-coating-area.jpg",
   "/images/art-weighbridge.jpg",
   "/images/art-sheet-layout.jpg",
   "/images/art-tirahan-milgerd.jpg",
@@ -480,6 +481,11 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "محاسبه-سطح-رنگ-کاری-آهن": {
+    src: "/images/art-coating-area.jpg",
+    alt: "پروفیل مستطیلی، لوله و نبشی فولادی با پوشش قرمز در کنار غلتک رنگ",
+    caption: "مقایسه شکل مقاطع فولادی پیش از برآورد سطح رنگ‌کاری (تصویرسازی)",
+  },
   "خواندن-قبض-باسکول-آهن": {
     src: "/images/art-weighbridge.jpg",
     alt: "کامیون حامل بندیل‌های میلگرد روی سکوی باسکول انبار آهن",
