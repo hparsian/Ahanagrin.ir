@@ -253,6 +253,14 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
     sampleProducts: categoryProducts.items,
     settings,
   }));
+  if (page.slug === "قیمت-ورق-سیاه") {
+    faqs.push(
+      { question: "هر تن ورق سیاه ۲ میل چند برگ است؟", answer: "با وزن نظری، ۳۲ برگ یک در دو متر حدود ۱۰۰۵ کیلوگرم و ۲۰ برگ ۱۲۵۰ در ۲۵۰۰ میلی‌متر حدود ۹۸۱ کیلوگرم است. برای سفارش با محدودیت وزن، باسکول را ملاک قرار دهید." },
+      { question: "قیمت هر برگ ورق ۳ میل چقدر بیشتر از ۲ میل است؟", answer: "با ابعاد و نرخ کیلویی برابر، ورق ۳ میل ۵۰ درصد سنگین‌تر و به همین نسبت گران‌تر است. نرخ هر ضخامت را جداگانه بررسی کنید." },
+      { question: "آیا برآورد قیمت هر برگ شامل حمل و مالیات است؟", answer: "خیر. وزن نظری در نرخ کیلویی بدون مالیات ضرب می‌شود. هزینه برش، بارگیری، حمل و مالیات را در پیش‌فاکتور بررسی کنید." }
+    );
+  }
+
 
   const landingMedia = getLandingMedia(page);
 
@@ -278,7 +286,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-12">
         <article className="min-w-0 lg:col-span-8">
           {todayPrices ? (
-            <LandingPriceTable table={todayPrices} quoteHref={quickQuoteHref} />
+            <LandingPriceTable sheets={page.slug === "قیمت-ورق-سیاه"} table={todayPrices} quoteHref={quickQuoteHref} />
           ) : null}
           {purchaseIntent ? (
             <PurchaseQuickGuide
@@ -327,6 +335,27 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
           </div>
 
           <CompetitiveSpecMatrix slug={page.slug} />
+          {page.slug === "قیمت-ورق-سیاه" && (
+            <section className="surface space-y-4 p-6 leading-8 sm:p-8">
+              <h2 className="text-xl font-bold">انتخاب ابعاد ورق سیاه برای کاهش هزینه برش</h2>
+              <p>برای ساخت ۴۰ قطعه ۶۰ در ۱۲۰ سانتی‌متر از ورق ۲ میل، روی برگ ۱۲۵ در ۲۵۰ سانتی‌متر دو قطعه در عرض و دو قطعه در طول جا می‌گیرد. روی برگ ۱۰۰ در ۲۰۰ فقط یک قطعه با برش موازی لبه‌ها جا می‌گیرد.</p>
+              <table className="data-table">
+                <caption>مقایسه خرید برای ۴۰ قطعه یکسان</caption>
+                <thead><tr><th>ابعاد برگ (سانتی‌متر)</th><th>تعداد برگ</th><th>وزن خرید (کیلوگرم)</th></tr></thead>
+                <tbody>
+                  <tr><td>۱۰۰ × ۲۰۰</td><td>۴۰</td><td>۱٬۲۵۶</td></tr>
+                  <tr><td>۱۲۵ × ۲۵۰</td><td>۱۰</td><td>۴۹۰٫۶۳</td></tr>
+                </tbody>
+              </table>
+              <p>در این چیدمان وزن خرید حدود ۶۱ درصد کمتر می‌شود. پیش از سفارش، عرض برش و حاشیه‌گیری را با برشکار کنترل کنید. اگر باقیمانده ورق در سفارش دیگری مصرف می‌شود، ارزش آن را از هزینه این پروژه کم کنید.</p>
+              <h3 className="font-bold">برای ورق ۲ تا ۵ میل چه مشخصاتی را استعلام کنیم؟</h3>
+              <p>برای قطعات خم‌کاری، ضخامت واقعی، شعاع خم و کیفیت سطح را با نقشه تطبیق دهید. در خرید رول، ظرفیت دستگاه بازکن و وزن کلاف را بررسی کنید. برای شیت برشی، طول، گونیا بودن و تختی موردنیاز را در سفارش بنویسید.</p>
+              <h3 className="font-bold">انتخاب بین ST37 و ST52 برای ورق ۶، ۸ و ۱۰ میل و بالاتر</h3>
+              <p>ST52 معمولاً تنش تسلیم بالاتری از ST37 دارد. برای بیس‌پلیت و قطعات باربر، گرید و ضخامت را طبق نقشه سفارش دهید و هر جایگزینی را با طراح هماهنگ کنید. برای شیت فابریک، ابعاد کارخانه و امکان ارائه گواهی آزمون را پیش از خرید بپرسید.</p>
+              <h3 className="font-bold">هنگام تحویل بار</h3>
+              <p>تعداد برگ، وزن باسکول، پلاک و در صورت نیاز شماره ذوب روی گواهی را با سفارش تطبیق دهید. ضخامت را در چند نقطه اندازه بگیرید و پیش از برش، تابیدگی، موج و خوردگی عمیق را بررسی کنید.</p>
+            </section>
+          )}
 
           {referenceChartConfig && referencePriceHistory ? (
             <PriceTrendChart

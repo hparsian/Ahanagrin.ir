@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { displayPrice } from "@/lib/catalog";
-import { formatJalali } from "@/lib/format";
+import { formatMoney, formatJalali } from "@/lib/format";
 import type { PublicSettings } from "@/lib/settings";
 
 export type LandingPriceRow = {
@@ -9,6 +9,7 @@ export type LandingPriceRow = {
   title: string;
   subtitle: string | null;
   priceText: string;
+  sheetEstimate?: string;
   updatedAt: Date | null;
 };
 
@@ -81,7 +82,7 @@ export async function getLandingPriceTable(
       variants: {
         where: { isActive: true },
         orderBy: [{ isDefault: "desc" }, { sortOrder: "asc" }],
-        select: { id: true, displayTitle: true, dimensions: true, ...priceSelect },
+        select: { id: true, displayTitle: true, dimensions: true, thicknessMm: true, widthMm: true, lengthMm: true, ...priceSelect },
       },
     },
   });
@@ -98,8 +99,11 @@ export async function getLandingPriceTable(
       const price = activePrice(variant, settings);
       if (price.kind !== "price") continue;
       hasVariantPrice = true;
+      const weight = variant.priceUnit === "کیلوگرم" && product.slug.startsWith("ورق-سیاه")
+        ? sheetWeight(Number(variant.widthMm), Number(variant.lengthMm), Number(variant.thicknessMm)) : null;
       rows.push({
         key: variant.id,
+        ...(weight ? { sheetEstimate: formatMoney(Math.round(weight * Number(variant.priceAmount)), settings.currency) } : {}),
         productSlug: product.slug,
         title: `${product.name} — ${variant.displayTitle}`,
         subtitle: variant.dimensions ?? product.dimensions,
@@ -241,4 +245,9 @@ export async function getLowestActivePrices(
     if (best) result.set(product.slug, best.text);
   }
   return result;
+}
+
+export function sheetWeight(width: number, length: number, thickness: number) {
+  if (![width, length, thickness].every(n => Number.isFinite(n) && n > 0)) return null;
+  return width * length * thickness * 7.85 / 1e6;
 }

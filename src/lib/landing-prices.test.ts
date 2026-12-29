@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { datedPriceTitle, groupPriceTitle, jalaliDay, getLandingPriceTable } from "./landing-prices";
+import { sheetWeight, datedPriceTitle, groupPriceTitle, jalaliDay, getLandingPriceTable } from "./landing-prices";
 import { FALLBACK_SETTINGS } from "./settings";
 
 const prismaMocks = vi.hoisted(() => ({ findMany: vi.fn() }));
@@ -113,4 +113,11 @@ describe("groupPriceTitle / عنوان صفحهٔ قیمت روز هر گروه"
   it("بدون نرخ فعال تاریخ نمی‌گذارد", () => {
     expect(groupPriceTitle("ورق گالوانیزه", null)).toBe("قیمت روز ورق گالوانیزه");
   });
+});
+
+it("estimates only sheets with complete dimensions in millimetres", () => {
+  expect(sheetWeight(1250, 2500, 2)).toBeCloseTo(49.0625, 4);
+  expect(sheetWeight(1000, 2000, 2)).toBeCloseTo(31.4);
+  expect(sheetWeight(1250, 0, 2)).toBeNull();
+  expect(sheetWeight(1250, 2500, NaN)).toBeNull();
 });

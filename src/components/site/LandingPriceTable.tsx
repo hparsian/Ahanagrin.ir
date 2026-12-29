@@ -5,10 +5,11 @@ import { jalaliDay, type LandingPriceTable as LandingPriceTableData } from "@/li
 type Props = {
   table: LandingPriceTableData;
   quoteHref: string;
+  sheets?: boolean;
 };
 
 /** جدول نرخ فعال روز برای صفحه‌های فرود؛ فقط وقتی نرخ معتبر وجود دارد رندر می‌شود. */
-export function LandingPriceTable({ table, quoteHref }: Props) {
+export function LandingPriceTable({ table, quoteHref, sheets }: Props) {
   return (
     <section
       id="today-prices"
@@ -43,7 +44,10 @@ export function LandingPriceTable({ table, quoteHref }: Props) {
                   </Link>
                   {row.subtitle ? <span className="block text-2xs text-steel-500">{row.subtitle}</span> : null}
                 </td>
-                <td className="data-price whitespace-nowrap">{row.priceText}</td>
+                <td className="data-price whitespace-nowrap">{row.priceText}
+                  {sheets && row.sheetEstimate && <span className="block text-xs">هر برگ حدود {row.sheetEstimate}</span>}
+                  {sheets && row.updatedAt && <span className="block text-2xs text-steel-500">{jalaliDay(row.updatedAt)}</span>}
+                </td>
               </tr>
             ))}
           </tbody>
