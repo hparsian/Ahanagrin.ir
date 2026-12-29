@@ -18,6 +18,27 @@ export const dynamic = "force-dynamic";
 /** بیشترین ردیف جدول قیمت هر گروه؛ همهٔ سایزهای قیمت‌دار یک گروه در این سقف جا می‌شوند. */
 const GROUP_PRICE_ROWS = 200;
 
+const receivingTips = new Map([
+  ["میلگرد", {
+    title: "وزن بندیل و شاخه",
+    meta: "برای استعلام قیمت میلگرد، قطر، گرید و طول شاخه را مشخص کنید. با یک مثال وزن هر بندیل را به وزن شاخه و هزینه خرید تبدیل کنید.",
+    question: "از وزن بندیل چطور به قیمت هر شاخه برسیم؟",
+    example: "اگر وزن خالص ۱۲۰ شاخه هم‌اندازه ۲۲۸۰ کیلوگرم باشد، میانگین هر شاخه ۱۹ کیلوگرم است. برای برآورد بهای یک شاخه، نرخ هر کیلو را در ۱۹ ضرب کنید. در بار چندسایزی برای هر قطر وزن و تعداد جدا بخواهید. تقسیم کل بار بر تعداد شاخه‌ها قیمت هر سایز را نشان نمی‌دهد.",
+  }],
+  ["تیرآهن", {
+    title: "هزینه هر شاخه و حمل",
+    meta: "برای مقایسه قیمت تیرآهن، سری مقطع، سایز و طول شاخه را تطبیق دهید. ببینید چطور کرایه و وزن بار را در قیمت تحویل هر شاخه حساب کنید.",
+    question: "کرایه چقدر به قیمت هر شاخه تیرآهن اضافه می‌کند؟",
+    example: "برای ۱۲ شاخه یکسان با وزن کل ۲۴۰۰ کیلوگرم و کرایه فرضی ۳ میلیون تومان، سهم حمل هر شاخه ۲۵۰ هزار تومان است. اگر نرخ کیلویی دارید، آن را در ۲۰۰ ضرب کنید و سهم حمل را بیفزایید. برای مقایسه دو پیشنهاد، سری مقطع مثل IPE یا IPB، طول و محل تخلیه باید یکسان باشد.",
+  }],
+  ["قوطی-پروفیل", {
+    title: "تبدیل نرخ کیلو به متر",
+    meta: "قیمت قوطی پروفیل را بر اساس ابعاد، ضخامت و طول شاخه مقایسه کنید. با وزن خالص بسته و متراژ تحویلی، هزینه هر متر پروفیل را به دست آورید.",
+    question: "هر متر قوطی پروفیل چند کیلو تمام می‌شود؟",
+    example: "اگر ۴۰ شاخه شش‌متری هم‌مقطع در مجموع ۷۲۰ کیلوگرم وزن خالص داشته باشند، ۲۴۰ متر پروفیل دارید. وزن متوسط هر متر ۳ کیلوگرم است و بهای هر متر سه برابر نرخ کیلویی همان بسته می‌شود. در سفارش برش‌خورده، جمع طول واقعی قطعات تحویلی و هزینه برش را جداگانه بپرسید.",
+  }],
+]);
+
 async function loadGroup(param: string) {
   const slug = paramToSlug(param);
   const categories = await getCategories();
@@ -36,12 +57,13 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
   if (!group) return { title: "صفحه یافت نشد", robots: { index: false, follow: false } };
   const { category, table } = group;
   const latest = table?.latestUpdatedAt ?? null;
+  const tip = receivingTips.get(category.slug);
   const count = table?.rows.length ?? 0;
   return buildMetadata({
-    title: groupPriceTitle(category.name, latest),
-    description: latest
+    title: groupPriceTitle(category.name, latest) + (tip ? " | " + tip.title : ""),
+    description: tip?.meta ?? (latest
       ? `جدول قیمت روز ${category.name} به تاریخ ${jalaliDay(latest)}: ${count.toLocaleString("fa-IR")} سایز و ضخامت با نرخ به‌روز، واحد فروش و زمان اعتبار؛ استعلام سریع برای مقدار و مقصد شما.`
-      : `قیمت روز ${category.name} در آهن آگرین: نرخ این گروه پس از به‌روزرسانی ربات قیمت همراه با تاریخ منتشر می‌شود؛ تا آن زمان از فرم استعلام استفاده کنید.`,
+      : `قیمت روز ${category.name} در آهن آگرین: نرخ این گروه پس از به‌روزرسانی ربات قیمت همراه با تاریخ منتشر می‌شود؛ تا آن زمان از فرم استعلام استفاده کنید.`),
     path: `${PUBLIC_ROUTES.prices}/${category.slug}`,
     keywords: [`قیمت ${category.name}`, `قیمت ${category.name} امروز`, `قیمت روز ${category.name}`],
     // بدون نرخ فعال، صفحهٔ کم‌محتوا ایندکس نمی‌شود تا با صفحهٔ دسته‌بندی رقابت نکند.
@@ -54,7 +76,8 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
   if (!group) notFound();
   const { category, settings, table } = group;
   const latest = table?.latestUpdatedAt ?? null;
-  const title = groupPriceTitle(category.name, latest);
+  const tip = receivingTips.get(category.slug);
+  const title = groupPriceTitle(category.name, latest) + (tip ? " | " + tip.title : "");
   const categoryHref = `${PUBLIC_ROUTES.products}/category/${category.slug}`;
   const quoteHref = `${PUBLIC_ROUTES.quote}?category=${encodeURIComponent(category.slug)}`;
   const history = settings.pricesEnabled ? await getReferencePriceHistory([category.slug]).catch(() => null) : null;
@@ -90,6 +113,14 @@ export default async function GroupPricePage({ params }: { params: Promise<{ cat
               درخواست استعلام قیمت {category.name}
             </Link>
           </div>
+        )}
+
+        {tip && (
+          <section className="card my-6 space-y-3 p-6 leading-8">
+            <h2 className="text-xl font-bold">{tip.question}</h2>
+            <p>{tip.example}</p>
+            <Link className="underline" href="/blog/خواندن-قبض-باسکول-آهن">بررسی وزن خالص بار و اختلاف قبض باسکول با فاکتور</Link>
+          </section>
         )}
 
         {history ? (
