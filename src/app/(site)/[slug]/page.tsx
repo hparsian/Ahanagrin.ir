@@ -148,6 +148,11 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
   }
 
   const page = reviewLandingEditorial(resolvePurchaseCopy(storedPage));
+  const example = new Map([
+    ["قیمت-ورق-فولادی", ["قیمت هر قطعه آماده چقدر می‌شود؟", "فرض کنید برای ۸۰ قطعه سالم، بهای ورق ۱۲ میلیون تومان و مجموع برش و حمل ۲ میلیون تومان باشد. اگر خریدار بابت فروش باقیمانده ۴۰۰ هزار تومان دریافت کند، هزینه خالص ۱۳ میلیون و ۶۰۰ هزار تومان و سهم هر قطعه ۱۷۰ هزار تومان است. این اعداد آموزشی‌اند. اگر ضایعات در اختیار برشکار است، مبلغ فروش آن را از هزینه خود کم نکنید."]],
+    ["ورق-روغنی", ["اثر جهت نورد بر تعداد قطعات پرسی", "برای قطعه تخت ۳۰۰ در ۵۵۰ میلی‌متر روی برگ ۱۰۰۰ در ۲۰۰۰، سه ستون و سه ردیف جا می‌گیرد. اگر نقشه چرخش را مجاز بداند، یک ستون ۵۵۰ میلی‌متری با شش قطعه و یک ستون ۳۰۰ میلی‌متری با سه قطعه هم می‌دهد. هر دو طرح ۹ قطعه دارند، اما در طرح دوم کنار ورق نوار پهن‌تری باقی می‌ماند. پیش از انتخاب، فاصله ابزار، ابعاد بازشده قطعه و جهت خم را با قالب‌ساز کنترل کنید."]],
+    ["ورق-گالوانیزه", ["قیمت هر مترمربع پوشش مفید سقف", "اگر عرض نهایی هر برگ فرم‌دار ۱ متر و هم‌پوشانی کناری ۱۰ سانتی‌متر باشد، ۱۰ برگ کنار هم ۹٫۱ متر را می‌پوشانند، چون فقط ۹ اتصال داریم. با طول ۶ متر و بدون وصله طولی، سطح پوشیده ۵۴٫۶ مترمربع است. مجموع بهای ۱۰ برگ و فرم‌دهی را بر ۵۴٫۶ تقسیم کنید. برای سفارش واقعی عرض مفید و هم‌پوشانی مورد تأیید سازنده را بگیرید."]],
+  ]).get(page.slug);
   const purchaseIntent = getPurchaseIntent(page.slug);
   const [categories, articles, allLandings, settings, purchaseProducts] = await Promise.all([
     getCategories(),
@@ -334,6 +339,13 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             <Prose content={page.contentMd} />
           </div>
 
+          {example && (
+            <section className="surface space-y-3 p-6 leading-8">
+              <h2 className="text-xl font-bold">{example[0]}</h2>
+              <p>{example[1]}</p>
+              <Link className="inline-block underline" href="/blog/محاسبه-تعداد-ورق-و-پرت-برش">راهنمای محاسبه تعداد ورق و پرت برش با مثال کارگاهی</Link>
+            </section>
+          )}
           <CompetitiveSpecMatrix slug={page.slug} />
           {page.slug === "قیمت-ورق-سیاه" && (
             <section className="surface space-y-4 p-6 leading-8 sm:p-8">
