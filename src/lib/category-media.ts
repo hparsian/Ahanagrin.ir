@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۰۸ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۰۹ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -123,6 +123,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-gheymat-milgerd.jpg",
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
+  "/images/art-weighbridge.jpg",
   "/images/art-sheet-layout.jpg",
   "/images/art-tirahan-milgerd.jpg",
   "/images/art-loole-nabshi.jpg",
@@ -479,6 +480,11 @@ export function getProductMedia(product: {
 
 /** مقالات منتخب دارای عکس واقعی انحصاری هستند؛ سایر مقالات از ترسیم فنی اختصاصی استفاده می‌کنند. */
 export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
+  "خواندن-قبض-باسکول-آهن": {
+    src: "/images/art-weighbridge.jpg",
+    alt: "کامیون حامل بندیل‌های میلگرد روی سکوی باسکول انبار آهن",
+    caption: "توزین محموله میلگرد در محوطه انبار (تصویرسازی)",
+  },
   "محاسبه-تعداد-ورق-و-پرت-برش": {
     src: "/images/art-sheet-layout.jpg",
     alt: "متر و مداد روی دسته ورق‌های فولادی در کنار قطعه برش‌خورده",
