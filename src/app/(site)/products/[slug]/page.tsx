@@ -31,6 +31,30 @@ import { productDatedDescription, productDatedTitle, productLivePrice } from "@/
 
 export const dynamic = "force-dynamic";
 
+const beamGuides = new Map([
+  ["تیرآهن-ipe-140", {
+    heading: "وزن شاخه ۱۲ متری",
+    title: "تیرآهن IPE ۱۴۰ | وزن و ابعاد بال تیرآهن ۱۴",
+    meta: "وزن نظری تیرآهن IPE ۱۴۰ در طول ۱۲ متر ۱۵۴٫۸ کیلوگرم است. روش تبدیل قیمت شاخه به نرخ هر کیلو را ببینید.",
+    question: "چطور قیمت شاخه تیرآهن ۱۴ را به نرخ کیلویی تبدیل کنیم؟",
+    example: "برای IPE ۱۴۰ با جرم مرجع ۱۲٫۹ کیلوگرم بر متر، وزن نظری ۵ شاخه ۱۲ متری ۷۷۴ کیلوگرم است. بهای خالص پنج شاخه را برای مقایسه اولیه بر ۷۷۴ تقسیم کنید. اگر فروشنده با وزن واقعی تسویه می‌کند، وزن خالص همان بار را جایگزین کنید.",
+  }],
+  ["تیرآهن-ipe-200", {
+    heading: "عرض بال و وزن هر متر",
+    title: "تیرآهن IPE ۲۰۰ | ابعاد جان و بال و وزن هر متر",
+    meta: "تیرآهن IPE ۲۰۰ با عرض بال مرجع ۱۰۰ میلی‌متر و وزن نظری ۲۲٫۴ کیلوگرم در متر را با سفارش خود تطبیق دهید.",
+    question: "برای سفارش تیرآهن ۲۰ کدام ابعاد را کنترل کنیم؟",
+    example: "در ردیف IPE ۲۰۰ ارتفاع ۲۰۰ و عرض بال ۱۰۰ میلی‌متر است. با جرم مرجع ۲۲٫۴ کیلوگرم بر متر، دو قطعه ۵٫۸ متری مجموعاً ۲۵۹٫۸۴ کیلوگرم‌اند. اگر شاخه کامل ۱۲ متری می‌خرید، مبنای نظری خرید ۲۶۸٫۸ کیلوگرم است. تکلیف باقیمانده و اجرت برش را مشخص کنید.",
+  }],
+  ["تیرآهن-ipb-200", {
+    heading: "تشخیص سری بال‌پهن",
+    title: "تیرآهن IPB ۲۰۰ | کنترل سری هاش و مبنای وزن",
+    meta: "برای خرید تیرآهن بال‌پهن ۲۰۰، سری دقیق HE، ابعاد بال و وزن هر متر را از روی جدول سازنده تأیید کنید.",
+    question: "چه زمانی می‌توان وزن HEB ۲۰۰ را برای سفارش IPB به کار برد؟",
+    example: "ابتدا انطباق سری پیشنهادی با نقشه و جدول تولیدکننده را تأیید کنید. فقط اگر مقطع HE 200 B تأیید شده باشد، با جرم مرجع ۶۱٫۳ کیلوگرم در متر، برآورد یک شاخه ۱۲ متری ۷۳۵٫۶ کیلوگرم می‌شود. این عدد را به تمام مقاطع بال‌پهن سایز ۲۰۰ تعمیم ندهید.",
+  }],
+]);
+
 const cutGuides = new Map([
   ["قوطی-پروفیل-40x40-ضخامت-2", {
     heading: "تعداد قطعه در شاخه",
@@ -81,7 +105,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -122,7 +146,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -410,7 +434,9 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              {cutGuides.has(slug) ? (
+              {beamGuides.has(slug) ? (
+                <Link className="underline" href="/blog/خواندن-جدول-اشتال-تیرآهن">روش خواندن جدول اشتال و مقایسه وزن تیرآهن IPE و هاش</Link>
+              ) : cutGuides.has(slug) ? (
                 <Link className="underline" href="/blog/لیست-برش-پروفیل">لیست برش پروفیل و محاسبه تعداد شاخه مورد نیاز</Link>
               ) : (
                 <Link className="underline" href="/blog/راهنمای-پرداخت-سطح-استیل">مقایسه سطح 2B، BA، خش‌دار و میرور با نمونه واقعی</Link>
