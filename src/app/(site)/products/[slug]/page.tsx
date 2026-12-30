@@ -113,6 +113,30 @@ const flatnessGuides = new Map([
   }],
 ]);
 
+const pmiGuides = new Map([
+  ["پروفیل-استیل-201-اقتصادی", {
+    heading: "هزینه هر متر قابل استفاده",
+    title: "خرید پروفیل استیل ۲۰۱ | مقایسه هزینه و کنترل گرید",
+    meta: "برای خرید قوطی استیل ۲۰۱، هزینه هر متر قابل استفاده را با احتساب برش حساب کنید و پیش از سفارش، گرید، ضخامت و نمونه پرداخت را بررسی کنید.",
+    question: "چطور هزینه واقعی پروفیل ۲۰۱ را برای ساخت قاب بسنجیم؟",
+    example: "اگر از شاخه شش متری چهار قطعه ۱٫۴ متری بگیرید، ۵٫۶ متر وارد قاب می‌شود. اگر باقیمانده مصرف دیگری ندارد، هزینه شاخه و برش را بر ۵٫۶ تقسیم کنید. برای مقایسه با پیشنهاد دیگر، ضخامت دیواره، پرداخت سطح و تناسب گرید با محیط را هم بررسی کنید.",
+  }],
+  ["پروفیل-استیل-304-نگیر", {
+    heading: "کنترل گوشه‌ها و سطح تخت",
+    title: "خرید پروفیل استیل ۳۰۴ | بررسی گرید و جذب آهن‌ربا",
+    meta: "جذب موضعی آهن‌ربا در گوشه قوطی استیل ۳۰۴ را چگونه بررسی کنیم؟ راهنمای تطبیق گواهی و محل آزمون روی سطح تخت، درز و گوشه پروفیل.",
+    question: "اگر فقط گوشه قوطی ۳۰۴ آهن‌ربا را جذب کرد چه کنیم؟",
+    example: "برای نمونه در قوطی ۴۰×۴۰، واکنش وسط وجه و گوشه خم‌شده را جدا ثبت کنید. شکل‌دهی سرد می‌تواند رفتار مغناطیسی گوشه را تغییر دهد. پیش از رد یا قبول بار، شناسه بسته را با گواهی تطبیق دهید و در صورت ابهام، آنالیز فلز پایه بخواهید.",
+  }],
+  ["پروفیل-استیل-316-ضداسید", {
+    heading: "بررسی گواهی و شرایط مصرف",
+    title: "پروفیل استیل ۳۱۶ | کنترل مولیبدن و تفاوت با ۳۱۶L",
+    meta: "برای خرید قوطی استیل ۳۱۶، مولیبدن گواهی و شرایط تماس با محیط را بررسی کنید. برای سفارش ۳۱۶L نتیجه کربن متناظر با بار را بخواهید.",
+    question: "آیا درج ۳۱۶ در گزارش دستگاه برای سفارش ۳۱۶L کافی است؟",
+    example: "اگر گزارش فقط کروم، نیکل و مولیبدن دارد، مقدار کربن هنوز معلوم نیست. برای نمونه، در سفارش قوطی ۴۰×۴۰ با الزام ۳۱۶L، مدرک کربن همان ذوب را بخواهید. برای تماس با محلول اسیدی، نوع ماده، غلظت و دما را به مسئول انتخاب متریال اعلام کنید.",
+  }],
+]);
+
 const pipeGuides = new Map([
   ["لوله-درزدار-2-اینچ", {
     heading: "قطر بیرونی و انتخاب بست",
@@ -204,7 +228,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = pmiGuides.get(slug) ?? flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -222,7 +246,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const settings = await getSettings();
   const live = productLivePrice([product, ...product.variants], settings);
   const flashing = slug === "ورق-فلاشینگ-نما-و-دیوار";
-  const baseDescription = finish && (!product.seoDescription || product.seoDescription.endsWith("— مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین."))
+  const baseDescription = finish && (!product.seoDescription ||
+    (slug === "پروفیل-استیل-316-ضداسید" && product.seoDescription === "پروفیل و قوطی استیل ۳۱۶ نگیر مقاوم به کلر، رطوبت دریایی و اسید؛ چگالی ۷٫۹۸، وزن شاخه ۶ متری ۴۰×۴۰ و استعلام قیمت روز از تهران.") || product.seoDescription.endsWith("— مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین."))
     ? finish.meta
     : flashing && (!product.seoDescription || product.seoDescription === "ورق فلاشینگ نما و دیوار — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.")
     ? "برای استعلام فلاشینگ نما و دیوار، عرض گسترده، تعداد خم، طول قطعه و سمت رنگ را مشخص کنید. نمونه محاسبه متراژ ورق برای سفارش فلاشینگ."
@@ -245,7 +270,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = pmiGuides.get(slug) ?? flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -533,7 +558,9 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              {flatnessGuides.has(slug) ? (
+              {pmiGuides.has(slug) ? (
+                <Link className="underline" href="/blog/تشخیص-گرید-پروفیل-استیل">روش تشخیص گرید پروفیل استیل هنگام تحویل</Link>
+              ) : flatnessGuides.has(slug) ? (
                 <Link className="underline" href="/blog/کنترل-تختی-و-موج-ورق">روش کنترل تختی و موج ورق پیش و پس از برش</Link>
               ) : channelGuides.has(slug) ? (
                 <Link className="underline" href="/blog/تفاوت-ناودانی-upn-و-upe">مقایسه ابعاد و وزن ناودانی UPN و UPE</Link>
