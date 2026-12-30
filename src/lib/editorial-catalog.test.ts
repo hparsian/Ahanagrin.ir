@@ -25,6 +25,12 @@ describe("catalog editorial guides", () => {
     }
   });
 
+  it("links sheet categories to the thickness measurement guide", () => {
+    for (const slug of ["ورق-سیاه", "ورق-روغنی", "ورق-گالوانیزه"]) {
+      expect(getCategoryEditorial(slug)?.links.map(item => item.href)).toContain("/blog/اندازه-گیری-ضخامت-ورق");
+    }
+  });
+
   it("connects deck sheet and shear-stud purchases without self-links", () => {
     const sheet = getCategoryEditorial("ورق-عرشه-فولادی");
     const stud = getProductEditorial("گل-میخ-عرشه-فولادی", "گل-میخ-و-برش-گیر");
