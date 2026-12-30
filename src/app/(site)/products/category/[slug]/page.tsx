@@ -181,12 +181,19 @@ export default async function CategoryPage({
     <>
       <PageHero
         eyebrow="گروه محصول"
-        title={category.name}
+        title={slug === "لوله-فولادی" ? "لوله فولادی درزدار و بدون درز" : category.name}
         description={category.tagline ?? (category.description ?? "").slice(0, 200)}
         breadcrumbs={breadcrumbs}
         stat={{ label: "تعداد محصول", value: `${formatNumber(category.products.length)} محصول` }}
       />
 
+      {slug === "لوله-فولادی" && !hasFacet && (
+        <section className="container-page pt-5 leading-8">
+          <h2 className="font-bold">چطور دو پیشنهاد لوله فولادی را مقایسه کنیم؟</h2>
+          <p>ابتدا روش تولید مجاز و گرید را از نقشه بردارید. سپس قطر بیرونی، ضخامت دیواره و نوع انتهای شاخه‌ها را تطبیق دهید. برای مثال، اگر ۳۰ متر لوله در پنج قطعه یکپارچه ۶ متری لازم دارید، ده شاخه ۳ متری با همان متراژ نیاز شما را برآورده نمی‌کند.</p>
+          <Link className="underline" href="/blog/راهنمای-رده-و-قطر-لوله">محاسبه قطر داخلی و وزن هر متر لوله</Link>
+        </section>
+      )}
       {priceGuide && !hasFacet && landingBySlug.has(priceGuide.slug) ? (
         <div className="container-page pt-5">
           <Link className="inline-block text-sm font-semibold text-[#C2410C] underline underline-offset-4" href={`/${priceGuide.slug}`}>
@@ -426,7 +433,7 @@ export default async function CategoryPage({
                   <TechnicalVisualCard
                     kind={fallbackMedia.visualKind}
                     badge="نقشهٔ فنی دسته"
-                    title={category.name}
+                    title={slug === "لوله-فولادی" ? "لوله فولادی درزدار و بدون درز" : category.name}
                     subtitle="تصویر محصول پس از تأیید کالای واقعی افزوده می‌شود"
                     tone="dark"
                     className="h-full w-full"

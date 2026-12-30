@@ -91,6 +91,12 @@ export function reviewCategoryEditorial(slug: string, seoTitle: string | null, s
           : seoDescription,
     };
   }
+  if (slug === "لوله-فولادی") {
+    return {
+      seoTitle: seoTitle === "لوله فولادی | قطر، ضخامت و استعلام قیمت" ? "لوله فولادی درزدار و بدون درز | مقایسه رده و طول شاخه" : seoTitle,
+      seoDescription: seoDescription?.startsWith("لوله فولادی درزدار و بدون درز؛ بررسی قطر") ? "برای خرید لوله فولادی درزدار و مانیسمان، روش تولید، قطر خارجی، رده و طول شاخه را مقایسه کنید و وزن هر متر را برای استعلام قیمت به دست آورید." : seoDescription,
+    };
+  }
   return { seoTitle, seoDescription };
 }
 

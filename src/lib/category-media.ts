@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۶ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۷ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -124,6 +124,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
   "/images/art-zinc-mass.jpg",
+  "/images/art-pipe-size.jpg",
   "/images/art-beam-tables.jpg",
   "/images/art-profile-cuts.jpg",
   "/images/art-steel-finishes.jpg",
@@ -491,6 +492,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-zinc-mass.jpg",
     alt: "ضخامت‌سنج پوشش روی سطح تخت ورق گالوانیزه در انبار",
     caption: "تصویرسازی کنترل موضعی ضخامت روی در بخش تخت ورق",
+  },
+  "راهنمای-رده-و-قطر-لوله": {
+    src: "/images/art-pipe-size.jpg",
+    alt: "دهانه دو لوله فولادی با قطر خارجی مشابه و ضخامت دیواره متفاوت",
+    caption: "تصویرسازی تفاوت ضخامت دیواره لوله‌ها، بدون مقیاس",
   },
   "خواندن-جدول-اشتال-تیرآهن": {
     src: "/images/art-beam-tables.jpg",

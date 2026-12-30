@@ -55,6 +55,23 @@ const zincGuides = new Map([
   }],
 ]);
 
+const pipeGuides = new Map([
+  ["لوله-درزدار-2-اینچ", {
+    heading: "قطر بیرونی و انتخاب بست",
+    title: "لوله درزدار ۲ اینچ | کنترل قطر بیرونی و اندازه بست",
+    meta: "برای سفارش لوله درزدار ۲ اینچ، قطر بیرونی را با محدوده بست تطبیق دهید و ضخامت دیواره، نوع درز و طول شاخه را جداگانه بخواهید.",
+    question: "آیا بست با حداکثر دهانه ۵۵ میلی‌متر مناسب است؟",
+    example: "اگر لوله مطابق ابعاد NPS 2 در ASME B36.10 باشد، قطر خارجی اسمی حدود ۶۰٫۳ میلی‌متر است و در بست با حد بالای ۵۵ میلی‌متر جا نمی‌گیرد. برای انتخاب بست، دامنه مجاز سازنده و قطر نهایی با احتساب پوشش را بررسی کنید. نوع درز و ضخامت را از گواهی همان بار بگیرید.",
+  }],
+  ["لوله-بدون-درز-4-اینچ", {
+    heading: "مقایسه رده ۴۰ و ۸۰",
+    title: "لوله بدون درز ۴ اینچ | رده، ضخامت و قطر داخلی",
+    meta: "قطر داخلی لوله مانیسمان ۴ اینچ را در رده‌های ۴۰ و ۸۰ مقایسه کنید و برای استعلام، استاندارد، رده و طول مورد نیاز را بنویسید.",
+    question: "تغییر رده چه اثری بر دهانه لوله چهار اینچ دارد؟",
+    example: "در جدول ASME B36.10 با قطر خارجی ۱۱۴٫۳ میلی‌متر، ضخامت اسمی ۶٫۰۲ در رده ۴۰ و ۸٫۵۶ میلی‌متر در رده ۸۰ است. قطر داخلی محاسباتی از ۱۰۲٫۲۶ به ۹۷٫۱۸ میلی‌متر می‌رسد. برای تعویض یک قطعه، پیش از سفارش تطابق انتهای لوله با اتصال موجود و تأیید طراح را بررسی کنید.",
+  }],
+]);
+
 const beamGuides = new Map([
   ["تیرآهن-ipe-140", {
     heading: "وزن شاخه ۱۲ متری",
@@ -129,7 +146,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -170,7 +187,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -458,7 +475,9 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              {zincGuides.has(slug) ? (
+              {pipeGuides.has(slug) ? (
+                <Link className="underline" href="/blog/راهنمای-رده-و-قطر-لوله">جدول قطر و محاسبه وزن لوله بر اساس رده</Link>
+              ) : zincGuides.has(slug) ? (
                 <Link className="underline" href="/blog/پوشش-روی-ورق-گالوانیزه">راهنمای خواندن کد Z275 و کنترل پوشش روی</Link>
               ) : beamGuides.has(slug) ? (
                 <Link className="underline" href="/blog/خواندن-جدول-اشتال-تیرآهن">روش خواندن جدول اشتال و مقایسه وزن تیرآهن IPE و هاش</Link>
