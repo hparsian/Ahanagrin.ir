@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۸ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۹ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -125,6 +125,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-loole-fooladi.jpg",
   "/images/art-zinc-mass.jpg",
   "/images/art-rebar-tag.jpg",
+  "/images/art-channel-series.jpg",
   "/images/art-pipe-size.jpg",
   "/images/art-beam-tables.jpg",
   "/images/art-profile-cuts.jpg",
@@ -498,6 +499,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-rebar-tag.jpg",
     alt: "پلاک زرد متصل به بندیل میلگرد آجدار در محوطه انبار",
     caption: "تصویرسازی محل نصب پلاک روی بندیل میلگرد",
+  },
+  "تفاوت-ناودانی-upn-و-upe": {
+    src: "/images/art-channel-series.jpg",
+    alt: "نمای انتهای دو ناودانی فولادی روی زیرسری چوبی",
+    caption: "تصویرسازی مقاطع باز فولادی، بدون مقیاس",
   },
   "راهنمای-رده-و-قطر-لوله": {
     src: "/images/art-pipe-size.jpg",

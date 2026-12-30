@@ -181,12 +181,19 @@ export default async function CategoryPage({
     <>
       <PageHero
         eyebrow="گروه محصول"
-        title={slug === "میلگرد" ? "میلگرد آجدار | انتخاب قطر و گرید" : slug === "لوله-فولادی" ? "لوله فولادی درزدار و بدون درز" : category.name}
+        title={slug === "نبشی-و-ناودانی" ? "نبشی و ناودانی | مقایسه ابعاد و وزن" : slug === "میلگرد" ? "میلگرد آجدار | انتخاب قطر و گرید" : slug === "لوله-فولادی" ? "لوله فولادی درزدار و بدون درز" : category.name}
         description={category.tagline ?? (category.description ?? "").slice(0, 200)}
         breadcrumbs={breadcrumbs}
         stat={{ label: "تعداد محصول", value: `${formatNumber(category.products.length)} محصول` }}
       />
 
+      {slug === "نبشی-و-ناودانی" && !hasFacet && (
+        <section className="container-page pt-5 leading-8">
+          <h2 className="font-bold">در سفارش نبشی و ناودانی چه ابعادی را بنویسیم؟</h2>
+          <p>برای <Link className="underline" href="/products/نبشی-50x50-ضخامت-5">نبشی ۵۰×۵۰×۵</Link> هر دو بال و ضخامت مشخص است. اما در عنوان <Link className="underline" href="/products/ناودانی-10">ناودانی ۱۰</Link> فقط ارتفاع اسمی را می‌دانیم. برای مثال اگر فضای نصب از پشت جان تا لبه بال ۵۲ میلی‌متر باشد، بال ۵۵ میلی‌متری جا نمی‌شود. پیش از خرید، عرض بال، سری و رواداری ابعاد را بخواهید.</p>
+          <Link className="underline" href="/blog/تفاوت-ناودانی-upn-و-upe">مقایسه ناودانی بال موازی و شیبدار با مثال خرید</Link>
+        </section>
+      )}
       {slug === "میلگرد" && !hasFacet && (
         <section className="container-page pt-5 leading-8">
           <h2 className="font-bold">چطور سفارش چند سایز میلگرد را تفکیک کنیم؟</h2>
