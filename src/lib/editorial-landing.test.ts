@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/محاسبه-طول-قوطی-خم", // 20261230210000_bent_tube
   "/blog/محاسبه-تعداد-ورق-شیروانی", // 20261230200000_roof_count
   "/blog/نمونه-برداری-از-بار-آهن", // 20261230190000_sampling
   "/blog/ضخامت-ورق-از-روی-وزن", // 20261230180000_density
