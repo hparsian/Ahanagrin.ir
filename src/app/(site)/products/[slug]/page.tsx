@@ -31,6 +31,30 @@ import { productDatedDescription, productDatedTitle, productLivePrice } from "@/
 
 export const dynamic = "force-dynamic";
 
+const zincGuides = new Map([
+  ["ورق-گالوانیزه-ضخامت-05", {
+    heading: "ضخامت پایه یا نهایی؟",
+    title: "ورق گالوانیزه ۰٫۳ تا ۰٫۷ میل | تعیین ضخامت سفارش",
+    meta: "برای خرید ورق گالوانیزه نازک، ضخامت فولاد پایه را از ضخامت نهایی جدا کنید و کد پوشش و عرض رول را در استعلام بنویسید.",
+    question: "نیم میل در پیش‌فاکتور به کدام لایه اشاره دارد؟",
+    example: "اگر ضخامت پایه ۰٫۵ میلی‌متر و ضخامت فرضی روی در هر طرف ۱۵ میکرومتر باشد، ضخامت نهایی حدود ۰٫۵۳ میلی‌متر است. برای دستگاهی که محدودیت دهانه دارد، بازه مجاز ضخامت نهایی را با سازنده دستگاه کنترل کنید. در سفارش نیم میل، مبنای اندازه، تلرانس، عرض رول و کد پوشش را جداگانه بخواهید.",
+  }],
+  ["ورق-گالوانیزه-ضخامت-1", {
+    heading: "وزن پوشش و مساحت سفارش",
+    title: "ورق گالوانیزه ۰٫۸ تا ۲ میل | محاسبه جرم پوشش",
+    meta: "در سفارش ورق گالوانیزه ۰٫۸ تا ۲ میل، مساحت برگ و جرم روی دو طرف را حساب کنید و مبنای وزن صورتحساب را بررسی کنید.",
+    question: "برای صد برگ یک میل چقدر روی در محاسبه وارد می‌شود؟",
+    example: "صد برگ ۱ در ۲ متر، ۲۰۰ متر مربع سطح مبنا دارد. اگر گواهی میانگین جرم دوطرفه ۱۸۰ گرم بر متر مربع را نشان دهد، سهم تخمینی روی ۳۶ کیلوگرم است. این مقدار را دوباره به وزن خالص ورق پوشش‌دار روی باسکول اضافه نکنید. برای مقایسه پیشنهادها، ضخامت پایه و گواهی همان کلاف را بگیرید.",
+  }],
+  ["ورق-شیروانی-گالوانیزه-رنگی-6-متری", {
+    heading: "عرض مفید و تعداد برگ",
+    title: "ورق شیروانی رنگی ۶ متری | عرض مفید و تعداد برگ",
+    meta: "تعداد ورق شیروانی رنگی ۶ متری را با عرض مفید پس از همپوشانی محاسبه کنید. برای استعلام، نوع فرم، پوشش روی و سمت رنگ را مشخص کنید.",
+    question: "برای یک ضلع ۹ متری چند برگ شیروانی لازم است؟",
+    example: "اگر طول مورد نیاز روی شیب با احتساب پیش‌آمدگی دقیقاً ۶ متر باشد و هر برگ پس از همپوشانی ۰٫۹۵ متر عرض مفید بدهد، برای عرض ۹ متر به ۱۰ برگ نیاز دارید. عرض مفید را از نقشه فرم بگیرید. عرض خام برای محاسبه مصرف ورق است. کد رنگ و پوشش فلزی زیر رنگ را جداگانه استعلام کنید.",
+  }],
+]);
+
 const beamGuides = new Map([
   ["تیرآهن-ipe-140", {
     heading: "وزن شاخه ۱۲ متری",
@@ -105,7 +129,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -146,7 +170,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -434,7 +458,9 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              {beamGuides.has(slug) ? (
+              {zincGuides.has(slug) ? (
+                <Link className="underline" href="/blog/پوشش-روی-ورق-گالوانیزه">راهنمای خواندن کد Z275 و کنترل پوشش روی</Link>
+              ) : beamGuides.has(slug) ? (
                 <Link className="underline" href="/blog/خواندن-جدول-اشتال-تیرآهن">روش خواندن جدول اشتال و مقایسه وزن تیرآهن IPE و هاش</Link>
               ) : cutGuides.has(slug) ? (
                 <Link className="underline" href="/blog/لیست-برش-پروفیل">لیست برش پروفیل و محاسبه تعداد شاخه مورد نیاز</Link>
