@@ -264,11 +264,11 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام ۱۲۳ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+  it("تمام ۱۲۴ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
     const imagesDir = path.join(process.cwd(), "public", "images");
     const filesOnDisk = fs.readdirSync(imagesDir).sort();
-    expect(filesOnDisk.length).toBe(123);
-    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(123);
+    expect(filesOnDisk.length).toBe(124);
+    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(124);
     for (const file of filesOnDisk) {
       expect(EXCLUSIVE_PHOTO_SRCS.has(`/images/${file}`), `Unreferenced file on disk: ${file}`).toBe(true);
     }
@@ -369,6 +369,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     assertEntityMedia(coil.src, coil.alt, "coil guide");
     const deckOrder = getArticleMedia({slug: "متره-ورق-عرشه-و-گل-میخ", title: "متره عرشه"});
     assertEntityMedia(deckOrder.src, deckOrder.alt, "deckOrder guide");
+    const tubeFit = getArticleMedia({slug: "قوطی-داخل-قوطی", title: "لقی قوطی"});
+    assertEntityMedia(tubeFit.src, tubeFit.alt, "tubeFit guide");
     const pipe = getArticleMedia({slug: "راهنمای-رده-و-قطر-لوله", title: "رده لوله"});
     assertEntityMedia(pipe.src, pipe.alt, "pipe guide");
     const beam = getArticleMedia({slug: "خواندن-جدول-اشتال-تیرآهن", title: "جدول تیرآهن"});
@@ -402,15 +404,15 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       HERO_GALLERY_MEDIA.length +
       demoCategories.length +
       demoProducts.length +
-      demoArticles.length + 16 +
+      demoArticles.length + 17 +
       demoLandings.length;
     const productsWithUnverifiedPhotos = new Set(["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"]);
     for (const product of demoProducts.filter((item) => productsWithUnverifiedPhotos.has(item.slug))) {
       expect(product.gallery?.length ?? 0, `Expected published gallery for ${product.slug}`).toBeGreaterThan(0);
     }
     expect(galleryImageCount).toBe(5);
-    expect(seenSrcs.size).toBe(118 + galleryImageCount);
-    expect(seenHashes.size).toBe(118 + galleryImageCount);
+    expect(seenSrcs.size).toBe(119 + galleryImageCount);
+    expect(seenHashes.size).toBe(119 + galleryImageCount);
     expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
 
     // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
@@ -489,6 +491,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-coil-length.jpg"))).toBe(hasCoil);
     const hasDeckOrder = (await getPublishedArticles(1000)).some(a => a.slug === "متره-ورق-عرشه-و-گل-میخ");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-deck-order.jpg"))).toBe(hasDeckOrder);
+    const hasTubeFit = (await getPublishedArticles(1000)).some(a => a.slug === "قوطی-داخل-قوطی");
+    expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-tube-fit.jpg"))).toBe(hasTubeFit);
     const hasPipe = (await getPublishedArticles(1000)).some(a => a.slug === "راهنمای-رده-و-قطر-لوله");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-pipe-size.jpg"))).toBe(hasPipe);
     const hasBeam = (await getPublishedArticles(1000)).some(a => a.slug === "خواندن-جدول-اشتال-تیرآهن");
@@ -507,7 +511,7 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-weighbridge.jpg"))).toBe(hasWeighing);
     const hasGuide = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-تعداد-ورق-و-پرت-برش");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-sheet-layout.jpg"))).toBe(hasGuide);
-    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide) + Number(hasWeighing) + Number(hasCoating) + Number(hasStorage) + Number(hasBend) + Number(hasFinish) + Number(hasCuts) + Number(hasBeam) + Number(hasPipe) + Number(hasDeckOrder) + Number(hasCoil) + Number(hasPmi) + Number(hasFlatness) + Number(hasChannel) + Number(hasRebar) + Number(hasZinc));
+    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide) + Number(hasWeighing) + Number(hasCoating) + Number(hasStorage) + Number(hasBend) + Number(hasFinish) + Number(hasCuts) + Number(hasBeam) + Number(hasPipe) + Number(hasTubeFit) + Number(hasDeckOrder) + Number(hasCoil) + Number(hasPmi) + Number(hasFlatness) + Number(hasChannel) + Number(hasRebar) + Number(hasZinc));
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",

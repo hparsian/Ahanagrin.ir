@@ -137,6 +137,12 @@ const pmiGuides = new Map([
   }],
 ]);
 
+const fitInfo = new Map([
+  ["پروفیل-سبک-20x20-ضخامت-09", { title: "قوطی سبک ۱۰×۱۰ تا ۳۰×۳۰ و ابعاد داخلی", heading: "اندازه داخل قوطی سبک", meta: "دهانه قوطی سبک ۲۰×۲۰ ضخامت ۰٫۹ را برای انتخاب سرپوش، با درز جوش و شعاع گوشه کنترل کنید." }],
+  ["پروفیل-ساختمانی-20x20-ضخامت-15", { title: "قوطی ۲۰×۲۰ ضخامت ۱٫۵ و ابعاد داخلی", heading: "دهانه داخلی و ضخامت", meta: "دهانه قوطی ۲۰×۲۰ ضخامت ۱٫۵ را با نمونه سبک مقایسه کنید و پیش از خرید، ابعاد داخلی را بسنجید." }],
+  ["پروفیل-صنعتی-40x40-ضخامت-25", { title: "پروفیل صنعتی ۴۰×۴۰ ضخامت ۲٫۵ و لقی کشویی", heading: "محاسبه لقی کشویی", meta: "برای قوطی ۴۰×۴۰ ضخامت ۲٫۵، لقی عضو داخلی را با توجه به درز جوش و پوشش نهایی بررسی کنید." }],
+]);
+
 const coilGuides = new Map([
   ["ورق-روغنی-ضخامت-1", {
     heading: "تعداد برگ از هر تن",
@@ -270,14 +276,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const settings = await getSettings();
   const live = productLivePrice([product, ...product.variants], settings);
   const flashing = slug === "ورق-فلاشینگ-نما-و-دیوار";
-  const baseDescription = finish && (!product.seoDescription ||
+  const fit = fitInfo.get(slug);
+  const baseDescription = fit && (!product.seoDescription ||
+    product.seoDescription.endsWith("— مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.") ||
+    product.seoDescription === "پروفیل و قوطی سبک ۲×۲ ضخامت ۰٫۹ میلی‌متر (وزن شاخه ۳٫۲۴ کیلوگرم) در نوع روغنی مبلی و سبک مشکی؛ استعلام قیمت شاخه‌ای از شادآباد.")
+    ? fit.meta
+    : finish && (!product.seoDescription ||
     (slug === "پروفیل-استیل-316-ضداسید" && product.seoDescription === "پروفیل و قوطی استیل ۳۱۶ نگیر مقاوم به کلر، رطوبت دریایی و اسید؛ چگالی ۷٫۹۸، وزن شاخه ۶ متری ۴۰×۴۰ و استعلام قیمت روز از تهران.") || product.seoDescription.endsWith("— مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین."))
     ? finish.meta
     : flashing && (!product.seoDescription || product.seoDescription === "ورق فلاشینگ نما و دیوار — مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.")
     ? "برای استعلام فلاشینگ نما و دیوار، عرض گسترده، تعداد خم، طول قطعه و سمت رنگ را مشخص کنید. نمونه محاسبه متراژ ورق برای سفارش فلاشینگ."
     : reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160));
   return buildMetadata({
-    title: productDatedTitle(product.name, live, finish && (!product.seoTitle || product.seoTitle.endsWith("| مشخصات و استعلام قیمت")) ? finish.title : flashing && (!product.seoTitle || product.seoTitle === "ورق فلاشینگ نما و دیوار | مشخصات و استعلام قیمت") ? "فلاشینگ نما و دیوار | قیمت بر اساس عرض گسترده و خم" : (product.seoTitle ?? defaultTitle)),
+    title: productDatedTitle(fit?.title ?? product.name, live, finish && (!product.seoTitle || product.seoTitle.endsWith("| مشخصات و استعلام قیمت")) ? finish.title : flashing && (!product.seoTitle || product.seoTitle === "ورق فلاشینگ نما و دیوار | مشخصات و استعلام قیمت") ? "فلاشینگ نما و دیوار | قیمت بر اساس عرض گسترده و خم" : (product.seoTitle ?? defaultTitle)),
     description: productDatedDescription(live, baseDescription),
     path: `/products/${product.slug}`,
     image: productMedia.src,
@@ -501,7 +512,7 @@ export default async function ProductPage({
     <>
       <PageHero
         eyebrow={product.category.name}
-        title={finish ? product.name + "؛ " + finish.heading : slug === "ورق-فلاشینگ-نما-و-دیوار" ? product.name + "؛ عرض گسترده و تعداد خم" : product.name}
+        title={fitInfo.has(slug) ? product.name + "؛ " + fitInfo.get(slug)?.heading : finish ? product.name + "؛ " + finish.heading : slug === "ورق-فلاشینگ-نما-و-دیوار" ? product.name + "؛ عرض گسترده و تعداد خم" : product.name}
         description={truncate(product.description, 180)}
         breadcrumbs={breadcrumbs}
       />
