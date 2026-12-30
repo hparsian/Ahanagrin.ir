@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۳۳ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۳۴ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-profile-bow.jpg",
   "/images/art-sheet-square.jpg",
   "/images/art-bent-tube.jpg",
   "/images/art-roof-count.jpg",
@@ -548,6 +549,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "کنترل-تاب-و-پیچش-پروفیل": {
+    src: "/images/art-profile-bow.jpg",
+    alt: "خط‌کش صلب روی قوطی فولادی و فیلر روی میز بازرسی",
+    caption: "تصویرسازی کنترل راستایی شاخه پروفیل",
   },
   "کنترل-گونیا-بودن-ورق": {
     src: "/images/art-sheet-square.jpg",
