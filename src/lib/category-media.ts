@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۳۱ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۳۲ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-bent-tube.jpg",
   "/images/art-roof-count.jpg",
   "/images/art-sampling.jpg",
   "/images/art-density.jpg",
@@ -546,6 +547,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "محاسبه-طول-قوطی-خم": {
+    src: "/images/art-bent-tube.jpg",
+    alt: "قوطی فولادی با دو خم قوسی و پایه‌های موازی کنار کولیس",
+    caption: "تصویرسازی قاب یکپارچه با دو گوشه گرد",
   },
   "محاسبه-تعداد-ورق-شیروانی": {
     src: "/images/art-roof-count.jpg",
