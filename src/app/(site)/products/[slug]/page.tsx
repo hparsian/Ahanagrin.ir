@@ -89,6 +89,30 @@ const channelGuides = new Map([
   }],
 ]);
 
+const flatnessGuides = new Map([
+  ["ورق-سیاه-ضخامت-2-عرض-1250", {
+    heading: "انتخاب عرض مفید",
+    title: "ورق سیاه نازک | کنترل عرض مفید و موج لبه",
+    meta: "برای خرید ورق سیاه نازک، عرض مفید پس از لبه‌گیری و وضعیت موج ورق بازشده از کلاف را بررسی کنید.",
+    question: "آیا از عرض ۱۲۵۰ می‌توان دو نوار ۶۲۵ میلی‌متری گرفت؟",
+    example: "اگر از هر طرف ۵ میلی‌متر لبه‌گیری شود، از عرض واقعی ۱۲۵۰ فقط ۱۲۴۰ میلی‌متر می‌ماند. حتی بدون افت برش وسط، سهم هر نوار ۶۲۰ میلی‌متر است. برای سفارش نوار، عرض خالص، روش برش و وضعیت موج لبه را پیش از انتخاب عرض کلاف مشخص کنید.",
+  }],
+  ["ورق-سیاه-ضخامت-6", {
+    heading: "وزن برگ ۱٫۵ در ۶ متر",
+    title: "ورق سیاه ۶ و ۸ میل | مقایسه وزن و کنترل تختی",
+    meta: "وزن برگ ۱۵۰۰ در ۶۰۰۰ ورق سیاه ۶ و ۸ میل را مقایسه کنید و برای قطعات بلند، تختی پس از برش را بسنجید.",
+    question: "اختلاف وزن یک برگ ۶ و ۸ میل چقدر است؟",
+    example: "برای مساحت ۹ متر مربع و چگالی فرضی ۷۸۵۰ کیلوگرم بر متر مکعب، وزن نظری برگ ۶ میل ۴۲۳٫۹ و برگ ۸ میل ۵۶۵٫۲ کیلوگرم است. اختلاف ۱۴۱٫۳ کیلوگرمی را در برآورد حمل لحاظ کنید. اگر برگ به نوارهای بلند تقسیم می‌شود، نتیجه برش نمونه را هم با نقشه کنترل کنید.",
+  }],
+  ["ورق-سیاه-ضخامت-10", {
+    heading: "کنترل ابعاد خام ماشین‌کاری",
+    title: "ورق سیاه ضخیم ۱۰ تا ۵۰ میل | سفارش قطعه خام",
+    meta: "برای خرید ورق سیاه ضخیم، حداقل ضخامت ورودی، بار ماشین‌کاری هر طرف و شرط تختی قطعه را با کارگاه بررسی کنید.",
+    question: "برای قطعه نهایی ۲۰ میلی‌متری چه ضخامت خامی لازم است؟",
+    example: "اگر کارگاه برای هر رو ۱ میلی‌متر برداشت در نظر گرفته باشد، حداقل ضخامت واقعی اولیه در این مثال ۲۲ میلی‌متر است. پیش از انتخاب ضخامت اسمی، رواداری منفی، تاب اولیه و امکان تمیز شدن تمام سطح را با ماشین‌کار بررسی کنید. عدد ۲۲ به تنهایی تضمین رسیدن به اندازه نهایی نیست.",
+  }],
+]);
+
 const pipeGuides = new Map([
   ["لوله-درزدار-2-اینچ", {
     heading: "قطر بیرونی و انتخاب بست",
@@ -180,7 +204,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -221,7 +245,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -509,7 +533,9 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              {channelGuides.has(slug) ? (
+              {flatnessGuides.has(slug) ? (
+                <Link className="underline" href="/blog/کنترل-تختی-و-موج-ورق">روش کنترل تختی و موج ورق پیش و پس از برش</Link>
+              ) : channelGuides.has(slug) ? (
                 <Link className="underline" href="/blog/تفاوت-ناودانی-upn-و-upe">مقایسه ابعاد و وزن ناودانی UPN و UPE</Link>
               ) : rebarGuides.has(slug) ? (
                 <Link className="underline" href="/blog/پلاک-بندیل-و-گواهی-میلگرد">روش تطبیق پلاک بندیل میلگرد با گواهی کارخانه</Link>
