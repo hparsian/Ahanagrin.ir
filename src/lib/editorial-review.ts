@@ -14,6 +14,21 @@ const pickledText: [string, string][] = [
 ];
 
 export function reviewLandingEditorial<T extends LandingCopy>(page: T): T {
+  if (page.slug === "محاسبه-وزن-ورق") return {
+    ...page,
+    metaTitle: page.metaTitle.split(" | ")[0] === "محاسبه وزن ورق فولادی" ? page.metaTitle.replace("محاسبه وزن ورق فولادی", "محاسبه وزن ورق و کنترل وزن هر برگ") : page.metaTitle,
+    metaDescription: page.metaDescription === "آموزش محاسبه وزن ورق سیاه، روغنی، گالوانیزه و استیل: فرمول طول × عرض × ضخامت × چگالی، جدول وزن شیت‌های ۱ تا ۱۵ میل و ماشین‌حساب آنلاین ورق." ? "اگر وزن بسته را داریم، سهم هر برگ چقدر است؟ از بسته ۱۰ برگی با وزن ۳۲۰ کیلوگرم، اگر ۶ کیلو مربوط به پالت و تسمه باشد، متوسط وزن هر برگ ۳۱٫۴ کیلوگرم است." : page.metaDescription,
+  };
+  if (page.slug === "وزن-پروفیل") return {
+    ...page,
+    metaTitle: page.metaTitle.split(" | ")[0] === "وزن پروفیل و جدول وزن قوطی" ? page.metaTitle.replace("وزن پروفیل و جدول وزن قوطی", "وزن پروفیل و قوطی به متر و شاخه") : page.metaTitle,
+    metaDescription: page.metaDescription === "فرمول محاسبه وزن پروفیل و جدول کامل وزن قوطی ۶ متری (۲۰×۲۰ تا ۱۰۰×۱۰۰) در ضخامت‌های ۰٫۹ تا ۴ میل؛ تفاوت وزن نظری جدول اشتال با وزن واقعی باسکول." ? "چطور وزن هر متر قوطی را از روی بندیل حساب کنیم؟ اگر ۲۰ شاخه قوطی ۶ متری در مجموع ۲۸۸ کیلوگرم وزن خالص داشته باشند، هر شاخه به طور متوسط ۱۴٫۴ کیلو و هر متر ۲٫۴ کیلوگرم است." : page.metaDescription,
+  };
+  if (page.slug === "جدول-وزن-آهن-آلات") return {
+    ...page,
+    metaTitle: page.metaTitle.split(" | ")[0] === "جدول وزن آهن آلات" ? page.metaTitle.replace("جدول وزن آهن آلات", "جدول وزن آهن آلات و کنترل بار ترکیبی") : page.metaTitle,
+    metaDescription: page.metaDescription === "جدول کامل وزن نظری آهن آلات ساختمانی و صنعتی شامل قوطی پروفیل، ورق سیاه و روغنی، میلگرد و تیرآهن IPE؛ راهنمای کنترل بار و تفاوت جدول اشتال با باسکول." ? "آیا جمع وزن بار با جدول هر ردیف تطبیق دارد؟ اگر وزن نظری ورق ۳۱۴ و پروفیل ۲۸۸ کیلوگرم باشد، مجموع ۶۰۲ کیلوگرم است." : page.metaDescription,
+  };
   if (page.slug === "قیمت-پروفیل") return {
     ...page,
     metaTitle: page.metaTitle === "وزن و قیمت پروفیل امروز | استعلام آنلاین تهران و اصفهان" ? "قیمت پروفیل فولادی | استعلام کیلویی و شاخه‌ای" : page.metaTitle,
