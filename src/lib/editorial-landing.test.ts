@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/لکه-زنگ-روی-استیل", // 20261231000100_iron_spots
   "/blog/کنترل-تاب-و-پیچش-پروفیل", // 20261230230000_profile_bow
   "/blog/کنترل-گونیا-بودن-ورق", // 20261230220000_sheet_square
   "/blog/محاسبه-طول-قوطی-خم", // 20261230210000_bent_tube
