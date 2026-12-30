@@ -91,6 +91,12 @@ export function reviewCategoryEditorial(slug: string, seoTitle: string | null, s
           : seoDescription,
     };
   }
+  if (slug === "نبشی-و-ناودانی") {
+    return {
+      seoTitle: seoTitle === "نبشی و ناودانی | ابعاد، ضخامت و استعلام قیمت" ? "خرید نبشی و ناودانی | اندازه بال، ضخامت جان و وزن شاخه" : seoTitle,
+      seoDescription: seoDescription === "خرید نبشی و ناودانی فولادی؛ بررسی ابعاد بال، ضخامت، تفاوت پرسی و فابریک و استعلام قیمت." ? "برای خرید نبشی و ناودانی، اندازه بال، ضخامت و سری مقطع را با فضای نصب مقایسه کنید. مثال نبشی ۵۰ و ناودانی ۱۰ و روش برآورد وزن هر شاخه." : seoDescription,
+    };
+  }
   if (slug === "میلگرد") {
     return {
       seoTitle: seoTitle === "میلگرد آجدار | قطر، گرید و استعلام قیمت" ? "خرید میلگرد آجدار A2 و A3 | تفکیک سایز و کنترل بندیل" : seoTitle,

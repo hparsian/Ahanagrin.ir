@@ -72,6 +72,23 @@ const rebarGuides = new Map([
   }],
 ]);
 
+const channelGuides = new Map([
+  ["نبشی-50x50-ضخامت-5", {
+    heading: "وزن تقریبی شاخه ۶ متری",
+    title: "نبشی ۵۰×۵۰×۵ | محاسبه وزن و کنترل ابعاد بال",
+    meta: "وزن تقریبی نبشی ۵۰ در ۵۰ ضخامت ۵ را حساب کنید و پیش از خرید، طول شاخه و شعاع گوشه را بسنجید.",
+    question: "چرا جمع مساحت دو بال، وزن نبشی را زیاد نشان می‌دهد؟",
+    example: "با فرض گوشه تیز، دو مستطیل ۵۰ در ۵ در گوشه یک مربع ۵ در ۵ مشترک دارند. مساحت تقریبی ۴۷۵ میلی‌متر مربع است و با چگالی ۷۸۵۰ کیلوگرم بر متر مکعب، شاخه ۶ متری حدود ۲۲٫۴ کیلوگرم می‌شود. برای محاسبه دقیق‌تر اثر گردی گوشه، جدول سازنده را بخواهید.",
+  }],
+  ["ناودانی-10", {
+    heading: "عرض بال و وزن هر متر",
+    title: "ناودانی ۱۰ | تفاوت ابعاد UPN و UPE و وزن شاخه",
+    meta: "در خرید ناودانی ۱۰، سری، عرض بال و ضخامت جان را بررسی کنید. وزن نمونه‌های UPN و UPE را مقایسه کنید.",
+    question: "برای ناودانی ۱۰ کدام وزن شاخه را مبنا بگیریم؟",
+    example: "در جدول مرجع، ناودانی UPE 100 با بال ۵۵ میلی‌متری در طول ۶ متر حدود ۵۸٫۸ کیلوگرم و UPN 100 با بال ۵۰ میلی‌متری حدود ۶۳٫۶ کیلوگرم است. این اعداد برای مقایسه‌اند. سری و جرم واحد طول کالای پیشنهادی را از روی جدول همان کارخانه تأیید کنید.",
+  }],
+]);
+
 const pipeGuides = new Map([
   ["لوله-درزدار-2-اینچ", {
     heading: "قطر بیرونی و انتخاب بست",
@@ -163,7 +180,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -204,7 +221,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -492,7 +509,9 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              {rebarGuides.has(slug) ? (
+              {channelGuides.has(slug) ? (
+                <Link className="underline" href="/blog/تفاوت-ناودانی-upn-و-upe">مقایسه ابعاد و وزن ناودانی UPN و UPE</Link>
+              ) : rebarGuides.has(slug) ? (
                 <Link className="underline" href="/blog/پلاک-بندیل-و-گواهی-میلگرد">روش تطبیق پلاک بندیل میلگرد با گواهی کارخانه</Link>
               ) : pipeGuides.has(slug) ? (
                 <Link className="underline" href="/blog/راهنمای-رده-و-قطر-لوله">جدول قطر و محاسبه وزن لوله بر اساس رده</Link>
