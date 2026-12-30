@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۲۸ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۲۹ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-density.jpg",
   "/images/art-expansion.jpg",
   "/images/art-color-sample.jpg",
   "/images/art-sheet-micrometer.jpg",
@@ -543,6 +544,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "ضخامت-ورق-از-روی-وزن": {
+    src: "/images/art-density.jpg",
+    alt: "نمونه ورق فولادی روی ترازوی دیجیتال کنار میکرومتر",
+    caption: "تصویرسازی توزین نمونه برای بررسی ضخامت متوسط",
   },
   "انبساط-طولی-فولاد": {
     src: "/images/art-expansion.jpg",
