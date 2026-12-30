@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/نمونه-برداری-از-بار-آهن", // 20261230190000_sampling
   "/blog/ضخامت-ورق-از-روی-وزن", // 20261230180000_density
   "/pre-invoice",
   "/tools/weight-calculator",
