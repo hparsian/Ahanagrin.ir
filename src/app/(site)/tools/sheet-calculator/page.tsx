@@ -11,7 +11,7 @@ import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
 export const metadata: Metadata = buildMetadata({
-  title: "محاسبه وزن و قیمت ورق و فلاشینگ | ضخامت به میلی‌متر",
+  title: "وزن و قیمت ورق و فلاشینگ | ضخامت به میلی‌متر",
   description:
     "وزن ورق فولادی، استیل و فلاشینگ را با ابعاد و چگالی برآورد کنید و پیش از ورود ضخامت، شماره گیج را با جدول جنس ورق تطبیق دهید.",
   path: "/tools/sheet-calculator",

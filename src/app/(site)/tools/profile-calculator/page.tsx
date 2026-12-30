@@ -11,7 +11,7 @@ import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
 export const metadata: Metadata = buildMetadata({
-  title: "محاسبه وزن و قیمت پروفیل و قوطی | ابعاد و ضخامت جداره",
+  title: "وزن و قیمت پروفیل و قوطی | ضخامت جداره",
   description:
     "وزن هر متر، شاخه و کل سفارش قوطی فولادی و استیل را برآورد کنید و با مثال تبدیل اینچ، اندازه بیرونی و ضخامت دیواره را جدا وارد کنید.",
   path: "/tools/profile-calculator",
