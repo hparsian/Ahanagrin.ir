@@ -137,6 +137,30 @@ const pmiGuides = new Map([
   }],
 ]);
 
+const coilGuides = new Map([
+  ["ورق-روغنی-ضخامت-1", {
+    heading: "تعداد برگ از هر تن",
+    title: "ورق روغنی نازک | محاسبه تعداد برگ از رول",
+    meta: "برای ورق روغنی یک میل، وزن برگ ۱۲۵۰ در ۲۵۰۰ و تعداد برگ کامل از یک تن رول را با احتساب افت برش بررسی کنید.",
+    question: "از یک تن ورق روغنی یک میل چند برگ ۱۲۵۰ در ۲۵۰۰ می‌گیریم؟",
+    example: "با چگالی فرضی ۷۸۵۰ کیلوگرم بر متر مکعب، هر برگ حدود ۲۴٫۵۳ کیلوگرم است. از رول یک تنی با عرض ۱۲۵۰ میلی‌متر، پیش از افت و با ضخامت دقیق یک میل، ۴۰ برگ کامل به دست می‌آید. اگر عرض خالص ۱۲۵۰ لازم دارید، امکان لبه‌گیری را پیش از خرید بررسی کنید.",
+  }],
+  ["ورق-روغنی-ضخامت-2", {
+    heading: "وزن سفارش برش طولی",
+    title: "ورق روغنی ۱٫۵ تا ۳ میل | وزن نوار و متراژ رول",
+    meta: "وزن نوار ورق روغنی دو میل را از روی عرض و متراژ حساب کنید و در سفارش برش طولی، عرض مادر و سهم کناره‌ها را مشخص کنید.",
+    question: "برای دو نوار ۴۸۰ میلی‌متری چقدر ورق دو میل لازم است؟",
+    example: "از ۱۰۰ متر رول با عرض ۱۰۰۰ میلی‌متر، در صورت امکان برش دو نوار کنار هم، دو نوار صد متری می‌گیرید. وزن نظری ورق مادر ۱۵۷۰ و مجموع نوارها ۱۵۰۷٫۲ کیلوگرم است. درباره ۶۲٫۸ کیلوگرم اختلاف نظری و نحوه تحویل کناره‌ها پیش از سفارش توافق کنید.",
+  }],
+  ["ورق-رنگی-ضخامت-05-سفید", {
+    heading: "متراژ و وزن پوشش",
+    title: "ورق رنگی ۰٫۴ تا ۰٫۶ میل | برآورد متراژ و پوشش",
+    meta: "برای سفارش ورق رنگی نیم میل، ضخامت پایه و جرم پوشش را جدا بپرسید و متراژ رول را با وزن واقعی هر متر مربع کنترل کنید.",
+    question: "چرا متراژ ورق رنگی با محاسبه وزن فولاد خام فرق دارد؟",
+    example: "اگر جرم کل اعلامی ورق پوشش‌دار ۴٫۲ کیلوگرم بر متر مربع و عرض خام یک متر باشد، رول خالص ۸۴۰ کیلوگرمی حدود ۲۰۰ متر طول دارد. این جرم فرضی است. برای خرید، جرم واقعی واحد سطح، کد رنگ، سمت نمایان و یکسان بودن سری رنگ را تأیید کنید.",
+  }],
+]);
+
 const pipeGuides = new Map([
   ["لوله-درزدار-2-اینچ", {
     heading: "قطر بیرونی و انتخاب بست",
@@ -228,7 +252,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = pmiGuides.get(slug) ?? flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = coilGuides.get(slug) ?? pmiGuides.get(slug) ?? flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -270,7 +294,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = pmiGuides.get(slug) ?? flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = coilGuides.get(slug) ?? pmiGuides.get(slug) ?? flatnessGuides.get(slug) ?? channelGuides.get(slug) ?? rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -558,7 +582,9 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              {pmiGuides.has(slug) ? (
+              {coilGuides.has(slug) ? (
+                <Link className="underline" href="/blog/محاسبه-طول-رول-ورق">محاسبه طول رول ورق از روی وزن و قطر کلاف</Link>
+              ) : pmiGuides.has(slug) ? (
                 <Link className="underline" href="/blog/تشخیص-گرید-پروفیل-استیل">روش تشخیص گرید پروفیل استیل هنگام تحویل</Link>
               ) : flatnessGuides.has(slug) ? (
                 <Link className="underline" href="/blog/کنترل-تختی-و-موج-ورق">روش کنترل تختی و موج ورق پیش و پس از برش</Link>

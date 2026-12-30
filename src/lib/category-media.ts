@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۲۱ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۲۲ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -128,6 +128,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-channel-series.jpg",
   "/images/art-plate-flatness.jpg",
   "/images/art-profile-pmi.jpg",
+  "/images/art-coil-length.jpg",
   "/images/art-pipe-size.jpg",
   "/images/art-beam-tables.jpg",
   "/images/art-profile-cuts.jpg",
@@ -516,6 +517,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-profile-pmi.jpg",
     alt: "دو دسته پروفیل استیل مربع با برچسب جدا روی میز بازرسی",
     caption: "تصویرسازی تفکیک پروفیل‌های استیل پیش از بررسی جنس",
+  },
+  "محاسبه-طول-رول-ورق": {
+    src: "/images/art-coil-length.jpg",
+    alt: "نمای چشمی و لایه‌های رول ورق فولادی روی پایه انبار",
+    caption: "تصویرسازی قطر داخلی و بیرونی کلاف ورق فولادی",
   },
   "راهنمای-رده-و-قطر-لوله": {
     src: "/images/art-pipe-size.jpg",
