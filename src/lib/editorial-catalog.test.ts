@@ -19,6 +19,12 @@ describe("catalog editorial guides", () => {
     }
   });
 
+  it("links frame purchases to the miter guide", () => {
+    for (const entry of [getCategoryEditorial("پروفیل-استیل"), getProductEditorial("پروفیل-استیل-دکوراتیو-طلایی"), getProductEditorial("پروفیل-درب-و-پنجره-لنگه-و-چهارچوب")]) {
+      expect(entry?.links.map(item => item.href)).toContain("/blog/محاسبه-برش-فارسی-بر-پروفیل");
+    }
+  });
+
   it("connects deck sheet and shear-stud purchases without self-links", () => {
     const sheet = getCategoryEditorial("ورق-عرشه-فولادی");
     const stud = getProductEditorial("گل-میخ-عرشه-فولادی", "گل-میخ-و-برش-گیر");

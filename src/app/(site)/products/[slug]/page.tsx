@@ -277,7 +277,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const live = productLivePrice([product, ...product.variants], settings);
   const flashing = slug === "ورق-فلاشینگ-نما-و-دیوار";
   const fit = fitInfo.get(slug);
-  const baseDescription = fit && (!product.seoDescription ||
+  const isFrame = slug === "پروفیل-درب-و-پنجره-لنگه-و-چهارچوب";
+  const isGold = slug === "پروفیل-استیل-دکوراتیو-طلایی";
+  const baseDescription = isFrame && product.seoDescription === "تأمین پروفیل در و پنجره آهنی شامل لنگه، سپری، کلافی ۳۰×۵۰ و ۴۰×۶۰، چهارچوب فرانسوی و مکزیکی در ضخامت ۱٫۲۵ تا ۲ میل با ارسال از تهران."
+    ? "برای خرید پروفیل در و پنجره، طول برش لنگه و چهارچوب را با کد مقطع و مرجع فارسی‌بر جدا ثبت کنید."
+    : isGold && product.seoDescription === "پروفیل استیل دکوراتیو طلایی، دودی و رزگلد با پوشش واقعی PVD روی پایه ۳۰۴ و ۲۰۱؛ سایز ۲۰×۲۰ تا ۴۰×۴۰ و استعلام قیمت شاخه‌ای."
+    ? "برای خرید پروفیل استیل طلایی PVD، گرید پایه، جهت خش و سری رنگ را با نمونه گوشه فارسی‌بر کنترل کنید و وجه نمای قاب را در استعلام مشخص کنید."
+    : fit && (!product.seoDescription ||
     product.seoDescription.endsWith("— مشاهدهٔ مشخصات فنی و درخواست استعلام قیمت از آهن آگرین.") ||
     product.seoDescription === "پروفیل و قوطی سبک ۲×۲ ضخامت ۰٫۹ میلی‌متر (وزن شاخه ۳٫۲۴ کیلوگرم) در نوع روغنی مبلی و سبک مشکی؛ استعلام قیمت شاخه‌ای از شادآباد.")
     ? fit.meta
@@ -288,7 +294,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ? "برای استعلام فلاشینگ نما و دیوار، عرض گسترده، تعداد خم، طول قطعه و سمت رنگ را مشخص کنید. نمونه محاسبه متراژ ورق برای سفارش فلاشینگ."
     : reviewProductSnippet(slug, product.name, product.seoDescription, truncate(product.description, 160));
   return buildMetadata({
-    title: productDatedTitle(fit?.title ?? product.name, live, finish && (!product.seoTitle || product.seoTitle.endsWith("| مشخصات و استعلام قیمت")) ? finish.title : flashing && (!product.seoTitle || product.seoTitle === "ورق فلاشینگ نما و دیوار | مشخصات و استعلام قیمت") ? "فلاشینگ نما و دیوار | قیمت بر اساس عرض گسترده و خم" : (product.seoTitle ?? defaultTitle)),
+    title: productDatedTitle(isFrame ? "پروفیل در و پنجره، لنگه و چهارچوب" : fit?.title ?? product.name, live, isGold && product.seoTitle === "پروفیل استیل دکوراتیو طلایی PVD و خش‌دار" ? "پروفیل استیل طلایی PVD | کنترل رنگ و جهت خش قاب" : finish && (!product.seoTitle || product.seoTitle.endsWith("| مشخصات و استعلام قیمت")) ? finish.title : flashing && (!product.seoTitle || product.seoTitle === "ورق فلاشینگ نما و دیوار | مشخصات و استعلام قیمت") ? "فلاشینگ نما و دیوار | قیمت بر اساس عرض گسترده و خم" : (product.seoTitle ?? defaultTitle)),
     description: productDatedDescription(live, baseDescription),
     path: `/products/${product.slug}`,
     image: productMedia.src,
