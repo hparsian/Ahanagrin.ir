@@ -55,6 +55,23 @@ const zincGuides = new Map([
   }],
 ]);
 
+const rebarGuides = new Map([
+  ["میلگرد-آجدار-12-a2", {
+    heading: "وزن شاخه و تعداد سفارش",
+    title: "میلگرد ۱۲ A2 | وزن شاخه ۱۲ متری و تعداد در بندیل",
+    meta: "وزن نظری شاخه ۱۲ متری میلگرد ۱۲ و تعداد تقریبی شاخه‌ها را با وزن خالص بندیل کنترل کنید.",
+    question: "یک بندیل میلگرد ۱۲ چند شاخه دارد؟",
+    example: "با فرض جرم نظری ۰٫۸۸۸ کیلوگرم در متر، هر شاخه ۱۲ متری حدود ۱۰٫۶۶ کیلوگرم است. برای بندیل فرضی با وزن خالص ۱۰۶۶ کیلوگرم، حدود ۱۰۰ شاخه انتظار می‌رود. اگر تعداد دقیق لازم دارید، طول و شمار شاخه‌ها را در فهرست بسته‌بندی بخواهید و گرید را با نقشه تطبیق دهید.",
+  }],
+  ["میلگرد-آجدار-16-a3", {
+    heading: "کنترل گرید و شماره ذوب",
+    title: "میلگرد ۱۶ A3 | کنترل گواهی و شماره ذوب بندیل",
+    meta: "برای خرید میلگرد ۱۶، شماره ذوب هر بندیل و ردیف قطر ۱۶ را با گواهی تولید و گرید نقشه تطبیق دهید.",
+    question: "آیا یک گواهی برای دو بندیل میلگرد ۱۶ کافی است؟",
+    example: "فرض کنید شماره ذوب دو بندیل ۴۲۱ و ۴۲۲ است. اگر در گواهی فقط ذوب ۴۲۱ برای قطر ۱۶ آمده، برای دومی ردیف متناظر را بخواهید. در سفارش ۵۰ شاخه ۱۲ متری با جرم نظری ۱٫۵۸ کیلوگرم در متر، وزن برآوردی ۹۴۸ کیلوگرم است. نزدیکی وزن به این عدد، گرید را اثبات نمی‌کند.",
+  }],
+]);
+
 const pipeGuides = new Map([
   ["لوله-درزدار-2-اینچ", {
     heading: "قطر بیرونی و انتخاب بست",
@@ -146,7 +163,7 @@ const finishGuides = new Map([
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = paramToSlug((await params).slug);
-  const finish = pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const product = await getProductBySlug(slug);
   if (!product) return { title: "محصول یافت نشد", robots: { index: false, follow: false } };
   const defaultTitle =
@@ -187,7 +204,7 @@ export default async function ProductPage({
   searchParams: Promise<{ variant?: string }>;
 }) {
   const slug = paramToSlug((await params).slug);
-  const finish = pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
+  const finish = rebarGuides.get(slug) ?? pipeGuides.get(slug) ?? zincGuides.get(slug) ?? beamGuides.get(slug) ?? cutGuides.get(slug) ?? finishGuides.get(slug);
   const query = await searchParams;
   const [product, categories, settings, allLandings] = await Promise.all([
     getProductBySlug(slug),
@@ -475,7 +492,9 @@ export default async function ProductPage({
             <section className="mt-8 space-y-3 leading-8">
               <h2 className="text-lg font-bold">{finish.question}</h2>
               <p>{finish.example}</p>
-              {pipeGuides.has(slug) ? (
+              {rebarGuides.has(slug) ? (
+                <Link className="underline" href="/blog/پلاک-بندیل-و-گواهی-میلگرد">روش تطبیق پلاک بندیل میلگرد با گواهی کارخانه</Link>
+              ) : pipeGuides.has(slug) ? (
                 <Link className="underline" href="/blog/راهنمای-رده-و-قطر-لوله">جدول قطر و محاسبه وزن لوله بر اساس رده</Link>
               ) : zincGuides.has(slug) ? (
                 <Link className="underline" href="/blog/پوشش-روی-ورق-گالوانیزه">راهنمای خواندن کد Z275 و کنترل پوشش روی</Link>

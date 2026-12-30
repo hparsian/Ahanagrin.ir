@@ -91,6 +91,12 @@ export function reviewCategoryEditorial(slug: string, seoTitle: string | null, s
           : seoDescription,
     };
   }
+  if (slug === "میلگرد") {
+    return {
+      seoTitle: seoTitle === "میلگرد آجدار | قطر، گرید و استعلام قیمت" ? "خرید میلگرد آجدار A2 و A3 | تفکیک سایز و کنترل بندیل" : seoTitle,
+      seoDescription: seoDescription === "میلگرد آجدار با قطرهای ۸ تا ۳۲ میلی‌متر و گریدهای A2 و A3؛ جدول وزن نظری و استعلام قیمت میلگرد." ? "برای استعلام میلگرد آجدار، قطر و گرید هر ردیف را با نقشه تطبیق دهید. مثال تفکیک سفارش میلگرد ۱۲ و ۱۶ و روش بررسی پلاک بندیل و گواهی تولید." : seoDescription,
+    };
+  }
   if (slug === "لوله-فولادی") {
     return {
       seoTitle: seoTitle === "لوله فولادی | قطر، ضخامت و استعلام قیمت" ? "لوله فولادی درزدار و بدون درز | مقایسه رده و طول شاخه" : seoTitle,

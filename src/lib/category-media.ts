@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۷ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۱۸ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -124,6 +124,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/lp-nabshi-navdani.jpg",
   "/images/lp-loole-fooladi.jpg",
   "/images/art-zinc-mass.jpg",
+  "/images/art-rebar-tag.jpg",
   "/images/art-pipe-size.jpg",
   "/images/art-beam-tables.jpg",
   "/images/art-profile-cuts.jpg",
@@ -492,6 +493,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-zinc-mass.jpg",
     alt: "ضخامت‌سنج پوشش روی سطح تخت ورق گالوانیزه در انبار",
     caption: "تصویرسازی کنترل موضعی ضخامت روی در بخش تخت ورق",
+  },
+  "پلاک-بندیل-و-گواهی-میلگرد": {
+    src: "/images/art-rebar-tag.jpg",
+    alt: "پلاک زرد متصل به بندیل میلگرد آجدار در محوطه انبار",
+    caption: "تصویرسازی محل نصب پلاک روی بندیل میلگرد",
   },
   "راهنمای-رده-و-قطر-لوله": {
     src: "/images/art-pipe-size.jpg",
