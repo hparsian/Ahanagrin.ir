@@ -16,6 +16,9 @@ describe("catalog editorial guides", () => {
   it("connects deck sheet and shear-stud purchases without self-links", () => {
     const sheet = getCategoryEditorial("ورق-عرشه-فولادی");
     const stud = getProductEditorial("گل-میخ-عرشه-فولادی", "گل-میخ-و-برش-گیر");
+    for (const entry of [sheet, stud, getProductEditorial("ورق-عرشه-فولادی")]) {
+      expect(entry?.links.map(({ href }) => href)).toContain("/blog/متره-ورق-عرشه-و-گل-میخ");
+    }
     expect(sheet?.links.map(({ href }) => href)).toContain("/products/category/گل-میخ-و-برش-گیر");
     expect(stud?.links.map(({ href }) => href)).toContain("/products/ورق-عرشه-فولادی");
     expect(stud?.links.some(({ href }) => href === "/products/گل-میخ-عرشه-فولادی")).toBe(false);
