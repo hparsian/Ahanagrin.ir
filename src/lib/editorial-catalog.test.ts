@@ -13,6 +13,12 @@ describe("catalog editorial guides", () => {
     expect(new Set(guides.map((g) => g?.intro)).size).toBe(guides.length);
   });
 
+  it("links all three square profile examples to the fit guide", () => {
+    for (const slug of ["پروفیل-سبک-20x20-ضخامت-09", "پروفیل-ساختمانی-20x20-ضخامت-15", "پروفیل-صنعتی-40x40-ضخامت-25"]) {
+      expect(getProductEditorial(slug)?.links.map(item => item.href)).toContain("/blog/قوطی-داخل-قوطی");
+    }
+  });
+
   it("connects deck sheet and shear-stud purchases without self-links", () => {
     const sheet = getCategoryEditorial("ورق-عرشه-فولادی");
     const stud = getProductEditorial("گل-میخ-عرشه-فولادی", "گل-میخ-و-برش-گیر");

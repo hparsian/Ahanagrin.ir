@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۲۳ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۲۴ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -130,6 +130,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-profile-pmi.jpg",
   "/images/art-coil-length.jpg",
   "/images/art-deck-order.jpg",
+  "/images/art-tube-fit.jpg",
   "/images/art-pipe-size.jpg",
   "/images/art-beam-tables.jpg",
   "/images/art-profile-cuts.jpg",
@@ -528,6 +529,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-deck-order.jpg",
     alt: "دسته ورق عرشه فولادی با مقطع ذوزنقه‌ای روی زیرسری چوبی",
     caption: "تصویرسازی ورق‌های عرشه پیش از تفکیک بر اساس طول برش",
+  },
+  "قوطی-داخل-قوطی": {
+    src: "/images/art-tube-fit.jpg",
+    alt: "نمونه قرارگیری قوطی مربع کوچک در پروفیل بزرگ‌تر روی میز کارگاه",
+    caption: "تصویرسازی دو مقطع کشویی، بدون مقیاس",
   },
   "راهنمای-رده-و-قطر-لوله": {
     src: "/images/art-pipe-size.jpg",
