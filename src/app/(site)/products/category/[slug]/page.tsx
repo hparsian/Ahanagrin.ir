@@ -181,12 +181,19 @@ export default async function CategoryPage({
     <>
       <PageHero
         eyebrow="گروه محصول"
-        title={slug === "لوله-فولادی" ? "لوله فولادی درزدار و بدون درز" : category.name}
+        title={slug === "میلگرد" ? "میلگرد آجدار | انتخاب قطر و گرید" : slug === "لوله-فولادی" ? "لوله فولادی درزدار و بدون درز" : category.name}
         description={category.tagline ?? (category.description ?? "").slice(0, 200)}
         breadcrumbs={breadcrumbs}
         stat={{ label: "تعداد محصول", value: `${formatNumber(category.products.length)} محصول` }}
       />
 
+      {slug === "میلگرد" && !hasFacet && (
+        <section className="container-page pt-5 leading-8">
+          <h2 className="font-bold">چطور سفارش چند سایز میلگرد را تفکیک کنیم؟</h2>
+          <p>برای هر قطر و گرید نقشه یک ردیف بسازید. مثلاً ۴۰ شاخه <Link className="underline" href="/products/میلگرد-آجدار-12-a2">میلگرد ۱۲ گرید A2</Link> و ۳۰ شاخه <Link className="underline" href="/products/میلگرد-آجدار-16-a3">میلگرد ۱۶ گرید A3</Link> با طول ۱۲ متر، به ترتیب ۴۸۰ و ۳۶۰ متر هستند. اعلام مجموع ۸۴۰ متر به تنهایی سهم هر سایز را مشخص نمی‌کند. مدارک را برای هر ردیف جدا کنترل کنید.</p>
+          <Link className="underline" href="/blog/پلاک-بندیل-و-گواهی-میلگرد">راهنمای خواندن پلاک بندیل و گواهی میلگرد</Link>
+        </section>
+      )}
       {slug === "لوله-فولادی" && !hasFacet && (
         <section className="container-page pt-5 leading-8">
           <h2 className="font-bold">چطور دو پیشنهاد لوله فولادی را مقایسه کنیم؟</h2>
