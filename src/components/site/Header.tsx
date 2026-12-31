@@ -88,7 +88,7 @@ export async function Header() {
               <li key={item.href} className={item.children.length ? "group relative shrink-0" : "shrink-0"}>
                 <Link
                   href={item.href}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-[0.82rem] font-medium text-[#353B43] transition-colors hover:bg-[#F4F4F2] hover:text-[#15181C]"
+                  className="inline-flex shrink-0 items-center min-h-11 gap-1 whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold text-[#353B43] transition-colors hover:bg-[#F4F4F2] hover:text-[#15181C]"
                 >
                   {item.label}
                   {item.children.length ? <ChevronIcon className="h-3 w-3 rotate-90 text-[#5B6470]" /> : null}
@@ -116,13 +116,13 @@ export async function Header() {
             href={PUBLIC_ROUTES.search}
             aria-label="جست‌وجو در محصولات و مقالات"
             title="جست‌وجو"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#CDD1D6] bg-white text-[#353B43] transition-colors hover:border-[#1E2228] hover:text-[#15181C]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[#CDD1D6] bg-white text-[#353B43] transition-colors hover:border-[#1E2228] hover:text-[#15181C]"
           >
             <Search className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           </Link>
           <Link
             href={PUBLIC_ROUTES.quote}
-            className="hidden shrink-0 whitespace-nowrap rounded-md border border-[#D95A14]/60 bg-[#F26B1D] px-4 py-2 text-[0.8rem] font-bold text-[#15181C] shadow-[0_6px_18px_-8px_rgba(242,107,29,0.65)] transition-colors hover:bg-[#FF8A3D] sm:inline-flex"
+            className="hidden min-h-11 items-center shrink-0 whitespace-nowrap rounded-md border border-[#D95A14]/60 bg-[#F26B1D] px-4 py-2 text-[0.8rem] font-bold text-[#15181C] shadow-[0_6px_18px_-8px_rgba(242,107,29,0.65)] transition-colors hover:bg-[#FF8A3D] sm:inline-flex"
           >
             استعلام قیمت
           </Link>

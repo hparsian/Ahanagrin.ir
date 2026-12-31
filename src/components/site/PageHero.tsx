@@ -32,7 +32,7 @@ export function PageHero({
   const hasImage = Boolean(imageSrc);
 
   return (
-    <section className="relative overflow-hidden border-b border-white/10 bg-[#15181C] text-white">
+    <section className="page-intro relative overflow-hidden border-b border-white/10 bg-[#15181C] text-white">
       {hasImage && imageSrc ? (
         <>
           <Image
@@ -42,10 +42,10 @@ export function PageHero({
             priority
             sizes="100vw"
             referrerPolicy="no-referrer"
-            className="object-cover object-center opacity-40"
+            className="object-cover object-center opacity-70"
           />
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#15181C] via-[#15181C]/90 to-[#15181C]/60"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#15181C] via-[#15181C]/85 to-[#15181C]/30"
             aria-hidden="true"
           />
         </>
@@ -78,14 +78,14 @@ export function PageHero({
             ) : null}
           </div>
           {stat ? (
-            <div className="shrink-0 rounded-md border border-white/10 border-s-2 border-s-[#F26B1D] bg-white/[0.04] px-4 py-3 backdrop-blur-sm">
+            <div className="max-w-full rounded-md border border-white/10 border-s-2 border-s-[#F26B1D] bg-white/[0.04] px-4 py-3 backdrop-blur-sm">
               <p className="text-2xs text-[#B9BFC6]">{stat.label}</p>
               <div className="mt-1 text-base font-bold tabular-nums text-white [&_a:hover]:text-[#FF9F66]">
                 {stat.value}
               </div>
             </div>
           ) : aside ? (
-            <div className="shrink-0">{aside}</div>
+            <div className="min-w-0">{aside}</div>
           ) : null}
         </div>
       </div>

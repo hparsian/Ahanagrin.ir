@@ -87,12 +87,12 @@ export default async function BlogPage({
       />
 
       <div className="container-page py-10">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col-reverse gap-4">
           {clusters.length ? (
-            <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#CDD1D6] bg-white p-1" role="navigation" aria-label="فیلتر خوشه موضوعی مقالات">
+            <div className="flex flex-wrap gap-2 border-b border-steel-200 pb-5" role="navigation" aria-label="فیلتر خوشه موضوعی مقالات">
               <Link
                 href={q ? `/blog?q=${encodeURIComponent(q)}` : "/blog"}
-                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-2xs font-semibold transition-colors tabular-nums ${
+                className={`inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-xs font-semibold transition-colors tabular-nums ${
                   !params.cluster
                     ? "bg-[#1E2228] text-[#F4F4F2]"
                     : "text-[#474E58] hover:bg-white hover:text-[#15181C]"
@@ -104,7 +104,7 @@ export default async function BlogPage({
                 <Link
                   key={cluster}
                   href={`/blog?cluster=${encodeURIComponent(cluster)}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-2xs font-semibold transition-colors tabular-nums ${
+                  className={`inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-xs font-semibold transition-colors tabular-nums ${
                     params.cluster === cluster
                       ? "bg-[#1E2228] text-[#F4F4F2]"
                       : "text-[#474E58] hover:bg-white hover:text-[#15181C]"
@@ -116,7 +116,7 @@ export default async function BlogPage({
             </div>
           ) : null}
 
-          <form action="/blog" method="get" className="flex items-center gap-2">
+          <form action="/blog" method="get" className="flex flex-wrap items-center gap-2 sm:max-w-xl">
             {params.cluster ? <input type="hidden" name="cluster" value={params.cluster} /> : null}
             <label htmlFor="blog-q" className="sr-only">
               جست‌وجو در مقالات
@@ -126,11 +126,11 @@ export default async function BlogPage({
               name="q"
               defaultValue={q}
               placeholder="جست‌وجو در عنوان یا موضوع..."
-              className="field px-3 py-1.5 text-xs sm:w-60"
+              className="field min-w-0 flex-1 text-sm"
             />
             <button
               type="submit"
-              className="btn btn-primary min-h-8 shrink-0 px-3.5 py-1.5 text-xs"
+              className="btn btn-primary min-h-11 shrink-0 px-3.5 py-1.5 text-xs"
             >
               جست‌وجو
             </button>
@@ -246,7 +246,7 @@ export default async function BlogPage({
           aria-labelledby="blog-tools-strip"
           className="mt-12 rounded-2xl border border-[#CDD1D6] bg-white p-5 sm:p-7"
         >
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col-reverse gap-4">
             <div>
               <p className="inline-flex items-center gap-1.5 text-2xs font-bold text-[#C2410C]">
                 <Calculator className="h-3.5 w-3.5" aria-hidden="true" />

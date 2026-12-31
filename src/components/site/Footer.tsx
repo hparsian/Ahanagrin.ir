@@ -34,7 +34,7 @@ export async function Footer() {
   const legal = nav.length ? nav.map((n) => ({ label: n.label, href: n.href })) : legalFallback;
 
   return (
-    <footer className="relative mt-20 border-t border-white/10 bg-[#15181C] text-[#B3B9C0] before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-[linear-gradient(to_left,#F26B1D_0,#F26B1D_96px,transparent_96px)]">
+    <footer className="relative mt-12 lg:mt-16 border-t border-white/10 bg-[#15181C] text-[#B3B9C0] before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-[linear-gradient(to_left,#F26B1D_0,#F26B1D_96px,transparent_96px)]">
       <div className="container-page grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <Logo brandName={settings.brandName} logoUrl={settings.logoUrl} tone="dark" />
@@ -45,7 +45,7 @@ export async function Footer() {
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <Link
               href={PUBLIC_ROUTES.quote}
-              className="rounded-md bg-[#F26B1D] px-4 py-2 text-xs font-bold text-[#15181C] transition-colors hover:bg-[#FF8A3D]"
+              className="inline-flex min-h-11 items-center rounded-md bg-[#F26B1D] px-4 py-2 text-xs font-bold text-[#15181C] transition-colors hover:bg-[#FF8A3D]"
             >
               استعلام قیمت
             </Link>

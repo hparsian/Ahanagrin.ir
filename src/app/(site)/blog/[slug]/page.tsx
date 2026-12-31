@@ -166,16 +166,16 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </figcaption>
           </figure>
 
-          <div className="surface p-6 sm:p-8">
+          <div className="surface p-4 sm:p-8 lg:p-10">
             {headings.length >= 3 ? (
               <nav
                 aria-label="فهرست مطالب مقاله"
-                className="mb-7 rounded-xl border border-[#CDD1D6] bg-white p-4 sm:p-5"
+                className="article-index mb-8 p-4 sm:p-6"
               >
                 <p className="text-xs font-bold text-[#15181C]">فهرست مطالب این راهنما</p>
-                <ul className="mt-2.5 space-y-1.5 text-xs">
+                <ul className="mt-3 text-sm">
                   {headings.map((h) => (
-                    <li key={h.id} className={h.level === 3 ? "ps-4 text-2xs" : ""}>
+                    <li key={h.id} className={h.level === 3 ? "ps-4 text-[0.8125rem]" : ""}>
                       <a href={`#${h.id}`} className="text-[#C2410C] hover:underline">
                         {h.text}
                       </a>

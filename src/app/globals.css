@@ -76,7 +76,7 @@
   }
 
   .surface {
-    @apply rounded-md border border-[#CDD1D6] bg-[#FFFFFF] shadow-card;
+    @apply rounded-xl border border-[#DADDE0] bg-white shadow-card;
   }
 
   .link-underline {
@@ -128,7 +128,7 @@
 
   /* ——— سیستم طراحی «فولاد و آتش»: دکمه، فیلد، کارت، جدول ——— */
   .btn {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md border px-4 py-2 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 text-center rounded-md border px-4 py-2 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
     @apply border-[#D95A14]/60 bg-[#F26B1D] text-[#15181C] shadow-[0_6px_18px_-8px_rgba(242,107,29,0.65)] hover:bg-[#FF8A3D] active:bg-[#D95A14];
@@ -147,7 +147,7 @@
   }
 
   .field {
-    @apply w-full rounded-md border border-[#B3B9C0] bg-white px-3.5 py-2.5 text-sm text-[#15181C] transition-colors placeholder:text-[#858D97] hover:border-[#858D97] focus:border-[#F26B1D] focus:outline-none focus:ring-2 focus:ring-[#F26B1D]/35 disabled:bg-[#F4F4F2];
+    @apply w-full rounded-md border min-h-11 border-[#78818C] bg-white px-3.5 py-2.5 text-sm text-[#15181C] transition-colors placeholder:text-[#606975] hover:border-[#858D97] focus:border-[#F26B1D] focus:outline-none focus:ring-2 focus:ring-[#F26B1D]/35 disabled:bg-[#F4F4F2];
   }
   .field-label {
     @apply mb-1.5 block text-[0.8rem] font-semibold text-[#15181C];
@@ -159,7 +159,7 @@
   }
 
   .card {
-    @apply rounded-md border border-[#CDD1D6] bg-white;
+    @apply rounded-xl border border-[#DADDE0] bg-white;
   }
   .card-hover {
     @apply transition-[border-color,box-shadow] duration-200 hover:border-[#858D97] hover:shadow-lift;
@@ -307,4 +307,107 @@
   .price-ticker-clone {
     display: none;
   }
+}
+
+:root {
+  --unit: .5rem;
+  --gutter: clamp(1rem, 3vw, 2rem);
+  --section-space: clamp(2rem, 4vw, 4rem);
+  --reading-size: clamp(1rem, 1.15vw, 1.125rem);
+  --display-size: clamp(1.6rem, 3vw, 2.75rem);
+  --rule: 1px solid #dce0e4;
+  --radius: .75rem;
+  --feedback: 180ms ease-out;
+  --lift: 0 12px 32px -18px #15181c40;
+}
+html { scroll-padding-block-start: 7rem; }
+body { background: #f5f6f7; }
+:focus-visible { outline: 3px solid #b54007; box-shadow: 0 0 0 3px white; }
+:where(main, section, article, form, fieldset, aside) { min-inline-size: 0; }
+:where(h1,h2,h3,h4,p,dd) { overflow-wrap: anywhere; }
+.btn { transition: background-color var(--feedback), transform var(--feedback); }
+.btn:active { transform: translateY(1px); }
+.field:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+.field[aria-invalid=true] { border-color: #af2025; }
+.data-table { font-variant-numeric: tabular-nums; }
+.data-table :is(th,td) { padding-block: .875rem; }
+.data-table tbody tr:focus-within { background: #fff4ec; }
+.admin-workspace h1 { line-height: 1.6; font-size: clamp(1.25rem,2vw,1.75rem); }
+.admin-workspace form { accent-color: var(--brand-text); }
+.admin-workspace .surface { border-block-start: 2px solid #c6cdd4; }
+
+/* The image and its controls share one frame across all five slides. */
+.foundry { background: #11161c; overflow: hidden; }
+.foundry-grid { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); }
+.foundry-copy, .foundry-gallery { grid-column: span 12; }
+.foundry-copy { padding-block: var(--section-space) 1rem; }
+.foundry-gallery {
+  position: relative;
+  isolation: isolate;
+  color: white;
+  margin-inline: -1rem;
+  display: flex;
+  flex-direction: column;
+}
+#home-product-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom,#11161c,transparent 20%,transparent 44%,#10151b 100%);
+  z-index: 1;
+}
+.gallery-strip, .gallery-caption { position: absolute; inset-inline: 1rem; bottom: 1rem; }
+.gallery-strip { z-index: 2; }
+.gallery-caption { bottom: clamp(5rem,13vw,7rem); text-shadow: 0 2px 8px #000; }
+.gallery-caption p { text-align: end; }
+.gallery-strip button { min-height: 44px; }
+.catalog-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--unit) 1rem;
+  border-block-start: 1px solid #ffffff30;
+  padding-block-start: 1rem;
+  margin-block-start: 1rem;
+}
+.catalog-totals div { display: flex; align-items: center; gap: .5rem; flex-direction: row-reverse; }
+.catalog-totals dd { margin: 0; }
+.catalog-totals dt { font-size: .75rem; }
+.sales-line,.quick-action { display: flex; align-items: center; gap: var(--unit); }
+.sales-line { justify-content: space-between; flex-wrap: wrap; padding-block: 1rem; }
+.quick-action { justify-content: center; padding: 1rem .25rem; flex-direction: column; text-align: center; font-size: .8125rem; font-weight: 600; transition: background var(--feedback); }
+.quick-action svg { color: var(--brand-text); }
+.quick-action:hover { background: #fff4ec; }
+.quick-links { border-block-start: var(--rule); }
+.page-intro h1, article header h1 { font-size: var(--display-size); line-height: 1.5; }
+.page-intro > .container-page { padding-block: var(--section-space); }
+.article-index { background: #f6f7f8; border-inline-start: 3px solid var(--brand); }
+.article-index a { display: block; padding-block: .5rem; line-height: 1.9; }
+.article-index li + li { border-block-start: var(--rule); }
+.prose-fa { overflow-wrap: anywhere; font-size: var(--reading-size); }
+.prose-fa p { line-height: 2.15; }
+.prose-fa :is(h2,h3) { line-height: 1.7; }
+.article-prose h2 { border-block-start: var(--rule); padding-block-start: 1.5rem; }
+.article-prose li::marker { color: var(--brand-text); }
+@media (min-width: 640px) {
+  .foundry-gallery { margin-inline: -1.5rem; }
+  .gallery-strip { max-width: 32rem; margin-inline-start: auto; }
+  .gallery-caption { bottom: 8rem; }
+  .quick-action { flex-direction: row; }
+}
+@media (min-width: 1024px) {
+  .foundry-copy { grid-column: span 6; padding-block: var(--section-space); padding-inline-end: var(--gutter); z-index: 1; }
+  .foundry-gallery { grid-column: span 6; margin-inline: -16% min(-2rem, calc(37rem - 50vw)); }
+  #home-product-panel::after { background: linear-gradient(to left,#11161c,transparent 36%),linear-gradient(to top,#10151bf5,transparent 55%); }
+  .gallery-strip,.gallery-caption { inset-inline: auto max(2rem,calc(50vw - 37rem)); width: min(40vw,30rem); bottom: 2rem; }
+  .gallery-caption { bottom: 9rem; }
+
+  #home-product-panel > .gallery-controls { inset-inline-end: max(0rem,calc(50vw - 38rem)); }
+  .sales-line { padding-inline-start: 1rem; }
+  .sales-line > div:first-child { column-gap: .5rem; }
+  .quick-links { border: 0; }
+  .quick-action { border-inline-end: var(--rule); }
+}
+@media (hover:hover) {
+  .card-hover:hover { box-shadow: var(--lift); }
 }

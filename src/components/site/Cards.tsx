@@ -26,7 +26,7 @@ export function CategoryCard({
   return (
     <Link
       href={`/products/category/${category.slug}`}
-      className={`group relative flex flex-col overflow-hidden rounded-md border border-[#CDD1D6] bg-white transition-[border-color,box-shadow] duration-300 hover:border-[#15181C] hover:shadow-lift ${
+      className={`group relative flex flex-col overflow-hidden card card-hover ${
         featuredLarge ? "md:grid md:grid-cols-12" : ""
       }`}
     >
@@ -72,7 +72,7 @@ export function CategoryCard({
             {category.name}
           </h3>
           {category.tagline ? (
-            <p className="mt-2 text-xs leading-6 text-[#474E58]">{category.tagline}</p>
+            <p className="mt-2 text-sm leading-7 text-[#474E58]">{category.tagline}</p>
           ) : null}
         </div>
         <span className="mt-4 inline-flex items-center gap-1.5 border-t border-[#E6E7E8] pt-3 text-2xs font-semibold text-[#C2410C]">
@@ -102,7 +102,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
   const isQuote = price.kind !== "price";
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-md border border-[#CDD1D6] bg-white transition-[border-color,box-shadow] duration-300 hover:border-[#15181C] hover:shadow-lift">
+    <article className="group flex flex-col overflow-hidden card card-hover">
       <div className="relative aspect-[4/3] overflow-hidden bg-[#1E2228]">
         <Link href={href} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
           {displayImage ? (
@@ -162,7 +162,7 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
         <div className="mt-auto border-t border-[#CDD1D6] pt-3">
           {price.kind === "price" ? (
             <div>
-              <p className="text-sm font-extrabold text-[#C2410C] tabular-nums">{price.text}</p>
+              <p className="text-base font-extrabold text-[#C2410C] tabular-nums">{price.text}</p>
               <p className="mt-0.5 text-2xs text-[#5B6470]">
                 به‌روزرسانی: {price.updatedAt ? formatJalali(price.updatedAt) : "—"}
               </p>
@@ -177,13 +177,13 @@ export async function ProductCard({ product }: { product: ProductCardData }) {
             <Link
               href={`/quote?product=${product.slug}`}
               rel="nofollow"
-              className="flex-1 whitespace-nowrap rounded-md border border-[#15181C] bg-[#15181C] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:border-[#F26B1D] hover:bg-[#F26B1D] hover:text-[#15181C]"
+              className="flex-1 inline-flex min-h-11 items-center justify-center rounded-md border border-[#15181C] bg-[#15181C] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:border-[#F26B1D] hover:bg-[#F26B1D] hover:text-[#15181C]"
             >
               {isQuote ? "تماس بگیرید" : "استعلام قیمت"}
             </Link>
             <Link
               href={href}
-              className="whitespace-nowrap rounded-md border border-[#15181C]/70 bg-white px-3 py-2 text-center text-xs font-semibold text-[#15181C] transition-colors hover:border-[#15181C] hover:bg-[#15181C] hover:text-white"
+              className="inline-flex min-h-11 items-center justify-center rounded-md border border-[#15181C]/70 bg-white px-3 py-2 text-center text-xs font-semibold text-[#15181C] transition-colors hover:border-[#15181C] hover:bg-[#15181C] hover:text-white"
             >
               جزئیات
             </Link>
@@ -217,7 +217,7 @@ export function ArticleCard({
   const media = getArticleMedia(article);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-md border border-[#CDD1D6] bg-white transition-[border-color,box-shadow] duration-300 hover:border-[#15181C] hover:shadow-lift">
+    <article className="group flex flex-col overflow-hidden card card-hover">
       <Link href={`/blog/${article.slug}`} className="relative block aspect-[16/10] overflow-hidden bg-[#1E2228]" tabIndex={-1}>
         {media.src ? (
           <>
@@ -257,7 +257,7 @@ export function ArticleCard({
             {article.title}
           </Link>
         </h3>
-        <p className="mt-2 text-xs leading-6 text-[#474E58]">{truncate(article.excerpt, 110)}</p>
+        <p className="mt-2 text-sm leading-7 text-[#474E58]">{truncate(article.excerpt, 110)}</p>
         <Link
           href={`/blog/${article.slug}`}
           className="mt-auto flex items-center gap-1.5 pt-3 text-2xs font-semibold text-[#C2410C] hover:underline"

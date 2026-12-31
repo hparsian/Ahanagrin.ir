@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Phone, Search, X } from "lucide-react";
@@ -26,6 +26,7 @@ export function MobileNavDrawer({
   phone?: string | null;
 }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -35,21 +36,27 @@ export function MobileNavDrawer({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
   return (
-    <div className="relative lg:hidden">
+    <div className="relative lg:hidden" onBlur={(event) => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}>
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         aria-label={open ? "بستن منو" : "باز کردن منو"}
-        className="flex h-9 w-9 items-center justify-center rounded-md border border-[#CDD1D6] bg-white text-[#15181C] transition-colors hover:border-[#1E2228]"
+        className="flex h-11 w-11 items-center justify-center rounded-md border border-[#CDD1D6] bg-white text-[#15181C] transition-colors hover:border-[#1E2228]"
       >
         {open ? (
           <X className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
@@ -78,7 +85,8 @@ export function MobileNavDrawer({
                     <Link
                       href={item.href}
                       onClick={() => setOpen(false)}
-                      className={`block rounded px-3 py-2 text-sm font-medium transition-colors ${
+                      aria-current={isActive ? "page" : undefined}
+                      className={`flex min-h-11 items-center rounded px-3 py-2 text-sm font-medium transition-colors ${
                         isActive
                           ? "border-s-2 border-[#F26B1D] bg-[#15181C] text-white"
                           : "text-[#15181C] hover:bg-[#F4F4F2]"
@@ -95,7 +103,8 @@ export function MobileNavDrawer({
                               <Link
                                 href={child.href}
                                 onClick={() => setOpen(false)}
-                                className={`block rounded px-2.5 py-1.5 text-xs transition-colors ${
+                                aria-current={childActive ? "page" : undefined}
+                                className={`flex min-h-11 items-center rounded px-2.5 py-1.5 text-xs transition-colors ${
                                   childActive
                                     ? "font-semibold text-[#C2410C] bg-[#F4F4F2]"
                                     : "text-[#474E58] hover:bg-[#F4F4F2]"

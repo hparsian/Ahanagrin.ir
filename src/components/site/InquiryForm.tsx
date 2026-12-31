@@ -224,7 +224,7 @@ export function InquiryForm({
     : [unit, ...UNITS];
 
   return (
-    <form action={formAction} className={`surface p-5 sm:p-7 ${compact ? "" : ""}`} noValidate>
+    <form action={formAction} className={`surface border-t-2 border-t-[#F26B1D] ${compact ? "p-4 sm:p-6" : "p-5 sm:p-8"}`} noValidate>
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="productId" value={defaultProductId ?? ""} />
       <input type="hidden" name="variantId" value={variantId} />
@@ -464,7 +464,7 @@ export function InquiryForm({
               <label
                 key={option.value}
                 title={option.label}
-                className="flex cursor-pointer items-center gap-2 rounded-md border border-steel-300 bg-white px-3 py-2 text-xs text-steel-700 transition-colors has-[:checked]:border-ember-500 has-[:checked]:bg-ember-50 has-[:checked]:text-ink-950"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-steel-300 bg-white px-3 py-2 text-xs text-steel-700 transition-colors has-[:checked]:border-ember-500 has-[:checked]:bg-ember-50 has-[:checked]:text-ink-950"
               >
                 <input
                   type="radio"
@@ -494,7 +494,7 @@ export function InquiryForm({
       ) : null}
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto">
+        <Button type="submit" size="lg" aria-busy={pending} disabled={pending} className="w-full sm:w-auto">
           {pending ? "در حال ارسال…" : type === "ORDER_INQUIRY" ? "ثبت پیگیری" : "ثبت درخواست"}
         </Button>
         <p className="text-2xs leading-5 text-steel-500">

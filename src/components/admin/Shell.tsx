@@ -69,12 +69,12 @@ export function AdminShell({
     <>
       <div className="border-b border-white/10 px-4 py-4">
         <Logo brandName={brandName} logoUrl={logoUrl} tone="dark" compact />
-        <p className="mt-2 text-[0.68rem] text-[#858D97]">میز کار مدیریت و عملیات فروش</p>
+        <p className="mt-2 text-[0.68rem] text-[#ABB4BE]">میز کار مدیریت و عملیات فروش</p>
       </div>
       <nav aria-label="منوی مدیریت" className="flex-1 overflow-y-auto px-2.5 py-4">
         {groups.map((group) => (
           <div key={group.title} className="mb-5 last:mb-0">
-            <p className="px-3 pb-1.5 text-[0.65rem] font-semibold tracking-wide text-[#858D97]">
+            <p className="px-3 pb-1.5 text-[0.65rem] font-semibold tracking-wide text-[#ABB4BE]">
               {group.title}
             </p>
             <ul className="space-y-0.5">
@@ -85,7 +85,7 @@ export function AdminShell({
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition-colors ${
+                      className={`flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors ${
                         active
                           ? "border-s-2 border-[#F26B1D] bg-[#1E2228] font-semibold text-white"
                           : "text-[#CDD1D6] hover:bg-white/5 hover:text-white"
@@ -93,7 +93,7 @@ export function AdminShell({
                     >
                       <AdminIcon
                         name={item.icon}
-                        className={`h-4 w-4 shrink-0 ${active ? "text-[#F26B1D]" : "text-[#858D97]"}`}
+                        className={`h-4 w-4 shrink-0 ${active ? "text-[#F26B1D]" : "text-[#ABB4BE]"}`}
                       />
                       <span className="flex-1 truncate">{item.label}</span>
                       {item.href === "/admin/inquiries" && newInquiries > 0 ? (
@@ -204,7 +204,7 @@ export function AdminShell({
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="admin-workspace mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );
