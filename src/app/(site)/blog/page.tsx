@@ -24,9 +24,9 @@ export async function generateMetadata({
   const params = await searchParams;
   const q = (params.q ?? "").trim();
   return buildMetadata({
-    title: "مقالات فنی آهن و فولاد | راهنمای خرید و محاسبات",
+    title: "مقالات آهن و فولاد | راهنمای خرید، وزن و قیمت",
     description:
-      "مقالات تخصصی دربارهٔ انواع پروفیل، ورق فولادی، تیرآهن و میلگرد، استانداردهای DIN/EN/ASTM، محاسبهٔ وزن نظری و راهنمای کنترل کیفی خرید.",
+      "راهنماهای انتخاب ورق و پروفیل، محاسبه وزن، مقایسه قیمت و کنترل بار را با نمونه‌های عددی از استعلام تا تحویل بخوانید.",
     path: "/blog",
     image: PAGE_MEDIA.blog.src,
     imageAlt: PAGE_MEDIA.blog.alt,

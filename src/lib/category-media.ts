@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۴۱ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۴۲ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-basket.jpg",
   "/images/art-packing.jpg",
   "/images/art-slit.jpg",
   "/images/art-radius.jpg",
@@ -556,6 +557,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "شاخص-قیمت-سبد-آهن": {
+    src: "/images/art-basket.jpg",
+    alt: "ماشین حساب و نمودار هزینه کنار نمونه پروفیل و ورق",
+    caption: "تصویرسازی مقایسه هزینه سبد ثابت آهن",
   },
   "پکینگ-لیست-آهن-آلات": {
     src: "/images/art-packing.jpg",
