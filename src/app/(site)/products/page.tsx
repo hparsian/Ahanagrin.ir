@@ -47,9 +47,9 @@ export async function generateMetadata({
   const isPaginationOnly =
     (Number(params.page ?? 1) || 1) > 1 && !params.q && !params.availability && !params.sort;
   const meta = buildMetadata({
-    title: "کاتالوگ محصولات فولادی | مشخصات و استعلام قیمت",
+    title: "کاتالوگ آهن و فولاد | مشخصات ورق و مقاطع",
     description:
-      "فهرست گروه‌های محصولات آهن آگرین شامل پروفیل صنعتی و ساختمانی، قوطی پروفیل، ورق سیاه، روغنی، گالوانیزه و رنگی، تیرآهن، میلگرد، نبشی، ناودانی و لولهٔ فولادی.",
+      "ورق، پروفیل، تیرآهن و میلگرد را بر اساس مشخصات و واحد فروش مقایسه کنید. برای خرید ورق رولی، عرض کلاف و عرض نوار مورد نیاز را جدا اعلام کنید.",
     path: validCategorySlug ? `/products/category/${validCategorySlug}` : "/products",
     image: matchedCategoryImage ?? PAGE_MEDIA.products.src,
     imageAlt: matchedCategoryAlt ?? PAGE_MEDIA.products.alt,
