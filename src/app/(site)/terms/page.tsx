@@ -8,9 +8,9 @@ import { PAGE_MEDIA } from "@/lib/category-media";
 import { buildMetadata, webPageJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
-  title: "قوانین و مقررات استفاده از سایت",
+  title: "قوانین سایت آهن آگرین | استعلام و پیش‌فاکتور",
   description:
-    "قوانین استفاده از وب‌سایت آهن آگرین شامل ماهیت استعلام قیمت، شرایط پیش‌فاکتور، مشخصات فنی محصولات، مالکیت معنوی و حدود مسئولیت طرفین.",
+    "قوانین استفاده از سایت، شرایط استعلام و پیش‌فاکتور و حدود مسئولیت را بخوانید و تفاوت مشخصات فنی پیشنهاد با درخواست اولیه را بررسی کنید.",
   path: "/terms",
   image: PAGE_MEDIA.terms.src,
   imageAlt: PAGE_MEDIA.terms.alt,
