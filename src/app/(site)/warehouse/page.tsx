@@ -24,9 +24,9 @@ import { SocialLinks } from "@/components/site/SocialLinks";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "انبار شادآباد و شمس‌آباد | ارسال بار",
+  title: "انبار شادآباد و شمس‌آباد | کنترل بار آهن",
   description:
-    "نشانی و شرایط بارگیری دو انبار آهن آگرین در بازار آهن شادآباد (اخوان یارلو) و شمس‌آباد (بلوار نخلستان، گلشید سه) همراه با ارسال به سراسر ایران.",
+    "نشانی انبارهای آهن آگرین و نکات هماهنگی بارگیری را ببینید. پیش از اعزام خودرو، محل تحویل، تعداد بسته و طول بلندترین شاخه را بررسی کنید.",
   path: "/warehouse",
   image: PAGE_MEDIA.warehouse.src,
   imageAlt: PAGE_MEDIA.warehouse.alt,

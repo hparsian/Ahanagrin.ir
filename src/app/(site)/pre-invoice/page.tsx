@@ -19,9 +19,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const base = buildMetadata({
-    title: "درخواست پیش‌فاکتور آهن آلات",
+    title: "درخواست پیش‌فاکتور آهن | کنترل ردیف سفارش",
     description:
-      "برای دریافت پیش‌فاکتور رسمی محصولات فولادی، مشخصات کامل سفارش و اطلاعات خریدار را ثبت کنید. پیش‌فاکتور پس از بررسی موجودی و قیمت صادر می‌شود.",
+      "برای دریافت پیش‌فاکتور آهن مشخصات خریدار و کالا را ثبت کنید. با مثال تحویل چندمرحله‌ای، واحد هر ردیف و مانده سفارش را بررسی کنید.",
     path: "/pre-invoice",
     image: PAGE_MEDIA.preInvoice.src,
     imageAlt: PAGE_MEDIA.preInvoice.alt,

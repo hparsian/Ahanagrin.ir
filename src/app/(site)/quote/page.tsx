@@ -23,9 +23,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const base = buildMetadata({
-    title: "درخواست استعلام قیمت آهن آلات",
+    title: "استعلام قیمت آهن | مشخصات و مقدار هر قلم",
     description:
-      "فرم استعلام قیمت آهن آگرین: مشخصات مقطع، ضخامت، مقدار و مقصد تحویل را ثبت کنید تا قیمت و شرایط تأمین برای همان سفارش اعلام شود.",
+      "برای استعلام قیمت ورق و پروفیل، ابعاد، تعداد، واحد خرید و مقصد را ردیفی ثبت کنید و نیاز به بسته‌بندی تفکیکی را توضیح دهید.",
     path: "/quote",
     image: PAGE_MEDIA.quote.src,
     imageAlt: PAGE_MEDIA.quote.alt,
