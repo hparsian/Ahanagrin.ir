@@ -264,11 +264,11 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام ۱۴۴ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+  it("تمام ۱۴۵ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
     const imagesDir = path.join(process.cwd(), "public", "images");
     const filesOnDisk = fs.readdirSync(imagesDir).sort();
-    expect(filesOnDisk.length).toBe(144);
-    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(144);
+    expect(filesOnDisk.length).toBe(145);
+    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(145);
     for (const file of filesOnDisk) {
       expect(EXCLUSIVE_PHOTO_SRCS.has(`/images/${file}`), `Unreferenced file on disk: ${file}`).toBe(true);
     }
@@ -373,6 +373,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     assertEntityMedia(tubeFit.src, tubeFit.alt, "tubeFit guide");
     const miter = getArticleMedia({slug: "محاسبه-برش-فارسی-بر-پروفیل", title: "فارسی‌بر"});
     assertEntityMedia(miter.src, miter.alt, "miter guide");
+    const glossGuide = getArticleMedia({slug: "براقیت-ورق-رنگی", title: "براقیت"});
+    assertEntityMedia(glossGuide.src, glossGuide.alt, "glossGuide guide");
     const filmGuide = getArticleMedia({slug: "ضخامت-رنگ-خشک", title: "رنگ خشک"});
     assertEntityMedia(filmGuide.src, filmGuide.alt, "filmGuide guide");
     const gradeChangeGuide = getArticleMedia({slug: "جایگزینی-گرید-فولاد", title: "تغییر گرید"});
@@ -444,15 +446,15 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       HERO_GALLERY_MEDIA.length +
       demoCategories.length +
       demoProducts.length +
-      demoArticles.length + 37 +
+      demoArticles.length + 38 +
       demoLandings.length;
     const productsWithUnverifiedPhotos = new Set(["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"]);
     for (const product of demoProducts.filter((item) => productsWithUnverifiedPhotos.has(item.slug))) {
       expect(product.gallery?.length ?? 0, `Expected published gallery for ${product.slug}`).toBeGreaterThan(0);
     }
     expect(galleryImageCount).toBe(5);
-    expect(seenSrcs.size).toBe(139 + galleryImageCount);
-    expect(seenHashes.size).toBe(139 + galleryImageCount);
+    expect(seenSrcs.size).toBe(140 + galleryImageCount);
+    expect(seenHashes.size).toBe(140 + galleryImageCount);
     expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
 
     // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
@@ -535,6 +537,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-tube-fit.jpg"))).toBe(hasTubeFit);
     const hasMiter = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-برش-فارسی-بر-پروفیل");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-miter-frame.jpg"))).toBe(hasMiter);
+    const hasGloss = (await getPublishedArticles(1000)).some(a => a.slug === "براقیت-ورق-رنگی");
+    expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-gloss.jpg"))).toBe(hasGloss);
     const hasFilm = (await getPublishedArticles(1000)).some(a => a.slug === "ضخامت-رنگ-خشک");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-film.jpg"))).toBe(hasFilm);
     const hasGradeChange = (await getPublishedArticles(1000)).some(a => a.slug === "جایگزینی-گرید-فولاد");
@@ -591,7 +595,7 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-weighbridge.jpg"))).toBe(hasWeighing);
     const hasGuide = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-تعداد-ورق-و-پرت-برش");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-sheet-layout.jpg"))).toBe(hasGuide);
-    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide) + Number(hasWeighing) + Number(hasCoating) + Number(hasStorage) + Number(hasBend) + Number(hasFinish) + Number(hasCuts) + Number(hasBeam) + Number(hasPipe) + Number(hasFilm) + Number(hasGradeChange) + Number(hasBasket) + Number(hasPacking) + Number(hasSlit) + Number(hasRadius) + Number(hasGalvanic) + Number(hasGaugeUnits) + Number(hasQuoteCost) + Number(hasIronSpots) + Number(hasBow) + Number(hasSheetSquare) + Number(hasBentTube) + Number(hasRoofCount) + Number(hasSampling) + Number(hasDensity) + Number(hasExpansion) + Number(hasColorMatch) + Number(hasMicrometer) + Number(hasMiter) + Number(hasTubeFit) + Number(hasDeckOrder) + Number(hasCoil) + Number(hasPmi) + Number(hasFlatness) + Number(hasChannel) + Number(hasRebar) + Number(hasZinc));
+    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide) + Number(hasWeighing) + Number(hasCoating) + Number(hasStorage) + Number(hasBend) + Number(hasFinish) + Number(hasCuts) + Number(hasBeam) + Number(hasPipe) + Number(hasGloss) + Number(hasFilm) + Number(hasGradeChange) + Number(hasBasket) + Number(hasPacking) + Number(hasSlit) + Number(hasRadius) + Number(hasGalvanic) + Number(hasGaugeUnits) + Number(hasQuoteCost) + Number(hasIronSpots) + Number(hasBow) + Number(hasSheetSquare) + Number(hasBentTube) + Number(hasRoofCount) + Number(hasSampling) + Number(hasDensity) + Number(hasExpansion) + Number(hasColorMatch) + Number(hasMicrometer) + Number(hasMiter) + Number(hasTubeFit) + Number(hasDeckOrder) + Number(hasCoil) + Number(hasPmi) + Number(hasFlatness) + Number(hasChannel) + Number(hasRebar) + Number(hasZinc));
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",
