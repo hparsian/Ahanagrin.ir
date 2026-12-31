@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/عرض-شیار-برش", // 20261231120000_kerf
   "/blog/براقیت-ورق-رنگی", // 20261231110000_gloss
   "/blog/ضخامت-رنگ-خشک", // 20261231100000_film
   "/blog/جایگزینی-گرید-فولاد", // 20261231090000_grade_change
