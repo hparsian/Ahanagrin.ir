@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/خوردگی-گالوانیکی-فلزات", // 20261231040000_galvanic
   "/blog/تبدیل-گیج-ورق-به-میلیمتر", // 20261231020000_gauge_units
   "/blog/مقایسه-پیش-فاکتور-آهن", // 20261231010000_quote_cost
   "/blog/لکه-زنگ-روی-استیل", // 20261231000100_iron_spots
