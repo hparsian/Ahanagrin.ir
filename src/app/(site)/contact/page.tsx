@@ -27,9 +27,9 @@ import { InstagramIcon, TelegramIcon, WhatsAppIcon } from "@/components/ui/Socia
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "تماس با واحد فروش | دفتر مرکزی تهران صادقیه",
+  title: "تماس با فروش آهن آگرین | دفتر صادقیه و انبارها",
   description:
-    "راه‌های تماس با واحد فروش آهن آگرین: تلفن، واتس‌اپ و فرم پیام. دفتر مرکزی در تهران صادقیه و انبارهای شادآباد (اخوان یارلو) و شمس‌آباد.",
+    "راه‌های تماس تلفنی، واتس‌اپ و فرم پیام آهن آگرین را ببینید و برای پیگیری استعلام قبلی، مشخصات کالا و تغییرات سفارش را آماده کنید.",
   path: "/contact",
   image: PAGE_MEDIA.contact.src,
   imageAlt: PAGE_MEDIA.contact.alt,

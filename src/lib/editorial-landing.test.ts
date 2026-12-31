@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/شاخص-قیمت-سبد-آهن", // 20261231080000_basket
   "/blog/پکینگ-لیست-آهن-آلات", // 20261231070000_packing
   "/blog/نواربری-رول-ورق", // 20261231060000_slit_coil
   "/blog/شعاع-گوشه-قوطی", // 20261231050000_corner_radius
