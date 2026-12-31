@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/بیضی-شدن-لوله", // 20261231140000_oval
   "/blog/حداقل-طول-لبه-خم", // 20261231130000_flange
   "/blog/عرض-شیار-برش", // 20261231120000_kerf
   "/blog/براقیت-ورق-رنگی", // 20261231110000_gloss
