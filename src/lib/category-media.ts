@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۳۶ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۳۷ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-gauge.jpg",
   "/images/art-quote-cost.jpg",
   "/images/art-iron-spots.jpg",
   "/images/art-profile-bow.jpg",
@@ -551,6 +552,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "تبدیل-گیج-ورق-به-میلیمتر": {
+    src: "/images/art-gauge.jpg",
+    alt: "گیج گرد شیاردار کنار ورق‌های آبی و قوطی فولادی",
+    caption: "تصویرسازی ابزار بررسی ضخامت ورق",
   },
   "مقایسه-پیش-فاکتور-آهن": {
     src: "/images/art-quote-cost.jpg",

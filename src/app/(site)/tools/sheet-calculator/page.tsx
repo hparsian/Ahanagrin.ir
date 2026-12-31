@@ -11,9 +11,9 @@ import { buildMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { PUBLIC_ROUTES } from "@/lib/constants";
 
 export const metadata: Metadata = buildMetadata({
-  title: "محاسبه‌گر تخصصی وزن و قیمت ورق، استیل و فلاشینگ",
+  title: "وزن و قیمت ورق و فلاشینگ | ضخامت به میلی‌متر",
   description:
-    "محاسبه وزن و قیمت ورق سیاه، روغنی، گالوانیزه ۶ متری، ورق استیل ۳۰۴ نگیر و ۴۳۰ بگیر، سقف شیروانی و عرض بازشده فلاشینگ همراه با جدول چگالی.",
+    "وزن ورق فولادی، استیل و فلاشینگ را با ابعاد و چگالی برآورد کنید و پیش از ورود ضخامت، شماره گیج را با جدول جنس ورق تطبیق دهید.",
   path: "/tools/sheet-calculator",
   image: PAGE_MEDIA.sheetCalculator.src,
   imageAlt: PAGE_MEDIA.sheetCalculator.alt,
