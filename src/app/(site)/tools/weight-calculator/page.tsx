@@ -12,9 +12,9 @@ import { ChevronIcon } from "@/components/ui/Icons";
 import Link from "next/link";
 
 export const metadata: Metadata = buildMetadata({
-  title: "محاسبه‌گر وزن پروفیل، ورق، میلگرد و تیرآهن",
+  title: "محاسبه وزن آهن | ورق، پروفیل، میلگرد و تیرآهن",
   description:
-    "محاسبهٔ وزن نظری قوطی پروفیل، لولهٔ گرد، ورق فولادی، میلگرد و تیرآهن بر اساس ابعاد و چگالی فولاد؛ همراه با روش محاسبه و جدول وزن میلگرد.",
+    "وزن نظری ورق، پروفیل، لوله، میلگرد و تیرآهن را با ابعاد و تعداد برآورد کنید و با مثال نواربری، وزن خرید و قطعات خروجی را جدا بسنجید.",
   path: "/tools/weight-calculator",
   image: PAGE_MEDIA.weightCalculator.src,
   imageAlt: PAGE_MEDIA.weightCalculator.alt,

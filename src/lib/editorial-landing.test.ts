@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/نواربری-رول-ورق", // 20261231060000_slit_coil
   "/blog/شعاع-گوشه-قوطی", // 20261231050000_corner_radius
   "/blog/خوردگی-گالوانیکی-فلزات", // 20261231040000_galvanic
   "/blog/تبدیل-گیج-ورق-به-میلیمتر", // 20261231020000_gauge_units
