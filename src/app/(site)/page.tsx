@@ -37,9 +37,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
   return buildMetadata({
-    title: `${settings.brandName} | قیمت روز پروفیل، ورق و مقاطع فولادی`,
+    title: `${settings.brandName} | قیمت آهن و خرید ورق و پروفیل فولادی`,
     description:
-      "تأمین پروفیل صنعتی و ساختمانی، قوطی، ورق سیاه، روغنی، گالوانیزه، رنگی، استیل، تیرآهن و میلگرد در تهران و سراسر ایران با استعلام قیمت روز.",
+      "قیمت ورق، پروفیل، تیرآهن و میلگرد را بررسی کنید و برای استعلام خرید آهن، ابعاد، گرید و مشخصات جایگزین پیشنهادی را جدا بنویسید.",
     path: "/",
     image: PAGE_MEDIA.home.src,
     imageAlt: PAGE_MEDIA.home.alt,

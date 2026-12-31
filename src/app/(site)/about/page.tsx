@@ -26,9 +26,9 @@ import { JsonLd } from "@/components/ui/JsonLd";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
-  title: "دربارهٔ ما | تأمین‌کنندهٔ پروفیل و ورق فولادی",
+  title: "درباره آهن آگرین | تأمین ورق و پروفیل در تهران",
   description:
-    "آشنایی با آهن آگرین: تأمین پروفیل، قوطی و ورق فولادی با دفتر مرکزی در تهران صادقیه و انبارهای شادآباد (اخوان یارلو) و شمس‌آباد (گلشید سه).",
+    "با دفتر آهن آگرین در صادقیه و انبارهای شادآباد و شمس‌آباد آشنا شوید و پیش از خرید، مبدأ بار و مشخصات تولیدکننده را بررسی کنید.",
   path: "/about",
   image: PAGE_MEDIA.about.src,
   imageAlt: PAGE_MEDIA.about.alt,
