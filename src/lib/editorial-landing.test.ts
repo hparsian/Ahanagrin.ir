@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/رنگ-روی-گالوانیزه", // 20270101150000_duplex
   "/blog/برنامه-بازرسی-و-آزمون-فولاد", // 20270101140000_itp
   "/blog/آماده-سازی-سطح-فولاد-قبل-از-رنگ", // 20270101130000_prep
   "/blog/حجم-بتن-عرشه-فولادی", // 20270101110000_pour
