@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/ممان-اینرسی-و-مدول-مقطع", // 20270101040000_axis
   "/blog/ردیابی-شماره-ذوب-ورق", // 20270101030000_trace
   "/blog/محاسبه-مصرف-رنگ-آهن", // 20261231160000_litres
   "/blog/برش-رول-به-شیت", // 20261231150000_ctl
