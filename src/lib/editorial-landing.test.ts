@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/محاسبه-مصرف-رنگ-آهن", // 20261231160000_litres
   "/blog/برش-رول-به-شیت", // 20261231150000_ctl
   "/blog/بیضی-شدن-لوله", // 20261231140000_oval
   "/blog/حداقل-طول-لبه-خم", // 20261231130000_flange

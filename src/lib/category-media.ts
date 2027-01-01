@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۴۹ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۵۰ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-litres.jpg",
   "/images/art-ctl.jpg",
   "/images/art-oval.jpg",
   "/images/art-flange.jpg",
@@ -564,6 +565,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "محاسبه-مصرف-رنگ-آهن": {
+    src: "/images/art-litres.jpg",
+    alt: "قوطی آستر قرمز کنار پروفیل خام و رنگ‌شده و متر",
+    caption: "تصویرسازی برآورد آستر برای قوطی فولادی",
   },
   "برش-رول-به-شیت": {
     src: "/images/art-ctl.jpg",
