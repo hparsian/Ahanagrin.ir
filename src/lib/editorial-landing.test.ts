@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/نقشه-پانچ-پروفیل", // 20270101210000_punch60
   "/blog/سوراخ-تهویه-گالوانیزه-گرم", // 20270101200000_vent59
   "/blog/درز-جوش-قوطی-پروفیل", // 20270101190000_seam58
   "/blog/محاسبه-تعداد-پیچ-شیروانی", // 20270101180000_roofpin
