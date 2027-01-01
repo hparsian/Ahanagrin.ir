@@ -351,7 +351,7 @@ export default async function LandingPage({ params }: { params: Promise<{ slug: 
             <section className="surface space-y-4 p-6 leading-8 sm:p-8">
               <h2 className="text-xl font-bold">انتخاب ابعاد ورق سیاه برای کاهش هزینه برش</h2>
               <p>برای ساخت ۴۰ قطعه ۶۰ در ۱۲۰ سانتی‌متر از ورق ۲ میل، روی برگ ۱۲۵ در ۲۵۰ سانتی‌متر دو قطعه در عرض و دو قطعه در طول جا می‌گیرد. روی برگ ۱۰۰ در ۲۰۰ فقط یک قطعه با برش موازی لبه‌ها جا می‌گیرد.</p>
-              <table className="data-table">
+              <table className="data-table table-fixed text-xs sm:table-auto sm:text-sm [&_th]:whitespace-normal [&_th]:break-words [&_th]:px-1 [&_td]:px-1 sm:[&_th]:px-3 sm:[&_td]:px-3">
                 <caption>مقایسه خرید برای ۴۰ قطعه یکسان</caption>
                 <thead><tr><th>ابعاد برگ (سانتی‌متر)</th><th>تعداد برگ</th><th>وزن خرید (کیلوگرم)</th></tr></thead>
                 <tbody>

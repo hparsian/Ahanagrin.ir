@@ -83,7 +83,7 @@ export default async function AdminSeoPage({
       />
       <Flash success={flash.success} error={flash.error} />
 
-      <form action={saveSeoAction} className="grid gap-4 xl:grid-cols-3">
+      <form action={saveSeoAction} className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">
           <Card title="Google Analytics و Tag Manager">
             <div className="space-y-3">

@@ -243,7 +243,7 @@ export default async function AdminDashboardPage() {
         />
       </div>
 
-      <div className="mt-5 grid gap-4 xl:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">
           <Card
             title="پایش درخواست‌های ۷ روز اخیر و قیف وضعیت"

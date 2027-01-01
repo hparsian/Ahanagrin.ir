@@ -218,7 +218,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="lg:col-span-3">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="نوع مقطع">
           {KINDS.map((item) => (
@@ -239,7 +239,7 @@ export function Calculator({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {keysByKind[kind].map((key) => (
             <div key={key}>
               <FieldLabel htmlFor={`calc-${key}`}>{LABELS[key]}</FieldLabel>

@@ -34,7 +34,7 @@ export default async function AdminUsersPage({
       />
       <Flash success={params.success} error={params.error} />
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <Card title="کاربران">
             <AdminTable head={["نام", "ایمیل", "نقش", "وضعیت", "آخرین ورود", ""]}>

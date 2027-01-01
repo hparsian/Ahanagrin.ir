@@ -242,7 +242,7 @@ export function AdminTable({
   caption?: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#CDD1D6] bg-white">
+    <div className="overflow-x-auto rounded-xl border border-[#CDD1D6] bg-white" tabIndex={0}>
       <table className="w-full min-w-[42rem] text-xs">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead className="border-b border-[#CDD1D6] bg-[#FFFFFF]/85 text-[#353B43]">

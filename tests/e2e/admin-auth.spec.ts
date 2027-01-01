@@ -24,6 +24,11 @@ test.describe("ورود به پنل مدیریت", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("داشبورد");
     await expect(page.getByRole("link", { name: /استعلام/ }).first()).toBeVisible();
 
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    if (desktop) await page.setViewportSize(desktop);
+
     // صفحهٔ محافظت‌شده با نشست باز می‌شود
     await page.goto("/admin/inquiries");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

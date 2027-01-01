@@ -168,7 +168,7 @@ export function AdminShell({
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="منوی مدیریت"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CDD1D6] bg-white text-[#15181C] hover:border-[#1E2228] lg:hidden"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#CDD1D6] bg-white text-[#15181C] hover:border-[#1E2228] lg:hidden"
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -195,7 +195,7 @@ export function AdminShell({
               <form action="/admin/logout" method="post">
                 <button
                   type="submit"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CDD1D6] bg-white px-3 text-2xs font-medium text-[#353B43] transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#CDD1D6] bg-white px-3 text-2xs font-medium text-[#353B43] transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>خروج</span>

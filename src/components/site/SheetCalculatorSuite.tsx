@@ -335,7 +335,7 @@ export function SheetCalculatorSuite({
         })}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* ورودی‌ها */}
         <div className="rounded-md border border-[#CDD1D6] bg-[#FFFFFF] p-5 lg:col-span-7">
           {tab === "weight" && (
@@ -360,7 +360,7 @@ export function SheetCalculatorSuite({
                 </select>
                 <Hint>{weightCalc.preset.note}</Hint>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="w-thick">ضخامت (mm)</FieldLabel>
                   <input id="w-thick" value={wThickness} onChange={(e) => setWThickness(e.target.value)} inputMode="decimal" dir="ltr" className={inputClass} />
@@ -413,7 +413,7 @@ export function SheetCalculatorSuite({
                 وزن کل سفارش (یا وزن به‌دست‌آمده از تب قبل) و نرخ هر کیلوگرم اعلامی روز را وارد کنید تا ارزش کل
                 ورق و هزینهٔ احتمالی برش محاسبه شود.
               </p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="p-weight">وزن کل ورق (kg)</FieldLabel>
                   <input id="p-weight" value={pWeight} onChange={(e) => setPWeight(e.target.value)} inputMode="decimal" dir="ltr" className={inputClass} />
@@ -448,7 +448,7 @@ export function SheetCalculatorSuite({
                 <ShieldCheck className="h-4 w-4 text-[#1E2228]" />
                 <h2>محاسبه‌گر وزن ورق گالوانیزه (ساده و ۶ متری)</h2>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="g-thick">ضخامت (mm)</FieldLabel>
                   <input id="g-thick" value={gThickness} onChange={(e) => setGThickness(e.target.value)} inputMode="decimal" dir="ltr" className={inputClass} />
@@ -519,7 +519,7 @@ export function SheetCalculatorSuite({
                   <option value="430">استیل ۴۳۰ بگیر (مغناطیسی — چگالی ۷٫۷۵)</option>
                 </select>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="s-thick">ضخامت (mm)</FieldLabel>
                   <input id="s-thick" value={sThickness} onChange={(e) => setSThickness(e.target.value)} inputMode="decimal" dir="ltr" className={inputClass} />
@@ -546,7 +546,7 @@ export function SheetCalculatorSuite({
                 <Home className="h-4 w-4 text-[#1E2228]" />
                 <h2>محاسبه‌گر ورق شیروانی، کرکره و سقفی (تعداد شیت و وزن)</h2>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="r-w">عرض سقف (متر)</FieldLabel>
                   <input id="r-w" value={rRoofW} onChange={(e) => setRRoofW(e.target.value)} inputMode="decimal" dir="ltr" className={inputClass} />
@@ -610,7 +610,7 @@ export function SheetCalculatorSuite({
                   <input id="f-d" value={fLegD} onChange={(e) => setFLegD(e.target.value)} inputMode="decimal" dir="ltr" className={inputClass} />
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <FieldLabel htmlFor="f-len">طول هر شاخه (mm)</FieldLabel>
                   <select id="f-len" value={fLength} onChange={(e) => setFLength(e.target.value)} className={inputClass}>

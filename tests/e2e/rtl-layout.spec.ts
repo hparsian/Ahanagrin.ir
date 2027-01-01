@@ -3,7 +3,7 @@ import { mockExternalAssets } from "./setup";
 
 const widths = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920, 2560];
 
-for (const path of ["/", "/blog", "/products", "/quote", "/prices", "/tools/weight-calculator"]) {
+for (const path of ["/", "/blog", "/products", "/quote", "/prices", "/tools/weight-calculator", "/tools/sheet-calculator", "/قیمت-ورق-سیاه"]) {
   test(`RTL content fits the viewport on ${path}`, async ({ page }) => {
     await mockExternalAssets(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
