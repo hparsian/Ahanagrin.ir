@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/پلیسه-گیری-ورق", // 20270101080000_burr
   "/blog/عرق-کردن-سقف-فلزی", // 20270101060000_dew
   "/blog/میانگین-موزون-قیمت-خرید-آهن", // 20270101050000_average
   "/blog/ممان-اینرسی-و-مدول-مقطع", // 20270101040000_axis
