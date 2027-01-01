@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/آماده-سازی-سطح-فولاد-قبل-از-رنگ", // 20270101130000_prep
   "/blog/حجم-بتن-عرشه-فولادی", // 20270101110000_pour
   "/blog/ضخامت-سنجی-اولتراسونیک-لوله", // 20270101100000_sonic
   "/blog/خواندن-گزارش-آزمون-کشش-فولاد", // 20270101090000_tensile
