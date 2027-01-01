@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/محاسبه-تعداد-پیچ-شیروانی", // 20270101180000_roofpin
   "/blog/فیلم-محافظ-استیل", // 20270101170000_film
   "/blog/هزینه-هر-قطعه-سالم", // 20270101160000_yield
   "/blog/رنگ-روی-گالوانیزه", // 20270101150000_duplex
