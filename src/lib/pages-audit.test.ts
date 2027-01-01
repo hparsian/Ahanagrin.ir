@@ -264,11 +264,11 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام ۱۶۵ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+  it("تمام ۱۶۶ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
     const imagesDir = path.join(process.cwd(), "public", "images");
     const filesOnDisk = fs.readdirSync(imagesDir).sort();
-    expect(filesOnDisk.length).toBe(165);
-    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(165);
+    expect(filesOnDisk.length).toBe(166);
+    expect(EXCLUSIVE_PHOTO_SRCS.size).toBe(166);
     for (const file of filesOnDisk) {
       expect(EXCLUSIVE_PHOTO_SRCS.has(`/images/${file}`), `Unreferenced file on disk: ${file}`).toBe(true);
     }
@@ -373,6 +373,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     assertEntityMedia(tubeFit.src, tubeFit.alt, "tubeFit guide");
     const miter = getArticleMedia({slug: "محاسبه-برش-فارسی-بر-پروفیل", title: "فارسی‌بر"});
     assertEntityMedia(miter.src, miter.alt, "miter guide");
+    const vent59Guide = getArticleMedia({slug: "سوراخ-تهویه-گالوانیزه-گرم", title: "تهویه"});
+    assertEntityMedia(vent59Guide.src, vent59Guide.alt, "vent59Guide guide");
     const seam58Guide = getArticleMedia({slug: "درز-جوش-قوطی-پروفیل", title: "درز"});
     assertEntityMedia(seam58Guide.src, seam58Guide.alt, "seam58Guide guide");
     const roofpinGuide = getArticleMedia({slug: "محاسبه-تعداد-پیچ-شیروانی", title: "پیچ"});
@@ -486,15 +488,15 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
       HERO_GALLERY_MEDIA.length +
       demoCategories.length +
       demoProducts.length +
-      demoArticles.length + 58 +
+      demoArticles.length + 59 +
       demoLandings.length;
     const productsWithUnverifiedPhotos = new Set(["ورق-عرشه-فولادی", "گل-میخ-عرشه-فولادی"]);
     for (const product of demoProducts.filter((item) => productsWithUnverifiedPhotos.has(item.slug))) {
       expect(product.gallery?.length ?? 0, `Expected published gallery for ${product.slug}`).toBeGreaterThan(0);
     }
     expect(galleryImageCount).toBe(5);
-    expect(seenSrcs.size).toBe(160 + galleryImageCount);
-    expect(seenHashes.size).toBe(160 + galleryImageCount);
+    expect(seenSrcs.size).toBe(161 + galleryImageCount);
+    expect(seenHashes.size).toBe(161 + galleryImageCount);
     expect(seenAlts.size).toBe(totalEntities + galleryImageCount);
 
     // بررسی تشابه بصری (لغزش، چرخش افقی و برش مرکزی ۸۰٪) بین تمام ۲۳ فایل روی دیسک
@@ -577,6 +579,8 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-tube-fit.jpg"))).toBe(hasTubeFit);
     const hasMiter = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-برش-فارسی-بر-پروفیل");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-miter-frame.jpg"))).toBe(hasMiter);
+    const hasVent59 = (await getPublishedArticles(1000)).some(a => a.slug === "سوراخ-تهویه-گالوانیزه-گرم");
+    expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-vent59.jpg"))).toBe(hasVent59);
     const hasSeam58 = (await getPublishedArticles(1000)).some(a => a.slug === "درز-جوش-قوطی-پروفیل");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-seam58.jpg"))).toBe(hasSeam58);
     const hasRoofpin = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-تعداد-پیچ-شیروانی");
@@ -675,7 +679,7 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-weighbridge.jpg"))).toBe(hasWeighing);
     const hasGuide = (await getPublishedArticles(1000)).some(a => a.slug === "محاسبه-تعداد-ورق-و-پرت-برش");
     expect([...sitemapImageLocs].some(url => url.endsWith("/images/art-sheet-layout.jpg"))).toBe(hasGuide);
-    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide) + Number(hasWeighing) + Number(hasCoating) + Number(hasStorage) + Number(hasBend) + Number(hasFinish) + Number(hasCuts) + Number(hasBeam) + Number(hasPipe) + Number(hasSeam58) + Number(hasRoofpin) + Number(hasPeel) + Number(hasYield) + Number(hasDuplex) + Number(hasItp) + Number(hasPrep) + Number(hasPour) + Number(hasSonic) + Number(hasTensile) + Number(hasBurr) + Number(hasDew) + Number(hasAverage) + Number(hasAxis) + Number(hasTrace) + Number(hasLitres) + Number(hasCtl) + Number(hasOval) + Number(hasFlange) + Number(hasKerf) + Number(hasGloss) + Number(hasFilm) + Number(hasGradeChange) + Number(hasBasket) + Number(hasPacking) + Number(hasSlit) + Number(hasRadius) + Number(hasGalvanic) + Number(hasGaugeUnits) + Number(hasQuoteCost) + Number(hasIronSpots) + Number(hasBow) + Number(hasSheetSquare) + Number(hasBentTube) + Number(hasRoofCount) + Number(hasSampling) + Number(hasDensity) + Number(hasExpansion) + Number(hasColorMatch) + Number(hasMicrometer) + Number(hasMiter) + Number(hasTubeFit) + Number(hasDeckOrder) + Number(hasCoil) + Number(hasPmi) + Number(hasFlatness) + Number(hasChannel) + Number(hasRebar) + Number(hasZinc));
+    expect(sitemapImageLocs.size - diagrams.length).toBe(96 + galleryImageCount + Number(hasGuide) + Number(hasWeighing) + Number(hasCoating) + Number(hasStorage) + Number(hasBend) + Number(hasFinish) + Number(hasCuts) + Number(hasBeam) + Number(hasPipe) + Number(hasVent59) + Number(hasSeam58) + Number(hasRoofpin) + Number(hasPeel) + Number(hasYield) + Number(hasDuplex) + Number(hasItp) + Number(hasPrep) + Number(hasPour) + Number(hasSonic) + Number(hasTensile) + Number(hasBurr) + Number(hasDew) + Number(hasAverage) + Number(hasAxis) + Number(hasTrace) + Number(hasLitres) + Number(hasCtl) + Number(hasOval) + Number(hasFlange) + Number(hasKerf) + Number(hasGloss) + Number(hasFilm) + Number(hasGradeChange) + Number(hasBasket) + Number(hasPacking) + Number(hasSlit) + Number(hasRadius) + Number(hasGalvanic) + Number(hasGaugeUnits) + Number(hasQuoteCost) + Number(hasIronSpots) + Number(hasBow) + Number(hasSheetSquare) + Number(hasBentTube) + Number(hasRoofCount) + Number(hasSampling) + Number(hasDensity) + Number(hasExpansion) + Number(hasColorMatch) + Number(hasMicrometer) + Number(hasMiter) + Number(hasTubeFit) + Number(hasDeckOrder) + Number(hasCoil) + Number(hasPmi) + Number(hasFlatness) + Number(hasChannel) + Number(hasRebar) + Number(hasZinc));
 
     const meta = buildMetadata({
       title: "تست متادیتا تصویر",
