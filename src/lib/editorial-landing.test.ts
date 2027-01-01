@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/ضخامت-سنجی-اولتراسونیک-لوله", // 20270101100000_sonic
   "/blog/خواندن-گزارش-آزمون-کشش-فولاد", // 20270101090000_tensile
   "/blog/پلیسه-گیری-ورق", // 20270101080000_burr
   "/blog/عرق-کردن-سقف-فلزی", // 20270101060000_dew
