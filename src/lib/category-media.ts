@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۶۴ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۶۵ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-seam58.jpg",
   "/images/art-roofpin.jpg",
   "/images/art-peel.jpg",
   "/images/art-yield.jpg",
@@ -579,6 +580,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "درز-جوش-قوطی-پروفیل": {
+    src: "/images/art-seam58.jpg",
+    alt: "نمای دهانه قوطی فولادی و برجستگی طولی درز در سطح داخلی",
+    caption: "تصویرسازی محل درز تولید قوطی",
   },
   "محاسبه-تعداد-پیچ-شیروانی": {
     src: "/images/art-roofpin.jpg",
