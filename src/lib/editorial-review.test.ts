@@ -50,7 +50,7 @@ describe("review of published copy", () => {
         slug: "پروفیل-استیل-دکوراتیو",
         metaTitle: "قیمت پروفیل استیل دکوراتیو و طلایی PVD | سایز و خرید",
       }).metaTitle,
-    ).toBe("خرید پروفیل استیل دکوراتیو طلایی PVD و کنترل پوشش");
+    ).toBe("خرید پروفیل استیل دکوراتیو طلایی PVD | تحویل قاب");
   });
 
   it("refines stainless sheet, cold-rolled sheet, and flashing metadata only on exact baselines", () => {
@@ -61,7 +61,7 @@ describe("review of published copy", () => {
       metaTitle: "قیمت ورق استیل ۳۰۴ نگیر و ۴۳۰ بگیر | وزن و خرده‌فروشی",
       metaDescription: "ورق استیل از کجا بخرم؟ راهنمای قیمت و وزن ورق استیل ۳۰۴ نگیر، ۳۱۶ و ۴۳۰ بگیر، بررسی علمی مقاومت به خوردگی، خرده‌فروشی و ورق استیل دکوراتیو در آهن آگرین.",
     });
-    expect(stainless.metaTitle).toBe("قیمت ورق استیل ۳۰۴ و ۴۳۰ و بازرسی سطح");
+    expect(stainless.metaTitle).toBe("قیمت ورق استیل ۳۰۴ و ۴۳۰ | سطح و فیلم محافظ");
     expect(stainless.metaDescription).toContain("گندمی");
     expect(stainless.metaDescription).toContain("آینه‌ای");
 
