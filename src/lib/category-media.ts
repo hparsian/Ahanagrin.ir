@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۵۷ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۵۸ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-pour.jpg",
   "/images/art-sonic.jpg",
   "/images/art-tensile.jpg",
   "/images/art-burr.jpg",
@@ -572,6 +573,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "حجم-بتن-عرشه-فولادی": {
+    src: "/images/art-pour.jpg",
+    alt: "مقطع ذوزنقه‌ای عرشه گالوانیزه کنار شبکه میلگرد و بتن تازه",
+    caption: "تصویرسازی شیارهای سقف عرشه پیش از پوشاندن با بتن",
   },
   "ضخامت-سنجی-اولتراسونیک-لوله": {
     src: "/images/art-sonic.jpg",
