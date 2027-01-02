@@ -11,7 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
-  "/blog/کنترل-قوس-جانبی-نوار-ورق", // 20270101220000_rem61
+  "/blog/کنترل-قوس-جانبی-نوار-ورق", // 20270102065000_cam62
   "/blog/خرید-ته-ورق-و-باقیمانده-برش", // 20270101220000_rem61
   "/blog/نقشه-پانچ-پروفیل", // 20270101210000_punch60
   "/blog/سوراخ-تهویه-گالوانیزه-گرم", // 20270101200000_vent59
