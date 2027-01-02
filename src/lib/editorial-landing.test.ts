@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/خواندن-گزارش-سختی-سنجی-فولاد", // 20270102110000_hard64
   "/blog/گرد-کردن-وزن-فاکتور-آهن", // 20270102095800_round63
   "/blog/کنترل-قوس-جانبی-نوار-ورق", // 20270102065000_cam62
   "/blog/خرید-ته-ورق-و-باقیمانده-برش", // 20270101220000_rem61
