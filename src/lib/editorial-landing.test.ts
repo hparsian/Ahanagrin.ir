@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/انتخاب-سایز-درپوش-قوطی-پروفیل", // 20270102125500_plug66
   "/blog/محاسبه-دبی-آب-باران-سقف-شیروانی", // 20270102115500_rain65
   "/blog/خواندن-گزارش-سختی-سنجی-فولاد", // 20270102110000_hard64
   "/blog/گرد-کردن-وزن-فاکتور-آهن", // 20270102095800_round63
