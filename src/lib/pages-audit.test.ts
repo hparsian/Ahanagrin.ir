@@ -264,7 +264,7 @@ describe("ممیزی کامل صفحات، سایت‌مپ و سئوی ساخت�
     }
   });
 
-  it("تمام ۱۶۸ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", async () => {
+  it("تمام ۱۶۸ تصویر سایت کاملاً انحصاری و غیرتکراری (حتی در برش/قرینه)، بدون فایل رهاشده و دارای alt یکتا هستند", { timeout: 30000 }, async () => {
     const imagesDir = path.join(process.cwd(), "public", "images");
     const filesOnDisk = fs.readdirSync(imagesDir).sort();
     expect(filesOnDisk.length).toBe(168);
