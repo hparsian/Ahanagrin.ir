@@ -11,6 +11,7 @@ const validDestinations = new Set([
   ...demoCategories.map(({ slug }) => `/products/category/${slug}`),
   ...demoProducts.map(({ slug }) => `/products/${slug}`),
   ...demoArticles.map(({ slug }) => `/blog/${slug}`),
+  "/blog/پکینگ-لیست-پروفیل", // 20270102160000_pack69
   "/blog/بوش-پیچ-عبوری-قوطی-پروفیل", // 20270102150000_bush68
   "/blog/انتخاب-مهره-پرچی-قوطی-پروفیل", // 20270102140000_nut67
   "/blog/انتخاب-سایز-درپوش-قوطی-پروفیل", // 20270102125500_plug66

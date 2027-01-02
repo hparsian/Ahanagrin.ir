@@ -50,7 +50,7 @@ describe("review of published copy", () => {
         slug: "پروفیل-استیل-دکوراتیو",
         metaTitle: "قیمت پروفیل استیل دکوراتیو و طلایی PVD | سایز و خرید",
       }).metaTitle,
-    ).toBe("خرید پروفیل استیل دکوراتیو طلایی PVD | تحویل قاب");
+    ).toBe("خرید پروفیل استیل دکوراتیو طلایی PVD | تحویل نما");
   });
 
   it("refines stainless sheet, cold-rolled sheet, and flashing metadata only on exact baselines", () => {
