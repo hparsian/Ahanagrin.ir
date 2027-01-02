@@ -43,7 +43,7 @@ describe("review of published copy", () => {
         slug: "خرید-پروفیل",
         metaTitle: "خرید پروفیل و قوطی | راهنمای انتخاب و استعلام شادآباد",
       }).metaTitle,
-    ).toBe("خرید پروفیل با کنترل تاب و محل درز");
+    ).toBe("خرید پروفیل با کنترل تاب، محل درز و دهانه");
     expect(
       reviewLandingEditorial({
         ...baseLanding,
