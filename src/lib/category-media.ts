@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۶۹ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۷۰ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-round63.jpg",
   "/images/art-cam62.jpg",
   "/images/art-rem61.jpg",
   "/images/art-punch60.jpg",
@@ -584,6 +585,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "گرد-کردن-وزن-فاکتور-آهن": {
+    src: "/images/art-round63.jpg",
+    alt: "ماشین حساب و برگه محاسبه وزن کنار ورق فولادی و قوطی",
+    caption: "تصویرسازی محاسبه وزن فاکتور آهن",
   },
   "کنترل-قوس-جانبی-نوار-ورق": {
     src: "/images/art-cam62.jpg",
