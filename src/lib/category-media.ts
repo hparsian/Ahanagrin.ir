@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۷۴ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۷۵ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-bush68.jpg",
   "/images/art-nut67.jpg",
   "/images/art-plug66.jpg",
   "/images/art-rain65.jpg",
@@ -589,6 +590,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "بوش-پیچ-عبوری-قوطی-پروفیل": {
+    src: "/images/art-bush68.jpg",
+    alt: "قوطی سوراخ‌کاری شده کنار بوش فولادی، پیچ عبوری، واشر و مهره",
+    caption: "تصویرسازی اجزای اتصال پیچ عبوری",
   },
   "انتخاب-مهره-پرچی-قوطی-پروفیل": {
     src: "/images/art-nut67.jpg",
