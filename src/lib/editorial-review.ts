@@ -76,13 +76,13 @@ export function reviewLandingEditorial<T extends LandingCopy>(page: T): T {
   };
   if (page.slug === "ورق-آجدار") return {
     ...page,
-    metaTitle: page.metaTitle === "قیمت ورق آجدار گرم و گالوانیزه | طرح بادامی و وزن" ? "قیمت ورق آجدار و ابعاد کف پله" : page.metaTitle,
-    metaDescription: page.metaDescription === "راهنمای خرید و قیمت ورق آجدار سیاه و گالوانیزه (طرح بادامی و قطره‌ای) برای کف سوله، پل عابر، پله اضطراری و کف خودرو؛ نحوه محاسبه وزن و استعلام." ? "برای ده کف پله چه عرضی لازم است؟ اگر عرض هر قطعه ۲۵۰ میلی‌متر باشد، چهار قطعه با سه شیار ۳ میلی‌متری حداقل ۱۰۰۹ میلی‌متر عرض لازم دارند." : page.metaDescription,
+    metaTitle: page.metaTitle === "قیمت ورق آجدار گرم و گالوانیزه | طرح بادامی و وزن" ? "قیمت ورق آجدار | متره کف پله و خرید ته‌ورق" : page.metaTitle,
+    metaDescription: page.metaDescription === "راهنمای خرید و قیمت ورق آجدار سیاه و گالوانیزه (طرح بادامی و قطره‌ای) برای کف سوله، پل عابر، پله اضطراری و کف خودرو؛ نحوه محاسبه وزن و استعلام." ? "برای برش کف پله از ورق آجدار، جهت نقش، عرض شیار و ناحیه سالم هر تکه را کنترل کنید و هزینه هر کف پله را بسنجید." : page.metaDescription,
   };
   if (page.slug === "خرید-ورق-سیاه") return {
     ...page,
-    metaTitle: page.metaTitle === "خرید ورق سیاه ST37 و ST52 | راهنمای ضخامت و برش" ? "خرید ورق سیاه ST37 و ST52 با کنترل ابعاد" : page.metaTitle,
-    metaDescription: page.metaDescription === "راهنمای فنی خرید ورق سیاه نورد گرم: مقایسه گرید ST37 و ST52، نکات برش لیزر و پلاسما، تشخیص تلرانس ضخامت واقعی رول و شیت و استعلام قیمت." ? "شیت برش‌خورده را چگونه تحویل بگیریم؟ برای ورق سیاه مستطیلی ۱۵۰۰ در ۲۰۰۰، قطر نظری ۲۵۰۰ میلی‌متر است." : page.metaDescription,
+    metaTitle: page.metaTitle === "خرید ورق سیاه ST37 و ST52 | راهنمای ضخامت و برش" ? "خرید ورق سیاه ST37 و ST52 با شناسنامه برش" : page.metaTitle,
+    metaDescription: page.metaDescription === "راهنمای فنی خرید ورق سیاه نورد گرم: مقایسه گرید ST37 و ST52، نکات برش لیزر و پلاسما، تشخیص تلرانس ضخامت واقعی رول و شیت و استعلام قیمت." ? "برای خرید ورق سیاه برش‌خورده، ابعاد مفید، گرید و ارتباط هر تکه با گواهی ورق مادر را پیش از تسویه بررسی کنید." : page.metaDescription,
   };
   if (page.slug === "پروفیل-صنعتی") return {
     ...page,
@@ -150,8 +150,8 @@ export function reviewLandingEditorial<T extends LandingCopy>(page: T): T {
   };
   if (page.slug === "ورق-اسیدشویی") return {
     ...page,
-    metaTitle: page.metaTitle === "قیمت ورق اسیدشویی و مشخصات | مقایسه با ورق سیاه و روغنی" ? "قیمت ورق اسیدشویی و عرض مفید برش" : page.metaTitle,
-    metaDescription: page.metaDescription === pickledMeta ? "آیا عرض اسمی برای قالب کافی است؟ اگر از هر لبه ورق اسیدشویی ۱۲۵۰ میلی‌متری ۴ میلی‌متر حذف شود، ۱۲۴۲ میلی‌متر باقی می‌ماند." : page.metaDescription,
+    metaTitle: page.metaTitle === "قیمت ورق اسیدشویی و مشخصات | مقایسه با ورق سیاه و روغنی" ? "قیمت ورق اسیدشویی | عرض مفید و ارزش نوار کناری" : page.metaTitle,
+    metaDescription: page.metaDescription === pickledMeta ? "عرض مفید ورق اسیدشویی را بعد از اصلاح لبه محاسبه کنید و ببینید نوار باقی‌مانده برای سفارش بعدی چه ارزشی دارد." : page.metaDescription,
     summary: page.summary === pickledSummary ? "در ورق اسیدشویی، پوستهٔ اکسیدی سطح ورق گرم‌نورد زدوده می‌شود. برای انتخاب، گرید، ابعاد، تلرانس و آماده‌سازی لازم برای فرایند بعدی را بررسی کنید." : page.summary,
     contentMd: pickledText.reduce((markdown, [before, after]) => markdown.replace(before, after), page.contentMd),
   };
