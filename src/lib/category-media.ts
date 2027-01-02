@@ -17,7 +17,7 @@ export type OptionalMediaDescriptor = {
   visualKind?: string;
 };
 
-/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۶۷ فایل غیرتکراری در public/images/). */
+/** نگاشت انحصاری و یکتا برای تمام تصاویر واقعی سایت (۱۶۸ فایل غیرتکراری در public/images/). */
 export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/page-home.jpg",
   "/images/page-about-dispatch.jpg",
@@ -132,6 +132,7 @@ export const EXCLUSIVE_PHOTO_SRCS = new Set<string>([
   "/images/art-deck-order.jpg",
   "/images/art-tube-fit.jpg",
   "/images/art-miter-frame.jpg",
+  "/images/art-rem61.jpg",
   "/images/art-punch60.jpg",
   "/images/art-vent59.jpg",
   "/images/art-seam58.jpg",
@@ -582,6 +583,11 @@ export const ARTICLE_MEDIA_BY_SLUG: Record<string, MediaDescriptor> = {
     src: "/images/art-miter-frame.jpg",
     alt: "گوشه فارسی‌بر قاب طلایی خش‌دار کنار گونیای فلزی",
     caption: "تصویرسازی خط اتصال دو پروفیل با برش ۴۵ درجه",
+  },
+  "خرید-ته-ورق-و-باقیمانده-برش": {
+    src: "/images/art-rem61.jpg",
+    alt: "ته‌ورق ال شکل در کنار تکه‌های برچسب‌دار فولادی و خط‌کش",
+    caption: "تصویرسازی باقیمانده قابل استفاده ورق",
   },
   "نقشه-پانچ-پروفیل": {
     src: "/images/art-punch60.jpg",
